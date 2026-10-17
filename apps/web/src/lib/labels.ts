@@ -75,6 +75,8 @@ export const evalStageNames: Record<EvalStage, string> = {
   extraction: "Extraction",
   resolution: "Resolution",
   matching: "Matching",
+  integration: "Integration",
+  symmetry: "Symmetry",
 };
 
 export const evalStageOrder = Object.keys(evalStageNames) as EvalStage[];

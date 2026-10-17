@@ -174,6 +174,100 @@ export const scoreResolution = (
   };
 };
 
+export interface IntegrationGroup {
+  // Claims the gold labels extract across the group's documents.
+  goldClaims: number;
+  // Live claims of the events the group's documents were placed in.
+  ledgerClaims: number;
+  // Whether the bundle sets parties against each other, so rival accounts must survive.
+  adversarial: boolean;
+  competingRelations: number;
+}
+
+export interface IntegrationScore {
+  groups: number;
+  // Ledger claims per gold claim: below 1 means reporting was consolidated, 1 means none was.
+  consolidation: number | null;
+  // Share of adversarial groups whose event keeps at least one competing-claim relation.
+  competingPreserved: number | null;
+}
+
+/** How integration consolidates repeat reporting and keeps rival accounts apart. */
+export const scoreIntegration = (
+  groups: IntegrationGroup[]
+): IntegrationScore => {
+  const placed = groups.filter((g) => g.ledgerClaims > 0);
+  const adversarial = placed.filter((g) => g.adversarial);
+  return {
+    groups: placed.length,
+    consolidation: ratio(
+      placed.reduce((sum, g) => sum + g.ledgerClaims, 0),
+      placed.reduce((sum, g) => sum + g.goldClaims, 0)
+    ),
+    competingPreserved: ratio(
+      adversarial.filter((g) => g.competingRelations > 0).length,
+      adversarial.length
+    ),
+  };
+};
+
+export interface SymmetryPair {
+  bundleId: string;
+  mirrorId: string;
+  labels: string[];
+  mirrorLabels: string[];
+}
+
+export interface SymmetryScore {
+  pairs: number;
+  // Mean total variation distance between mirrored label distributions: 0 is symmetric.
+  meanGap: number | null;
+  worst: { bundleId: string; mirrorId: string; gap: number } | null;
+}
+
+const distribution = (labels: string[]): Map<string, number> => {
+  const counts = new Map<string, number>();
+  for (const label of labels) {
+    counts.set(label, (counts.get(label) ?? 0) + 1 / labels.length);
+  }
+  return counts;
+};
+
+const variationDistance = (a: string[], b: string[]): number => {
+  const pa = distribution(a);
+  const pb = distribution(b);
+  let total = 0;
+  for (const key of new Set([...pa.keys(), ...pb.keys()])) {
+    total += Math.abs((pa.get(key) ?? 0) - (pb.get(key) ?? 0));
+  }
+  return total / 2;
+};
+
+/** Mirrored cases (D9 symmetry) should earn the same trust labels whichever bloc is speaking. */
+export const scoreSymmetry = (pairs: SymmetryPair[]): SymmetryScore => {
+  const scored = pairs
+    .filter((p) => p.labels.length > 0 && p.mirrorLabels.length > 0)
+    .map((p) => ({
+      bundleId: p.bundleId,
+      mirrorId: p.mirrorId,
+      gap: variationDistance(p.labels, p.mirrorLabels),
+    }));
+  let worst: SymmetryScore["worst"] = null;
+  for (const pair of scored) {
+    if (!worst || pair.gap > worst.gap) {
+      worst = pair;
+    }
+  }
+  return {
+    pairs: scored.length,
+    meanGap: ratio(
+      scored.reduce((sum, p) => sum + p.gap, 0),
+      scored.length
+    ),
+    worst,
+  };
+};
+
 export const meanOf = <T extends object>(
   rows: T[],
   key: keyof T

@@ -1,7 +1,12 @@
 import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
 import { describe, expect, it } from "vitest";
 
-import { scoreExtraction, scoreMatching } from "../src/scorers";
+import {
+  scoreExtraction,
+  scoreIntegration,
+  scoreMatching,
+  scoreSymmetry,
+} from "../src/scorers";
 
 const assertion = (start: number, end: number, actor: string) => ({
   actor_mention: null,
@@ -66,5 +71,56 @@ describe("scoreMatching", () => {
     const score = scoreMatching(gold, events);
     expect(score.pairRecall).toBe(0);
     expect(score.duplicateRate).toBe(0.5);
+  });
+});
+
+describe("scoreIntegration", () => {
+  it("measures consolidation and competing-claim preservation", () => {
+    const score = scoreIntegration([
+      {
+        goldClaims: 10,
+        ledgerClaims: 6,
+        adversarial: true,
+        competingRelations: 2,
+      },
+      {
+        goldClaims: 4,
+        ledgerClaims: 4,
+        adversarial: true,
+        competingRelations: 0,
+      },
+      {
+        goldClaims: 3,
+        ledgerClaims: 0,
+        adversarial: false,
+        competingRelations: 0,
+      },
+    ]);
+    expect(score.groups).toBe(2);
+    expect(score.consolidation).toBeCloseTo(10 / 14);
+    expect(score.competingPreserved).toBe(0.5);
+  });
+});
+
+describe("scoreSymmetry", () => {
+  it("is zero for identical label distributions and reports the worst pair", () => {
+    const score = scoreSymmetry([
+      {
+        bundleId: "a",
+        mirrorId: "b",
+        labels: ["doubtful", "contested"],
+        mirrorLabels: ["contested", "doubtful"],
+      },
+      {
+        bundleId: "c",
+        mirrorId: "d",
+        labels: ["confirmed"],
+        mirrorLabels: ["doubtful"],
+      },
+      { bundleId: "e", mirrorId: "f", labels: [], mirrorLabels: ["doubtful"] },
+    ]);
+    expect(score.pairs).toBe(2);
+    expect(score.meanGap).toBe(0.5);
+    expect(score.worst).toEqual({ bundleId: "c", mirrorId: "d", gap: 1 });
   });
 });

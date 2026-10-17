@@ -169,7 +169,8 @@ const UNDERSCORE = /_/gu;
 export const humanize = (value: string): string =>
   value.replace(UNDERSCORE, " ");
 
-const RATIO_KEY = /(?:recall|precision|validity|agreement|accuracy|rate)$/iu;
+const RATIO_KEY =
+  /(?:recall|precision|validity|agreement|accuracy|rate|consolidation|preserved|gap)$/iu;
 
 /** Formats an eval metric: ratios as percentages, counts as integers. */
 export const formatMetric = (key: string, value: unknown): string => {

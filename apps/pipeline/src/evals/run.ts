@@ -7,12 +7,21 @@ import {
   goldLabel,
 } from "@world-ledger/db/schema/eval";
 import { document, source } from "@world-ledger/db/schema/ingest";
-import { entity, eventDocument, mention } from "@world-ledger/db/schema/ledger";
+import {
+  assertion,
+  claim,
+  claimRelation,
+  entity,
+  eventDocument,
+  mention,
+} from "@world-ledger/db/schema/ledger";
 import {
   meanOf,
   scoreExtraction,
+  scoreIntegration,
   scoreMatching,
   scoreResolution,
+  scoreSymmetry,
 } from "@world-ledger/evals/scorers";
 import type { ExtractionScore } from "@world-ledger/evals/scorers";
 import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
@@ -25,7 +34,7 @@ import {
 } from "@world-ledger/llm/prompts/bundle";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
-import { and, desc, eq, gte, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
 
 import { loadBody, loadDocument } from "../process/document";
 import { runExtraction } from "../process/extract";
@@ -86,7 +95,7 @@ export const proposeBundles = async (services: Services): Promise<number> => {
   const known = new Set(candidates.map((c) => c.id));
   const used = new Set<string>();
   const ids = new Map(proposal.bundles.map((b) => [b.name, newId("gb")]));
-  let count = 0;
+  let proposed = 0;
   for (const bundle of proposal.bundles) {
     const documents = bundle.documents.filter(
       (d) => known.has(d.id) && !used.has(d.id)
@@ -103,7 +112,7 @@ export const proposeBundles = async (services: Services): Promise<number> => {
       });
       for (const [position, d] of documents.entries()) {
         used.add(d.id);
-        count += 1;
+        proposed += 1;
         // oxlint-disable-next-line no-await-in-loop -- D1 caps bound parameters per statement
         await db.insert(goldDocument).values({
           bundleId: id,
@@ -114,7 +123,7 @@ export const proposeBundles = async (services: Services): Promise<number> => {
       }
     }
   }
-  return count;
+  return proposed;
 };
 
 const goldDocumentIds = async ({ db }: Services): Promise<string[]> => {
@@ -239,6 +248,143 @@ const scoreLedgerResolution = async ({ db }: Services) => {
   return scoreResolution(gold, new Map(resolved.map((r) => [r.id, r.qid])));
 };
 
+// Live claims asserted by gold documents, joined in SQL so the gold set is unbounded.
+const goldAssertedClaims = (db: Services["db"]) =>
+  db
+    .select({ id: assertion.claimId })
+    .from(assertion)
+    .where(
+      inArray(
+        assertion.documentId,
+        db.select({ id: goldDocument.documentId }).from(goldDocument)
+      )
+    );
+
+const scoreLedgerIntegration = async ({ db }: Services) => {
+  const [gold, labels, asserted, competing] = await Promise.all([
+    db
+      .select({
+        bundleId: goldDocument.bundleId,
+        documentId: goldDocument.documentId,
+        eventGroup: goldDocument.eventGroup,
+        kind: goldBundle.kind,
+      })
+      .from(goldDocument)
+      .innerJoin(goldBundle, eq(goldBundle.id, goldDocument.bundleId)),
+    db.select().from(goldLabel),
+    db
+      .selectDistinct({ documentId: assertion.documentId, claimId: claim.id })
+      .from(assertion)
+      .innerJoin(claim, eq(claim.id, assertion.claimId))
+      .where(
+        and(
+          isNull(claim.supersededBy),
+          inArray(
+            assertion.documentId,
+            db.select({ id: goldDocument.documentId }).from(goldDocument)
+          )
+        )
+      ),
+    db
+      .select({
+        claimId: claimRelation.claimId,
+        otherId: claimRelation.otherClaimId,
+      })
+      .from(claimRelation)
+      .where(
+        and(
+          inArray(claimRelation.kind, ["contradicts", "competes"]),
+          inArray(claimRelation.claimId, goldAssertedClaims(db))
+        )
+      ),
+  ]);
+  const goldClaims = new Map(
+    labels.map((l) => [l.documentId, labelOf(l).claims.length])
+  );
+  const claimsOfDocument = new Map<string, string[]>();
+  for (const row of asserted) {
+    claimsOfDocument.set(row.documentId, [
+      ...(claimsOfDocument.get(row.documentId) ?? []),
+      row.claimId,
+    ]);
+  }
+  const groups = new Map<
+    string,
+    { documents: string[]; adversarial: boolean }
+  >();
+  for (const g of gold) {
+    const key = `${g.bundleId}/${g.eventGroup}`;
+    const group = groups.get(key) ?? {
+      documents: [],
+      adversarial: g.kind === "adversarial" || g.kind === "symmetry",
+    };
+    group.documents.push(g.documentId);
+    groups.set(key, group);
+  }
+  return scoreIntegration(
+    [...groups.values()].map((group) => {
+      // Repeat reporting of one proposition should land on one claim.
+      const claims = new Set(
+        group.documents.flatMap((d) => claimsOfDocument.get(d) ?? [])
+      );
+      return {
+        goldClaims: group.documents.reduce(
+          (sum, d) => sum + (goldClaims.get(d) ?? 0),
+          0
+        ),
+        ledgerClaims: claims.size,
+        adversarial: group.adversarial,
+        competingRelations: competing.filter(
+          (r) => claims.has(r.claimId) && claims.has(r.otherId)
+        ).length,
+      };
+    })
+  );
+};
+
+const scoreLedgerSymmetry = async ({ db }: Services) => {
+  const [bundles, labelled] = await Promise.all([
+    db
+      .select({ id: goldBundle.id, mirrorOf: goldBundle.mirrorOf })
+      .from(goldBundle)
+      .where(isNotNull(goldBundle.mirrorOf)),
+    // Labels of the claims each bundle's own documents assert.
+    db
+      .selectDistinct({
+        bundleId: goldDocument.bundleId,
+        claimId: claim.id,
+        label: claim.trustLabel,
+      })
+      .from(goldDocument)
+      .innerJoin(assertion, eq(assertion.documentId, goldDocument.documentId))
+      .innerJoin(claim, eq(claim.id, assertion.claimId))
+      .where(and(isNull(claim.supersededBy), isNotNull(claim.trustLabel))),
+  ]);
+  const labelsOf = new Map<string, string[]>();
+  for (const row of labelled) {
+    if (row.label) {
+      labelsOf.set(row.bundleId, [
+        ...(labelsOf.get(row.bundleId) ?? []),
+        row.label,
+      ]);
+    }
+  }
+  return scoreSymmetry(
+    bundles.flatMap((b) =>
+      b.mirrorOf
+        ? [
+            {
+              bundleId: b.id,
+              mirrorId: b.mirrorOf,
+              labels: labelsOf.get(b.id) ?? [],
+              mirrorLabels: labelsOf.get(b.mirrorOf) ?? [],
+            },
+          ]
+        : []
+    )
+  );
+};
+
 /** Runs one evaluation (or label drafting) durably, one step per gold document. */
 export class EvalRun extends WorkflowEntrypoint<Env, { runId: string }> {
   async run(
@@ -270,6 +416,22 @@ export class EvalRun extends WorkflowEntrypoint<Env, { runId: string }> {
         await finish(
           await step.do("score", () =>
             scoreLedgerMatching(createServices(this.env))
+          )
+        );
+        return;
+      }
+      if (mode === "integration") {
+        await finish(
+          await step.do("score", () =>
+            scoreLedgerIntegration(createServices(this.env))
+          )
+        );
+        return;
+      }
+      if (mode === "symmetry") {
+        await finish(
+          await step.do("score", () =>
+            scoreLedgerSymmetry(createServices(this.env))
           )
         );
         return;

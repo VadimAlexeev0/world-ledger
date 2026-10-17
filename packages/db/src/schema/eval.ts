@@ -78,6 +78,8 @@ export const evalStages = [
   "extraction",
   "resolution",
   "matching",
+  "integration",
+  "symmetry",
 ] as const;
 
 export type EvalStage = (typeof evalStages)[number];

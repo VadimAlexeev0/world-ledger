@@ -441,8 +441,8 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 | Extraction  | claim recall, span validity, attribution precision |
 | Resolution  | accuracy, QID accuracy                             |
 | Matching    | attach/create accuracy, duplicate rate             |
-| Integration | claim dedup, competing-claim preservation          |
-| Assessment  | label agreement, symmetry                          |
+| Integration | consolidation (distinct ledger claims per gold claim across a group's documents), competing-claim preservation in adversarial and symmetry bundles |
+| Assessment  | label agreement, symmetry (total variation distance between mirrored bundles' label distributions; 0 is symmetric) |
 
 **Rule.** Every prompt or model change runs the suite, and results are compared against the previous run.
 
