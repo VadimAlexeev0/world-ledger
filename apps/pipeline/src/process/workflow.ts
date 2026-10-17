@@ -37,7 +37,7 @@ const guard = async <T>(work: () => Promise<T>): Promise<T> => {
     return await work();
   } catch (error) {
     if (isRefusal(error)) {
-      throw new NonRetryableError(errorMessage(error), "LlmRefusalError");
+      throw new NonRetryableError(errorMessage(error));
     }
     throw error;
   }
