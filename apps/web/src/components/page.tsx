@@ -141,7 +141,8 @@ export const Figure = ({
   value: ReactNode;
   tone?: "alert";
 }) => (
-  <div className="border-border flex flex-col-reverse border-l pl-3 first:border-l-0 first:pl-0">
+  // No column rules: strips wrap differently per breakpoint.
+  <div className="flex flex-col-reverse">
     <dt className="smallcaps text-muted-foreground mt-1">{label}</dt>
     <dd
       className={cn(

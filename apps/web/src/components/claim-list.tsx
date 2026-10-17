@@ -3,7 +3,7 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import { ChevronDownIcon, FlameIcon } from "lucide-react";
 
 import type { AssertionRow, ClaimRelationRow, ClaimRow } from "@/lib/api-types";
-import { humanize } from "@/lib/format";
+import { humanize, plural } from "@/lib/format";
 import { modalityNames } from "@/lib/labels";
 
 import { AssertionItem } from "./assertion";
@@ -37,7 +37,8 @@ export const ClaimMeta = ({
     </span>
     {claim.highImpact ? <HighImpactFlag kind={claim.highImpact} /> : null}
     <span className="text-muted-foreground font-mono text-[11px]">
-      {claim.assertionCount} assertions · {claim.originGroupCount} origins
+      {plural(claim.assertionCount, "assertion")} ·{" "}
+      {plural(claim.originGroupCount, "origin")}
     </span>
   </div>
 );

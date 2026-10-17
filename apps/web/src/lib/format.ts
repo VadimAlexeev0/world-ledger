@@ -153,6 +153,11 @@ export const formatUsdPrecise = (value: number | null | undefined): string =>
   preciseUsdFmt.format(value ?? 0);
 export const formatCount = (value: number | null | undefined): string =>
   countFmt.format(value ?? 0);
+
+/** "1 origin", "13 origins". */
+export const plural = (value: number, noun: string): string =>
+  `${formatCount(value)} ${value === 1 ? noun : `${noun}s`}`;
+
 export const formatCompact = (value: number | null | undefined): string =>
   compactFmt.format(value ?? 0);
 export const formatPercent = (value: number | null | undefined): string =>

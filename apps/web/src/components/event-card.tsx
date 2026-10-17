@@ -3,7 +3,7 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import type { EventCardData } from "@/lib/api-types";
-import { countryName, formatCount, formatEventTime } from "@/lib/format";
+import { countryName, formatEventTime, plural } from "@/lib/format";
 import { useFamilyName } from "@/lib/use-meta";
 
 import { TrustSummary } from "./trust-badge";
@@ -85,8 +85,8 @@ const EventCard = ({
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
         <TrustSummary summary={event.trustSummary} />
         <span className="text-muted-foreground font-mono text-[11px]">
-          {formatCount(event.documentCount)} docs ·{" "}
-          {formatCount(event.originGroupCount)} origins
+          {plural(event.documentCount, "doc")} ·{" "}
+          {plural(event.originGroupCount, "origin")}
         </span>
         {extra}
       </div>

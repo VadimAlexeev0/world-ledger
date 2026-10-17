@@ -6,7 +6,7 @@ import EmptyState from "@/components/empty-state";
 import { Mono, Page, PageHeader } from "@/components/page";
 import { ListSkeleton } from "@/components/skeletons";
 import { TrustBadge } from "@/components/trust-badge";
-import { formatRelative } from "@/lib/format";
+import { formatRelative, plural } from "@/lib/format";
 import { orpc } from "@/utils/orpc";
 
 const ThesesPage = () => {
@@ -42,7 +42,7 @@ const ThesesPage = () => {
             </Link>
             <div className="flex shrink-0 items-center gap-3">
               <Mono>
-                {thesis.claimCount} claims
+                {plural(thesis.claimCount, "claim")}
                 {thesis.lastEvidenceAt
                   ? ` · ${formatRelative(thesis.lastEvidenceAt)}`
                   : ""}

@@ -8,7 +8,7 @@ import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
 import { TrustBadge } from "@/components/trust-badge";
 import type { ThesisDetail, ThesisRelation } from "@/lib/api-types";
-import { formatDate, formatStamp } from "@/lib/format";
+import { formatDate, formatStamp, plural } from "@/lib/format";
 import { thesisRelationNames, thesisRelationOrder } from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
 
@@ -97,7 +97,7 @@ const ThesisPage = () => {
             <TrustBadge label={thesis.trustLabel} size="lg" />
             <MetaLine
               items={[
-                `${thesis.claimCount} claims`,
+                plural(thesis.claimCount, "claim"),
                 thesis.lastEvidenceAt
                   ? `last evidence ${formatStamp(thesis.lastEvidenceAt)}`
                   : null,

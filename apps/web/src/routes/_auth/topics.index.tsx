@@ -4,7 +4,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import EmptyState from "@/components/empty-state";
 import { Mono, Page, PageHeader } from "@/components/page";
 import { ListSkeleton } from "@/components/skeletons";
-import { formatRelative } from "@/lib/format";
+import { formatRelative, plural } from "@/lib/format";
 import { orpc } from "@/utils/orpc";
 
 const TopicsPage = () => {
@@ -29,7 +29,7 @@ const TopicsPage = () => {
               {topic.name}
             </Link>
             <Mono>
-              {topic.events} events
+              {plural(topic.events, "event")}
               {topic.lastMaterialAt
                 ? ` · ${formatRelative(new Date(topic.lastMaterialAt))}`
                 : ""}
