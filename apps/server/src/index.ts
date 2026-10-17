@@ -12,6 +12,8 @@ import { createContext } from "./context";
 import { ENV } from "./env.server";
 import { createAuth } from "./services";
 
+const SERVICE_UNAVAILABLE = 503;
+
 const app = new Hono();
 
 app.use(logger());
@@ -56,7 +58,16 @@ export const rpcHandler = new RPCHandler(appRouter, {
 // Live ledger pings for signed-in readers, relayed to the pipeline's FeedHub.
 app.get("/feed", async (c) => {
   const auth = await createAuth();
-  const session = await auth.api.getSession({ headers: c.req.raw.headers });
+  // A failed session lookup is transient (D1 hiccup): 503 lets the client reconnect with backoff.
+  const session = await auth.api
+    .getSession({ headers: c.req.raw.headers })
+    .catch((error: unknown) => {
+      console.error("feed session lookup failed", error);
+      return;
+    });
+  if (session === undefined) {
+    return c.text("Unavailable", SERVICE_UNAVAILABLE);
+  }
   if (!session) {
     return c.text("Unauthorized", 401);
   }
