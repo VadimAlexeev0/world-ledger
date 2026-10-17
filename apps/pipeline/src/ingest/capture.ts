@@ -25,6 +25,7 @@ const fetchArticle = async (
   mode: "direct" | "browser",
   renderPage: RenderPage
 ): Promise<ExtractedArticle> => {
+  let directFailure: unknown = null;
   if (mode === "direct") {
     try {
       const article = extractArticle(await fetchDirect(url));
@@ -32,16 +33,21 @@ const fetchArticle = async (
         return article;
       }
     } catch (error) {
-      if (error instanceof FetchFailureError && error.retryable) {
-        throw error;
-      }
+      directFailure = error;
     }
   }
-  const article = extractArticle(await renderPage(url));
-  if (!article) {
-    throw new FetchFailureError("no_body", false);
+  // Some origins refuse Worker subrequests (e.g. Cloudflare 52x) but serve a real browser.
+  try {
+    const article = extractArticle(await renderPage(url));
+    if (!article) {
+      throw new FetchFailureError("no_body", false);
+    }
+    return article;
+  } catch (error) {
+    const retryDirect =
+      directFailure instanceof FetchFailureError && directFailure.retryable;
+    throw retryDirect ? directFailure : error;
   }
-  return article;
 };
 
 /**
