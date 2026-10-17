@@ -3,54 +3,38 @@ import {
   Button,
   FieldError,
   Input,
-  type InputRef,
   Label,
   Spinner,
-  Surface,
   TextField,
   useToast,
 } from "heroui-native";
+import type { InputRef } from "heroui-native";
 import { useRef } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
+import { getErrorMessage } from "@/lib/form-error";
 import { queryClient } from "@/utils/orpc";
 
 const signUpSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").min(2, "Name must be at least 2 characters"),
-  email: z.string().trim().min(1, "Email is required").email("Enter a valid email address"),
-  password: z.string().min(1, "Password is required").min(8, "Use at least 8 characters"),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .min(2, "Name must be at least 2 characters"),
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email is required")
+    .email("Enter a valid email address"),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .min(8, "Use at least 8 characters"),
 });
 
-function getErrorMessage(error: unknown): string | null {
-  if (!error) return null;
-
-  if (typeof error === "string") {
-    return error;
-  }
-
-  if (Array.isArray(error)) {
-    for (const issue of error) {
-      const message = getErrorMessage(issue);
-      if (message) {
-        return message;
-      }
-    }
-    return null;
-  }
-
-  if (typeof error === "object" && error !== null) {
-    const maybeError = error as { message?: unknown };
-    if (typeof maybeError.message === "string") {
-      return maybeError.message;
-    }
-  }
-
-  return null;
-}
-
-export function SignUp() {
+export const SignUp = () => {
   const emailInputRef = useRef<InputRef>(null);
   const passwordInputRef = useRef<InputRef>(null);
   const { toast } = useToast();
@@ -80,21 +64,15 @@ export function SignUp() {
           },
           onSuccess() {
             formApi.reset();
-            toast.show({
-              variant: "success",
-              label: "Account created successfully",
-            });
-            queryClient.refetchQueries();
+            queryClient.invalidateQueries();
           },
-        },
+        }
       );
     },
   });
 
   return (
-    <Surface variant="secondary" className="p-4 rounded-lg">
-      <Text className="text-foreground font-medium mb-4">Create Account</Text>
-
+    <View>
       <form.Subscribe
         selector={(state) => ({
           isSubmitting: state.isSubmitting,
@@ -176,7 +154,11 @@ export function SignUp() {
                   )}
                 </form.Field>
 
-                <Button onPress={form.handleSubmit} isDisabled={isSubmitting} className="mt-1">
+                <Button
+                  onPress={form.handleSubmit}
+                  isDisabled={isSubmitting}
+                  className="mt-1"
+                >
                   {isSubmitting ? (
                     <Spinner size="sm" color="default" />
                   ) : (
@@ -188,6 +170,6 @@ export function SignUp() {
           );
         }}
       </form.Subscribe>
-    </Surface>
+    </View>
   );
-}
+};

@@ -1,1 +1,102 @@
 @import "@world-ledger/ui/globals.css";
+
+/* Ink on paper: warm newsprint in light mode, lamp-lit ink in dark mode. */
+:root {
+  --background: oklch(0.975 0.008 85);
+  --foreground: oklch(0.21 0.012 60);
+  --card: oklch(0.985 0.006 85);
+  --card-foreground: oklch(0.21 0.012 60);
+  --popover: oklch(0.99 0.004 85);
+  --popover-foreground: oklch(0.21 0.012 60);
+  --primary: oklch(0.21 0.012 60);
+  --primary-foreground: oklch(0.975 0.008 85);
+  --secondary: oklch(0.94 0.01 85);
+  --secondary-foreground: oklch(0.21 0.012 60);
+  --muted: oklch(0.935 0.01 85);
+  --muted-foreground: oklch(0.47 0.012 60);
+  --accent: oklch(0.93 0.012 85);
+  --accent-foreground: oklch(0.21 0.012 60);
+  --destructive: oklch(0.5 0.17 27);
+  --border: oklch(0.21 0.012 60 / 14%);
+  --input: oklch(0.21 0.012 60 / 22%);
+  --ring: oklch(0.21 0.012 60 / 55%);
+  --rule: oklch(0.21 0.012 60);
+  --press: oklch(0.5 0.17 27);
+
+  --trust-confirmed: oklch(0.46 0.11 152);
+  --trust-corroborated: oklch(0.47 0.1 243);
+  --trust-contested: oklch(0.52 0.13 62);
+  --trust-unverified: oklch(0.5 0.012 60);
+  --trust-doubtful: oklch(0.49 0.17 25);
+}
+
+.dark {
+  --background: oklch(0.165 0.006 60);
+  --foreground: oklch(0.915 0.012 85);
+  --card: oklch(0.19 0.007 60);
+  --card-foreground: oklch(0.915 0.012 85);
+  --popover: oklch(0.2 0.007 60);
+  --popover-foreground: oklch(0.915 0.012 85);
+  --primary: oklch(0.915 0.012 85);
+  --primary-foreground: oklch(0.165 0.006 60);
+  --secondary: oklch(0.23 0.008 60);
+  --secondary-foreground: oklch(0.915 0.012 85);
+  --muted: oklch(0.225 0.008 60);
+  --muted-foreground: oklch(0.68 0.012 75);
+  --accent: oklch(0.25 0.008 60);
+  --accent-foreground: oklch(0.915 0.012 85);
+  --destructive: oklch(0.7 0.16 27);
+  --border: oklch(0.915 0.012 85 / 13%);
+  --input: oklch(0.915 0.012 85 / 20%);
+  --ring: oklch(0.915 0.012 85 / 50%);
+  --rule: oklch(0.915 0.012 85 / 85%);
+  --press: oklch(0.7 0.16 27);
+
+  --trust-confirmed: oklch(0.78 0.13 152);
+  --trust-corroborated: oklch(0.78 0.1 243);
+  --trust-contested: oklch(0.82 0.13 75);
+  --trust-unverified: oklch(0.72 0.012 75);
+  --trust-doubtful: oklch(0.74 0.15 25);
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", ui-serif, Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-rule: var(--rule);
+  --color-press: var(--press);
+  --color-trust-confirmed: var(--trust-confirmed);
+  --color-trust-corroborated: var(--trust-corroborated);
+  --color-trust-contested: var(--trust-contested);
+  --color-trust-unverified: var(--trust-unverified);
+  --color-trust-doubtful: var(--trust-doubtful);
+}
+
+@layer base {
+  html {
+    font-feature-settings: "kern", "liga";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--press) 25%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.01em;
+}
+
+@utility smallcaps {
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}

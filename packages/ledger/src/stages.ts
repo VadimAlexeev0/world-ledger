@@ -1,0 +1,97 @@
+// Structured outputs of the smaller pipeline stages.
+import {
+  impacts,
+  levels,
+  thesisRelations,
+} from "@world-ledger/db/schema/ledger";
+import { z } from "zod";
+
+import { families } from "./taxonomy";
+import { judgedDimensionsSchema, incentiveValues } from "./trust";
+
+const [firstFamily, ...otherFamilies] = families;
+if (!firstFamily) {
+  throw new Error("Taxonomy is empty");
+}
+
+export const triageSchema = z.object({
+  newsworthy: z.boolean(),
+  reason: z.string(),
+  family: z.enum([firstFamily, ...otherFamilies]),
+  impact: z.enum(impacts),
+});
+
+export type Triage = z.infer<typeof triageSchema>;
+
+export const resolutionSchema = z.object({
+  decisions: z.array(
+    z.object({
+      mention: z.string(),
+      // A candidate ID from the list, or "new".
+      choice: z.string(),
+      confidence: z.enum(levels),
+    })
+  ),
+});
+
+export type Resolution = z.infer<typeof resolutionSchema>;
+
+export const matchSchema = z.object({
+  decisions: z.array(
+    z.object({
+      occurrence: z.string(),
+      action: z.enum(["attach", "create"]),
+      event_id: z.string().nullable(),
+      confidence: z.enum(levels),
+      alternative_event_id: z.string().nullable(),
+      reason: z.string(),
+    })
+  ),
+});
+
+export type Match = z.infer<typeof matchSchema>;
+
+export const gateSchema = z.object({
+  action: z.enum(["attach", "create"]),
+  event_id: z.string().nullable(),
+  reason: z.string(),
+});
+
+export type GateDecision = z.infer<typeof gateSchema>;
+
+export const assessmentSchema = z.object({
+  incentives: z.array(
+    z.object({
+      party: z.string(),
+      interest: z.string(),
+      alignment: z.enum(incentiveValues),
+    })
+  ),
+  dimensions: judgedDimensionsSchema,
+  rationale: z.string(),
+});
+
+export type AssessmentOutput = z.infer<typeof assessmentSchema>;
+
+export const thesisMatchSchema = z.object({
+  action: z.enum(["link", "create", "none"]),
+  thesis_id: z.string().nullable(),
+  proposition: z.string().nullable(),
+  relation: z.enum(thesisRelations),
+  rationale: z.string(),
+});
+
+export type ThesisMatch = z.infer<typeof thesisMatchSchema>;
+
+export const thesisAssessmentSchema = z.object({
+  incentives: z.array(
+    z.object({
+      party: z.string(),
+      interest: z.string(),
+      alignment: z.enum(incentiveValues),
+    })
+  ),
+  rationale: z.string(),
+});
+
+export type ThesisAssessmentOutput = z.infer<typeof thesisAssessmentSchema>;

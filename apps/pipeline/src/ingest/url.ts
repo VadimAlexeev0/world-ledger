@@ -1,0 +1,39 @@
+const TRACKING_PARAMS =
+  /^(?:utm_|fbclid$|gclid$|ocid$|cmpid$|at_|ns_|ito$|ref$|rss$|traffic_source$)/iu;
+
+// Media pages carry a player and a caption, not the full body text the ledger needs (D15).
+const MEDIA_SEGMENT =
+  /^(?:videos?|photos?|gallery|galleries|podcasts?|audio|live-tv)$/iu;
+
+/** Normalizes an article URL so the same article from one feed always fingerprints identically. */
+export const canonicalizeUrl = (raw: string): string => {
+  const url = new URL(raw.trim());
+  url.hash = "";
+  url.hostname = url.hostname.toLowerCase();
+  // oxlint-disable-next-line unicorn/no-useless-spread -- copy keys first: deleting while iterating the live iterator skips entries
+  for (const key of [...url.searchParams.keys()]) {
+    if (TRACKING_PARAMS.test(key)) {
+      url.searchParams.delete(key);
+    }
+  }
+  url.searchParams.sort();
+  if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
+    url.pathname = url.pathname.slice(0, -1);
+  }
+  return url.toString();
+};
+
+export const isMediaPage = (url: string): boolean =>
+  new URL(url).pathname
+    .split("/")
+    .some((segment) => MEDIA_SEGMENT.test(segment));
+
+export const sha256 = async (text: string): Promise<string> => {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text)
+  );
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+};

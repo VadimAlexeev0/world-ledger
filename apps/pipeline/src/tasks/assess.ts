@@ -1,0 +1,319 @@
+import { source } from "@world-ledger/db/schema/ingest";
+import {
+  assessment,
+  assertion,
+  claim,
+  claimRelation,
+  correction,
+  entity,
+  event,
+  eventUpdate,
+  thesisClaim,
+} from "@world-ledger/db/schema/ledger";
+import type { TrustLabel } from "@world-ledger/db/schema/ledger";
+import { newId } from "@world-ledger/ledger/ids";
+import { assessmentSchema } from "@world-ledger/ledger/stages";
+import {
+  TRUST_RULES_VERSION,
+  deriveTrustLabel,
+} from "@world-ledger/ledger/trust";
+import type { Dimensions } from "@world-ledger/ledger/trust";
+import { stageConfig } from "@world-ledger/llm/config";
+import {
+  ASSESS_PROMPT_VERSION,
+  ASSESS_SYSTEM,
+  buildAssessPrompt,
+} from "@world-ledger/llm/prompts/assess";
+import { and, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
+
+import { addMarker } from "../markers";
+import type { Services } from "../services";
+import { enqueueTasks } from "./messages";
+import type { TaskMessage } from "./messages";
+
+const DAY_MS = 86_400_000;
+const FLAP_THRESHOLD = 2;
+
+const provenanceHealth = (
+  states: string[]
+): Dimensions["provenance_health"] => {
+  // Every() is true for no assertions: nothing traceable is broken provenance.
+  if (states.every((s) => s === "broken")) {
+    return "broken";
+  }
+  return states.every((s) => s === "complete") ? "complete" : "partial";
+};
+
+const loadCompeting = async ({ db }: Services, claimId: string) => {
+  const relations = await db
+    .select()
+    .from(claimRelation)
+    .where(
+      or(
+        eq(claimRelation.claimId, claimId),
+        eq(claimRelation.otherClaimId, claimId)
+      )
+    );
+  const otherIds = relations.map((r) =>
+    r.claimId === claimId ? r.otherClaimId : r.claimId
+  );
+  if (otherIds.length === 0) {
+    return [];
+  }
+  const others = await db
+    .select({
+      id: claim.id,
+      proposition: claim.proposition,
+      label: claim.trustLabel,
+    })
+    .from(claim)
+    .where(inArray(claim.id, otherIds));
+  return relations.flatMap((r) => {
+    const other = others.find(
+      (o) => o.id === (r.claimId === claimId ? r.otherClaimId : r.claimId)
+    );
+    return other
+      ? [{ proposition: other.proposition, kind: r.kind, label: other.label }]
+      : [];
+  });
+};
+
+export const refreshTrustSummary = async (
+  { db }: Services,
+  eventId: string
+) => {
+  const rows = await db
+    .select({ label: claim.trustLabel, n: sql<number>`count(*)` })
+    .from(claim)
+    .where(and(eq(claim.eventId, eventId), isNull(claim.supersededBy)))
+    .groupBy(claim.trustLabel);
+  const summary: Partial<Record<TrustLabel, number>> = {};
+  for (const row of rows) {
+    if (row.label) {
+      summary[row.label] = row.n;
+    }
+  }
+  await db
+    .update(event)
+    .set({ trustSummary: summary })
+    .where(eq(event.id, eventId));
+};
+
+const flagFlapping = async (services: Services, claimId: string) => {
+  const recent = await services.db
+    .select({ label: assessment.label })
+    .from(assessment)
+    .where(
+      and(
+        eq(assessment.targetType, "claim"),
+        eq(assessment.targetId, claimId),
+        gte(assessment.createdAt, new Date(Date.now() - DAY_MS))
+      )
+    )
+    .orderBy(assessment.version);
+  let flips = 0;
+  for (let i = 1; i < recent.length; i += 1) {
+    if (recent[i]?.label !== recent[i - 1]?.label) {
+      flips += 1;
+    }
+  }
+  if (flips >= FLAP_THRESHOLD) {
+    await addMarker(services.db, {
+      kind: "label_flapping",
+      targetType: "claim",
+      targetId: claimId,
+      message: `Trust label changed ${flips} times in 24 hours`,
+    });
+  }
+};
+
+/** The owner's latest label override for a claim, if any: it outranks the rules (D21). */
+const labelOverrideFor = async (
+  { db }: Services,
+  claimId: string
+): Promise<TrustLabel | null> => {
+  const [latest] = await db
+    .select({ payload: correction.payload })
+    .from(correction)
+    .where(
+      and(
+        eq(correction.kind, "label_override"),
+        eq(correction.targetType, "claim"),
+        eq(correction.targetId, claimId)
+      )
+    )
+    .orderBy(desc(correction.createdAt))
+    .limit(1);
+  return (
+    (latest?.payload as { label: TrustLabel | null } | undefined)?.label ?? null
+  );
+};
+
+/** Assesses one claim: the model judges dimensions, rules derive the label (D8). */
+export const assessClaim = async (
+  services: Services,
+  claimId: string
+): Promise<void> => {
+  const { db, llm, env } = services;
+  const [row] = await db
+    .select({
+      claim,
+      eventTitle: event.title,
+      eventSummary: event.summary,
+    })
+    .from(claim)
+    .innerJoin(event, eq(event.id, claim.eventId))
+    .where(eq(claim.id, claimId))
+    .limit(1);
+  if (!row || row.claim.supersededBy) {
+    return;
+  }
+  const [latest] = await db
+    .select({ version: assessment.version, createdAt: assessment.createdAt })
+    .from(assessment)
+    .where(
+      and(eq(assessment.targetType, "claim"), eq(assessment.targetId, claimId))
+    )
+    .orderBy(desc(assessment.version))
+    .limit(1);
+  // Idempotent: nothing changed since the last assessment.
+  if (latest && latest.createdAt >= row.claim.updatedAt) {
+    return;
+  }
+
+  const assertions = await db
+    .select({
+      stance: assertion.stance,
+      actor: assertion.actorLabel,
+      actorDescription: entity.description,
+      relayChain: assertion.relayChain,
+      outlet: source.name,
+      originGroup: assertion.originGroup,
+      bloc: assertion.bloc,
+      span: assertion.span,
+      spanEnglish: assertion.spanEnglish,
+      provenance: assertion.provenance,
+    })
+    .from(assertion)
+    .innerJoin(source, eq(source.id, assertion.sourceId))
+    .leftJoin(entity, eq(entity.id, assertion.actorEntityId))
+    .where(eq(assertion.claimId, claimId));
+  const competing = await loadCompeting(services, claimId);
+
+  const output = await llm.run({
+    stage: "assess",
+    promptVersion: ASSESS_PROMPT_VERSION,
+    system: ASSESS_SYSTEM,
+    prompt: buildAssessPrompt({
+      claim: {
+        id: claimId,
+        proposition: row.claim.proposition,
+        modality: row.claim.modality,
+        highImpact: row.claim.highImpact,
+      },
+      event: { title: row.eventTitle, summary: row.eventSummary },
+      assertions: assertions.map((a) => ({
+        stance: a.stance,
+        actor: a.actor,
+        actorDescription: a.actorDescription,
+        // Intermediaries only: the actor and outlet are shown separately.
+        relayChain: a.relayChain.slice(1, -1).map((hop) => hop.label),
+        outlet: a.outlet,
+        originGroup: a.originGroup,
+        bloc: a.bloc,
+        span: a.spanEnglish ?? a.span,
+      })),
+      competing,
+      counts: {
+        outlets: new Set(assertions.map((a) => a.outlet)).size,
+        originGroups: new Set(assertions.map((a) => a.originGroup)).size,
+        blocs: new Set(assertions.map((a) => a.bloc)).size,
+      },
+    }),
+    schema: assessmentSchema,
+    refId: claimId,
+  });
+
+  const dimensions: Dimensions = {
+    ...output.dimensions,
+    provenance_health: provenanceHealth(assertions.map((a) => a.provenance)),
+  };
+  const label =
+    (await labelOverrideFor(services, claimId)) ?? deriveTrustLabel(dimensions);
+  const previous = row.claim.trustLabel;
+  const now = new Date();
+  await db.batch([
+    db.insert(assessment).values({
+      id: newId("asm"),
+      targetType: "claim",
+      targetId: claimId,
+      version: (latest?.version ?? 0) + 1,
+      dimensions,
+      incentives: output.incentives,
+      rationale: output.rationale,
+      label,
+      rulesVersion: TRUST_RULES_VERSION,
+      model: stageConfig.assess.model,
+      promptVersion: ASSESS_PROMPT_VERSION,
+    }),
+    db
+      .update(claim)
+      .set(
+        previous === label
+          ? { trustLabel: label, updatedAt: row.claim.updatedAt }
+          : {
+              trustLabel: label,
+              labelChangedAt: now,
+              updatedAt: row.claim.updatedAt,
+            }
+      )
+      .where(eq(claim.id, claimId)),
+  ]);
+  await refreshTrustSummary(services, row.claim.eventId);
+
+  // A trust change on an assessed claim is a material update (D5).
+  if (previous && previous !== label) {
+    await db.insert(eventUpdate).values({
+      id: newId("up"),
+      eventId: row.claim.eventId,
+      kind: "assessment",
+      material: true,
+      headline: `Now ${label}: ${row.claim.proposition}`,
+      detail: { claimId, from: previous, to: label },
+      claimIds: [claimId],
+      documentIds: [],
+    });
+    await db
+      .update(event)
+      .set({ lastMaterialAt: now })
+      .where(eq(event.id, row.claim.eventId));
+    await env.FEED_HUB.getByName("global").ping();
+    await flagFlapping(services, claimId);
+  }
+  if (row.claim.highImpact && dimensions.independent_corroboration === "none") {
+    await addMarker(db, {
+      kind: "high_impact_single_origin",
+      targetType: "claim",
+      targetId: claimId,
+      message: `High-impact claim (${row.claim.highImpact}) rests on a single origin`,
+    });
+  }
+  if (dimensions.provenance_health !== "complete") {
+    await addMarker(db, {
+      kind: "broken_provenance",
+      targetType: "claim",
+      targetId: claimId,
+      message: `Provenance is ${dimensions.provenance_health}: some assertions lack an identified speaker`,
+    });
+  }
+
+  const theses = await db
+    .select({ thesisId: thesisClaim.thesisId })
+    .from(thesisClaim)
+    .where(eq(thesisClaim.claimId, claimId));
+  const followUps: TaskMessage[] = theses.map((t) => ({
+    kind: "assess_thesis",
+    thesisId: t.thesisId,
+  }));
+  await enqueueTasks(env.TASK_QUEUE, followUps);
+};

@@ -11,6 +11,7 @@ declare global {
 
 declare module "cloudflare:workers" {
   namespace Cloudflare {
+    // oxlint-disable-next-line typescript/no-empty-interface, typescript/no-empty-object-type -- module augmentation must be an interface to merge with Cloudflare.Env
     export interface Env extends CloudflareEnv {}
   }
 }

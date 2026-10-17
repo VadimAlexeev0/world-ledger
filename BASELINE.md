@@ -1,0 +1,453 @@
+# World Ledger: Baseline v1
+
+Status: **confirmed**, 17 Oct 2026. Supersedes `context.md` (Aug 2026), "Unified Product & System Design v0.2" (Jul 2026) and all earlier repos. Those were read for lessons only. Every decision below was confirmed explicitly.
+
+---
+
+## 1. North star
+
+World Ledger is an autonomous, event-first record of what is happening in the world.
+
+- It ingests sources in any language and extracts literal, quote-verified claims.
+- It resolves those claims onto canonical events and entities.
+- It judges credibility through explicit offensive-realist reasoning about evidence and incentives.
+- It presents the result as a live chronological stream that updates as understanding changes.
+
+It is built as a consumer product. It is operated for, and used only by, the owner until a much later stage.
+
+## 2. Decision register
+
+| # | Area | Decision |
+| --- | --- | --- |
+| D1 | Audience | Consumer-grade architecture. Single user (the owner) until much later. |
+| D2 | Autonomy | **The system never waits for a human.** When unsure, it applies its best judgement and records the uncertainty in the ledger. Uncertain items are listed for later correction (§5.4). |
+| D3 | Ledger | Event-first. History is append-only. Current Understanding is a projection over the history, never an overwrite. |
+| D4 | Corrections | Admin fixes (merge, split, entity correction, label override) are appended as `correction` records with admin attribution. History stays visible. |
+| D5 | Experience | Home is a **chronological stream of material updates**: new events, plus updates that change understanding, contestation or trust. Repeat coverage strengthens sources silently. |
+| D6 | First slice | Claims and competing claims. |
+| D7 | Claims | Each claim belongs to one event. Claims can also link to **Theses**, long-running propositions that span events. Both are in V1. |
+| D8 | Trust | Hybrid. A reasoning LLM produces dimension values and a rationale. Deterministic rules derive the trust label. |
+| D9 | Lens | **Offensive realism**, applied everywhere and across all domains, as the product's baseline voice and operating outlook. Later, personalization reframes from that baseline. |
+| D10 | Literalness | Extraction is lens-free. Every claim cites a **verbatim reporting span**: the exact sentence in the document that carries the claim, attributed to the outlet that relayed it. Code verifies each span. |
+| D11 | Entities | Canonical and linked to Wikidata. Identity is enforced by D1 unique keys. |
+| D12 | Event links | Typed edges between events are in V1. |
+| D13 | Taxonomy | Occurrence types are adapted from CAMEO/PLOVER and extended with non-political families. |
+| D14 | Language | Multilingual in, English out. Translation into the reader's language comes later. |
+| D15 | Sources | All world news, including **state-affiliated media from every bloc**, each labelled with its origin group. Full body text is required. Telegram is deferred. |
+| D16 | Backfill | None. The ledger starts empty at go-live. |
+| D17 | Latency | About **5–10 minutes** from fetch to feed. Updates are batched per event. |
+| D18 | Reporting | Grounded written reports and personalization are a later layer. |
+| D19 | Research agent | Built after the core loop is proven. |
+| D20 | Consumer surfaces now | Multi-user auth with profiles and roles, plus an admin console. Social features and billing are deferred. |
+| D21 | Native | Expo reaches **reader parity** in V1: login, stream, and event, claim, thesis and entity pages. There is no admin in native. |
+| D22 | Stack | pnpm and a fresh Better-T-Stack project. TanStack Start web, a Hono + oRPC API Worker, Expo native, a pipeline Worker. Deployed with Alchemy. |
+| D23 | Data | One D1 database as the system of record, R2 for source text, Vectorize for retrieval. Volume is about 1–3k documents a day. |
+| D24 | Pipeline | One Workflow per document, plus one integrator Durable Object per event (§6). |
+| D25 | Creation | A **single global CreationGate** Durable Object serializes creation of new events and theses. Attaching to an existing one skips the gate. |
+| D26 | Domain | `worldledger.co.uk` serves web and `api.worldledger.co.uk` serves the API, with cookies shared across subdomains. The `canary` stage uses `canary.` and `api-canary.` with its own cookie prefix. |
+| D27 | Push | A FeedHub Durable Object holds WebSocket (Hibernation API) connections and sends "something changed" pings. Clients re-read the API. |
+| D28 | Auth | Better Auth 1.7. Sign-up is invite-only, with admin and reader roles. |
+| D29 | Models | All calls go through Cloudflare AI Gateway with the owner's own Anthropic key. Claude Haiku 5.5 is the default for every pipeline stage; Sonnet 5.5 drafts gold labels and proposes bundles. Each stage's model is revisited from evaluation results. |
+| D30 | Quality | Evaluation comes first. Claude proposes about 50 gold documents, as bundles, from the first days of ingest. An LLM drafts the labels and the owner corrects them. |
+| D31 | Priority | Quality first. Cost is measured from day one and tuned later. |
+| D32 | Rebuild | The repo is replaced by a fresh scaffold, with no git history kept. This file is carried over. |
+
+## 3. Domain language
+
+`context.md` will be regenerated from this section.
+
+**Source**
+
+- A publisher or feed. Its metadata covers **origin group** (ownership or state affiliation and bloc), country, language and kind: outlet, wire, state media, public broadcaster, official, aggregator.
+- It is never a credibility score.
+
+**Document**
+
+- One captured item. Its metadata lives in D1 and its extracted body text in R2.
+- A document with no body text is a **Scrape Failure** and is never processed.
+
+**Mention**
+
+- A span in a document that refers to an entity: a surface form plus its context.
+
+**Entity**
+
+- A canonical person, organization, state, place or instrument.
+- It carries aliases in several languages and an optional Wikidata QID.
+- Its **dossier** holds role history and links to events, claims and theses.
+
+**Occurrence**
+
+- Extraction output: something a document reports as having happened, with a type, a place, a time and its precision, and participants.
+- It is not a ledger record.
+
+**Event**
+
+- A ledger record of one occurrence, or one that is still developing, scoped at a level useful for understanding.
+- It is visible from the moment it is created.
+
+**Event Update**
+
+- An append-only record of how an event changed. Its kind is one of: `created`, `claims`, `context`, `assessment`, `correction`, `materiality`, `merge`, `split`.
+
+**Material Update**
+
+- An event update that changes understanding, contestation, trust or impact. Only material updates enter the stream.
+
+**Current Understanding**
+
+- A structured projection over an event's history. Every statement in it references claim IDs.
+
+**Event Link**
+
+- A typed, directed edge between two events. The types are `follows`, `caused_by`, `retaliation_for`, `escalation_of`, `de_escalation_of`, `response_to`, `part_of`, `contradicts`, `supersedes` and `related`.
+- Each link carries a rationale and a confidence.
+
+**Topic**
+
+- A broad ongoing subject that contains events. It is never itself an event.
+
+**Claim**
+
+- A normalized proposition within the scope of one event.
+- It is supported, challenged, denied or contextualized by assertions.
+
+**Thesis**
+
+- A durable proposition about the world that persists across events, e.g. "Iran enriches uranium to 60%".
+- It aggregates event-scoped claims over time and has its own assessment history.
+
+**Assertion**
+
+- A record that an actor, through a document, asserted, supported, denied or contextualized a claim.
+- It carries a verbatim reporting span (in the original language, plus an English translation), its character offsets, a stance, and the **relay chain** (e.g. "officials", relayed by an outlet).
+
+**Competing Claim**
+
+- A claim that conflicts with another claim about the same event or thesis. Neither is resolved away.
+
+**Assessment**
+
+- A versioned LLM output for a claim or thesis: dimension values, an offensive-realist incentive analysis of each asserting party, and a written rationale.
+- Assessments are append-only.
+
+**Trust Label**
+
+- Derived by rules from the latest assessment. One of `confirmed`, `corroborated`, `contested`, `unverified`, `doubtful`.
+
+**Uncertainty Marker**
+
+- A record of something the system decided without being confident (§5.4). It is visible in the ledger and listed for later correction.
+
+Avoid these terms: story or article cluster (use Event), fact as a record type (use Claim with a label), truth score, bias score, candidate store, processing batch, flag-and-wait.
+
+## 4. Editorial lens: offensive realism as method
+
+**Method.**
+
+- The international system is anarchic. Great powers maximize relative power because security is never assured, and regional hegemony is the ceiling they pursue.
+- Analysis explains behaviour through power, security competition, capabilities, geography, balancing and buck-passing. It does not use moralistic framing.
+- The lens applies **in every domain**:
+  - business and technology as sources of state capability and economic power;
+  - energy, food and supply chains as leverage;
+  - science and health as capability and dependency;
+  - disasters and their effect on states' relative positions.
+- Every party's statements are evidence from an interested actor. That includes governments, militaries, armed groups, NGOs and outlets of every bloc.
+- No actor's word is privileged for being Western, official or prominent.
+- A **statement against interest** outweighs a self-serving one.
+- **Cross-bloc** corroboration outweighs corroboration within one bloc.
+
+**Guardrails.**
+
+1. The lens shapes judgement and explanation, never the record. Extraction prompts are lens-free and spans are verified by code.
+2. Prompts contain the method, never conclusions. No hard-coded figures, casualty counts, predetermined stances on any conflict, or vocabulary lists.
+3. Symmetry is tested. The evaluation set contains mirrored cases (the same kind of claim from opposing great powers or blocs), and assessments must treat them alike.
+4. Competing claims are always kept and shown. The lens weighs them and never removes them.
+5. Ledger records keep the sources' own vocabulary, attributed to the source. The product's own voice is plain and descriptive, with realist analysis alongside.
+
+## 5. Trust model
+
+### 5.1 Assessment dimensions
+
+The LLM produces these per claim and per thesis.
+
+| Dimension | Values | Meaning |
+| --- | --- | --- |
+| `independent_corroboration` | none / single-bloc / cross-bloc | How many independent origin groups support the claim. Syndicated copies count as one. |
+| `evidence_proximity` | primary / direct-witness / official / secondary / unknown | The best assertion's closeness to the occurrence, following the relay chain. |
+| `incentive_alignment` | against-interest / neutral / self-serving | For the strongest asserting party, in realist terms. |
+| `contestation` | none / minor / material / high | How strongly the claim is disputed by parties able to know. |
+| `specificity` | low / medium / high | Whether it is checkable. Vague claims are never confirmed by repetition. |
+| `plausibility` | low / medium / high | The realist judgement given capabilities, patterns and context, with a rationale. |
+| `provenance_health` | complete / partial / broken | **Computed by code**: whether the span verified and the relay chain is intact. |
+
+`prominence` (the raw coverage count) is stored but **never feeds trust**.
+
+### 5.2 Trust label rules
+
+A pure, versioned function in `packages/ledger`. The thresholds are calibrated in evaluation. The rules below are illustrative:
+
+- `confirmed`: cross-bloc support, primary or direct-witness evidence, contestation at most minor, and high specificity.
+- `contested`: material or high contestation.
+- `doubtful`: a self-serving, single-bloc claim with low plausibility, or one contradicted by an against-interest statement.
+- `unverified`: a single origin with no other signal.
+- `corroborated`: anything else with independent support.
+
+### 5.3 Event level
+
+An event carries **boundary confidence** (low / medium / high), a measure of whether it is scoped correctly, plus an aggregate of its key claims' labels. There is no event truth score.
+
+### 5.4 Uncertainty markers (never blocking)
+
+The system always proceeds with its best judgement. In each of these cases it writes an Uncertainty Marker on the affected record, and the marker shows in the UI:
+
+- An ambiguous event match. The system attaches to its best guess, sets boundary confidence to low and records the alternative event ID.
+- A suspected duplicate or merge candidate. It records the pair and does not merge automatically.
+- A high-impact claim (casualties, attribution of an attack, WMD, change of leadership) resting on a single origin, or one whose label flipped two or more times in 24 hours.
+- An ambiguous entity resolution on a central entity. It records the alternative candidates.
+- Broken provenance on an assertion that the current understanding depends on.
+- Repeated stage failure (dead-lettered work).
+
+Markers appear in the **admin console queue** and a **daily email digest**. Resolving one appends a `correction` record (D4).
+
+## 6. Pipeline
+
+### 6.1 Shape
+
+```
+cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body ─► R2 text, D1 document
+                                                                          │
+                       Workflow ProcessDocument (instance id = document id)
+                         1 triage    cheap model: language, newsworthiness, impact hint
+                         2 extract   mid model, structured output; spans verified in code
+                         3 resolve   alias → Vectorize → Wikidata → LLM picks only if ambiguous
+                         4 match     SQL + Vectorize candidates → strong model: attach / create
+                                       └─ create ─► CreationGate DO (global): recheck → create or redirect
+                         5 hand-off ─► EventIntegrator DO (one per event)
+                                                                          │ ~5 min debounce; early flush on high impact
+                       EventIntegrator: strong model → write plan → zod + reference checks
+                                        → D1 batch (one transaction) + receipt
+                                                                          │
+                       Queue:assess   ─► reasoning model → dimensions → rules → label
+                       Queue:thesis   ─► thesis matching (new theses via CreationGate)
+                                                                          │
+                       FeedHub DO ─► WebSocket "changed" pings ─► clients re-read the API
+```
+
+### 6.2 Why these primitives
+
+| Need | Primitive | Reason |
+| --- | --- | --- |
+| Fetch fan-out and backpressure | Queues | At-least-once delivery, batching, a dead-letter queue (DLQ), autoscaling. Messages carry IDs only, which fits the 128 KB limit. |
+| Multi-step LLM work per document | Workflows | Durable per-step retries, no wall-clock limit, and the instance ID gives idempotency. About 3k docs × 5 steps a day is roughly 450k steps a month, which the included tier covers. |
+| A single writer for creation and integration | Durable Objects | D1 has no row locks, so racing writers would produce duplicate events or lost updates. |
+| Coalesced integration | DO alarms | Several documents about one event are integrated in one call, which is cheaper and more coherent. Receipts make it idempotent. |
+| Live push | DO WebSocket Hibernation | Idle sockets aren't billed. This is the pattern the docs recommend. |
+| Gated pages | Browser Run (formerly Browser Rendering) quick actions | Used only as a fallback when a direct fetch fails or extracts nothing. |
+
+### 6.3 Extraction (per document, no ledger context)
+
+- Input is the full text, delimited and treated as untrusted data. The model has no tools.
+- Output, in a strict schema:
+  - occurrences: a CAMEO/PLOVER-derived type, place, a normalized time range with precision, and participants;
+  - claims: proposition and modality;
+  - assertions: actor mention, relay chain, stance, and the **verbatim reporting span**;
+  - mentions.
+- Returning nothing is allowed.
+- **Span check:** after Unicode and whitespace normalization, each span must be an exact substring of the R2 text. Its offsets are recorded. Spans that fail are dropped and logged.
+- Non-English spans are stored in the original language, plus an English translation labelled as a translation.
+- Each call records the model, prompt version, schema version, input hash, tokens and cost.
+
+### 6.4 Entity resolution
+
+1. An exact normalized-alias match in D1.
+2. Otherwise, gather candidates: Vectorize entity-index neighbours, plus Wikidata `wbsearchentities` results (cached in D1 and sent with a proper User-Agent).
+3. A small model picks a candidate ID or `new`. Code rejects any ID that isn't in the candidate list. If the pick is ambiguous and the entity is central, the system writes an uncertainty marker.
+4. Insert with `INSERT … ON CONFLICT DO NOTHING`, keyed on a unique QID, or else on a unique (type, normalized name).
+
+### 6.5 Event matching
+
+**Candidates**
+
+- A D1 query on:
+  - the time window, widened by the time's precision;
+  - the country, or the neighbouring region;
+  - the occurrence-type family.
+- Plus Vectorize event neighbours, filtered by date bucket.
+- Plus events with overlapping entities.
+- At most about 10 candidates, each given as a compact summary of its current understanding.
+
+**Decision**
+
+- The output is `attach(event_id, role)` or `create`, with a reason and a confidence.
+- When confidence is low, the system attaches to its best guess and writes an uncertainty marker.
+
+**Creating an event**
+
+- A `create` decision goes through the **global CreationGate**.
+- The gate reruns retrieval, including events created in the last few minutes that aren't yet in Vectorize, and then either redirects to an existing event or creates a new one.
+- Attaches skip the gate.
+
+**Merging**
+
+- Mature events are never merged automatically. Suspected duplicates get a marker.
+
+### 6.6 Integration (EventIntegrator, one per event)
+
+1. The object holds pending extractions for its event. A debounce alarm (3 minutes; 1 minute for a new event; 30 seconds for high-impact hints) loads the event graph from D1. A merged event forwards its pending work to the event it was merged into.
+2. The strong model produces a **write plan**:
+   - claim merges and new claims, and the assertions attached to them;
+   - competing-claim links;
+   - the change to Current Understanding, and whether it is material;
+   - event-link proposals, chosen from related events retrieved by the integrator;
+   - requests to link claims to theses.
+3. The plan is validated with zod, and every reference is checked to exist or to be created within the same plan. An invalid plan is retried once with the errors; a second failure applies a deterministic fallback (one claim per extracted claim) and writes a marker.
+4. The plan is applied as **one D1 batch** (a single transaction), together with a receipt keyed on (event, extraction-set hash, plan version). Replays are no-ops.
+5. After the commit: enqueue `assess` and `thesis`, ping FeedHub, and mark the documents as processed.
+
+### 6.7 Assessment and Theses
+
+**Assessment**
+
+- Runs with adaptive thinking, for each changed claim or thesis. An owner label override (a `correction`) outranks the rules.
+- Inputs: the claim, every assertion with its origin group and relay chain, the competing claims, and the asserting actors' dossiers.
+- Outputs: the §5.1 dimensions, an incentive analysis and a rationale. The rules then assign the label.
+
+**Thesis matching**
+
+- Candidates come from the Vectorize claim and thesis indexes, plus entity overlap.
+- The LLM decides whether to link the claim to an existing thesis or create a new one.
+- New theses are created through the CreationGate.
+
+### 6.8 Failure model
+
+- Every message and step carries a stable ID and an idempotency key.
+- Each queue has a DLQ. A dead-lettered item writes an uncertainty marker.
+- No document is silently dropped. Each one ends `processed`, `skipped` (with the triage reason) or `failed` (with a marker).
+- A daily budget (`DAILY_BUDGET_USD`, measured from `llm_call`) pauses optional stages, such as thesis matching, at 80% of the budget, and new document processing at 100%. Discovery and fetching never pause. Paused documents are picked up when spend allows, if they are under 24 hours old.
+- A model refusal is retried once on the fallback model; a second refusal fails the step and writes a `refusal` marker.
+
+## 7. Platform
+
+### 7.1 Repository layout
+
+```
+apps/web        TanStack Start: stream, event, claim, thesis and entity pages; admin console
+apps/server     Hono + oRPC + Better Auth (api.worldledger.co.uk); proxies /feed to FeedHub
+apps/native     Expo (Uniwind), reader parity
+apps/pipeline   cron, queue consumers, ProcessDocument Workflow, CreationGate, EventIntegrator and FeedHub DOs
+packages/db     Drizzle schema and migrations (single D1)
+packages/ledger domain types, zod write-plan schemas, trust rules (pure, no I/O)
+packages/llm    Anthropic SDK client via AI Gateway, per-stage model config, prompts, structured outputs
+packages/api    oRPC routers
+packages/auth   Better Auth config
+packages/evals  gold corpus, per-stage scorers, runner
+packages/infra  Alchemy: D1, R2, Vectorize, Queues, Workflows, DOs, Workers, custom domains
+packages/env, packages/ui, packages/config   (scaffold)
+```
+
+### 7.2 Storage and capacity
+
+**R2** stores `documents/{id}.txt`. At about 30 MB a day that is roughly 11 GB a year, which costs very little.
+
+**D1** holds:
+
+- document metadata;
+- entities, events, claims, theses, assertions (spans and offsets), assessments, updates, links and markers;
+- auth and application data.
+
+The estimate is 3–5 GB a year against the hard 10 GB cap:
+
+- Usage is watched from the first deploy.
+- **When D1 passes 6 GB**, cold data moves into a per-year archive D1: raw extraction outputs, superseded assessment versions, and old document metadata.
+
+**Vectorize** has three indexes: `entities`, `events` and `claims` (which also holds theses).
+
+- The embedding model version is stored in each vector's metadata.
+- Metadata indexes (`kind`, `date_bucket`, `country`, `family`) are created before the first insert.
+- The embedding model is Workers AI `@cf/baai/bge-m3` (multilingual, 1024 dimensions).
+
+**Backups:** D1 Time Travel (30 days). A weekly export to R2 is a later addition.
+
+### 7.3 Auth
+
+- Better Auth runs on `api.worldledger.co.uk/api/auth/*`, using `@better-auth/drizzle-adapter` (sqlite) and `nodejs_compat`.
+- Cookies use `crossSubDomainCookies` with domain `worldledger.co.uk`. `trustedOrigins` lists the web origin and the Expo scheme.
+- The admin plugin defines `reader` and `admin` roles. The owner is bootstrapped as admin.
+- Invite-only sign-up:
+  - `databaseHooks.user.create.before` enforces an allowlist of invites (plus `OWNER_EMAIL`), which covers every sign-in method and assigns the invited role.
+- Expo uses `@better-auth/expo` with SecureStore and sends `authClient.getCookie()` to the API.
+- Rate limiting uses `database` storage keyed on `cf-connecting-ip`. No KV is used for auth.
+- Known caveat: on D1, Better Auth runs without transactions, so password reset and session revocation are not atomic. This is acceptable for now.
+
+### 7.4 Read side
+
+- The **stream** comes from a cursor over material updates, ordered by (time, ID). It is chronological, with filters by region, topic, entity and trust label.
+- The other routers serve event, claim, thesis, entity and topic pages, the admin console (sources, markers, corrections, cost), and the labelling view.
+- **FeedHub** only pings. Clients always re-read the data from the API.
+
+### 7.5 Models and email
+
+- Model access uses the Anthropic SDK, pointed at the AI Gateway's Anthropic endpoint. The key is a Worker secret.
+- Calls stream, use structured outputs (`output_config.format`, validated again with zod), set an effort level, and cache the system prompt. Documents are capped at 60k characters.
+- Each stage's model is configured in `packages/llm/src/config.ts`:
+
+| Stage     | Model      | Effort |
+| --------- | ---------- | ------ |
+| triage    | Haiku 5.5  | low    |
+| extract   | Haiku 5.5  | medium |
+| resolve   | Haiku 5.5  | low    |
+| match     | Haiku 5.5  | high   |
+| gate      | Haiku 5.5  | high   |
+| integrate | Haiku 5.5  | high   |
+| assess    | Haiku 5.5  | high   |
+| thesis    | Haiku 5.5  | medium |
+| label     | Sonnet 5.5 | high   |
+| bundle    | Sonnet 5.5 | high   |
+
+- Every Haiku stage falls back to Sonnet 5.5 on refusal. Every call is recorded in `llm_call` with tokens, cost, latency and stop reason.
+- AI Gateway metadata tags every call with its stage and reference ID.
+- The daily marker digest (07:00 UTC) is sent through Cloudflare Email Sending to `OWNER_EMAIL`.
+
+## 8. Quality: evaluation first
+
+**Corpus.** Claude proposes about 50 documents from the first days of ingest, grouped into **bundles**:
+
+- several outlets covering the same occurrence;
+- pairs from adversarial parties;
+- state media from several blocs;
+- non-English sources;
+- follow-ups that should update an existing event or thesis;
+- mirrored symmetry cases.
+
+**Labelling.** A strong model drafts the labels and the owner corrects them in the admin labelling view.
+
+**Scorers.**
+
+| Stage       | Measured                                           |
+| ----------- | -------------------------------------------------- |
+| Extraction  | claim recall, span validity, attribution precision |
+| Resolution  | accuracy, QID accuracy                             |
+| Matching    | attach/create accuracy, duplicate rate             |
+| Integration | claim dedup, competing-claim preservation          |
+| Assessment  | label agreement, symmetry                          |
+
+**Rule.** Every prompt or model change runs the suite, and results are compared against the previous run.
+
+## 9. Delivery layers
+
+Each layer works end to end before the next one starts.
+
+| Layer | Delivers | Done when |
+| --- | --- | --- |
+| **L0 Scaffold** | Fresh Better-T-Stack; Alchemy deploy to `worldledger.co.uk` and `api.` subdomain plus pipeline and native; invite-only Better Auth with roles; empty stream page | You log in on web and Expo against production |
+| **L1 Ingest** | Source registry (~20 outlets across blocs, including state media, multilingual); discovery, fetch, R2 text; source health in admin | Documents flow continuously, failures are visible, nothing is lost silently |
+| **L2 Evals + extraction** | Gold bundles and labelling view; extraction with span verification; entity resolution with Wikidata | Scores recorded; span validity is 100% after filtering |
+| **L3 Events + stream** | Matching, CreationGate, EventIntegrator, claims, assertions, competing claims, event links; live stream; event and claim pages on web and native | Multi-outlet bundles merge correctly; stream is live; replay produces no duplicates |
+| **L4 Credibility** | Assessments, trust rules and labels, uncertainty markers, admin queue, daily digest | Label agreement and symmetry pass |
+| **L5 Theses + dossiers** | Matching claims across events, entity dossiers, topic pages | Theses accumulate correctly over time |
+| **Later** | Research agent, grounded reports, personalization (reframing and translation), Telegram, social, billing, public launch with legal review | — |
+
+## 10. Non-goals for V1
+
+Generated article prose. Personalization. Comments and votes. Billing. Telegram, audio and video. Historical backfill. Public launch. Prediction or trading signals. Fine-tuning.

@@ -5,12 +5,16 @@ import * as SecureStore from "expo-secure-store";
 
 import { ENV } from "../src/env";
 
+const scheme = Constants.expoConfig?.scheme as string;
+
 export const authClient = createAuthClient({
   baseURL: ENV.EXPO_PUBLIC_SERVER_URL,
   plugins: [
     expoClient({
-      scheme: Constants.expoConfig?.scheme as string,
-      storagePrefix: Constants.expoConfig?.scheme as string,
+      scheme,
+      storagePrefix: scheme,
+      // Must match the server's AUTH_COOKIE_PREFIX or the session cookie is ignored.
+      cookiePrefix: ENV.EXPO_PUBLIC_AUTH_COOKIE_PREFIX,
       storage: SecureStore,
     }),
   ],

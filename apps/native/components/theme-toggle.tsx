@@ -8,11 +8,16 @@ import { useAppTheme } from "@/contexts/app-theme-context";
 
 const StyledIonicons = withUniwind(Ionicons);
 
-export function ThemeToggle() {
+export const ThemeToggle = () => {
   const { toggleTheme, isLight } = useAppTheme();
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        isLight ? "Switch to dark theme" : "Switch to light theme"
+      }
+      hitSlop={8}
       onPress={() => {
         if (Platform.OS === "ios") {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -32,4 +37,4 @@ export function ThemeToggle() {
       )}
     </Pressable>
   );
-}
+};

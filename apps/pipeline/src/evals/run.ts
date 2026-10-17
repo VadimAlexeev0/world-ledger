@@ -1,0 +1,345 @@
+import {
+  evalResult,
+  evalRun,
+  goldBundle,
+  goldDocument,
+  goldLabel,
+} from "@world-ledger/db/schema/eval";
+import { document, source } from "@world-ledger/db/schema/ingest";
+import { entity, eventDocument, mention } from "@world-ledger/db/schema/ledger";
+import {
+  meanOf,
+  scoreExtraction,
+  scoreMatching,
+  scoreResolution,
+} from "@world-ledger/evals/scorers";
+import type { ExtractionScore } from "@world-ledger/evals/scorers";
+import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
+import { newId } from "@world-ledger/ledger/ids";
+import {
+  BUNDLE_PROMPT_VERSION,
+  BUNDLE_SYSTEM,
+  buildBundlePrompt,
+  bundleProposalSchema,
+} from "@world-ledger/llm/prompts/bundle";
+import { WorkflowEntrypoint } from "cloudflare:workers";
+import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
+import { and, desc, eq, gte, inArray, isNotNull } from "drizzle-orm";
+
+import { loadBody, loadDocument } from "../process/document";
+import { runExtraction } from "../process/extract";
+import { createServices } from "../services";
+import type { Services } from "../services";
+
+const DAY_MS = 86_400_000;
+const CANDIDATE_DAYS = 4;
+const MAX_CANDIDATES = 400;
+
+export type GoldMention = VerifiedExtraction["mentions"][number] & {
+  qid?: string | null;
+};
+
+// Gold labels are verified extractions whose mentions may carry an owner-supplied QID.
+export type GoldExtraction = Omit<VerifiedExtraction, "mentions"> & {
+  mentions: GoldMention[];
+};
+
+/** Proposes gold bundles from recent ingest (D30); drafting labels is a separate run. */
+export const proposeBundles = async (services: Services): Promise<number> => {
+  const { db, llm } = services;
+  const candidates = await db
+    .select({
+      id: document.id,
+      source: source.name,
+      bloc: source.bloc,
+      language: document.language,
+      title: document.title,
+      publishedAt: document.publishedAt,
+    })
+    .from(document)
+    .innerJoin(source, eq(source.id, document.sourceId))
+    .where(
+      and(
+        isNotNull(document.bodyKey),
+        gte(
+          document.discoveredAt,
+          new Date(Date.now() - CANDIDATE_DAYS * DAY_MS)
+        )
+      )
+    )
+    .orderBy(desc(document.discoveredAt))
+    .limit(MAX_CANDIDATES);
+  const proposal = await llm.run({
+    stage: "bundle",
+    promptVersion: BUNDLE_PROMPT_VERSION,
+    system: BUNDLE_SYSTEM,
+    prompt: buildBundlePrompt(
+      candidates.map((c) => ({
+        ...c,
+        language: c.language ?? "?",
+        title: c.title ?? "(untitled)",
+      }))
+    ),
+    schema: bundleProposalSchema,
+  });
+  const known = new Set(candidates.map((c) => c.id));
+  const used = new Set<string>();
+  const ids = new Map(proposal.bundles.map((b) => [b.name, newId("gb")]));
+  let count = 0;
+  for (const bundle of proposal.bundles) {
+    const documents = bundle.documents.filter(
+      (d) => known.has(d.id) && !used.has(d.id)
+    );
+    const id = ids.get(bundle.name);
+    if (id && documents.length > 0) {
+      // oxlint-disable-next-line no-await-in-loop -- few bundles
+      await db.insert(goldBundle).values({
+        id,
+        name: bundle.name,
+        kind: bundle.kind,
+        rationale: bundle.rationale,
+        mirrorOf: bundle.mirror_of ? (ids.get(bundle.mirror_of) ?? null) : null,
+      });
+      for (const [position, d] of documents.entries()) {
+        used.add(d.id);
+        count += 1;
+        // oxlint-disable-next-line no-await-in-loop -- D1 caps bound parameters per statement
+        await db.insert(goldDocument).values({
+          bundleId: id,
+          documentId: d.id,
+          eventGroup: d.event_group,
+          position,
+        });
+      }
+    }
+  }
+  return count;
+};
+
+const goldDocumentIds = async ({ db }: Services): Promise<string[]> => {
+  const rows = await db
+    .selectDistinct({ id: goldDocument.documentId })
+    .from(goldDocument);
+  return rows.map((r) => r.id);
+};
+
+const labelOf = (row: { corrected: unknown; draft: unknown }): GoldExtraction =>
+  (row.corrected ?? row.draft) as GoldExtraction;
+
+const draftLabel = async (services: Services, documentId: string) => {
+  const doc = await loadDocument(services, documentId);
+  if (!doc?.bodyKey) {
+    return { skipped: true };
+  }
+  const report = await runExtraction(
+    services,
+    doc,
+    await loadBody(services.env, doc.bodyKey),
+    "label"
+  );
+  await services.db
+    .insert(goldLabel)
+    .values({ documentId, draft: report.extraction })
+    .onConflictDoUpdate({
+      target: goldLabel.documentId,
+      set: { draft: report.extraction },
+    });
+  return {
+    claims: report.extraction.claims.length,
+    dropped: report.spansDropped,
+  };
+};
+
+const scoreDocumentExtraction = async (
+  services: Services,
+  documentId: string
+): Promise<{ metrics: ExtractionScore; output: VerifiedExtraction } | null> => {
+  const [label] = await services.db
+    .select()
+    .from(goldLabel)
+    .where(eq(goldLabel.documentId, documentId))
+    .limit(1);
+  const doc = await loadDocument(services, documentId);
+  if (!(label && doc?.bodyKey)) {
+    return null;
+  }
+  const report = await runExtraction(
+    services,
+    doc,
+    await loadBody(services.env, doc.bodyKey)
+  );
+  return {
+    metrics: scoreExtraction(
+      labelOf(label) as VerifiedExtraction,
+      report.extraction,
+      {
+        total: report.spansTotal,
+        dropped: report.spansDropped,
+      }
+    ),
+    output: report.extraction,
+  };
+};
+
+const scoreLedgerMatching = async ({ db }: Services) => {
+  const gold = await db
+    .select({
+      bundleId: goldDocument.bundleId,
+      documentId: goldDocument.documentId,
+      eventGroup: goldDocument.eventGroup,
+    })
+    .from(goldDocument);
+  const placements = await db
+    .select({
+      documentId: eventDocument.documentId,
+      eventId: eventDocument.eventId,
+    })
+    .from(eventDocument)
+    .where(
+      inArray(
+        eventDocument.documentId,
+        gold.map((g) => g.documentId)
+      )
+    );
+  const byDocument = new Map<string, Set<string>>();
+  for (const p of placements) {
+    byDocument.set(
+      p.documentId,
+      (byDocument.get(p.documentId) ?? new Set()).add(p.eventId)
+    );
+  }
+  return scoreMatching(gold, byDocument);
+};
+
+const scoreLedgerResolution = async ({ db }: Services) => {
+  const labels = await db
+    .select()
+    .from(goldLabel)
+    .where(isNotNull(goldLabel.corrected));
+  const gold = labels.flatMap((l) =>
+    labelOf(l).mentions.flatMap((m) =>
+      m.qid ? [{ key: `${l.documentId}:${m.key}`, qid: m.qid }] : []
+    )
+  );
+  if (gold.length === 0) {
+    return scoreResolution([], new Map());
+  }
+  const resolved = await db
+    .select({ id: mention.id, qid: entity.qid })
+    .from(mention)
+    .leftJoin(entity, eq(entity.id, mention.entityId))
+    .where(
+      inArray(
+        mention.id,
+        gold.map((g) => g.key)
+      )
+    );
+  return scoreResolution(gold, new Map(resolved.map((r) => [r.id, r.qid])));
+};
+
+/** Runs one evaluation (or label drafting) durably, one step per gold document. */
+export class EvalRun extends WorkflowEntrypoint<Env, { runId: string }> {
+  async run(
+    event: Readonly<WorkflowEvent<{ runId: string }>>,
+    step: WorkflowStep
+  ) {
+    const { runId } = event.payload;
+    const finish = (metrics: unknown, error: string | null = null) =>
+      step.do("finish", async () => {
+        await createServices(this.env)
+          .db.update(evalRun)
+          .set({
+            status: error ? "failed" : "done",
+            metrics,
+            error,
+            finishedAt: new Date(),
+          })
+          .where(eq(evalRun.id, runId));
+      });
+    try {
+      const mode = await step.do("load", async () => {
+        const [row] = await createServices(this.env)
+          .db.select({ stage: evalRun.stage })
+          .from(evalRun)
+          .where(eq(evalRun.id, runId));
+        return row?.stage ?? "extraction";
+      });
+      if (mode === "matching") {
+        await finish(
+          await step.do("score", () =>
+            scoreLedgerMatching(createServices(this.env))
+          )
+        );
+        return;
+      }
+      if (mode === "resolution") {
+        await finish(
+          await step.do("score", () =>
+            scoreLedgerResolution(createServices(this.env))
+          )
+        );
+        return;
+      }
+      const ids = await step.do("documents", () =>
+        goldDocumentIds(createServices(this.env))
+      );
+      const scores: ExtractionScore[] = [];
+      for (const documentId of ids) {
+        if (mode === "draft_labels") {
+          // oxlint-disable-next-line no-await-in-loop -- one durable step per document
+          await step.do(
+            `draft-${documentId}`,
+            { retries: { limit: 2, delay: "30 seconds" } },
+            () => draftLabel(createServices(this.env), documentId)
+          );
+        } else {
+          // oxlint-disable-next-line no-await-in-loop -- one durable step per document
+          const metrics = await step.do(
+            `score-${documentId}`,
+            { retries: { limit: 2, delay: "30 seconds" } },
+            async () => {
+              const services = createServices(this.env);
+              const result = await scoreDocumentExtraction(
+                services,
+                documentId
+              );
+              if (!result) {
+                return null;
+              }
+              await services.db
+                .insert(evalResult)
+                .values({
+                  runId,
+                  documentId,
+                  metrics: result.metrics,
+                  output: result.output,
+                })
+                .onConflictDoNothing();
+              return result.metrics;
+            }
+          );
+          if (metrics) {
+            scores.push(metrics);
+          }
+        }
+      }
+      await finish(
+        mode === "draft_labels"
+          ? { drafted: ids.length }
+          : {
+              documents: scores.length,
+              claimRecall: meanOf(scores, "claimRecall"),
+              claimPrecision: meanOf(scores, "claimPrecision"),
+              spanValidity: meanOf(scores, "spanValidity"),
+              attributionPrecision: meanOf(scores, "attributionPrecision"),
+              stanceAgreement: meanOf(scores, "stanceAgreement"),
+            }
+      );
+    } catch (error) {
+      await finish(
+        null,
+        error instanceof Error ? error.message : String(error)
+      );
+    }
+  }
+}

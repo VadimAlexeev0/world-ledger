@@ -1,7 +1,7 @@
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
-import { QueryCache, QueryClient } from "@tanstack/react-query";
+import { QueryClient } from "@tanstack/react-query";
 import type { AppRouterClient } from "@world-ledger/api/routers/index";
 import { Platform } from "react-native";
 
@@ -9,15 +9,9 @@ import { authClient } from "@/lib/auth-client";
 
 import { ENV } from "../src/env";
 
-export const queryClient = new QueryClient({
-  queryCache: new QueryCache({
-    onError: (error) => {
-      console.log(error);
-    },
-  }),
-});
+export const queryClient = new QueryClient();
 
-async function expoFetch(request: Request, init?: RequestInit) {
+const expoFetch = async (request: Request, init?: RequestInit) => {
   const { fetch } = await import("expo/fetch");
 
   return fetch(request.url, {
@@ -27,7 +21,7 @@ async function expoFetch(request: Request, init?: RequestInit) {
     signal: request.signal,
     ...init,
   });
-}
+};
 
 export const link = new RPCLink({
   url: `${ENV.EXPO_PUBLIC_SERVER_URL}/rpc`,

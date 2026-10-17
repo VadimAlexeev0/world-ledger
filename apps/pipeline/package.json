@@ -1,0 +1,29 @@
+{
+  "name": "pipeline",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "check-types": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "@world-ledger/db": "workspace:*",
+    "@world-ledger/evals": "workspace:*",
+    "@world-ledger/ledger": "workspace:*",
+    "@world-ledger/llm": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "fast-xml-parser": "^5.11.2",
+    "linkedom": "^0.18.13",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@types/node": "catalog:",
+    "@world-ledger/config": "workspace:*",
+    "@world-ledger/infra": "workspace:*",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.10"
+  }
+}

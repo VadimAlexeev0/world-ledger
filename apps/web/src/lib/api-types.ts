@@ -1,0 +1,43 @@
+import type { InferClientInputs, InferClientOutputs } from "@orpc/client";
+import type { AppRouterClient } from "@world-ledger/api/routers/index";
+
+type Outputs = InferClientOutputs<AppRouterClient>;
+type Inputs = InferClientInputs<AppRouterClient>;
+
+export type StreamItem = Outputs["ledger"]["stream"]["items"][number];
+export type EventCardData = StreamItem["event"];
+export type EventDetail = Outputs["ledger"]["event"];
+export type ClaimRow = EventDetail["claims"][number];
+export type AssertionRow = EventDetail["assertions"][number];
+export type ClaimRelationRow = EventDetail["relations"][number];
+export type MarkerRow = EventDetail["markers"][number];
+export type ClaimDetail = Outputs["ledger"]["claim"];
+export type AssessmentRow = ClaimDetail["assessments"][number];
+export type ThesisDetail = Outputs["ledger"]["thesis"];
+export type EntityDetail = Outputs["ledger"]["entity"];
+export type SearchResults = Outputs["ledger"]["search"];
+
+export type TrustLabel = NonNullable<ClaimRow["trustLabel"]>;
+export type Stance = AssertionRow["stance"];
+export type Modality = ClaimRow["modality"];
+export type TimePrecision = EventCardData["timePrecision"];
+export type EventLinkType = EventDetail["links"][number]["type"];
+export type EntityRole = EventDetail["entities"][number]["role"];
+export type ThesisRelation = ThesisDetail["evidence"][number]["relation"];
+
+export type MarkerKind = NonNullable<
+  Inputs["admin"]["markers"]["list"]["kind"]
+>;
+export type MarkerStatus = NonNullable<
+  Inputs["admin"]["markers"]["list"]["status"]
+>;
+export type DocumentStatus = NonNullable<
+  Inputs["admin"]["documents"]["list"]["status"]
+>;
+export type EvalStage = Inputs["admin"]["evals"]["run"]["stage"];
+export type LabelStatus = Inputs["admin"]["evals"]["saveLabel"]["status"];
+export type StreamFilters = Omit<Inputs["ledger"]["stream"], "cursor">;
+export type EventUpdateKind = StreamItem["update"]["kind"];
+export type CorrectionKind =
+  Outputs["admin"]["corrections"]["list"][number]["kind"];
+export type EntityType = EntityDetail["entity"]["type"];

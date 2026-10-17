@@ -6,7 +6,7 @@ export default defineConfig({
   outDir: "./dist",
   clean: true,
   deps: {
-    alwaysBundle: [/@world-ledger\/.*/],
+    alwaysBundle: [/@world-ledger\/.*/u],
     neverBundle: ["cloudflare:workers"],
   },
 });

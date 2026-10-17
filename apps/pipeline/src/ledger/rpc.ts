@@ -1,0 +1,51 @@
+// RPC shapes of the pipeline's Durable Objects, kept free of Env so infra can type bindings without a cycle.
+import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
+
+export interface PendingItem {
+  eventId: string;
+  documentId: string;
+  occurrenceKey: string;
+  impact: "low" | "medium" | "high" | "critical";
+}
+
+export interface CreateEventRequest {
+  documentId: string;
+  extraction: VerifiedExtraction;
+  occurrenceKey: string;
+  entityIds: string[];
+  roles: {
+    entityId: string;
+    role: "actor" | "target" | "location" | "affected" | "mentioned";
+  }[];
+  seenCandidateIds: string[];
+  publishedAt: string;
+  impact: "low" | "medium" | "high" | "critical";
+  confidence: "low" | "medium" | "high";
+}
+
+export interface CreateEventResult {
+  eventId: string;
+  created: boolean;
+  reason: string;
+}
+
+export interface CreateThesisRequest {
+  proposition: string;
+  seenThesisIds: string[];
+}
+
+export interface EventIntegratorRpc extends Rpc.DurableObjectBranded {
+  enqueue: (item: PendingItem) => Promise<void>;
+}
+
+export interface CreationGateRpc extends Rpc.DurableObjectBranded {
+  createEvent: (request: CreateEventRequest) => Promise<CreateEventResult>;
+  createThesis: (
+    request: CreateThesisRequest
+  ) => Promise<{ thesisId: string; created: boolean }>;
+}
+
+export interface FeedHubRpc extends Rpc.DurableObjectBranded {
+  fetch: (request: Request) => Response | Promise<Response>;
+  ping: () => void;
+}

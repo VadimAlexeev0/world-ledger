@@ -1,0 +1,125 @@
+import type { Database } from "@world-ledger/db";
+import { document, source } from "@world-ledger/db/schema/ingest";
+import { eq } from "drizzle-orm";
+
+import { extractArticle } from "./extract";
+import type { ExtractedArticle } from "./extract";
+import { FetchFailureError, fetchDirect } from "./fetch-page";
+import { sha256 } from "./url";
+
+export type RenderPage = (url: string) => Promise<string>;
+
+export interface CaptureDeps {
+  db: Database;
+  bodies: R2Bucket;
+  renderPage: RenderPage;
+}
+
+export type CaptureResult = "fetched" | "scrape_failed" | "skipped";
+
+export const bodyKey = (documentId: string): string =>
+  `documents/${documentId}.txt`;
+
+const fetchArticle = async (
+  url: string,
+  mode: "direct" | "browser",
+  renderPage: RenderPage
+): Promise<ExtractedArticle> => {
+  if (mode === "direct") {
+    try {
+      const article = extractArticle(await fetchDirect(url));
+      if (article) {
+        return article;
+      }
+    } catch (error) {
+      if (error instanceof FetchFailureError && error.retryable) {
+        throw error;
+      }
+    }
+  }
+  const article = extractArticle(await renderPage(url));
+  if (!article) {
+    throw new FetchFailureError("no_body", false);
+  }
+  return article;
+};
+
+/**
+ * Captures a discovered document's source material into R2. Retryable failures throw so the queue
+ * retries; final failures are recorded as scrape failures and never reach processing.
+ */
+export const captureDocument = async (
+  { db, bodies, renderPage }: CaptureDeps,
+  documentId: string
+): Promise<CaptureResult> => {
+  const [row] = await db
+    .select({
+      url: document.url,
+      status: document.status,
+      attempts: document.fetchAttempts,
+      title: document.title,
+      language: document.language,
+      publishedAt: document.publishedAt,
+      fetchMode: source.fetchMode,
+    })
+    .from(document)
+    .innerJoin(source, eq(source.id, document.sourceId))
+    .where(eq(document.id, documentId))
+    .limit(1);
+
+  if (row?.status !== "discovered") {
+    return "skipped";
+  }
+
+  await db
+    .update(document)
+    .set({ fetchAttempts: row.attempts + 1 })
+    .where(eq(document.id, documentId));
+
+  let article: ExtractedArticle;
+  try {
+    article = await fetchArticle(row.url, row.fetchMode, renderPage);
+  } catch (error) {
+    if (error instanceof FetchFailureError && !error.retryable) {
+      await db
+        .update(document)
+        .set({ status: "scrape_failed", failureReason: error.reason })
+        .where(eq(document.id, documentId));
+      return "scrape_failed";
+    }
+    throw error;
+  }
+
+  const key = bodyKey(documentId);
+  await bodies.put(key, article.text, {
+    httpMetadata: { contentType: "text/plain; charset=utf-8" },
+  });
+  await db
+    .update(document)
+    .set({
+      status: "fetched",
+      failureReason: null,
+      title: article.title ?? row.title,
+      byline: article.byline,
+      language: article.language ?? row.language,
+      publishedAt: row.publishedAt ?? article.publishedAt,
+      bodyKey: key,
+      bodyChars: article.text.length,
+      bodyHash: await sha256(article.text),
+      fetchedAt: new Date(),
+    })
+    .where(eq(document.id, documentId));
+  return "fetched";
+};
+
+/** Records a final scrape failure for a document whose retries are exhausted. */
+export const markScrapeFailed = async (
+  db: Database,
+  documentId: string,
+  reason: string
+) => {
+  await db
+    .update(document)
+    .set({ status: "scrape_failed", failureReason: reason })
+    .where(eq(document.id, documentId));
+};

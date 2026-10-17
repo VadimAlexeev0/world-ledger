@@ -1,0 +1,125 @@
+import type { TrustLabel } from "@world-ledger/db/schema/ledger";
+import { z } from "zod";
+
+export const TRUST_RULES_VERSION = "rules-1";
+
+export const corroborationValues = [
+  "none",
+  "single_bloc",
+  "cross_bloc",
+] as const;
+export const proximityValues = [
+  "primary",
+  "direct_witness",
+  "official",
+  "secondary",
+  "unknown",
+] as const;
+export const incentiveValues = [
+  "against_interest",
+  "neutral",
+  "self_serving",
+] as const;
+export const contestationValues = [
+  "none",
+  "minor",
+  "material",
+  "high",
+] as const;
+export const gradeValues = ["low", "medium", "high"] as const;
+export const provenanceValues = ["complete", "partial", "broken"] as const;
+
+// Dimensions the model judges; provenance health is computed by code.
+export const judgedDimensionsSchema = z.object({
+  independent_corroboration: z.enum(corroborationValues),
+  evidence_proximity: z.enum(proximityValues),
+  incentive_alignment: z.enum(incentiveValues),
+  contestation: z.enum(contestationValues),
+  specificity: z.enum(gradeValues),
+  plausibility: z.enum(gradeValues),
+  contradicted_against_interest: z.boolean(),
+});
+
+export type JudgedDimensions = z.infer<typeof judgedDimensionsSchema>;
+
+export interface Dimensions extends JudgedDimensions {
+  provenance_health: (typeof provenanceValues)[number];
+}
+
+const isStrongEvidence = (d: Dimensions): boolean =>
+  d.evidence_proximity === "primary" ||
+  d.evidence_proximity === "direct_witness";
+
+const isUndisputed = (d: Dimensions): boolean =>
+  d.contestation === "none" || d.contestation === "minor";
+
+// Pure and versioned. Order matters: the most informative label wins.
+export const deriveTrustLabel = (d: Dimensions): TrustLabel => {
+  if (d.provenance_health === "broken") {
+    return "unverified";
+  }
+  const selfServingAndImplausible =
+    d.incentive_alignment === "self_serving" &&
+    d.independent_corroboration !== "cross_bloc" &&
+    d.plausibility === "low";
+  if (selfServingAndImplausible || d.contradicted_against_interest) {
+    return "doubtful";
+  }
+  if (d.contestation === "material" || d.contestation === "high") {
+    return "contested";
+  }
+  if (
+    d.independent_corroboration === "cross_bloc" &&
+    isStrongEvidence(d) &&
+    isUndisputed(d) &&
+    d.specificity === "high" &&
+    d.plausibility !== "low"
+  ) {
+    return "confirmed";
+  }
+  if (d.independent_corroboration === "none") {
+    // A statement against interest from a party able to know is a signal on its own.
+    const credibleAdmission =
+      d.incentive_alignment === "against_interest" &&
+      (isStrongEvidence(d) || d.evidence_proximity === "official") &&
+      d.plausibility !== "low";
+    return credibleAdmission ? "corroborated" : "unverified";
+  }
+  return "corroborated";
+};
+
+export interface ThesisEvidence {
+  relation: "supports" | "challenges" | "contextualizes";
+  label: TrustLabel | null;
+}
+
+const SUPPORTIVE_LABELS: ReadonlySet<TrustLabel | null> = new Set([
+  "confirmed",
+  "corroborated",
+]);
+
+// A thesis label summarizes its linked claims: strong support without strong challenge.
+export const deriveThesisLabel = (evidence: ThesisEvidence[]): TrustLabel => {
+  const strongSupport = evidence.filter(
+    (e) => e.relation === "supports" && SUPPORTIVE_LABELS.has(e.label)
+  ).length;
+  const strongChallenge = evidence.filter(
+    (e) => e.relation === "challenges" && SUPPORTIVE_LABELS.has(e.label)
+  ).length;
+  const confirmedSupport = evidence.some(
+    (e) => e.relation === "supports" && e.label === "confirmed"
+  );
+  if (strongSupport > 0 && strongChallenge > 0) {
+    return "contested";
+  }
+  if (strongChallenge > 0) {
+    return "doubtful";
+  }
+  if (confirmedSupport && strongSupport >= 2) {
+    return "confirmed";
+  }
+  if (strongSupport > 0) {
+    return "corroborated";
+  }
+  return "unverified";
+};

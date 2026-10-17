@@ -1,0 +1,550 @@
+import { ORPCError } from "@orpc/server";
+import { invite } from "@world-ledger/db/schema/app";
+import {
+  evalResult,
+  evalRun,
+  evalStages,
+  goldBundle,
+  goldDocument,
+  goldLabel,
+  labelStatuses,
+} from "@world-ledger/db/schema/eval";
+import {
+  document,
+  documentStatuses,
+  ingestRun,
+  source,
+} from "@world-ledger/db/schema/ingest";
+import {
+  correction,
+  event,
+  eventDocument,
+  extraction,
+  llmCall,
+  markerKinds,
+  trustLabels,
+  uncertaintyMarker,
+} from "@world-ledger/db/schema/ledger";
+import { newId } from "@world-ledger/ledger/ids";
+import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { z } from "zod";
+
+import { adminProcedure } from "../index";
+
+const DAY_MS = 86_400_000;
+const PAGE = 50;
+const COST_DAYS = 14;
+const RECENT_RUNS = 20;
+
+const since = (days: number) => new Date(Date.now() - days * DAY_MS);
+
+const note = z.string().max(500).nullish();
+
+const markersRouter = {
+  list: adminProcedure
+    .input(
+      z.object({
+        status: z.enum(["open", "resolved", "dismissed"]).default("open"),
+        kind: z.enum(markerKinds).nullish(),
+        cursor: z.string().nullish(),
+      })
+    )
+    .handler(async ({ context: { db }, input }) => {
+      const rows = await db
+        .select()
+        .from(uncertaintyMarker)
+        .where(
+          and(
+            eq(uncertaintyMarker.status, input.status),
+            input.kind ? eq(uncertaintyMarker.kind, input.kind) : undefined,
+            input.cursor ? lt(uncertaintyMarker.id, input.cursor) : undefined
+          )
+        )
+        .orderBy(desc(uncertaintyMarker.id))
+        .limit(PAGE + 1);
+      const page = rows.slice(0, PAGE);
+      return {
+        items: page,
+        nextCursor: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null,
+      };
+    }),
+
+  close: adminProcedure
+    .input(
+      z.object({
+        id: z.string(),
+        status: z.enum(["resolved", "dismissed"]),
+        note,
+      })
+    )
+    .handler(async ({ context: { db, session }, input }) => {
+      const [marker] = await db
+        .select()
+        .from(uncertaintyMarker)
+        .where(eq(uncertaintyMarker.id, input.id))
+        .limit(1);
+      if (!marker) {
+        throw new ORPCError("NOT_FOUND");
+      }
+      const id = newId("cor");
+      await db.batch([
+        db.insert(correction).values({
+          id,
+          kind:
+            input.status === "resolved" ? "resolve_marker" : "dismiss_marker",
+          targetType: marker.targetType,
+          targetId: marker.targetId,
+          payload: { markerId: marker.id, markerKind: marker.kind },
+          note: input.note ?? null,
+          authorId: session.user.id,
+        }),
+        db
+          .update(uncertaintyMarker)
+          .set({
+            status: input.status,
+            correctionId: id,
+            resolvedAt: new Date(),
+          })
+          .where(eq(uncertaintyMarker.id, marker.id)),
+      ]);
+      return { correctionId: id };
+    }),
+};
+
+const correctionsRouter = {
+  list: adminProcedure.handler(({ context: { db } }) =>
+    db
+      .select()
+      .from(correction)
+      .orderBy(desc(correction.createdAt))
+      .limit(PAGE * 2)
+  ),
+
+  mergeEvents: adminProcedure
+    .input(z.object({ fromEventId: z.string(), intoEventId: z.string(), note }))
+    .handler(({ context: { pipeline, session }, input }) =>
+      pipeline("/internal/corrections", {
+        kind: "merge_events",
+        ...input,
+        authorId: session.user.id,
+      })
+    ),
+
+  splitEvent: adminProcedure
+    .input(
+      z.object({
+        eventId: z.string(),
+        claimIds: z.array(z.string()).min(1),
+        title: z.string().min(1),
+        summary: z.string().min(1),
+        note,
+      })
+    )
+    .handler(({ context: { pipeline, session }, input }) =>
+      pipeline("/internal/corrections", {
+        kind: "split_event",
+        ...input,
+        authorId: session.user.id,
+      })
+    ),
+
+  overrideLabel: adminProcedure
+    .input(
+      z.object({
+        claimId: z.string(),
+        label: z.enum(trustLabels).nullable(),
+        note,
+      })
+    )
+    .handler(({ context: { pipeline, session }, input }) =>
+      pipeline("/internal/corrections", {
+        kind: "label_override",
+        ...input,
+        authorId: session.user.id,
+      })
+    ),
+
+  fixEntity: adminProcedure
+    .input(
+      z.object({
+        entityId: z.string(),
+        name: z.string().min(1).nullish(),
+        description: z.string().nullish(),
+        qid: z
+          .string()
+          .regex(/^Q\d+$/u)
+          .nullish(),
+        mergeIntoEntityId: z.string().nullish(),
+        note,
+      })
+    )
+    .handler(({ context: { pipeline, session }, input }) =>
+      pipeline("/internal/corrections", {
+        kind: "entity_fix",
+        ...input,
+        authorId: session.user.id,
+      })
+    ),
+};
+
+const documentsRouter = {
+  list: adminProcedure
+    .input(
+      z.object({
+        status: z.enum(documentStatuses).nullish(),
+        sourceId: z.string().nullish(),
+        cursor: z.string().nullish(),
+      })
+    )
+    .handler(async ({ context: { db }, input }) => {
+      const rows = await db
+        .select({
+          id: document.id,
+          url: document.url,
+          title: document.title,
+          language: document.language,
+          status: document.status,
+          failureReason: document.failureReason,
+          publishedAt: document.publishedAt,
+          discoveredAt: document.discoveredAt,
+          sourceId: source.id,
+          sourceName: source.name,
+        })
+        .from(document)
+        .innerJoin(source, eq(source.id, document.sourceId))
+        .where(
+          and(
+            input.status ? eq(document.status, input.status) : undefined,
+            input.sourceId ? eq(document.sourceId, input.sourceId) : undefined,
+            input.cursor ? lt(document.id, input.cursor) : undefined
+          )
+        )
+        .orderBy(desc(document.id))
+        .limit(PAGE + 1);
+      const page = rows.slice(0, PAGE);
+      return {
+        items: page,
+        nextCursor: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null,
+      };
+    }),
+
+  get: adminProcedure
+    .input(z.object({ id: z.string() }))
+    .handler(async ({ context: { db, readBody }, input }) => {
+      const [row] = await db
+        .select({ document, sourceName: source.name })
+        .from(document)
+        .innerJoin(source, eq(source.id, document.sourceId))
+        .where(eq(document.id, input.id))
+        .limit(1);
+      if (!row) {
+        throw new ORPCError("NOT_FOUND");
+      }
+      const [[extracted], events, calls, body] = await Promise.all([
+        db.select().from(extraction).where(eq(extraction.documentId, input.id)),
+        db
+          .select({
+            id: event.id,
+            title: event.title,
+            occurrenceKey: eventDocument.occurrenceKey,
+            matchConfidence: eventDocument.matchConfidence,
+            integratedAt: eventDocument.integratedAt,
+          })
+          .from(eventDocument)
+          .innerJoin(event, eq(event.id, eventDocument.eventId))
+          .where(eq(eventDocument.documentId, input.id)),
+        db
+          .select()
+          .from(llmCall)
+          .where(eq(llmCall.refId, input.id))
+          .orderBy(llmCall.createdAt),
+        row.document.bodyKey
+          ? readBody(row.document.bodyKey)
+          : Promise.resolve(null),
+      ]);
+      return {
+        document: row.document,
+        sourceName: row.sourceName,
+        extraction: extracted ?? null,
+        events,
+        calls,
+        body,
+      };
+    }),
+
+  reprocess: adminProcedure
+    .input(z.object({ documentId: z.string() }))
+    .handler(({ context: { pipeline }, input }) =>
+      pipeline("/internal/reprocess", input)
+    ),
+};
+
+const evalsRouter = {
+  bundles: adminProcedure.handler(async ({ context: { db } }) => {
+    const [bundles, documents] = await Promise.all([
+      db.select().from(goldBundle).orderBy(desc(goldBundle.createdAt)),
+      db
+        .select({
+          bundleId: goldDocument.bundleId,
+          documentId: goldDocument.documentId,
+          eventGroup: goldDocument.eventGroup,
+          position: goldDocument.position,
+          title: document.title,
+          language: document.language,
+          sourceName: source.name,
+          labelStatus: goldLabel.status,
+        })
+        .from(goldDocument)
+        .innerJoin(document, eq(document.id, goldDocument.documentId))
+        .innerJoin(source, eq(source.id, document.sourceId))
+        .leftJoin(goldLabel, eq(goldLabel.documentId, goldDocument.documentId))
+        .orderBy(goldDocument.position),
+    ]);
+    return bundles.map((bundle) => ({
+      ...bundle,
+      documents: documents.filter((d) => d.bundleId === bundle.id),
+    }));
+  }),
+
+  deleteBundle: adminProcedure
+    .input(z.object({ id: z.string() }))
+    .handler(async ({ context: { db }, input }) => {
+      await db.delete(goldBundle).where(eq(goldBundle.id, input.id));
+      return { ok: true };
+    }),
+
+  label: adminProcedure
+    .input(z.object({ documentId: z.string() }))
+    .handler(async ({ context: { db, readBody }, input }) => {
+      const [row] = await db
+        .select({ document, sourceName: source.name })
+        .from(document)
+        .innerJoin(source, eq(source.id, document.sourceId))
+        .where(eq(document.id, input.documentId))
+        .limit(1);
+      if (!row) {
+        throw new ORPCError("NOT_FOUND");
+      }
+      const [[label], body] = await Promise.all([
+        db
+          .select()
+          .from(goldLabel)
+          .where(eq(goldLabel.documentId, input.documentId)),
+        row.document.bodyKey
+          ? readBody(row.document.bodyKey)
+          : Promise.resolve(null),
+      ]);
+      return {
+        document: row.document,
+        sourceName: row.sourceName,
+        label: label ?? null,
+        body,
+      };
+    }),
+
+  saveLabel: adminProcedure
+    .input(
+      z.object({
+        documentId: z.string(),
+        corrected: z.record(z.string(), z.unknown()),
+        status: z.enum(labelStatuses),
+      })
+    )
+    .handler(async ({ context: { db, session }, input }) => {
+      const updated = await db
+        .update(goldLabel)
+        .set({
+          corrected: input.corrected,
+          status: input.status,
+          updatedBy: session.user.id,
+          updatedAt: new Date(),
+        })
+        .where(eq(goldLabel.documentId, input.documentId))
+        .returning({ id: goldLabel.documentId });
+      if (updated.length === 0) {
+        throw new ORPCError("NOT_FOUND", {
+          message: "Draft the label before correcting it",
+        });
+      }
+      return { ok: true };
+    }),
+
+  propose: adminProcedure.handler(({ context: { pipeline } }) =>
+    pipeline("/internal/evals/propose")
+  ),
+
+  run: adminProcedure
+    .input(z.object({ stage: z.enum(evalStages) }))
+    .handler(({ context: { pipeline }, input }) =>
+      pipeline("/internal/evals/run", input)
+    ),
+
+  runs: adminProcedure.handler(({ context: { db } }) =>
+    db.select().from(evalRun).orderBy(desc(evalRun.createdAt)).limit(PAGE)
+  ),
+
+  results: adminProcedure
+    .input(z.object({ runId: z.string() }))
+    .handler(({ context: { db }, input }) =>
+      db
+        .select({
+          documentId: evalResult.documentId,
+          metrics: evalResult.metrics,
+          title: document.title,
+        })
+        .from(evalResult)
+        .innerJoin(document, eq(document.id, evalResult.documentId))
+        .where(eq(evalResult.runId, input.runId))
+    ),
+};
+
+const invitesRouter = {
+  list: adminProcedure.handler(({ context: { db } }) =>
+    db.select().from(invite).orderBy(desc(invite.createdAt))
+  ),
+
+  create: adminProcedure
+    .input(z.object({ email: z.email(), role: z.enum(["reader", "admin"]) }))
+    .handler(async ({ context: { db, session }, input }) => {
+      await db
+        .insert(invite)
+        .values({
+          email: input.email.trim().toLowerCase(),
+          role: input.role,
+          invitedBy: session.user.id,
+        })
+        .onConflictDoUpdate({
+          target: invite.email,
+          set: { role: input.role },
+        });
+      return { ok: true };
+    }),
+
+  remove: adminProcedure
+    .input(z.object({ email: z.string() }))
+    .handler(async ({ context: { db }, input }) => {
+      await db.delete(invite).where(eq(invite.email, input.email));
+      return { ok: true };
+    }),
+};
+
+export const adminRouter = {
+  overview: adminProcedure.handler(async ({ context: { db } }) => {
+    const day = since(1);
+    const [documents, [ledger], [markers], [spend], failures] =
+      await Promise.all([
+        db
+          .select({ status: document.status, n: sql<number>`count(*)` })
+          .from(document)
+          .where(gte(document.discoveredAt, day))
+          .groupBy(document.status),
+        db
+          .select({
+            events: sql<number>`(select count(*) from event where merged_into is null)`,
+            claims: sql<number>`(select count(*) from claim where superseded_by is null)`,
+            entities: sql<number>`(select count(*) from entity)`,
+            theses: sql<number>`(select count(*) from thesis)`,
+            eventsToday: sql<number>`(select count(*) from event where created_at >= ${day.getTime()})`,
+          })
+          .from(sql`(select 1)`),
+        db
+          .select({ open: sql<number>`count(*)` })
+          .from(uncertaintyMarker)
+          .where(eq(uncertaintyMarker.status, "open")),
+        db
+          .select({
+            usd: sql<number>`coalesce(sum(${llmCall.costUsd}), 0)`,
+            calls: sql<number>`count(*)`,
+          })
+          .from(llmCall)
+          .where(gte(llmCall.createdAt, day)),
+        db
+          .select({ stage: llmCall.stage, n: sql<number>`count(*)` })
+          .from(llmCall)
+          .where(
+            and(gte(llmCall.createdAt, day), sql`${llmCall.error} is not null`)
+          )
+          .groupBy(llmCall.stage),
+      ]);
+    return {
+      documents,
+      ledger,
+      openMarkers: markers?.open ?? 0,
+      spend: spend ?? { usd: 0, calls: 0 },
+      failures,
+    };
+  }),
+
+  sources: adminProcedure.handler(async ({ context: { db } }) => {
+    const day = since(1);
+    const [sources, counts, runs] = await Promise.all([
+      db.select().from(source).orderBy(source.name),
+      db
+        .select({
+          sourceId: document.sourceId,
+          status: document.status,
+          n: sql<number>`count(*)`,
+        })
+        .from(document)
+        .where(gte(document.discoveredAt, day))
+        .groupBy(document.sourceId, document.status),
+      db
+        .select()
+        .from(ingestRun)
+        .where(
+          inArray(
+            ingestRun.id,
+            db
+              .select({ id: sql<string>`max(${ingestRun.id})` })
+              .from(ingestRun)
+              .groupBy(ingestRun.sourceId)
+          )
+        ),
+    ]);
+    return sources.map((s) => ({
+      ...s,
+      lastRun: runs.find((r) => r.sourceId === s.id) ?? null,
+      documents: Object.fromEntries(
+        counts.filter((c) => c.sourceId === s.id).map((c) => [c.status, c.n])
+      ),
+    }));
+  }),
+
+  cost: adminProcedure.handler(async ({ context: { db } }) => {
+    const [daily, recentErrors] = await Promise.all([
+      db
+        .select({
+          day: sql<string>`date(${llmCall.createdAt} / 1000, 'unixepoch')`,
+          stage: llmCall.stage,
+          model: llmCall.model,
+          calls: sql<number>`count(*)`,
+          usd: sql<number>`sum(${llmCall.costUsd})`,
+          inputTokens: sql<number>`sum(${llmCall.inputTokens})`,
+          outputTokens: sql<number>`sum(${llmCall.outputTokens})`,
+          cacheReadTokens: sql<number>`sum(${llmCall.cacheReadTokens})`,
+          latencyMs: sql<number>`avg(${llmCall.latencyMs})`,
+        })
+        .from(llmCall)
+        .where(gte(llmCall.createdAt, since(COST_DAYS)))
+        .groupBy(sql`1`, llmCall.stage, llmCall.model)
+        .orderBy(desc(sql`1`)),
+      db
+        .select()
+        .from(llmCall)
+        .where(sql`${llmCall.error} is not null`)
+        .orderBy(desc(llmCall.createdAt))
+        .limit(RECENT_RUNS),
+    ]);
+    return { daily, recentErrors };
+  }),
+
+  ingest: adminProcedure.handler(({ context: { pipeline } }) =>
+    pipeline("/internal/ingest")
+  ),
+
+  markers: markersRouter,
+  corrections: correctionsRouter,
+  documents: documentsRouter,
+  evals: evalsRouter,
+  invites: invitesRouter,
+};

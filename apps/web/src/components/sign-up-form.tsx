@@ -4,13 +4,13 @@ import { Button } from "@world-ledger/ui/components/button";
 import { Input } from "@world-ledger/ui/components/input";
 import { Label } from "@world-ledger/ui/components/label";
 import { toast } from "sonner";
-import z from "zod";
+import { z } from "zod";
 
 import { authClient } from "@/lib/auth-client";
 
 import Loader from "./loader";
 
-export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) {
+const SignUpForm = ({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) => {
   const navigate = useNavigate({
     from: "/",
   });
@@ -32,14 +32,14 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
         {
           onSuccess: () => {
             navigate({
-              to: "/dashboard",
+              to: "/",
             });
             toast.success("Sign up successful");
           },
           onError: (error) => {
             toast.error(error.error.message || error.error.statusText);
           },
-        },
+        }
       );
     },
     validators: {
@@ -56,8 +56,13 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
   }
 
   return (
-    <div className="mx-auto w-full mt-10 max-w-md p-6">
-      <h1 className="mb-6 text-center text-3xl font-bold">Create Account</h1>
+    <div className="mx-auto mt-16 w-full max-w-sm px-4 pb-16">
+      <p className="smallcaps text-muted-foreground mb-2 text-center">
+        World Ledger
+      </p>
+      <h1 className="border-rule font-display mb-8 border-b-2 pb-4 text-center text-4xl font-semibold">
+        Join
+      </h1>
 
       <form
         onSubmit={(e) => {
@@ -71,7 +76,12 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
           <form.Field name="name">
             {(field) => (
               <div className="space-y-2">
-                <Label htmlFor={field.name}>Name</Label>
+                <Label
+                  htmlFor={field.name}
+                  className="smallcaps text-muted-foreground text-[10px]"
+                >
+                  Name
+                </Label>
                 <Input
                   id={field.name}
                   name={field.name}
@@ -80,7 +90,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
                 {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-red-500">
+                  <p key={error?.message} className="text-destructive text-xs">
                     {error?.message}
                   </p>
                 ))}
@@ -93,7 +103,12 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
           <form.Field name="email">
             {(field) => (
               <div className="space-y-2">
-                <Label htmlFor={field.name}>Email</Label>
+                <Label
+                  htmlFor={field.name}
+                  className="smallcaps text-muted-foreground text-[10px]"
+                >
+                  Email
+                </Label>
                 <Input
                   id={field.name}
                   name={field.name}
@@ -103,7 +118,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
                 {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-red-500">
+                  <p key={error?.message} className="text-destructive text-xs">
                     {error?.message}
                   </p>
                 ))}
@@ -116,7 +131,12 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
           <form.Field name="password">
             {(field) => (
               <div className="space-y-2">
-                <Label htmlFor={field.name}>Password</Label>
+                <Label
+                  htmlFor={field.name}
+                  className="smallcaps text-muted-foreground text-[10px]"
+                >
+                  Password
+                </Label>
                 <Input
                   id={field.name}
                   name={field.name}
@@ -126,7 +146,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
                 {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-red-500">
+                  <p key={error?.message} className="text-destructive text-xs">
                     {error?.message}
                   </p>
                 ))}
@@ -136,11 +156,18 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
         </div>
 
         <form.Subscribe
-          selector={(state) => ({ canSubmit: state.canSubmit, isSubmitting: state.isSubmitting })}
+          selector={(state) => ({
+            canSubmit: state.canSubmit,
+            isSubmitting: state.isSubmitting,
+          })}
         >
           {({ canSubmit, isSubmitting }) => (
-            <Button type="submit" className="w-full" disabled={!canSubmit || isSubmitting}>
-              {isSubmitting ? "Submitting..." : "Sign Up"}
+            <Button
+              type="submit"
+              className="h-9 w-full"
+              disabled={!canSubmit || isSubmitting}
+            >
+              {isSubmitting ? "Submitting" : "Join"}
             </Button>
           )}
         </form.Subscribe>
@@ -150,11 +177,13 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
         <Button
           variant="link"
           onClick={onSwitchToSignIn}
-          className="text-indigo-600 hover:text-indigo-800"
+          className="text-muted-foreground hover:text-foreground"
         >
-          Already have an account? Sign In
+          Sign in instead
         </Button>
       </div>
     </div>
   );
-}
+};
+
+export default SignUpForm;

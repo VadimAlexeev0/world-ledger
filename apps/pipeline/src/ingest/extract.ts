@@ -1,0 +1,73 @@
+import { Readability } from "@mozilla/readability";
+import { parseHTML } from "linkedom";
+
+export interface ExtractedArticle {
+  title: string | null;
+  byline: string | null;
+  language: string | null;
+  publishedAt: Date | null;
+  text: string;
+}
+
+// Below this many characters, extraction found navigation or a paywall stub, not an article body.
+export const MIN_BODY_CHARS = 300;
+
+const normalizeText = (raw: string): string =>
+  raw
+    .replaceAll(" ", " ")
+    .replaceAll(/[ \t]+/gu, " ")
+    .replaceAll(/\s*\n\s*/gu, "\n")
+    .replaceAll(/\n{3,}/gu, "\n\n")
+    .trim();
+
+type HtmlDocument = ReturnType<typeof parseHTML>["document"];
+
+const BLOCK_ELEMENTS =
+  "p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, figcaption, tr, div, section, article, br";
+
+// textContent glues adjacent paragraphs ("Friday.President"); break after every block instead.
+const blockText = (html: string): string => {
+  const { document } = parseHTML(
+    `<!doctype html><html><body>${html}</body></html>`
+  );
+  for (const element of document.querySelectorAll(BLOCK_ELEMENTS)) {
+    element.after(document.createTextNode("\n"));
+  }
+  return document.body.textContent ?? "";
+};
+
+const metaContent = (document: HtmlDocument, selector: string): string | null =>
+  document.querySelector(selector)?.getAttribute("content")?.trim() || null;
+
+const parseDate = (raw: string | null): Date | null => {
+  if (!raw) {
+    return null;
+  }
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+/** Extracts the readable article body from a page's HTML. Returns null when no body is found. */
+export const extractArticle = (html: string): ExtractedArticle | null => {
+  const { document } = parseHTML(html);
+  const language =
+    document.documentElement?.getAttribute("lang")?.split("-")[0] ?? null;
+  const publishedAt = parseDate(
+    metaContent(document, 'meta[property="article:published_time"]') ??
+      metaContent(document, 'meta[name="date"]')
+  );
+  const article = new Readability(document as never).parse();
+  const text = normalizeText(
+    article?.content ? blockText(article.content) : ""
+  );
+  if (text.length < MIN_BODY_CHARS) {
+    return null;
+  }
+  return {
+    title: article?.title?.trim() || null,
+    byline: article?.byline?.trim() || null,
+    language: article?.lang?.split("-")[0] ?? language,
+    publishedAt,
+    text,
+  };
+};
