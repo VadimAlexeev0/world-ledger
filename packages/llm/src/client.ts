@@ -1,9 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 
 import { costOf, stageConfig } from "./config";
 import type { Stage, TokenUsage } from "./config";
+import { outputSchema } from "./output-schema";
 import { LlmRefusalError } from "./refusal-error";
 
 export class LlmOutputError extends Error {
@@ -97,7 +97,7 @@ export const createLlm = (options: LlmOptions) => {
               // Plain JSON schema: parsing happens below, after refusals are handled.
               format: {
                 type: "json_schema",
-                schema: zodOutputFormat(request.schema).schema,
+                schema: outputSchema(request.schema),
               },
             },
           },

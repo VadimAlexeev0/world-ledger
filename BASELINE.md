@@ -331,6 +331,7 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 - A model refusal is retried once on the fallback model; a second refusal fails the step and writes a `refusal` marker. A refused task is acknowledged, not retried. A budget-paused task is requeued with a delay and spends no retry attempt.
 - A cron sweep settles stuck work. A document `processing` for 12 hours ends `failed` with a marker. A `fetched` document older than 24 hours is `skipped` as backlog, but only while a model key exists, so captured samples survive a keyless period. A `discovered` document past its fetch attempts ends `scrape_failed`.
 - Event IDs derive from (document, occurrence), so a retried creation step never creates a second event.
+- Vector writes after integration go through an `index_vectors` task, retried on the queue, because Vectorize rate-limits writes. A committed integration never fails on a vector write.
 - A direct fetch that fails falls back to browser rendering (some origins refuse Worker subrequests). A bare domain that fails at the network level is retried on `www.`.
 - Reprocessing is allowed only for `failed` or `skipped` documents that never reached an event.
 - Prompt inputs escape `<`, `>` and `&` in source text, so article text cannot close or open the prompt's XML tags. Extraction input is not escaped, because spans must stay verbatim.
@@ -399,6 +400,8 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 
 - Model access uses the Anthropic SDK, pointed at the AI Gateway's Anthropic endpoint. The key is a Worker secret.
 - Calls stream, use structured outputs (`output_config.format`, validated again with zod), set an effort level, and cache the system prompt. Documents are capped at 60k characters.
+- The output schema comes from `packages/llm/src/output-schema.ts`, not the SDK's zod helper. The helper turns `enum` into description text, while ours keeps enums as decode-time constraints, so taxonomy types, stances and labels cannot fall outside their sets.
+- Local stages can set `MOCK_LLM_URL` to a mock Messages endpoint. That runs the whole pipeline (workflow, gate, integrator, tasks, API) without spend. Deployed stages always use the AI Gateway.
 - Each stage's model is configured in `packages/llm/src/config.ts`:
 
 | Stage     | Model      | Effort |

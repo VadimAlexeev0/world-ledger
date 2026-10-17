@@ -190,17 +190,7 @@ export const sources: SourceDefinition[] = [
     feeds: ["https://www.scmp.com/rss/91/feed"],
     fetchMode: "browser",
   },
-  {
-    id: "presstv",
-    name: "Press TV",
-    homepage: "https://www.presstv.ir",
-    kind: "state_media",
-    originGroup: "ir-state",
-    bloc: "iran",
-    country: "IR",
-    language: "en",
-    feeds: ["https://www.presstv.ir/rss.xml"],
-  },
+  // Press TV is omitted: its origin answers Cloudflare subrequests and Browser Run with 526.
   {
     id: "tehrantimes",
     name: "Tehran Times",
