@@ -5,6 +5,7 @@ import { Pressable, View } from "react-native";
 
 import { EventCard } from "@/components/event-card";
 import { LinkRow } from "@/components/link-row";
+import { Markers } from "@/components/markers";
 import { Empty, Failed, Loading, Screen } from "@/components/screen";
 import { TrustBadge } from "@/components/trust";
 import { Body, Mono, Rule, Section, Serif } from "@/components/type";
@@ -30,7 +31,7 @@ const EntityScreen = () => {
     return <Failed error={query.error} retry={query.refetch} />;
   }
 
-  const { entity, aliases, events, statements, theses } = query.data;
+  const { entity, aliases, events, statements, theses, markers } = query.data;
   const otherAliases = aliases.filter((alias) => alias !== entity.name);
 
   return (
@@ -62,6 +63,8 @@ const EntityScreen = () => {
       {otherAliases.length > 0 ? (
         <Mono className="mt-4 leading-5">{otherAliases.join(" · ")}</Mono>
       ) : null}
+
+      <Markers markers={markers} />
 
       {roleOrder.map((role) => {
         const group = events.filter((e) => e.role === role);

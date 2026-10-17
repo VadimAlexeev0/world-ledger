@@ -472,7 +472,7 @@ export const ledgerRouter = {
       if (!row) {
         throw new ORPCError("NOT_FOUND");
       }
-      const [evidence, assessments] = await Promise.all([
+      const [evidence, assessments, markers] = await Promise.all([
         db
           .select({
             claimId: claim.id,
@@ -500,8 +500,9 @@ export const ledgerRouter = {
             )
           )
           .orderBy(desc(assessment.version)),
+        openMarkers(db, "thesis", [row.id]),
       ]);
-      return { thesis: row, evidence, assessments };
+      return { thesis: row, evidence, assessments, markers };
     }),
 
   entity: protectedProcedure
@@ -515,7 +516,7 @@ export const ledgerRouter = {
       if (!row) {
         throw new ORPCError("NOT_FOUND");
       }
-      const [aliases, events, statements] = await Promise.all([
+      const [aliases, events, statements, markers] = await Promise.all([
         db
           .selectDistinct({ alias: entityAlias.alias })
           .from(entityAlias)
@@ -545,6 +546,7 @@ export const ledgerRouter = {
           .where(eq(assertion.actorEntityId, row.id))
           .orderBy(desc(assertion.createdAt))
           .limit(DOSSIER_LIMIT),
+        openMarkers(db, "entity", [row.id]),
       ]);
       const eventIds = events.map((e) => e.id);
       const theses =
@@ -567,6 +569,7 @@ export const ledgerRouter = {
         events,
         statements,
         theses,
+        markers,
       };
     }),
 

@@ -6,6 +6,8 @@ export interface PendingItem {
   documentId: string;
   occurrenceKey: string;
   impact: "low" | "medium" | "high" | "critical";
+  // Attached to its best-guess event (§5.4): the event's boundary confidence drops to low.
+  lowConfidence: boolean;
 }
 
 export interface CreateEventRequest {

@@ -244,6 +244,8 @@ export class ProcessDocument extends WorkflowEntrypoint<
             documentId,
             occurrenceKey: placement.occurrence,
             impact: triage.impact,
+            lowConfidence:
+              placement.action === "attach" && placement.confidence === "low",
           })
         )
       );

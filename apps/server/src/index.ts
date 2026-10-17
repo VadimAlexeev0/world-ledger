@@ -63,7 +63,6 @@ app.get("/feed", async (c) => {
     .getSession({ headers: c.req.raw.headers })
     .catch((error: unknown) => {
       console.error("feed session lookup failed", error);
-      return;
     });
   if (session === undefined) {
     return c.text("Unavailable", SERVICE_UNAVAILABLE);

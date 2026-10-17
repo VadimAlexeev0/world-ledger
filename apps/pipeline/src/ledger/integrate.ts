@@ -846,12 +846,14 @@ export const integrateEvent = async (
     documents: toPromptDocuments(incoming),
     related,
   };
-  const { plan, fallback, errors } = await planFor(
-    services,
-    input,
-    incoming,
-    related
-  );
+  const planned = await planFor(services, input, incoming, related);
+  const { fallback, errors } = planned;
+  const plan: WritePlan = items.some((item) => item.lowConfidence)
+    ? {
+        ...planned.plan,
+        event: { ...planned.plan.event, boundary_confidence: "low" },
+      }
+    : planned.plan;
 
   const ctx: WriteContext = {
     services,

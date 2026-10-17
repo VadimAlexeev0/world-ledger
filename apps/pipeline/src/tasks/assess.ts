@@ -29,7 +29,7 @@ import { and, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { addMarker } from "../markers";
 import type { Services } from "../services";
-import { enqueueTasks } from "./messages";
+import { THESIS_SETTLE_SECONDS, enqueueTasks } from "./messages";
 import type { TaskMessage } from "./messages";
 
 const DAY_MS = 86_400_000;
@@ -331,5 +331,7 @@ export const assessClaim = async (
     kind: "assess_thesis",
     thesisId: t.thesisId,
   }));
-  await enqueueTasks(env.TASK_QUEUE, followUps);
+  await enqueueTasks(env.TASK_QUEUE, followUps, {
+    delaySeconds: THESIS_SETTLE_SECONDS,
+  });
 };

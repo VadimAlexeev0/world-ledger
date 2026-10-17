@@ -315,6 +315,7 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 - Runs with adaptive thinking, for each changed claim or thesis. An owner label override (a `correction`) outranks the rules.
 - Inputs: the claim, every assertion with its origin group and relay chain, the competing claims, and the asserting actors' dossiers.
 - Outputs: the §5.1 dimensions, an incentive analysis and a rationale. The rules then assign the label.
+- Thesis reassessment is queued with a 10-minute delay, so a burst of new links or label changes costs one assessment: each later run finds its basis (`basis_updated_at`) already current. Identical messages in one queue batch run once.
 
 **Thesis matching**
 
@@ -386,6 +387,7 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 - Invite-only sign-up:
   - `databaseHooks.user.create.before` enforces an allowlist of invites (plus `OWNER_EMAIL`), which covers every sign-in method and assigns the invited role.
   - Email verification is required before sign-in, because roles follow the address. Without it, anyone could claim the owner's address first. The server sends mail through a Cloudflare `send_email` binding.
+  - Password reset mails a one-hour link that lands on the web app's `/reset-password`. A reset revokes every session.
 - Expo uses `@better-auth/expo` with SecureStore and sends `authClient.getCookie()` to the API.
 - Rate limiting uses `database` storage keyed on `cf-connecting-ip`. No KV is used for auth.
 - Known caveat: on D1, Better Auth runs without transactions, so password reset and session revocation are not atomic. This is acceptable for now.

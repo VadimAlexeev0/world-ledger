@@ -1,7 +1,7 @@
 import { View } from "react-native";
 
 import { TrustBadge } from "@/components/trust";
-import { Body, Mono, Rule } from "@/components/type";
+import { Body, Mono, Rule, Section } from "@/components/type";
 import { dateTime, humanize } from "@/lib/format";
 import type { Assessment } from "@/lib/types";
 
@@ -84,5 +84,43 @@ export const AssessmentView = ({ assessment }: { assessment: Assessment }) => {
       ))}
       <Body>{assessment.rationale}</Body>
     </View>
+  );
+};
+
+/** Append-only assessments: the latest in full, earlier ones as a trail of label changes. */
+export const AssessmentHistory = ({
+  assessments,
+}: {
+  assessments: Assessment[];
+}) => {
+  // The API returns them latest first.
+  const [latest, ...rest] = assessments;
+  const earlier = rest.filter(
+    (assessment, index) => assessment.label !== rest[index + 1]?.label
+  );
+  if (!latest) {
+    return null;
+  }
+  return (
+    <>
+      <Section title="Assessment">
+        <AssessmentView assessment={latest} />
+      </Section>
+      {earlier.length > 0 ? (
+        <Section title="Earlier assessments">
+          {earlier.map((assessment) => (
+            <View key={assessment.id} className="gap-2 py-3">
+              <View className="flex-row items-center gap-3">
+                <TrustBadge label={assessment.label} />
+                <Mono>
+                  v{assessment.version} · {dateTime(assessment.createdAt)}
+                </Mono>
+              </View>
+              <Body className="text-sm leading-5">{assessment.rationale}</Body>
+            </View>
+          ))}
+        </Section>
+      ) : null}
+    </>
   );
 };

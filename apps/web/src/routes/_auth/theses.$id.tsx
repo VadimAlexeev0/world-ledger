@@ -4,6 +4,7 @@ import { cn } from "@world-ledger/ui/lib/utils";
 
 import AssessmentHistory from "@/components/assessment-history";
 import EmptyState, { ErrorState } from "@/components/empty-state";
+import MarkerNotices from "@/components/marker-notice";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
 import { TrustBadge } from "@/components/trust-badge";
@@ -86,7 +87,7 @@ const ThesisPage = () => {
       </Page>
     );
   }
-  const { thesis, evidence, assessments } = query.data;
+  const { thesis, evidence, assessments, markers } = query.data;
   return (
     <Page>
       <PageHeader
@@ -109,6 +110,7 @@ const ThesisPage = () => {
           </div>
         }
       />
+      <MarkerNotices markers={markers} />
       <Section title="Evidence">
         {evidence.length === 0 ? (
           <EmptyState title="No evidence yet" />

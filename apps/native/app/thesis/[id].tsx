@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
-import { AssessmentView } from "@/components/assessment";
+import { AssessmentHistory } from "@/components/assessment";
 import { LinkRow } from "@/components/link-row";
+import { Markers } from "@/components/markers";
 import { Failed, Loading, Screen } from "@/components/screen";
 import { TrustBadge } from "@/components/trust";
 import { Body, Mono, Rule, Section, Serif } from "@/components/type";
@@ -23,8 +24,7 @@ const ThesisScreen = () => {
     return <Failed error={query.error} retry={query.refetch} />;
   }
 
-  const { thesis, evidence, assessments } = query.data;
-  const [latest] = assessments;
+  const { thesis, evidence, assessments, markers } = query.data;
 
   return (
     <Screen refetch={query.refetch}>
@@ -40,6 +40,8 @@ const ThesisScreen = () => {
           ])}
         </Mono>
       </View>
+
+      <Markers markers={markers} />
 
       {relationOrder.map((relation) => {
         const group = evidence.filter((e) => e.relation === relation);
@@ -79,11 +81,7 @@ const ThesisScreen = () => {
         );
       })}
 
-      {latest ? (
-        <Section title="Assessment">
-          <AssessmentView assessment={latest} />
-        </Section>
-      ) : null}
+      <AssessmentHistory assessments={assessments} />
     </Screen>
   );
 };

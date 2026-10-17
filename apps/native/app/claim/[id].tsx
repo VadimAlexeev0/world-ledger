@@ -3,7 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
 import { AssertionItem } from "@/components/assertion";
-import { AssessmentView } from "@/components/assessment";
+import { AssessmentHistory } from "@/components/assessment";
 import { EventCard } from "@/components/event-card";
 import { LinkRow } from "@/components/link-row";
 import { Markers } from "@/components/markers";
@@ -23,7 +23,6 @@ const stanceOrder = [
 
 const ClaimDetail = ({ data }: { data: ClaimPage }) => {
   const { claim, assertions } = data;
-  const [latest] = data.assessments;
   const relatedById = new Map(data.related.map((r) => [r.id, r]));
 
   return (
@@ -128,11 +127,7 @@ const ClaimDetail = ({ data }: { data: ClaimPage }) => {
         </Section>
       ) : null}
 
-      {latest ? (
-        <Section title="Assessment">
-          <AssessmentView assessment={latest} />
-        </Section>
-      ) : null}
+      <AssessmentHistory assessments={data.assessments} />
     </>
   );
 };

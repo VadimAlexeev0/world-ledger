@@ -13,6 +13,7 @@ import EntityPicker from "@/components/entity-picker";
 import type { PickedEntity } from "@/components/entity-picker";
 import EventCard from "@/components/event-card";
 import Field from "@/components/field";
+import MarkerNotices from "@/components/marker-notice";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
 import { TrustBadge } from "@/components/trust-badge";
@@ -167,7 +168,8 @@ const EntityView = ({ detail }: { detail: EntityDetail }) => {
           </div>
         }
       />
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+      <MarkerNotices markers={detail.markers} />
+      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0">
           <Section title="Events" className="mt-0">
             {detail.events.length === 0 ? (

@@ -10,7 +10,13 @@ import { authClient } from "@/lib/auth-client";
 
 import Loader from "./loader";
 
-const SignInForm = ({ onSwitchToSignUp }: { onSwitchToSignUp: () => void }) => {
+const SignInForm = ({
+  onSwitchToSignUp,
+  onForgotPassword,
+}: {
+  onSwitchToSignUp: () => void;
+  onForgotPassword: () => void;
+}) => {
   const navigate = useNavigate({
     from: "/",
   });
@@ -144,13 +150,20 @@ const SignInForm = ({ onSwitchToSignUp }: { onSwitchToSignUp: () => void }) => {
         </form.Subscribe>
       </form>
 
-      <div className="mt-4 text-center">
+      <div className="mt-4 flex flex-col items-center">
         <Button
           variant="link"
           onClick={onSwitchToSignUp}
           className="text-muted-foreground hover:text-foreground"
         >
           Have an invite? Sign up
+        </Button>
+        <Button
+          variant="link"
+          onClick={onForgotPassword}
+          className="text-muted-foreground hover:text-foreground"
+        >
+          Forgot password
         </Button>
       </div>
     </div>

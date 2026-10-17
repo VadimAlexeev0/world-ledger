@@ -47,7 +47,18 @@ export const createAuth = (
       "http://localhost:8081",
     ],
     // Roles follow the email address, so an address must be proven before it signs in.
-    emailAndPassword: { enabled: true, requireEmailVerification: true },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: true,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        await sendMail({
+          to: user.email,
+          subject: "Reset your World Ledger password",
+          text: `Open this link to choose a new password. It expires in an hour.\n\n${url}`,
+        });
+      },
+    },
     emailVerification: {
       sendOnSignUp: true,
       sendOnSignIn: true,

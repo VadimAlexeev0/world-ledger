@@ -26,14 +26,20 @@ export const taskTarget = (
 
 const SEND_BATCH_LIMIT = 100;
 
+// Thesis reassessment waits for evidence to settle: a burst of links costs one assessment,
+// because each queued run after the first finds its basis already current.
+export const THESIS_SETTLE_SECONDS = 600;
+
 export const enqueueTasks = async (
   queue: Queue<TaskMessage>,
-  tasks: TaskMessage[]
+  tasks: TaskMessage[],
+  options?: QueueSendBatchOptions
 ): Promise<void> => {
   for (let i = 0; i < tasks.length; i += SEND_BATCH_LIMIT) {
     // oxlint-disable-next-line no-await-in-loop -- sendBatch accepts at most 100 messages
     await queue.sendBatch(
-      tasks.slice(i, i + SEND_BATCH_LIMIT).map((body) => ({ body }))
+      tasks.slice(i, i + SEND_BATCH_LIMIT).map((body) => ({ body })),
+      options
     );
   }
 };

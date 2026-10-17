@@ -26,7 +26,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import type { Services } from "../services";
 import { queryVectors, upsertVectors } from "../vectors";
-import { enqueueTasks } from "./messages";
+import { THESIS_SETTLE_SECONDS, enqueueTasks } from "./messages";
 
 const THESIS_CANDIDATES = 6;
 // A near-identical proposition is the same thesis, created or not.
@@ -168,7 +168,9 @@ export const matchThesis = async (
     claim_count = (select count(*) from thesis_claim where thesis_id = ${thesisId}),
     last_evidence_at = ${Date.now()}, updated_at = ${Date.now()}
     where id = ${thesisId}`);
-  await enqueueTasks(env.TASK_QUEUE, [{ kind: "assess_thesis", thesisId }]);
+  await enqueueTasks(env.TASK_QUEUE, [{ kind: "assess_thesis", thesisId }], {
+    delaySeconds: THESIS_SETTLE_SECONDS,
+  });
 };
 
 /** Re-assesses a thesis from its linked claims; the label comes from rules. */

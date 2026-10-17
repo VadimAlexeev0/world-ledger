@@ -354,8 +354,19 @@ export default {
 
   async queue(batch, env) {
     const deadLetter = batch.queue.includes("dlq");
+    // Identical messages in one batch (e.g. a thesis reassessment queued per new link) run once.
+    const seen = new Set<string>();
+    const unique = batch.messages.filter((message) => {
+      const key = JSON.stringify(message.body);
+      if (seen.has(key)) {
+        message.ack();
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
     await Promise.all(
-      batch.messages.map((message) => {
+      unique.map((message) => {
         if (deadLetter) {
           return handleDeadLetter(env, message);
         }
