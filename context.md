@@ -5,6 +5,7 @@ Regenerated from `BASELINE.md` (the confirmed spec, decisions D1–D32). Read th
 ## What it is
 
 World Ledger is an autonomous, event-first record of world news.
+
 - Sources in any language are fetched, and their bodies are stored in R2.
 - An LLM pipeline extracts verbatim-span claims, resolves entities against Wikidata, and places each occurrence on a canonical event.
 - An integrator then writes claims, assertions, competing claims and Current Understanding in one transaction.
@@ -21,7 +22,7 @@ World Ledger is an autonomous, event-first record of world news.
 | Mention → Entity | A span referring to a canonical person/org/state/armed group/place/instrument, with aliases and an optional QID. |
 | Occurrence | Extraction output (not a ledger record): type, place, time and precision, participants. |
 | Event | A ledger record of one occurrence; it has boundary confidence and a trust summary, but no truth score. |
-| Event Update | An append-only change record. Only *material* updates enter the stream. |
+| Event Update | An append-only change record. Only _material_ updates enter the stream. |
 | Current Understanding | A projection over the history; each statement cites claim IDs. |
 | Event Link | A typed, directed edge between events, with a rationale and confidence. |
 | Topic | A broad ongoing subject that contains events. |
@@ -54,6 +55,7 @@ packages/infra  alchemy.run.ts: all Cloudflare resources; stages dev_<user>, can
 ```
 
 Pipeline flow:
+
 1. Ingest: cron → discover → fetch queue → capture.
 2. ProcessDocument: triage → extract (spans verified) → resolve → match → gate (create) → handoff.
 3. EventIntegrator (debounced, serialized with corrections): plan → validate → one D1 batch with receipt → replayable effects.
