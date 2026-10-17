@@ -17,7 +17,7 @@ import Field from "@/components/field";
 import { ListSkeleton } from "@/components/skeletons";
 import TargetLink from "@/components/target-link";
 import type { MarkerKind, MarkerRow, MarkerStatus } from "@/lib/api-types";
-import { formatStamp, humanize, isRecord } from "@/lib/format";
+import { formatStamp, humanize, isRecord, oneOf } from "@/lib/format";
 import { markerKindNames, markerKindOrder } from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
 
@@ -206,7 +206,7 @@ const MarkersPage = () => {
                   navigate({
                     search: (prev) => ({
                       ...prev,
-                      status: e.target.value as MarkerStatus,
+                      status: oneOf(statuses, e.target.value),
                     }),
                   })
                 }
@@ -227,9 +227,7 @@ const MarkersPage = () => {
                   navigate({
                     search: (prev) => ({
                       ...prev,
-                      kind: (e.target.value || undefined) as
-                        | MarkerKind
-                        | undefined,
+                      kind: oneOf(markerKindOrder, e.target.value),
                     }),
                   })
                 }
@@ -264,7 +262,7 @@ const MarkersPage = () => {
             onClick={() => markers.fetchNextPage()}
             disabled={markers.isFetchingNextPage}
           >
-            More
+            {markers.isFetchingNextPage ? "Loading" : "More"}
           </Button>
         </div>
       ) : null}

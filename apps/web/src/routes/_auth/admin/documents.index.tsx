@@ -19,7 +19,7 @@ import Field from "@/components/field";
 import { TableSkeleton } from "@/components/skeletons";
 import StatusMark from "@/components/status-mark";
 import type { DocumentStatus } from "@/lib/api-types";
-import { formatStamp } from "@/lib/format";
+import { formatStamp, oneOf } from "@/lib/format";
 import { documentStatusNames, documentStatusOrder } from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
 
@@ -64,9 +64,7 @@ const DocumentsPage = () => {
                   navigate({
                     search: (prev) => ({
                       ...prev,
-                      status: (e.target.value || undefined) as
-                        | DocumentStatus
-                        | undefined,
+                      status: oneOf(documentStatusOrder, e.target.value),
                     }),
                   })
                 }
@@ -166,7 +164,7 @@ const DocumentsPage = () => {
             onClick={() => documents.fetchNextPage()}
             disabled={documents.isFetchingNextPage}
           >
-            More
+            {documents.isFetchingNextPage ? "Loading" : "More"}
           </Button>
         </div>
       ) : null}

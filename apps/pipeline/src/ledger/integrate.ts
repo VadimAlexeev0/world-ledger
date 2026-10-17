@@ -1,3 +1,4 @@
+import { chunk } from "@world-ledger/db/limits";
 import { document, source } from "@world-ledger/db/schema/ingest";
 import {
   assertion,
@@ -49,11 +50,12 @@ import { sha256 } from "../ingest/url";
 import { addMarker } from "../markers";
 import type { Services } from "../services";
 import { enqueueTasks } from "../tasks/messages";
-import { dateBucket, queryVectors, upsertVectors } from "../vectors";
+import { dateBucket, queryVectors } from "../vectors";
 import type { PendingItem } from "./rpc";
 
 const RELATED_LIMIT = 10;
 const MAX_PROMPT_CLAIMS = 60;
+const VECTOR_TASK_RECORDS = 50;
 const VECTOR_RELATED = 8;
 const ANONYMOUS_ACTOR =
   /\b(?:sources?|officials?|reports?|residents?|witnesses?|people)\b/iu;
@@ -718,26 +720,34 @@ const applyEffects = async (
       claimId,
     })),
   ]);
-  await upsertVectors(env.AI, env.EVENT_INDEX, [
+  const claimRecords = effects.newClaims.map((c) => ({
+    id: c.id,
+    text: c.proposition,
+    metadata: { kind: "claim" },
+  }));
+  await enqueueTasks(env.TASK_QUEUE, [
     {
-      id: eventId,
-      text: `${effects.title}\n${effects.summary}`,
-      metadata: {
-        date_bucket: dateBucket(current.timeStart),
-        country: current.country ?? "",
-        family: current.family,
-      },
+      kind: "index_vectors",
+      index: "event",
+      records: [
+        {
+          id: eventId,
+          text: `${effects.title}\n${effects.summary}`,
+          metadata: {
+            date_bucket: dateBucket(current.timeStart),
+            country: current.country ?? "",
+            family: current.family,
+          },
+        },
+      ],
     },
+    // Queue messages are capped in size, so claim records go in small groups.
+    ...chunk(claimRecords, VECTOR_TASK_RECORDS).map((records) => ({
+      kind: "index_vectors" as const,
+      index: "claim" as const,
+      records,
+    })),
   ]);
-  await upsertVectors(
-    env.AI,
-    env.CLAIM_INDEX,
-    effects.newClaims.map((c) => ({
-      id: c.id,
-      text: c.proposition,
-      metadata: { kind: "claim" },
-    }))
-  );
   for (const duplicate of effects.duplicates) {
     // oxlint-disable-next-line no-await-in-loop -- rare path
     await addMarker(db, {

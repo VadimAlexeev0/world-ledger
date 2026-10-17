@@ -45,9 +45,10 @@ type MarkerTarget = (typeof uncertaintyMarker.$inferSelect)["targetType"];
 // D1 caps bound parameters per statement, so id lists are queried in chunks.
 const inChunks = async <T>(
   ids: string[],
-  query: (part: string[]) => Promise<T[]>
+  query: (part: string[]) => Promise<T[]>,
+  size = IN_LIST_CHUNK
 ): Promise<T[]> => {
-  const parts = await Promise.all(chunk(ids, IN_LIST_CHUNK).map(query));
+  const parts = await Promise.all(chunk(ids, size).map(query));
   return parts.flat();
 };
 
@@ -134,16 +135,20 @@ const loadAssertions = async (db: Db, claimIds: string[]) => {
 };
 
 const loadRelations = async (db: Db, claimIds: string[]) => {
-  const rows = await inChunks(claimIds, (part) =>
-    db
-      .select()
-      .from(claimRelation)
-      .where(
-        or(
-          inArray(claimRelation.claimId, part),
-          inArray(claimRelation.otherClaimId, part)
-        )
-      )
+  const rows = await inChunks(
+    claimIds,
+    (part) =>
+      db
+        .select()
+        .from(claimRelation)
+        .where(
+          or(
+            inArray(claimRelation.claimId, part),
+            inArray(claimRelation.otherClaimId, part)
+          )
+        ),
+    // Each id is bound twice.
+    IN_LIST_CHUNK / 2
   );
   // A relation between two loaded claims comes back from both sides.
   const unique = new Map(
@@ -282,6 +287,11 @@ export const ledgerRouter = {
         .from(event)
         .where(eq(event.mergedInto, row.id));
       const eventIds = [row.id, ...merged.map((m) => m.id)];
+      // The same set as a subquery: an event can absorb any number of merges.
+      const eventIdsQuery = db
+        .select({ id: event.id })
+        .from(event)
+        .where(or(eq(event.id, row.id), eq(event.mergedInto, row.id)));
       const claims = await loadClaims(db, eventIds);
       const claimIds = claims.map((c) => c.id);
       const [
@@ -308,14 +318,14 @@ export const ledgerRouter = {
           .from(eventLink)
           .where(
             or(
-              inArray(eventLink.fromEventId, eventIds),
-              inArray(eventLink.toEventId, eventIds)
+              inArray(eventLink.fromEventId, eventIdsQuery),
+              inArray(eventLink.toEventId, eventIdsQuery)
             )
           ),
         db
           .select()
           .from(eventUpdate)
-          .where(inArray(eventUpdate.eventId, eventIds))
+          .where(inArray(eventUpdate.eventId, eventIdsQuery))
           .orderBy(desc(eventUpdate.createdAt)),
         db
           .select({
@@ -327,7 +337,7 @@ export const ledgerRouter = {
           })
           .from(eventEntity)
           .innerJoin(entity, eq(entity.id, eventEntity.entityId))
-          .where(inArray(eventEntity.eventId, eventIds)),
+          .where(inArray(eventEntity.eventId, eventIdsQuery)),
         db
           .select({ id: topic.id, slug: topic.slug, name: topic.name })
           .from(eventTopic)
@@ -339,13 +349,9 @@ export const ledgerRouter = {
       const linkedIds = [
         ...new Set(links.flatMap((l) => [l.fromEventId, l.toEventId])),
       ].filter((id) => !eventIds.includes(id));
-      const linkedEvents =
-        linkedIds.length > 0
-          ? await db
-              .select(eventCard)
-              .from(event)
-              .where(inArray(event.id, linkedIds))
-          : [];
+      const linkedEvents = await inChunks(linkedIds, (part) =>
+        db.select(eventCard).from(event).where(inArray(event.id, part))
+      );
       return {
         event: row,
         merged,
@@ -403,17 +409,16 @@ export const ledgerRouter = {
       const otherIds = relations.map((r) =>
         r.claimId === row.id ? r.otherClaimId : r.claimId
       );
-      const related =
-        otherIds.length > 0
-          ? await db
-              .select({
-                id: claim.id,
-                proposition: claim.proposition,
-                trustLabel: claim.trustLabel,
-              })
-              .from(claim)
-              .where(inArray(claim.id, otherIds))
-          : [];
+      const related = await inChunks(otherIds, (part) =>
+        db
+          .select({
+            id: claim.id,
+            proposition: claim.proposition,
+            trustLabel: claim.trustLabel,
+          })
+          .from(claim)
+          .where(inArray(claim.id, part))
+      );
       return {
         claim: row,
         event: eventRow ?? null,

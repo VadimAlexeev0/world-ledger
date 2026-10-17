@@ -32,7 +32,8 @@ World Ledger is an autonomous, event-first record of world news.
 | Assessment | Versioned dimensions, incentives and rationale. Rules derive the label. |
 | Trust Label | confirmed, corroborated, contested, unverified, doubtful. |
 | Uncertainty Marker | Something decided without confidence; it goes to the admin queue and the daily digest. |
-| Correction | An owner fix (merge, label override, entity fix, marker resolve/dismiss), append-only with attribution. |
+| Correction | An owner fix (merge, split, label override, entity fix, marker resolve/dismiss), append-only with attribution. |
+| Integration Receipt | Proof that one set of reporting was integrated into an event; it stores the plan's side effects so they replay after a crash. |
 
 Avoid these terms: story/cluster, fact (as a record type), truth score, bias score.
 
@@ -45,7 +46,7 @@ apps/server     Hono: Better Auth, oRPC (/rpc), /feed WebSocket proxy
 apps/pipeline   cron ingest, queues, ProcessDocument + EvalRun workflows,
                 CreationGate / EventIntegrator / FeedHub DOs, tasks (assess, thesis), corrections, digest
 packages/api    oRPC routers: ledger.* (reader), admin.* (owner)
-packages/db     Drizzle schema (auth, app, ingest, ledger, eval) + single squashed migration
+packages/db     Drizzle schema (auth, app, ingest, ledger, eval), migrations, D1 limits (IN_LIST_CHUNK)
 packages/ledger pure domain: taxonomy, span verifier, extraction verify, write plan, trust rules
 packages/llm    Anthropic client (via AI Gateway), stage config, prompts
 packages/evals  scorers
@@ -55,15 +56,16 @@ packages/infra  alchemy.run.ts: all Cloudflare resources; stages dev_<user>, can
 Pipeline flow:
 1. Ingest: cron → discover → fetch queue → capture.
 2. ProcessDocument: triage → extract (spans verified) → resolve → match → gate (create) → handoff.
-3. EventIntegrator (debounced): plan → validate → one D1 batch.
+3. EventIntegrator (debounced, serialized with corrections): plan → validate → one D1 batch with receipt → replayable effects.
 4. Follow-up tasks: assess_claim and match_thesis/assess_thesis, followed by a FeedHub ping.
+5. Every cron also settles stuck documents (processing timeout, backlog expiry, exhausted fetches).
 
 ## Commands
 
 - Node: `source ~/.nvm/nvm.sh && nvm use 24.22.0`. This is WSL, so never use Windows binaries.
 - Local stack: `cd packages/infra && pnpm exec alchemy dev`. Web runs on 3001, the server on 3000 and the pipeline on 3002. Run it from a background shell with `< /dev/null`.
 - Deploy: `pnpm exec alchemy deploy --stage canary` (or `prod`) from `packages/infra`.
-- Migrations: `cd packages/db && pnpm drizzle-kit generate --name <name>`. Pre-launch, squash to one init.
+- Migrations: `cd packages/db && pnpm drizzle-kit generate --name <name>`. Canary holds data, so migrations are incremental. drizzle-kit misses partial-index changes and NOT NULL columns need defaults, so read the generated SQL.
 - Quality: `pnpm dlx ultracite fix`, `pnpm check-types`, and `pnpm -r test`.
 - Model key: `ANTHROPIC_API_KEY` in `packages/infra/.env`. Without it, ingest runs but no LLM processing starts.
 - Daily spend cap: `DAILY_BUDGET_USD`, default 10.

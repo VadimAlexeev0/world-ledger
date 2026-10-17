@@ -1,3 +1,4 @@
+import { ORPCError } from "@orpc/server";
 import type { Context as ApiContext } from "@world-ledger/api/context";
 import type { Context as HonoContext } from "hono";
 
@@ -7,6 +8,9 @@ import { createAuth, getDb } from "./services";
 export interface CreateContextOptions {
   context: HonoContext;
 }
+
+const CONFLICT = 409;
+const SERVER_ERROR = 500;
 
 // The pipeline Worker owns writes that touch queues, vectors and Durable Objects.
 const callPipeline = async (path: string, body?: unknown): Promise<unknown> => {
@@ -19,9 +23,15 @@ const callPipeline = async (path: string, body?: unknown): Promise<unknown> => {
   );
   const result = (await response.json()) as { error?: string };
   if (!response.ok) {
-    throw new Error(
-      result.error ?? `Pipeline ${path} failed with ${response.status}`
-    );
+    const message =
+      result.error ?? `Pipeline ${path} failed with ${response.status}`;
+    // A refused request (e.g. reprocessing a placed document) reaches the client as such.
+    throw response.status < SERVER_ERROR
+      ? new ORPCError(
+          response.status === CONFLICT ? "CONFLICT" : "BAD_REQUEST",
+          { message }
+        )
+      : new Error(message);
   }
   return result;
 };

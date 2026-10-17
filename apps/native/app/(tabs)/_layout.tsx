@@ -1,51 +1,20 @@
-import { Ionicons } from "@expo/vector-icons";
 import { router, Tabs } from "expo-router";
 import { useThemeColor } from "heroui-native";
-import type { ComponentProps } from "react";
 import { Pressable, StyleSheet } from "react-native";
-import type { ColorValue } from "react-native";
 
-import { monoFamily, serifFamily } from "@/components/type";
+import { Mono, monoFamily, serifFamily } from "@/components/type";
 
-type IconName = ComponentProps<typeof Ionicons>["name"];
-interface IconProps {
-  color: ColorValue;
-  size: number;
-}
-
-const ICON_INSET = 2;
-
-const TabIcon = ({ name, color, size }: IconProps & { name: IconName }) => (
-  <Ionicons name={name} size={size - ICON_INSET} color={color} />
+const SearchButton = () => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel="Search"
+    hitSlop={8}
+    onPress={() => router.push("/search")}
+    className="px-4 active:opacity-60"
+  >
+    <Mono className="text-foreground tracking-widest uppercase">Search</Mono>
+  </Pressable>
 );
-
-const streamIcon = (props: IconProps) => (
-  <TabIcon name="pulse-outline" {...props} />
-);
-const thesesIcon = (props: IconProps) => (
-  <TabIcon name="git-merge-outline" {...props} />
-);
-const topicsIcon = (props: IconProps) => (
-  <TabIcon name="albums-outline" {...props} />
-);
-const accountIcon = (props: IconProps) => (
-  <TabIcon name="person-outline" {...props} />
-);
-
-const SearchButton = () => {
-  const foreground = useThemeColor("foreground");
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Search"
-      hitSlop={8}
-      onPress={() => router.push("/search")}
-      className="px-4 active:opacity-60"
-    >
-      <Ionicons name="search-outline" size={20} color={foreground} />
-    </Pressable>
-  );
-};
 
 const renderSearch = () => <SearchButton />;
 
@@ -65,9 +34,12 @@ const TabLayout = () => {
         headerRight: renderSearch,
         tabBarActiveTintColor: foreground,
         tabBarInactiveTintColor: muted,
+        // Typographic tabs, no icon font.
+        tabBarIconStyle: { display: "none" },
+        tabBarLabelPosition: "beside-icon",
         tabBarLabelStyle: {
           fontFamily: monoFamily,
-          fontSize: 10,
+          fontSize: 11,
           letterSpacing: 1,
           textTransform: "uppercase",
         },
@@ -80,23 +52,13 @@ const TabLayout = () => {
         sceneStyle: { backgroundColor: background },
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{ title: "Stream", tabBarIcon: streamIcon }}
-      />
-      <Tabs.Screen
-        name="theses"
-        options={{ title: "Theses", tabBarIcon: thesesIcon }}
-      />
-      <Tabs.Screen
-        name="topics"
-        options={{ title: "Topics", tabBarIcon: topicsIcon }}
-      />
+      <Tabs.Screen name="index" options={{ title: "Stream" }} />
+      <Tabs.Screen name="theses" options={{ title: "Theses" }} />
+      <Tabs.Screen name="topics" options={{ title: "Topics" }} />
       <Tabs.Screen
         name="account"
         options={{
           title: "Account",
-          tabBarIcon: accountIcon,
           headerRight: undefined,
         }}
       />

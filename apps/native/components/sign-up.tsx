@@ -15,7 +15,6 @@ import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
 import { getErrorMessage } from "@/lib/form-error";
-import { queryClient } from "@/utils/orpc";
 
 const signUpSchema = z.object({
   name: z
@@ -34,7 +33,7 @@ const signUpSchema = z.object({
     .min(8, "Use at least 8 characters"),
 });
 
-export const SignUp = () => {
+export const SignUp = ({ onSignedUp }: { onSignedUp: () => void }) => {
   const emailInputRef = useRef<InputRef>(null);
   const passwordInputRef = useRef<InputRef>(null);
   const { toast } = useToast();
@@ -56,10 +55,10 @@ export const SignUp = () => {
           password: value.password,
         },
         {
-          onError(error) {
+          onError({ error }) {
             toast.show({
               variant: "danger",
-              label: error.error?.message || "Failed to sign up",
+              label: error.message || "Failed to sign up",
             });
           },
           onSuccess() {
@@ -68,7 +67,7 @@ export const SignUp = () => {
               variant: "success",
               label: "Check your email to verify your address",
             });
-            queryClient.invalidateQueries();
+            onSignedUp();
           },
         }
       );
@@ -83,96 +82,92 @@ export const SignUp = () => {
           validationError: getErrorMessage(state.errorMap.onSubmit),
         })}
       >
-        {({ isSubmitting, validationError }) => {
-          const formError = validationError;
+        {({ isSubmitting, validationError }) => (
+          <>
+            <FieldError isInvalid={Boolean(validationError)} className="mb-3">
+              {validationError}
+            </FieldError>
 
-          return (
-            <>
-              <FieldError isInvalid={!!formError} className="mb-3">
-                {formError}
-              </FieldError>
+            <View className="gap-3">
+              <form.Field name="name">
+                {(field) => (
+                  <TextField>
+                    <Label>Name</Label>
+                    <Input
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChangeText={field.handleChange}
+                      placeholder="John Doe"
+                      autoComplete="name"
+                      textContentType="name"
+                      returnKeyType="next"
+                      blurOnSubmit={false}
+                      onSubmitEditing={() => {
+                        emailInputRef.current?.focus();
+                      }}
+                    />
+                  </TextField>
+                )}
+              </form.Field>
 
-              <View className="gap-3">
-                <form.Field name="name">
-                  {(field) => (
-                    <TextField>
-                      <Label>Name</Label>
-                      <Input
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChangeText={field.handleChange}
-                        placeholder="John Doe"
-                        autoComplete="name"
-                        textContentType="name"
-                        returnKeyType="next"
-                        blurOnSubmit={false}
-                        onSubmitEditing={() => {
-                          emailInputRef.current?.focus();
-                        }}
-                      />
-                    </TextField>
-                  )}
-                </form.Field>
+              <form.Field name="email">
+                {(field) => (
+                  <TextField>
+                    <Label>Email</Label>
+                    <Input
+                      ref={emailInputRef}
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChangeText={field.handleChange}
+                      placeholder="email@example.com"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoComplete="email"
+                      textContentType="emailAddress"
+                      returnKeyType="next"
+                      blurOnSubmit={false}
+                      onSubmitEditing={() => {
+                        passwordInputRef.current?.focus();
+                      }}
+                    />
+                  </TextField>
+                )}
+              </form.Field>
 
-                <form.Field name="email">
-                  {(field) => (
-                    <TextField>
-                      <Label>Email</Label>
-                      <Input
-                        ref={emailInputRef}
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChangeText={field.handleChange}
-                        placeholder="email@example.com"
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        autoComplete="email"
-                        textContentType="emailAddress"
-                        returnKeyType="next"
-                        blurOnSubmit={false}
-                        onSubmitEditing={() => {
-                          passwordInputRef.current?.focus();
-                        }}
-                      />
-                    </TextField>
-                  )}
-                </form.Field>
+              <form.Field name="password">
+                {(field) => (
+                  <TextField>
+                    <Label>Password</Label>
+                    <Input
+                      ref={passwordInputRef}
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChangeText={field.handleChange}
+                      placeholder="••••••••"
+                      secureTextEntry
+                      autoComplete="new-password"
+                      textContentType="newPassword"
+                      returnKeyType="go"
+                      onSubmitEditing={form.handleSubmit}
+                    />
+                  </TextField>
+                )}
+              </form.Field>
 
-                <form.Field name="password">
-                  {(field) => (
-                    <TextField>
-                      <Label>Password</Label>
-                      <Input
-                        ref={passwordInputRef}
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChangeText={field.handleChange}
-                        placeholder="••••••••"
-                        secureTextEntry
-                        autoComplete="new-password"
-                        textContentType="newPassword"
-                        returnKeyType="go"
-                        onSubmitEditing={form.handleSubmit}
-                      />
-                    </TextField>
-                  )}
-                </form.Field>
-
-                <Button
-                  onPress={form.handleSubmit}
-                  isDisabled={isSubmitting}
-                  className="mt-1"
-                >
-                  {isSubmitting ? (
-                    <Spinner size="sm" color="default" />
-                  ) : (
-                    <Button.Label>Create Account</Button.Label>
-                  )}
-                </Button>
-              </View>
-            </>
-          );
-        }}
+              <Button
+                onPress={form.handleSubmit}
+                isDisabled={isSubmitting}
+                className="mt-1"
+              >
+                {isSubmitting ? (
+                  <Spinner size="sm" color="default" />
+                ) : (
+                  <Button.Label>Create Account</Button.Label>
+                )}
+              </Button>
+            </View>
+          </>
+        )}
       </form.Subscribe>
     </View>
   );

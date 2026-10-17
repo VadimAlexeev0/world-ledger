@@ -19,7 +19,7 @@ import ClaimList, {
   CompetingPairs,
   claimAnchor,
 } from "@/components/claim-list";
-import EmptyState from "@/components/empty-state";
+import EmptyState, { ErrorState } from "@/components/empty-state";
 import EventCard, { ImpactMark } from "@/components/event-card";
 import Field from "@/components/field";
 import MarkerNotices from "@/components/marker-notice";
@@ -104,32 +104,30 @@ const Understanding = ({
 const LinkedEvents = ({ detail }: { detail: EventDetail }) => {
   const own = new Set([detail.event.id, ...detail.merged.map((m) => m.id)]);
   const cards = new Map(detail.linkedEvents.map((e) => [e.id, e]));
-  if (detail.links.length === 0) {
+  const rows = detail.links.flatMap((link) => {
+    const outgoing = own.has(link.fromEventId);
+    const other = cards.get(outgoing ? link.toEventId : link.fromEventId);
+    return other ? [{ link, outgoing, other }] : [];
+  });
+  if (rows.length === 0) {
     return <EmptyState title="No linked events" />;
   }
   return (
     <ul className="divide-y">
-      {detail.links.map((link) => {
-        const outgoing = own.has(link.fromEventId);
-        const other = cards.get(outgoing ? link.toEventId : link.fromEventId);
-        if (!other) {
-          return null;
-        }
-        return (
-          <li key={link.id} className="py-3">
-            <p className="mb-1 flex flex-wrap items-baseline gap-x-2">
-              <span className="smallcaps text-[10px]">
-                {linkPhrase[link.type][outgoing ? "outgoing" : "incoming"]}
-              </span>
-              <Mono>{link.confidence} confidence</Mono>
-            </p>
-            <EventCard event={other} />
-            <p className="text-muted-foreground mt-1.5 text-xs">
-              {link.rationale}
-            </p>
-          </li>
-        );
-      })}
+      {rows.map(({ link, outgoing, other }) => (
+        <li key={link.id} className="py-3">
+          <p className="mb-1 flex flex-wrap items-baseline gap-x-2">
+            <span className="smallcaps text-[10px]">
+              {linkPhrase[link.type][outgoing ? "outgoing" : "incoming"]}
+            </span>
+            <Mono>{link.confidence} confidence</Mono>
+          </p>
+          <EventCard event={other} />
+          <p className="text-muted-foreground mt-1.5 text-xs">
+            {link.rationale}
+          </p>
+        </li>
+      ))}
     </ul>
   );
 };
@@ -340,7 +338,7 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
           />
         }
       />
-      <MarkerNotices markers={detail.markers} />
+      <MarkerNotices markers={detail.markers} claimNumbers={numbers} />
       <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0">
           <p className="font-display text-muted-foreground text-xl leading-relaxed text-pretty">
@@ -444,7 +442,14 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
               </h2>
               <dl className="space-y-2">
                 {roleOrder.map((role) => {
-                  const list = detail.entities.filter((e) => e.role === role);
+                  // Merged-in events can name the same entity in the same role.
+                  const list = [
+                    ...new Map(
+                      detail.entities
+                        .filter((e) => e.role === role)
+                        .map((e) => [e.id, e])
+                    ).values(),
+                  ];
                   if (list.length === 0) {
                     return null;
                   }
@@ -455,11 +460,7 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
                       </dt>
                       <dd className="flex flex-wrap gap-1.5">
                         {list.map((e) => (
-                          <EntityChip
-                            key={`${role}-${e.id}`}
-                            id={e.id}
-                            name={e.name}
-                          />
+                          <EntityChip key={e.id} id={e.id} name={e.name} />
                         ))}
                       </dd>
                     </Fragment>
@@ -501,7 +502,7 @@ const EventPage = () => {
   if (query.isError) {
     return (
       <Page>
-        <EmptyState title="Event not found" />
+        <ErrorState error={query.error} name="Event" />
       </Page>
     );
   }

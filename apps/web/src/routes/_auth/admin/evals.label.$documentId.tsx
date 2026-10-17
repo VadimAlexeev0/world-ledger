@@ -11,10 +11,10 @@ import { toast } from "sonner";
 
 import AdminTitle from "@/components/admin-title";
 import DocumentBody from "@/components/document-body";
-import EmptyState from "@/components/empty-state";
+import EmptyState, { ErrorState } from "@/components/empty-state";
 import { MetaLine } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
-import type { LabelStatus, Modality, Stance } from "@/lib/api-types";
+import type { LabelStatus } from "@/lib/api-types";
 import type {
   Extraction,
   LabelAssertion,
@@ -22,7 +22,7 @@ import type {
   LabelMention,
 } from "@/lib/extraction";
 import { asExtraction, spanRanges } from "@/lib/extraction";
-import { formatStamp, languageName } from "@/lib/format";
+import { formatStamp, languageName, oneOf } from "@/lib/format";
 import {
   entityTypeNames,
   entityTypeOrder,
@@ -57,7 +57,11 @@ const AssertionEditor = ({
           <NativeSelect
             id={`${id}-stance`}
             value={assertion.stance}
-            onChange={(e) => onChange({ stance: e.target.value as Stance })}
+            onChange={(e) =>
+              onChange({
+                stance: oneOf(stanceOrder, e.target.value) ?? assertion.stance,
+              })
+            }
             className="w-36"
           >
             {stanceOrder.map((s) => (
@@ -188,7 +192,11 @@ const ClaimEditor = ({
             id={`${id}-modality`}
             value={claim.modality}
             onChange={(e) =>
-              onChange({ ...claim, modality: e.target.value as Modality })
+              onChange({
+                ...claim,
+                modality:
+                  oneOf(modalityOrder, e.target.value) ?? claim.modality,
+              })
             }
             className="w-36"
           >
@@ -403,7 +411,7 @@ const LabelWorkspace = ({
   const submit = (next: LabelStatus) =>
     save.mutate({
       documentId,
-      corrected: label as unknown as Record<string, unknown>,
+      corrected: { ...label },
       status: next,
     });
 
@@ -552,7 +560,7 @@ const LabelPage = () => {
     return <ArticleSkeleton width="wide" />;
   }
   if (query.isError) {
-    return <EmptyState title="Document not found" />;
+    return <ErrorState error={query.error} name="Document" />;
   }
   const { document: doc, sourceName, label, body } = query.data;
   const draft = asExtraction(label?.draft);

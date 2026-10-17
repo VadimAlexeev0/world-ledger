@@ -23,13 +23,16 @@ const signInSchema = z.object({
     .trim()
     .min(1, "Email is required")
     .email("Enter a valid email address"),
-  password: z
-    .string()
-    .min(1, "Password is required")
-    .min(8, "Use at least 8 characters"),
+  password: z.string().min(1, "Password is required"),
 });
 
-const SignIn = () => {
+// The server resends the verification link on every unverified sign-in attempt.
+const signInError = (error: { code?: string; message?: string }): string =>
+  error.code === "EMAIL_NOT_VERIFIED"
+    ? "Email not verified. Check your inbox for a new link."
+    : error.message || "Failed to sign in";
+
+export const SignIn = () => {
   const passwordInputRef = useRef<InputRef>(null);
   const { toast } = useToast();
 
@@ -48,11 +51,8 @@ const SignIn = () => {
           password: value.password,
         },
         {
-          onError(error) {
-            toast.show({
-              variant: "danger",
-              label: error.error?.message || "Failed to sign in",
-            });
+          onError({ error }) {
+            toast.show({ variant: "danger", label: signInError(error) });
           },
           onSuccess() {
             formApi.reset();
@@ -71,77 +71,71 @@ const SignIn = () => {
           validationError: getErrorMessage(state.errorMap.onSubmit),
         })}
       >
-        {({ isSubmitting, validationError }) => {
-          const formError = validationError;
+        {({ isSubmitting, validationError }) => (
+          <>
+            <FieldError isInvalid={Boolean(validationError)} className="mb-3">
+              {validationError}
+            </FieldError>
 
-          return (
-            <>
-              <FieldError isInvalid={!!formError} className="mb-3">
-                {formError}
-              </FieldError>
+            <View className="gap-3">
+              <form.Field name="email">
+                {(field) => (
+                  <TextField>
+                    <Label>Email</Label>
+                    <Input
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChangeText={field.handleChange}
+                      placeholder="email@example.com"
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoComplete="email"
+                      textContentType="emailAddress"
+                      returnKeyType="next"
+                      blurOnSubmit={false}
+                      onSubmitEditing={() => {
+                        passwordInputRef.current?.focus();
+                      }}
+                    />
+                  </TextField>
+                )}
+              </form.Field>
 
-              <View className="gap-3">
-                <form.Field name="email">
-                  {(field) => (
-                    <TextField>
-                      <Label>Email</Label>
-                      <Input
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChangeText={field.handleChange}
-                        placeholder="email@example.com"
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        autoComplete="email"
-                        textContentType="emailAddress"
-                        returnKeyType="next"
-                        blurOnSubmit={false}
-                        onSubmitEditing={() => {
-                          passwordInputRef.current?.focus();
-                        }}
-                      />
-                    </TextField>
-                  )}
-                </form.Field>
+              <form.Field name="password">
+                {(field) => (
+                  <TextField>
+                    <Label>Password</Label>
+                    <Input
+                      ref={passwordInputRef}
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChangeText={field.handleChange}
+                      placeholder="••••••••"
+                      secureTextEntry
+                      autoComplete="password"
+                      textContentType="password"
+                      returnKeyType="go"
+                      onSubmitEditing={form.handleSubmit}
+                    />
+                  </TextField>
+                )}
+              </form.Field>
 
-                <form.Field name="password">
-                  {(field) => (
-                    <TextField>
-                      <Label>Password</Label>
-                      <Input
-                        ref={passwordInputRef}
-                        value={field.state.value}
-                        onBlur={field.handleBlur}
-                        onChangeText={field.handleChange}
-                        placeholder="••••••••"
-                        secureTextEntry
-                        autoComplete="password"
-                        textContentType="password"
-                        returnKeyType="go"
-                        onSubmitEditing={form.handleSubmit}
-                      />
-                    </TextField>
-                  )}
-                </form.Field>
-
-                <Button
-                  onPress={form.handleSubmit}
-                  isDisabled={isSubmitting}
-                  className="mt-1"
-                >
-                  {isSubmitting ? (
-                    <Spinner size="sm" color="default" />
-                  ) : (
-                    <Button.Label>Sign In</Button.Label>
-                  )}
-                </Button>
-              </View>
-            </>
-          );
-        }}
+              <Button
+                onPress={form.handleSubmit}
+                isDisabled={isSubmitting}
+                className="mt-1"
+              >
+                {isSubmitting ? (
+                  <Spinner size="sm" color="default" />
+                ) : (
+                  <Button.Label>Sign In</Button.Label>
+                )}
+              </Button>
+            </View>
+          </>
+        )}
       </form.Subscribe>
     </View>
   );
 };
-
-export { SignIn };

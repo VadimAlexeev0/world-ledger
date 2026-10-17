@@ -1,5 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Spinner } from "heroui-native";
+import { useState } from "react";
 import { FlatList, RefreshControl, View } from "react-native";
 
 import { EventCard } from "@/components/event-card";
@@ -8,8 +8,11 @@ import {
   Failed,
   GUTTER,
   Loading,
+  PageFooter,
   usePullToRefresh,
 } from "@/components/screen";
+import { StreamFilters } from "@/components/stream-filters";
+import type { StreamFilter } from "@/components/stream-filters";
 import { Mono, Rule, Serif } from "@/components/type";
 import { humanize, joinMeta, timeAgo } from "@/lib/format";
 import type { StreamItem } from "@/lib/types";
@@ -39,10 +42,10 @@ const renderItem = ({ item }: { item: StreamItem }) => (
 const keyOf = (item: StreamItem) => item.update.id;
 const Separator = () => <Rule />;
 
-const Stream = () => {
+const StreamList = ({ filter }: { filter: StreamFilter }) => {
   const query = useInfiniteQuery(
     orpc.ledger.stream.infiniteOptions({
-      input: (cursor: string | null) => ({ cursor }),
+      input: (cursor: string | null) => ({ cursor, ...filter }),
       initialPageParam: null,
       getNextPageParam: (page) => page.nextCursor,
     })
@@ -56,13 +59,13 @@ const Stream = () => {
     return <Failed error={query.error} retry={query.refetch} />;
   }
 
-  const items = query.data.pages.flatMap((page) => page.items);
+  const filtered = filter.family !== null || filter.label !== null;
 
   return (
     <FlatList
-      className="bg-background flex-1"
+      className="flex-1"
       contentContainerStyle={{ paddingHorizontal: GUTTER }}
-      data={items}
+      data={query.data.pages.flatMap((page) => page.items)}
       renderItem={renderItem}
       keyExtractor={keyOf}
       ItemSeparatorComponent={Separator}
@@ -75,15 +78,26 @@ const Stream = () => {
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
-      ListEmptyComponent={<Empty>No material updates yet</Empty>}
-      ListFooterComponent={
-        query.isFetchingNextPage ? (
-          <View className="py-6">
-            <Spinner color="default" />
-          </View>
-        ) : null
+      ListEmptyComponent={
+        <Empty>
+          {filtered ? "No matching updates" : "No material updates yet"}
+        </Empty>
       }
+      ListFooterComponent={<PageFooter loading={query.isFetchingNextPage} />}
     />
+  );
+};
+
+const Stream = () => {
+  const [filter, setFilter] = useState<StreamFilter>({
+    family: null,
+    label: null,
+  });
+  return (
+    <View className="bg-background flex-1">
+      <StreamFilters value={filter} onChange={setFilter} />
+      <StreamList filter={filter} />
+    </View>
   );
 };
 

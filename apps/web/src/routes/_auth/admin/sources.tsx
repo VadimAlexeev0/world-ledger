@@ -54,9 +54,6 @@ const SourcesPage = () => {
           <TableBody>
             {sources.data.map((source) => {
               const run = source.lastRun;
-              const docs = source.documents as Partial<
-                Record<DocumentStatus, number>
-              >;
               return (
                 <TableRow
                   key={source.id}
@@ -103,7 +100,7 @@ const SourcesPage = () => {
                     {run ? `${run.discovered}/${run.feedItems}` : "–"}
                   </TableCell>
                   {COLUMNS.map((c) => {
-                    const n = docs[c.status] ?? 0;
+                    const n = source.documents[c.status] ?? 0;
                     return (
                       <TableCell
                         key={c.status}

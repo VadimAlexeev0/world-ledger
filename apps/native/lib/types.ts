@@ -11,3 +11,4 @@ export type Assertion = EventPage["assertions"][number];
 export type Assessment = ClaimPage["assessments"][number];
 export type Thesis = Ledger["theses"]["items"][number];
 export type Topic = Ledger["topics"][number];
+export type Marker = EventPage["markers"][number];

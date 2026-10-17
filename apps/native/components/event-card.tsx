@@ -7,13 +7,7 @@ import { useFamilyLabel } from "@/hooks/use-meta";
 import { eventTime, joinMeta, plural } from "@/lib/format";
 import type { EventCardData } from "@/lib/types";
 
-export const EventCard = ({
-  event,
-  meta,
-}: {
-  event: EventCardData;
-  meta?: string;
-}) => {
+export const EventCard = ({ event }: { event: EventCardData }) => {
   const familyLabel = useFamilyLabel();
   return (
     <LinkRow href={`/event/${event.id}`} label={`Event: ${event.title}`}>
@@ -21,7 +15,6 @@ export const EventCard = ({
         <Serif className="text-lg leading-6">{event.title}</Serif>
         <Mono>
           {joinMeta([
-            meta,
             eventTime(event.timeStart, event.timePrecision),
             event.placeName,
             event.country,

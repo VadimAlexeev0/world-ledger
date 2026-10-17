@@ -68,7 +68,6 @@ const EntityPicker = ({
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search entities"
         autoComplete="off"
       />
       {debounced.length >= MIN_QUERY ? (

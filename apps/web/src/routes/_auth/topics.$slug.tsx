@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Button } from "@world-ledger/ui/components/button";
 
-import EmptyState from "@/components/empty-state";
+import EmptyState, { ErrorState } from "@/components/empty-state";
 import EventCard from "@/components/event-card";
 import { Page, PageHeader } from "@/components/page";
 import { ListSkeleton } from "@/components/skeletons";
@@ -14,7 +14,7 @@ const TopicPage = () => {
   if (query.isError) {
     return (
       <Page>
-        <EmptyState title="Topic not found" />
+        <ErrorState error={query.error} name="Topic" />
       </Page>
     );
   }

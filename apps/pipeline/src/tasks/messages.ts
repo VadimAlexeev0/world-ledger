@@ -1,7 +1,28 @@
+import type { VectorRecord } from "../vectors";
+
 export type TaskMessage =
   | { kind: "assess_claim"; claimId: string }
   | { kind: "match_thesis"; claimId: string }
-  | { kind: "assess_thesis"; thesisId: string };
+  | { kind: "assess_thesis"; thesisId: string }
+  // Vector writes are rate limited: they retry on the queue, off the integrator's path.
+  | {
+      kind: "index_vectors";
+      index: "event" | "claim";
+      records: VectorRecord[];
+    };
+
+/** The ledger record a task is about, for markers. */
+export const taskTarget = (
+  task: TaskMessage
+): { targetType: "claim" | "thesis" | "event"; targetId: string } => {
+  if (task.kind === "assess_thesis") {
+    return { targetType: "thesis", targetId: task.thesisId };
+  }
+  if (task.kind === "index_vectors") {
+    return { targetType: task.index, targetId: task.records[0]?.id ?? "" };
+  }
+  return { targetType: "claim", targetId: task.claimId };
+};
 
 const SEND_BATCH_LIMIT = 100;
 

@@ -63,7 +63,11 @@ const Login = () => {
           );
         })}
       </View>
-      {mode === "sign-in" ? <SignIn /> : <SignUp />}
+      {mode === "sign-in" ? (
+        <SignIn />
+      ) : (
+        <SignUp onSignedUp={() => setMode("sign-in")} />
+      )}
     </KeyboardAwareScrollView>
   );
 };

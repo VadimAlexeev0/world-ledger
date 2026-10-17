@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import type { Href } from "expo-router";
-import { cn } from "heroui-native";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
@@ -10,19 +9,17 @@ import { Mono } from "@/components/type";
 export const LinkRow = ({
   href,
   label,
-  className,
   children,
 }: {
   href: Href;
   label: string;
-  className?: string;
   children: ReactNode;
 }) => (
   <Pressable
     accessibilityRole="link"
     accessibilityLabel={label}
     onPress={() => router.push(href)}
-    className={cn("active:opacity-60", className)}
+    className="active:opacity-60"
   >
     {children}
   </Pressable>

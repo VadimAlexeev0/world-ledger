@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Input, TextField } from "heroui-native";
+import { Input, Spinner, TextField } from "heroui-native";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
@@ -34,7 +34,8 @@ const Search = () => {
       placeholderData: keepPreviousData,
     })
   );
-  const data = q.length >= MIN_QUERY ? query.data : undefined;
+  const active = q.length >= MIN_QUERY;
+  const data = active ? query.data : undefined;
   const nothing =
     data &&
     data.entities.length + data.events.length + data.theses.length === 0;
@@ -55,6 +56,12 @@ const Search = () => {
         />
       </TextField>
 
+      {active && query.isPending ? (
+        <View className="py-6">
+          <Spinner color="default" />
+        </View>
+      ) : null}
+      {active && query.isError ? <Empty>Search failed</Empty> : null}
       {nothing ? <Empty>No matches</Empty> : null}
 
       {data && data.entities.length > 0 ? (

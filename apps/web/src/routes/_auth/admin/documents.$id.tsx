@@ -15,7 +15,7 @@ import { toast } from "sonner";
 import AdminTitle from "@/components/admin-title";
 import { StanceMark } from "@/components/assertion";
 import DocumentBody from "@/components/document-body";
-import EmptyState from "@/components/empty-state";
+import EmptyState, { ErrorState } from "@/components/empty-state";
 import { MetaLine, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
 import StatusMark from "@/components/status-mark";
@@ -144,7 +144,7 @@ const DocumentPage = () => {
     return <ArticleSkeleton width="wide" />;
   }
   if (query.isError) {
-    return <EmptyState title="Document not found" />;
+    return <ErrorState error={query.error} name="Document" />;
   }
   const {
     document: doc,

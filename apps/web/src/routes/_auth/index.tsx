@@ -22,6 +22,7 @@ import {
   dayKey,
   formatClock,
   formatDayHeading,
+  oneOf,
 } from "@/lib/format";
 import {
   trustLabelNames,
@@ -115,7 +116,6 @@ const CountryInput = ({
       id={id}
       value={draft}
       maxLength={COUNTRY_LENGTH}
-      placeholder="ISO"
       autoComplete="off"
       onChange={(event) => {
         const next = event.target.value
@@ -126,7 +126,7 @@ const CountryInput = ({
           onChange(next || undefined);
         }
       }}
-      className="border-input placeholder:text-muted-foreground focus-visible:border-ring h-8 w-16 border bg-transparent px-2 font-mono text-xs uppercase outline-none"
+      className="border-input focus-visible:border-ring h-8 w-16 border bg-transparent px-2 font-mono text-xs uppercase outline-none"
     />
   );
 };
@@ -179,11 +179,7 @@ const Filters = ({
           id={`${id}-label`}
           value={search.label ?? ""}
           onChange={(event) =>
-            onChange({
-              label: (event.target.value || undefined) as
-                | TrustLabel
-                | undefined,
-            })
+            onChange({ label: oneOf(trustLabelOrder, event.target.value) })
           }
           className="w-36"
         >

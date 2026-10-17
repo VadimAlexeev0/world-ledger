@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { AssertionItem } from "@/components/assertion";
 import AssessmentHistory from "@/components/assessment-history";
 import { ClaimMeta } from "@/components/claim-list";
-import EmptyState from "@/components/empty-state";
+import EmptyState, { ErrorState } from "@/components/empty-state";
 import EventCard from "@/components/event-card";
 import Field from "@/components/field";
 import MarkerNotices from "@/components/marker-notice";
@@ -17,7 +17,7 @@ import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
 import { TrustBadge } from "@/components/trust-badge";
 import type { ClaimDetail, TrustLabel } from "@/lib/api-types";
-import { formatStamp } from "@/lib/format";
+import { formatStamp, oneOf } from "@/lib/format";
 import {
   stanceNames,
   stanceOrder,
@@ -62,7 +62,7 @@ const LabelOverride = ({
         event.preventDefault();
         override.mutate({
           claimId,
-          label: value === CLEAR ? null : (value as TrustLabel),
+          label: oneOf(trustLabelOrder, value) ?? null,
           note: note.trim() || null,
         });
       }}
@@ -267,7 +267,7 @@ const ClaimPage = () => {
   if (query.isError) {
     return (
       <Page>
-        <EmptyState title="Claim not found" />
+        <ErrorState error={query.error} name="Claim" />
       </Page>
     );
   }

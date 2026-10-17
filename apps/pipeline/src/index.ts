@@ -30,8 +30,10 @@ import { createServices, hasLlm } from "./services";
 import { assessClaim } from "./tasks/assess";
 import { OPTIONAL_BUDGET_SHARE, isOverBudget } from "./tasks/budget";
 import { sendMarkerDigest } from "./tasks/digest";
+import { taskTarget } from "./tasks/messages";
 import type { TaskMessage } from "./tasks/messages";
 import { assessThesis, matchThesis } from "./tasks/thesis";
+import { upsertVectors } from "./vectors";
 
 export { EvalRun } from "./evals/run";
 export { CreationGate } from "./ledger/gate";
@@ -194,6 +196,14 @@ const runTask = (
   if (task.kind === "match_thesis") {
     return matchThesis(services, task.claimId);
   }
+  if (task.kind === "index_vectors") {
+    const { env } = services;
+    return upsertVectors(
+      env.AI,
+      task.index === "event" ? env.EVENT_INDEX : env.CLAIM_INDEX,
+      task.records
+    );
+  }
   return assessThesis(services, task.thesisId);
 };
 
@@ -218,8 +228,7 @@ const handleTask = async (env: Env, message: Message<TaskMessage>) => {
       // The model will decline again; record it once instead of retrying into the dead-letter queue.
       await addMarker(services.db, {
         kind: "refusal",
-        targetType: "thesisId" in task ? "thesis" : "claim",
-        targetId: "thesisId" in task ? task.thesisId : task.claimId,
+        ...taskTarget(task),
         message: `Task ${task.kind} was declined by the model`,
       });
       message.ack();
@@ -236,22 +245,16 @@ const handleDeadLetter = async (
 ) => {
   const { db } = createServices(env);
   const { body } = message;
-  if ("kind" in body) {
-    const targetId = "thesisId" in body ? body.thesisId : body.claimId;
-    await addMarker(db, {
-      kind: "stage_failure",
-      targetType: "thesisId" in body ? "thesis" : "claim",
-      targetId,
-      message: `Task ${body.kind} was dead-lettered after repeated failures`,
-    });
-  } else {
-    await addMarker(db, {
-      kind: "stage_failure",
-      targetType: "document",
-      targetId: body.documentId,
-      message: "Fetch was dead-lettered after repeated failures",
-    });
-  }
+  await addMarker(db, {
+    kind: "stage_failure",
+    ...("kind" in body
+      ? taskTarget(body)
+      : { targetType: "document" as const, targetId: body.documentId }),
+    message:
+      "kind" in body
+        ? `Task ${body.kind} was dead-lettered after repeated failures`
+        : "Fetch was dead-lettered after repeated failures",
+  });
   message.ack();
 };
 

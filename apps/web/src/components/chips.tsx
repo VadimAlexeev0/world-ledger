@@ -53,7 +53,7 @@ export const ActiveFilter = ({
       className="hover:bg-background inline-flex size-4 items-center justify-center"
       aria-label={`Remove ${label} filter`}
     >
-      <XIcon className="size-3" />
+      <XIcon aria-hidden="true" className="size-3" />
     </button>
   </span>
 );

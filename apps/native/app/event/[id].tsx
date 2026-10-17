@@ -139,7 +139,16 @@ const EventDetail = ({ data }: { data: EventPage }) => {
       ) : null}
       <Body className="mt-5">{event.summary}</Body>
 
-      <Markers markers={data.markers} />
+      <Markers
+        markers={data.markers}
+        targetOf={(marker) => {
+          if (marker.targetType !== "claim") {
+            return null;
+          }
+          const claimNumber = numberOf(marker.targetId);
+          return claimNumber ? `claim ${claimNumber}` : null;
+        }}
+      />
 
       {understanding ? (
         <Section title="Current understanding">

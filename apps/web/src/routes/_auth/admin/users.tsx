@@ -21,7 +21,7 @@ import Field from "@/components/field";
 import { Section } from "@/components/page";
 import { TableSkeleton } from "@/components/skeletons";
 import { authClient } from "@/lib/auth-client";
-import { formatStamp } from "@/lib/format";
+import { formatStamp, oneOf } from "@/lib/format";
 import { orpc } from "@/utils/orpc";
 
 const roles = ["reader", "admin"] as const;
@@ -91,7 +91,7 @@ const Invites = () => {
           <NativeSelect
             id={`${id}-role`}
             value={role}
-            onChange={(e) => setRole(e.target.value as Role)}
+            onChange={(e) => setRole(oneOf(roles, e.target.value) ?? "reader")}
             className="w-28"
           >
             {roles.map((r) => (
@@ -106,6 +106,7 @@ const Invites = () => {
         </Button>
       </form>
       {invites.isPending ? <TableSkeleton rows={2} /> : null}
+      {invites.isError ? <EmptyState title="Invites unavailable" /> : null}
       {invites.data?.length === 0 ? <EmptyState title="No invites" /> : null}
       {invites.data && invites.data.length > 0 ? (
         <Table>
@@ -221,12 +222,12 @@ const Users = () => {
                   id={`role-${user.id}`}
                   value={user.role ?? "reader"}
                   disabled={self || setRole.isPending}
-                  onChange={(e) =>
-                    setRole.mutate({
-                      userId: user.id,
-                      role: e.target.value as Role,
-                    })
-                  }
+                  onChange={(e) => {
+                    const role = oneOf(roles, e.target.value);
+                    if (role) {
+                      setRole.mutate({ userId: user.id, role });
+                    }
+                  }}
                   className="w-28"
                 >
                   {roles.map((r) => (

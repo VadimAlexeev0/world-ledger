@@ -8,7 +8,7 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 
 import { StanceMark } from "@/components/assertion";
-import EmptyState from "@/components/empty-state";
+import EmptyState, { ErrorState } from "@/components/empty-state";
 import EntityPicker from "@/components/entity-picker";
 import type { PickedEntity } from "@/components/entity-picker";
 import EventCard from "@/components/event-card";
@@ -91,7 +91,6 @@ const EntityFix = ({ entity }: { entity: EntityDetail["entity"] }) => {
           onChange={(e) => setQid(e.target.value.trim().toUpperCase())}
           aria-invalid={!qidValid}
           className="font-mono"
-          placeholder="Q123"
         />
       </Field>
       <Field label="Merge into" htmlFor={`${id}-merge`}>
@@ -300,7 +299,7 @@ const EntityPage = () => {
   if (query.isError) {
     return (
       <Page>
-        <EmptyState title="Entity not found" />
+        <ErrorState error={query.error} name="Entity" />
       </Page>
     );
   }

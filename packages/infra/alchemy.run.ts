@@ -3,6 +3,7 @@ import * as Cloudflare from "alchemy/Cloudflare";
 import * as Output from "alchemy/Output";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import "varlock/auto-load";
 
@@ -75,6 +76,10 @@ export const pipeline = Cloudflare.Worker(
   Effect.gen(function* pipeline() {
     const domains = yield* stageDomains;
     const aiGateway = yield* gateway;
+    const mockLlmUrl = Option.filter(
+      yield* Config.option(Config.String("MOCK_LLM_URL")),
+      (url) => url.length > 0
+    );
     return {
       main: "../../apps/pipeline/src/index.ts",
       // Reached only through the server's service binding once deployed.
@@ -106,7 +111,11 @@ export const pipeline = Cloudflare.Worker(
         EMAIL: Cloudflare.Email.SendEmail("digest-email", {
           allowedSenderAddresses: [DIGEST_SENDER],
         }),
-        ANTHROPIC_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/anthropic`,
+        // A local stage can point at a mock model server to exercise the pipeline without spend.
+        ANTHROPIC_BASE_URL:
+          !domains && Option.isSome(mockLlmUrl)
+            ? mockLlmUrl.value
+            : Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/anthropic`,
         ANTHROPIC_API_KEY: optionalSecret("ANTHROPIC_API_KEY"),
         OWNER_EMAIL: Config.String("OWNER_EMAIL"),
         DIGEST_SENDER,

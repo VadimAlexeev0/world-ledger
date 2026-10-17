@@ -89,3 +89,11 @@ export const Failed = ({
 export const Empty = ({ children }: { children: string }) => (
   <Mono className="py-6 text-center">{children}</Mono>
 );
+
+/** Spinner shown under a list while its next page loads. */
+export const PageFooter = ({ loading }: { loading: boolean }) =>
+  loading ? (
+    <View className="py-6">
+      <Spinner color="default" />
+    </View>
+  ) : null;

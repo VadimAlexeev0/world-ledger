@@ -8,15 +8,17 @@ import type { Assertion } from "@/lib/types";
 const ENGLISH = "en";
 
 /** Speaker first, relaying outlet last, without repeating either end. */
+// Speaker first, relaying outlet last; an outlet speaking in its own voice appears once.
 const chainOf = (assertion: Assertion): string[] => {
-  const hops = assertion.relayChain.map((hop) => hop.label);
-  if (hops[0] !== assertion.actorLabel) {
-    hops.unshift(assertion.actorLabel);
-  }
-  if (hops.at(-1) !== assertion.sourceName) {
-    hops.push(assertion.sourceName);
-  }
-  return hops;
+  const hops = [
+    assertion.actorLabel,
+    ...assertion.relayChain.map((hop) => hop.label),
+    assertion.sourceName,
+  ];
+  return hops.filter(
+    (hop, i) =>
+      i === 0 || hop.trim().toLowerCase() !== hops[i - 1]?.trim().toLowerCase()
+  );
 };
 
 export const AssertionItem = ({ assertion }: { assertion: Assertion }) => {

@@ -92,7 +92,9 @@ const SearchBox = () => {
 
   const onPanelKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const items = links();
-    const index = items.indexOf(document.activeElement as HTMLAnchorElement);
+    const active = document.activeElement;
+    const index =
+      active instanceof HTMLAnchorElement ? items.indexOf(active) : -1;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       items[Math.min(index + 1, items.length - 1)]?.focus();

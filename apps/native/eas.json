@@ -1,0 +1,29 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_SERVER_URL": "http://localhost:3000",
+        "EXPO_PUBLIC_AUTH_COOKIE_PREFIX": "wl-dev"
+      }
+    },
+    "canary": {
+      "distribution": "internal",
+      "channel": "canary",
+      "env": {
+        "EXPO_PUBLIC_SERVER_URL": "https://api-canary.worldledger.co.uk",
+        "EXPO_PUBLIC_AUTH_COOKIE_PREFIX": "wl-canary"
+      }
+    },
+    "production": {
+      "channel": "production",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_SERVER_URL": "https://api.worldledger.co.uk",
+        "EXPO_PUBLIC_AUTH_COOKIE_PREFIX": "wl"
+      }
+    }
+  }
+}

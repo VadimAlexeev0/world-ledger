@@ -3,7 +3,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { cn } from "@world-ledger/ui/lib/utils";
 
 import AssessmentHistory from "@/components/assessment-history";
-import EmptyState from "@/components/empty-state";
+import EmptyState, { ErrorState } from "@/components/empty-state";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
 import { TrustBadge } from "@/components/trust-badge";
@@ -82,7 +82,7 @@ const ThesisPage = () => {
   if (query.isError) {
     return (
       <Page>
-        <EmptyState title="Thesis not found" />
+        <ErrorState error={query.error} name="Thesis" />
       </Page>
     );
   }

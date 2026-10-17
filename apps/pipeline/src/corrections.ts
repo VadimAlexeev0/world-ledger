@@ -1,3 +1,4 @@
+import { chunk } from "@world-ledger/db/limits";
 import {
   claim,
   correction,
@@ -191,10 +192,6 @@ const splitEvent = async (
   const id = newId("cor");
   const newEventId = newId("ev");
   const now = new Date();
-  const claimList = sql.join(
-    request.claimIds.map((claimId) => sql`${claimId}`),
-    sql`, `
-  );
   const keep = (statements: { text: string; claimIds: string[] }[]) =>
     statements.filter((s) =>
       s.claimIds.some((claimId) => !moving.has(claimId))
@@ -230,14 +227,21 @@ const splitEvent = async (
       impact: current.impact,
       boundaryConfidence: "medium",
     }),
-    db.run(
-      sql`update claim set event_id = ${newEventId} where id in (${claimList})`
+    // Chunked: D1 caps bound parameters per statement.
+    ...chunk(request.claimIds).map((part) =>
+      db.run(
+        sql`update claim set event_id = ${newEventId} where id in (${sql.join(
+          part.map((claimId) => sql`${claimId}`),
+          sql`, `
+        )})`
+      )
     ),
     db.run(sql`insert or ignore into event_document
       (event_id, document_id, occurrence_key, match_confidence, integrated_at)
       select ${newEventId}, ed.document_id, ed.occurrence_key, ed.match_confidence, ed.integrated_at
       from event_document ed where ed.event_id = ${current.id}
-      and ed.document_id in (select document_id from assertion where claim_id in (${claimList}))`),
+      and ed.document_id in (select a.document_id from assertion a
+        join claim c on c.id = a.claim_id where c.event_id = ${newEventId})`),
     db.run(sql`insert or ignore into event_entity (event_id, entity_id, role)
       select ${newEventId}, entity_id, role from event_entity where event_id = ${current.id}`),
     db.run(sql`insert or ignore into event_topic (event_id, topic_id)

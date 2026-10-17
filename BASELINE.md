@@ -193,6 +193,8 @@ A pure, versioned function in `packages/ledger`. The thresholds are calibrated i
 - `unverified`: a single origin with no other signal.
 - `corroborated`: anything else with independent support.
 
+Independent corroboration is clamped from the backing assertions (`asserts` or `supports`) before the rules run (`rules-2`): one origin group means `none`, and one bloc caps it at `single_bloc`. The model can only lower it. Each assessment records its basis (the claim's `updated_at`), and a rerun is skipped when the basis has not changed.
+
 ### 5.3 Event level
 
 An event carries **boundary confidence** (low / medium / high), a measure of whether it is scoped correctly, plus an aggregate of its key claims' labels. There is no event truth score.
@@ -263,7 +265,7 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 1. An exact normalized-alias match in D1.
 2. Otherwise, gather candidates: Vectorize entity-index neighbours, plus Wikidata `wbsearchentities` results (cached in D1 and sent with a proper User-Agent).
 3. A small model picks a candidate ID or `new`. Code rejects any ID that isn't in the candidate list. If the pick is ambiguous and the entity is central, the system writes an uncertainty marker.
-4. Insert with `INSERT … ON CONFLICT DO NOTHING`, keyed on a unique QID, or else on a unique (type, normalized name).
+4. Insert with `INSERT … ON CONFLICT DO NOTHING`, keyed on a unique QID, or else on a unique (type, normalized name) among entities without a QID (a partial index). Two distinct people can share a name when Wikidata tells them apart.
 
 ### 6.5 Event matching
 
@@ -302,8 +304,9 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
    - event-link proposals, chosen from related events retrieved by the integrator;
    - requests to link claims to theses.
 3. The plan is validated with zod, and every reference is checked to exist or to be created within the same plan. An invalid plan is retried once with the errors; a second failure applies a deterministic fallback (one claim per extracted claim) and writes a marker.
-4. The plan is applied as **one D1 batch** (a single transaction), together with a receipt keyed on (event, extraction-set hash, plan version). Replays are no-ops.
-5. After the commit: enqueue `assess` and `thesis`, ping FeedHub, and mark the documents as processed.
+4. The plan is applied as **one D1 batch** (a single transaction), together with a receipt keyed on (event, extraction-set hash). The receipt also stores the plan's side effects. Only reporting not yet integrated (`event_document.integrated_at` is null) enters a plan, so replays are no-ops.
+5. After the commit, the stored effects run: enqueue `assess` and `thesis`, upsert vectors, write markers, ping FeedHub. Then the receipt is stamped `effects_applied_at`. A crash between the commit and the stamp replays the effects on the next run, and every effect is idempotent.
+6. Corrections that rewrite an event (merge, split) run inside that event's integrator, serialized with integration. After 4 failed attempts a batch is given up: its documents end `failed` with markers.
 
 ### 6.7 Assessment and Theses
 
@@ -325,7 +328,12 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 - Each queue has a DLQ. A dead-lettered item writes an uncertainty marker.
 - No document is silently dropped. Each one ends `processed`, `skipped` (with the triage reason) or `failed` (with a marker).
 - A daily budget (`DAILY_BUDGET_USD`, measured from `llm_call`) pauses optional stages, such as thesis matching, at 80% of the budget, and new document processing at 100%. Discovery and fetching never pause. Paused documents are picked up when spend allows, if they are under 24 hours old.
-- A model refusal is retried once on the fallback model; a second refusal fails the step and writes a `refusal` marker.
+- A model refusal is retried once on the fallback model; a second refusal fails the step and writes a `refusal` marker. A refused task is acknowledged, not retried. A budget-paused task is requeued with a delay and spends no retry attempt.
+- A cron sweep settles stuck work. A document `processing` for 12 hours ends `failed` with a marker. A `fetched` document older than 24 hours is `skipped` as backlog, but only while a model key exists, so captured samples survive a keyless period. A `discovered` document past its fetch attempts ends `scrape_failed`.
+- Event IDs derive from (document, occurrence), so a retried creation step never creates a second event.
+- A direct fetch that fails falls back to browser rendering (some origins refuse Worker subrequests). A bare domain that fails at the network level is retried on `www.`.
+- Reprocessing is allowed only for `failed` or `skipped` documents that never reached an event.
+- Prompt inputs escape `<`, `>` and `&` in source text, so article text cannot close or open the prompt's XML tags. Extraction input is not escaped, because spans must stay verbatim.
 
 ## 7. Platform
 
@@ -376,6 +384,7 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 - The admin plugin defines `reader` and `admin` roles. The owner is bootstrapped as admin.
 - Invite-only sign-up:
   - `databaseHooks.user.create.before` enforces an allowlist of invites (plus `OWNER_EMAIL`), which covers every sign-in method and assigns the invited role.
+  - Email verification is required before sign-in, because roles follow the address. Without it, anyone could claim the owner's address first. The server sends mail through a Cloudflare `send_email` binding.
 - Expo uses `@better-auth/expo` with SecureStore and sends `authClient.getCookie()` to the API.
 - Rate limiting uses `database` storage keyed on `cf-connecting-ip`. No KV is used for auth.
 - Known caveat: on D1, Better Auth runs without transactions, so password reset and session revocation are not atomic. This is acceptable for now.

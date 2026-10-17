@@ -179,3 +179,9 @@ export const formatMetric = (key: string, value: unknown): string => {
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** Narrows a form value to one of the allowed options. */
+export const oneOf = <T extends string>(
+  options: readonly T[],
+  value: string
+): T | undefined => options.find((option) => option === value);

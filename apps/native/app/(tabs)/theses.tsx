@@ -7,6 +7,7 @@ import {
   Failed,
   GUTTER,
   Loading,
+  PageFooter,
   usePullToRefresh,
 } from "@/components/screen";
 import { TrustBadge } from "@/components/trust";
@@ -73,6 +74,7 @@ const Theses = () => {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
       ListEmptyComponent={<Empty>No theses yet</Empty>}
+      ListFooterComponent={<PageFooter loading={query.isFetchingNextPage} />}
     />
   );
 };

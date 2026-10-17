@@ -5,7 +5,10 @@ import * as SecureStore from "expo-secure-store";
 
 import { ENV } from "../src/env";
 
-const scheme = Constants.expoConfig?.scheme as string;
+const scheme = Constants.expoConfig?.scheme;
+if (typeof scheme !== "string") {
+  throw new TypeError("app.json must define a single URL scheme");
+}
 
 export const authClient = createAuthClient({
   baseURL: ENV.EXPO_PUBLIC_SERVER_URL,

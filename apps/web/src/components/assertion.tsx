@@ -30,12 +30,12 @@ export const RelayChain = ({
   hops: Hop[];
   outlet: string;
 }) => {
-  const chain = hops.length > 0 ? hops : [{ label: outlet, entityId: null }];
-  const last = chain.at(-1);
-  const withOutlet =
-    last && last.label.toLowerCase() === outlet.toLowerCase()
-      ? chain
-      : [...chain, { label: outlet, entityId: null }];
+  // An outlet speaking in its own voice appears once.
+  const withOutlet = [...hops, { label: outlet, entityId: null }].filter(
+    (hop, i, all) =>
+      i === 0 ||
+      hop.label.trim().toLowerCase() !== all[i - 1]?.label.trim().toLowerCase()
+  );
   return (
     <span className="inline-flex flex-wrap items-center gap-x-1">
       {withOutlet.map((hop, index) => (
