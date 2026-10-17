@@ -1,3 +1,4 @@
+import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
 export const ASSESS_PROMPT_VERSION = "assess-1";
@@ -41,22 +42,22 @@ export interface AssessInput {
     span: string;
   }[];
   competing: { proposition: string; kind: string; label: string | null }[];
-  counts: { originGroups: number; blocs: number; outlets: number };
+  counts: { originGroups: number; blocs: number };
 }
 
 export const buildAssessPrompt = (input: AssessInput): string => `<event>
-${input.event.title}
-${input.event.summary}
+${escapeData(input.event.title)}
+${escapeData(input.event.summary)}
 </event>
 
 <assertions>
 ${input.assertions
   .map(
     (a) =>
-      `<assertion stance="${a.stance}" outlet="${a.outlet}" origin_group="${a.originGroup}" bloc="${a.bloc}">
-actor: ${a.actor}${a.actorDescription ? ` (${a.actorDescription})` : ""}
-relay: ${[a.actor, ...a.relayChain, a.outlet].join(" → ")}
-span: "${a.span}"
+      `<assertion stance="${a.stance}" outlet="${escapeData(a.outlet)}" origin_group="${a.originGroup}" bloc="${a.bloc}">
+actor: ${escapeData(a.actor)}${a.actorDescription ? ` (${escapeData(a.actorDescription)})` : ""}
+relay: ${escapeData([a.actor, ...a.relayChain, a.outlet].join(" → "))}
+span: "${escapeData(a.span)}"
 </assertion>`
   )
   .join("\n")}
@@ -65,17 +66,20 @@ span: "${a.span}"
 <competing_claims>
 ${
   input.competing
-    .map((c) => `- [${c.kind}, ${c.label ?? "unassessed"}] ${c.proposition}`)
+    .map(
+      (c) =>
+        `- [${c.kind}, ${c.label ?? "unassessed"}] ${escapeData(c.proposition)}`
+    )
     .join("\n") || "(none)"
 }
 </competing_claims>
 
 <reporting_counts>
-outlets: ${input.counts.outlets}; origin groups: ${input.counts.originGroups}; blocs: ${input.counts.blocs}
+origin groups: ${input.counts.originGroups}; blocs: ${input.counts.blocs}
 </reporting_counts>
 
 <claim modality="${input.claim.modality}"${input.claim.highImpact ? ` high_impact="${input.claim.highImpact}"` : ""}>
-${input.claim.proposition}
+${escapeData(input.claim.proposition)}
 </claim>
 
 Assess this claim's dimensions and the incentives of each party, then explain your reasoning.`;

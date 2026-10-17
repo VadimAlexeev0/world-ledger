@@ -18,9 +18,21 @@ export interface AuthConfig {
   AUTH_COOKIE_PREFIX?: string;
 }
 
+export interface Mail {
+  to: string;
+  subject: string;
+  text: string;
+}
+
+export type SendMail = (mail: Mail) => Promise<void>;
+
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
-export const createAuth = (env: AuthConfig, database: Database) => {
+export const createAuth = (
+  env: AuthConfig,
+  database: Database,
+  sendMail: SendMail
+) => {
   const ownerEmail = normalizeEmail(env.OWNER_EMAIL);
 
   return betterAuth({
@@ -34,7 +46,20 @@ export const createAuth = (env: AuthConfig, database: Database) => {
       "exp://",
       "http://localhost:8081",
     ],
-    emailAndPassword: { enabled: true },
+    // Roles follow the email address, so an address must be proven before it signs in.
+    emailAndPassword: { enabled: true, requireEmailVerification: true },
+    emailVerification: {
+      sendOnSignUp: true,
+      sendOnSignIn: true,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: async ({ user, url }) => {
+        await sendMail({
+          to: user.email,
+          subject: "Verify your World Ledger email",
+          text: `Open this link to verify your email and sign in:\n\n${url}`,
+        });
+      },
+    },
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
     rateLimit: { storage: "database" },

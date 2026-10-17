@@ -1,3 +1,4 @@
+import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
 export const INTEGRATE_PROMPT_VERSION = "integrate-1";
@@ -89,19 +90,19 @@ ${input.documents
   .map(
     (
       doc
-    ) => `<document ref="${doc.ref}" source="${doc.sourceName}" origin_group="${doc.originGroup}" bloc="${doc.bloc}" published="${doc.publishedAt?.toISOString() ?? "unknown"}">
-title: ${doc.title ?? ""}
-occurrence: ${doc.occurrenceSummary}
+    ) => `<document ref="${doc.ref}" source="${escapeData(doc.sourceName)}" origin_group="${doc.originGroup}" bloc="${doc.bloc}" published="${doc.publishedAt?.toISOString() ?? "unknown"}">
+title: ${escapeData(doc.title ?? "")}
+occurrence: ${escapeData(doc.occurrenceSummary)}
 ${doc.claims
   .map(
     (
       claim
     ) => `<claim ref="${claim.ref}" modality="${claim.modality}"${claim.highImpact ? ` high_impact="${claim.highImpact}"` : ""}${claim.durable ? ' durable="true"' : ""}>
-${claim.proposition}
+${escapeData(claim.proposition)}
 ${claim.assertions
   .map(
     (a) =>
-      `- ${a.stance} by ${a.actor}${a.relayChain.length > 0 ? ` via ${a.relayChain.join(" → ")}` : ""}: "${a.span}"`
+      `- ${a.stance} by ${escapeData(a.actor)}${a.relayChain.length > 0 ? ` via ${escapeData(a.relayChain.join(" → "))}` : ""}: "${escapeData(a.span)}"`
   )
   .join("\n")}
 </claim>`
@@ -113,15 +114,15 @@ ${claim.assertions
 </incoming_documents>
 
 <event id="${input.event.id}">
-title: ${input.event.title}
+title: ${escapeData(input.event.title)}
 type: ${input.event.type}
 when: ${input.event.timeStart.toISOString()}
 where: ${[input.event.place, input.event.country].filter(Boolean).join(", ") || "unknown"}
 impact: ${input.event.impact}
-topics: ${input.event.topics.join(", ") || "none"}
-summary: ${input.event.summary}
+topics: ${escapeData(input.event.topics.join(", ") || "none")}
+summary: ${escapeData(input.event.summary)}
 current understanding:
-${input.event.understanding.map((s) => `- ${s}`).join("\n") || "(none yet: this event is new)"}
+${input.event.understanding.map((s) => `- ${escapeData(s)}`).join("\n") || "(none yet: this event is new)"}
 </event>
 
 <existing_claims>
@@ -129,7 +130,7 @@ ${
   input.claims
     .map(
       (c) =>
-        `<claim id="${c.id}" modality="${c.modality}" label="${c.label ?? "unassessed"}" assertions="${c.assertions}" origin_groups="${c.originGroups.join(", ")}">${c.proposition}</claim>`
+        `<claim id="${c.id}" modality="${c.modality}" label="${c.label ?? "unassessed"}" assertions="${c.assertions}" origin_groups="${c.originGroups.join(", ")}">${escapeData(c.proposition)}</claim>`
     )
     .join("\n") || "(none)"
 }
@@ -140,7 +141,7 @@ ${
   input.related
     .map(
       (r) =>
-        `<event id="${r.id}" when="${r.timeStart.toISOString()}" topics="${r.topics.join(", ")}">${r.title}</event>`
+        `<event id="${r.id}" when="${r.timeStart.toISOString()}" topics="${escapeData(r.topics.join(", "))}">${escapeData(r.title)}</event>`
     )
     .join("\n") || "(none)"
 }

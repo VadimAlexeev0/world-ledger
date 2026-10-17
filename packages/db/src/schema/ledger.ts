@@ -50,7 +50,12 @@ export const entity = sqliteTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [uniqueIndex("entity_type_name_key").on(table.type, table.nameKey)]
+  // Without a QID, (type, name) is the identity; namesakes with distinct QIDs stay distinct.
+  (table) => [
+    uniqueIndex("entity_type_name_key")
+      .on(table.type, table.nameKey)
+      .where(sql`${table.qid} is null`),
+  ]
 );
 
 export const entityAlias = sqliteTable(
@@ -529,6 +534,10 @@ export const assessment = sqliteTable(
     rulesVersion: text("rules_version").notNull(),
     model: text("model").notNull(),
     promptVersion: text("prompt_version").notNull(),
+    // The target's updated_at this assessment saw; newer evidence means it is stale.
+    basisUpdatedAt: integer("basis_updated_at", {
+      mode: "timestamp_ms",
+    }).notNull(),
     createdAt: createdAt(),
   },
   (table) => [
@@ -625,8 +634,24 @@ export const integrationReceipt = sqliteTable("integration_receipt", {
     .$type<string[]>()
     .notNull(),
   plan: text("plan", { mode: "json" }).notNull(),
+  // What must happen after the commit; replayed when a retry finds the receipt.
+  effects: text("effects", { mode: "json" })
+    .$type<IntegrationEffects>()
+    .notNull(),
+  effectsAppliedAt: integer("effects_applied_at", { mode: "timestamp_ms" }),
   createdAt: createdAt(),
 });
+
+export interface IntegrationEffects {
+  touchedClaimIds: string[];
+  newDurableClaimIds: string[];
+  newClaims: { id: string; proposition: string }[];
+  material: boolean;
+  title: string;
+  summary: string;
+  duplicates: { eventId: string; reason: string }[];
+  fallbackErrors: string[] | null;
+}
 
 export const llmCall = sqliteTable(
   "llm_call",

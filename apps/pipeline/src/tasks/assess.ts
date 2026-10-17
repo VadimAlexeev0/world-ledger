@@ -15,6 +15,7 @@ import { newId } from "@world-ledger/ledger/ids";
 import { assessmentSchema } from "@world-ledger/ledger/stages";
 import {
   TRUST_RULES_VERSION,
+  clampCorroboration,
   deriveTrustLabel,
 } from "@world-ledger/ledger/trust";
 import type { Dimensions } from "@world-ledger/ledger/trust";
@@ -33,6 +34,8 @@ import type { TaskMessage } from "./messages";
 
 const DAY_MS = 86_400_000;
 const FLAP_THRESHOLD = 2;
+// Competing claims shown to the assessor; also keeps the lookup under D1's parameter limit.
+const MAX_COMPETING = 20;
 
 const provenanceHealth = (
   states: string[]
@@ -67,7 +70,7 @@ const loadCompeting = async ({ db }: Services, claimId: string) => {
       label: claim.trustLabel,
     })
     .from(claim)
-    .where(inArray(claim.id, otherIds));
+    .where(inArray(claim.id, otherIds.slice(0, MAX_COMPETING)));
   return relations.flatMap((r) => {
     const other = others.find(
       (o) => o.id === (r.claimId === claimId ? r.otherClaimId : r.claimId)
@@ -160,6 +163,7 @@ export const assessClaim = async (
       claim,
       eventTitle: event.title,
       eventSummary: event.summary,
+      understanding: event.understanding,
     })
     .from(claim)
     .innerJoin(event, eq(event.id, claim.eventId))
@@ -169,15 +173,15 @@ export const assessClaim = async (
     return;
   }
   const [latest] = await db
-    .select({ version: assessment.version, createdAt: assessment.createdAt })
+    .select({ version: assessment.version, basis: assessment.basisUpdatedAt })
     .from(assessment)
     .where(
       and(eq(assessment.targetType, "claim"), eq(assessment.targetId, claimId))
     )
     .orderBy(desc(assessment.version))
     .limit(1);
-  // Idempotent: nothing changed since the last assessment.
-  if (latest && latest.createdAt >= row.claim.updatedAt) {
+  // Idempotent: the latest assessment already saw this version of the claim's evidence.
+  if (latest && latest.basis >= row.claim.updatedAt) {
     return;
   }
 
@@ -225,7 +229,6 @@ export const assessClaim = async (
       })),
       competing,
       counts: {
-        outlets: new Set(assertions.map((a) => a.outlet)).size,
         originGroups: new Set(assertions.map((a) => a.originGroup)).size,
         blocs: new Set(assertions.map((a) => a.bloc)).size,
       },
@@ -234,8 +237,15 @@ export const assessClaim = async (
     refId: claimId,
   });
 
+  const backing = assertions.filter(
+    (a) => a.stance === "asserts" || a.stance === "supports"
+  );
   const dimensions: Dimensions = {
     ...output.dimensions,
+    independent_corroboration: clampCorroboration(
+      output.dimensions.independent_corroboration,
+      backing
+    ),
     provenance_health: provenanceHealth(assertions.map((a) => a.provenance)),
   };
   const label =
@@ -255,19 +265,12 @@ export const assessClaim = async (
       rulesVersion: TRUST_RULES_VERSION,
       model: stageConfig.assess.model,
       promptVersion: ASSESS_PROMPT_VERSION,
+      basisUpdatedAt: row.claim.updatedAt,
     }),
-    db
-      .update(claim)
-      .set(
-        previous === label
-          ? { trustLabel: label, updatedAt: row.claim.updatedAt }
-          : {
-              trustLabel: label,
-              labelChangedAt: now,
-              updatedAt: row.claim.updatedAt,
-            }
-      )
-      .where(eq(claim.id, claimId)),
+    // Raw SQL: the label is derived state and must not bump updated_at, which tracks evidence.
+    db.run(sql`update claim set trust_label = ${label},
+      label_changed_at = case when trust_label is ${label} then label_changed_at else ${now.getTime()} end
+      where id = ${claimId}`),
   ]);
   await refreshTrustSummary(services, row.claim.eventId);
 
@@ -298,7 +301,11 @@ export const assessClaim = async (
       message: `High-impact claim (${row.claim.highImpact}) rests on a single origin`,
     });
   }
-  if (dimensions.provenance_health !== "complete") {
+  // Only when the current understanding depends on a claim no identified speaker vouches for (§5.4).
+  const cited = (row.understanding?.statements ?? []).some((st) =>
+    st.claimIds.includes(claimId)
+  );
+  if (cited && !assertions.some((a) => a.provenance === "complete")) {
     await addMarker(db, {
       kind: "broken_provenance",
       targetType: "claim",
@@ -307,10 +314,19 @@ export const assessClaim = async (
     });
   }
 
+  if (previous === label) {
+    return;
+  }
+  // A linked thesis's evidence changed with this label: mark it stale and reassess it.
   const theses = await db
     .select({ thesisId: thesisClaim.thesisId })
     .from(thesisClaim)
     .where(eq(thesisClaim.claimId, claimId));
+  if (theses.length === 0) {
+    return;
+  }
+  await db.run(sql`update thesis set updated_at = ${now.getTime()}
+    where id in (select thesis_id from thesis_claim where claim_id = ${claimId})`);
   const followUps: TaskMessage[] = theses.map((t) => ({
     kind: "assess_thesis",
     thesisId: t.thesisId,

@@ -186,7 +186,7 @@ export const assessThesis = async (
     return;
   }
   const [latest] = await db
-    .select({ version: assessment.version, createdAt: assessment.createdAt })
+    .select({ version: assessment.version, basis: assessment.basisUpdatedAt })
     .from(assessment)
     .where(
       and(
@@ -196,7 +196,8 @@ export const assessThesis = async (
     )
     .orderBy(desc(assessment.version))
     .limit(1);
-  if (latest && latest.createdAt >= current.updatedAt) {
+  // The latest assessment already saw this version of the thesis's evidence.
+  if (latest && latest.basis >= current.updatedAt) {
     return;
   }
   const evidence = await db
@@ -238,18 +239,11 @@ export const assessThesis = async (
       rulesVersion: TRUST_RULES_VERSION,
       model: stageConfig.thesis.model,
       promptVersion: THESIS_PROMPT_VERSION,
+      basisUpdatedAt: current.updatedAt,
     }),
-    db
-      .update(thesis)
-      .set(
-        current.trustLabel === label
-          ? { trustLabel: label, updatedAt: current.updatedAt }
-          : {
-              trustLabel: label,
-              labelChangedAt: now,
-              updatedAt: current.updatedAt,
-            }
-      )
-      .where(eq(thesis.id, thesisId)),
+    // Raw SQL: the label is derived state and must not bump updated_at, which tracks evidence.
+    db.run(sql`update thesis set trust_label = ${label},
+      label_changed_at = case when trust_label is ${label} then label_changed_at else ${now.getTime()} end
+      where id = ${thesisId}`),
   ]);
 };

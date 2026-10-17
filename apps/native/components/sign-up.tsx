@@ -64,6 +64,10 @@ export const SignUp = () => {
           },
           onSuccess() {
             formApi.reset();
+            toast.show({
+              variant: "success",
+              label: "Check your email to verify your address",
+            });
             queryClient.invalidateQueries();
           },
         }

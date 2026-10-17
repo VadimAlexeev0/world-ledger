@@ -1,3 +1,4 @@
+import { chunk } from "@world-ledger/db/limits";
 import { entity, entityAlias, mention } from "@world-ledger/db/schema/ledger";
 import type { EntityType } from "@world-ledger/db/schema/ledger";
 import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
@@ -13,7 +14,7 @@ import type {
   ResolveCandidate,
   ResolveMention,
 } from "@world-ledger/llm/prompts/resolve";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { addMarker } from "../markers";
 import type { Services } from "../services";
@@ -54,18 +55,23 @@ const findByAliases = async (
   if (keys.length === 0) {
     return byKey;
   }
-  const rows = await db
-    .select({
-      aliasKey: entityAlias.aliasKey,
-      id: entity.id,
-      name: entity.name,
-      type: entity.type,
-      description: entity.description,
-      qid: entity.qid,
-    })
-    .from(entityAlias)
-    .innerJoin(entity, eq(entity.id, entityAlias.entityId))
-    .where(inArray(entityAlias.aliasKey, keys));
+  const batches = await Promise.all(
+    chunk(keys).map((part) =>
+      db
+        .select({
+          aliasKey: entityAlias.aliasKey,
+          id: entity.id,
+          name: entity.name,
+          type: entity.type,
+          description: entity.description,
+          qid: entity.qid,
+        })
+        .from(entityAlias)
+        .innerJoin(entity, eq(entity.id, entityAlias.entityId))
+        .where(inArray(entityAlias.aliasKey, part))
+    )
+  );
+  const rows = batches.flat();
   for (const { aliasKey, ...row } of rows) {
     byKey.set(aliasKey, [...(byKey.get(aliasKey) ?? []), row]);
   }
@@ -185,7 +191,15 @@ const createEntity = async (
   const [existing] = await db
     .select({ id: entity.id })
     .from(entity)
-    .where(and(eq(entity.type, m.type), eq(entity.nameKey, key)))
+    .where(
+      item
+        ? eq(entity.qid, item.id)
+        : and(
+            eq(entity.type, m.type),
+            eq(entity.nameKey, key),
+            isNull(entity.qid)
+          )
+    )
     .limit(1);
   if (!existing) {
     throw new Error(`Entity ${m.name} could not be created or found`);

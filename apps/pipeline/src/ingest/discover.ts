@@ -25,6 +25,44 @@ const fetchFeed = async (url: string): Promise<string> => {
   return await response.text();
 };
 
+const canonicalOrNull = (url: string): string | null => {
+  try {
+    return canonicalizeUrl(url);
+  } catch {
+    return null;
+  }
+};
+
+const isFresh = (publishedAt: Date | null, now: Date) =>
+  !(publishedAt && now.getTime() - publishedAt.getTime() > MAX_ITEM_AGE_MS);
+
+// One feed's candidate rows; a malformed item is skipped, never fatal for the feed.
+const readFeed = async (
+  src: SourceDefinition,
+  feedUrl: string,
+  now: Date
+): Promise<{ items: number; rows: (typeof document.$inferInsert)[] }> => {
+  const items = parseFeed(await fetchFeed(feedUrl));
+  const fresh = items.flatMap((item) => {
+    const url = canonicalOrNull(item.url);
+    return url && isFresh(item.publishedAt, now) && !isMediaPage(url)
+      ? [{ item, url }]
+      : [];
+  });
+  const rows = await Promise.all(
+    fresh.map(async ({ item, url }) => ({
+      id: crypto.randomUUID(),
+      sourceId: src.id,
+      url,
+      fingerprint: await sha256(url),
+      title: item.title,
+      language: src.language,
+      publishedAt: item.publishedAt,
+    }))
+  );
+  return { items: items.length, rows };
+};
+
 /** Reads a source's feeds and records unseen articles. Returns the IDs of new documents. */
 export const discoverSource = async (
   db: Database,
@@ -33,50 +71,26 @@ export const discoverSource = async (
   const startedAt = new Date();
   const candidates = new Map<string, typeof document.$inferInsert>();
   let feedItems = 0;
-  let failure: string | null = null;
+  const failures: string[] = [];
 
-  try {
-    for (const feedUrl of src.feeds) {
+  // A failing feed is recorded; the source's other feeds still count.
+  for (const feedUrl of src.feeds) {
+    try {
       // oxlint-disable-next-line no-await-in-loop -- fetch a source's feeds one at a time to stay polite to its origin
-      const items = parseFeed(await fetchFeed(feedUrl));
-      feedItems += items.length;
-      const fresh = items
-        .filter(
-          (item) =>
-            !(
-              item.publishedAt &&
-              startedAt.getTime() - item.publishedAt.getTime() > MAX_ITEM_AGE_MS
-            )
-        )
-        .map((item) => ({ item, url: canonicalizeUrl(item.url) }))
-        .filter(({ url }) => !isMediaPage(url));
-      // oxlint-disable-next-line no-await-in-loop -- part of the sequential per-feed loop above
-      const hashed = await Promise.all(
-        fresh.map(async ({ item, url }) => ({
-          item,
-          url,
-          fingerprint: await sha256(url),
-        }))
-      );
-      for (const { item, url, fingerprint } of hashed) {
-        candidates.set(fingerprint, {
-          id: crypto.randomUUID(),
-          sourceId: src.id,
-          url,
-          fingerprint,
-          title: item.title,
-          language: src.language,
-          publishedAt: item.publishedAt,
-        });
+      const { items, rows } = await readFeed(src, feedUrl, startedAt);
+      feedItems += items;
+      for (const row of rows) {
+        candidates.set(row.fingerprint, row);
       }
+    } catch (error) {
+      failures.push(error instanceof Error ? error.message : String(error));
     }
-  } catch (error) {
-    failure = (error as Error).message;
   }
   // A feed that parses to nothing is usually a block page or a moved feed: surface it in source health.
-  if (!failure && feedItems === 0) {
-    failure = "feed returned no items";
+  if (failures.length === 0 && feedItems === 0) {
+    failures.push("feed returned no items");
   }
+  const failure = failures.length > 0 ? failures.join("; ") : null;
 
   const rows = [...candidates.values()];
   const created: string[] = [];

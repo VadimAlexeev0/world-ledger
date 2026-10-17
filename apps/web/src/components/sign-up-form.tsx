@@ -1,5 +1,4 @@
 import { useForm } from "@tanstack/react-form";
-import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@world-ledger/ui/components/button";
 import { Input } from "@world-ledger/ui/components/input";
 import { Label } from "@world-ledger/ui/components/label";
@@ -11,9 +10,6 @@ import { authClient } from "@/lib/auth-client";
 import Loader from "./loader";
 
 const SignUpForm = ({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) => {
-  const navigate = useNavigate({
-    from: "/",
-  });
   const { isPending } = authClient.useSession();
 
   const form = useForm({
@@ -28,13 +24,12 @@ const SignUpForm = ({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) => {
           email: value.email,
           password: value.password,
           name: value.name,
+          callbackURL: window.location.origin,
         },
         {
           onSuccess: () => {
-            navigate({
-              to: "/",
-            });
-            toast.success("Sign up successful");
+            onSwitchToSignIn();
+            toast.success("Check your email to verify your address");
           },
           onError: (error) => {
             toast.error(error.error.message || error.error.statusText);

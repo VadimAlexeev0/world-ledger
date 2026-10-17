@@ -1,4 +1,5 @@
 import { ORPCError } from "@orpc/server";
+import { IN_LIST_CHUNK, chunk } from "@world-ledger/db/limits";
 import { document, source } from "@world-ledger/db/schema/ingest";
 import {
   assessment,
@@ -39,6 +40,16 @@ import type { Context } from "../context";
 import { protectedProcedure } from "../index";
 
 type Db = Context["db"];
+type MarkerTarget = (typeof uncertaintyMarker.$inferSelect)["targetType"];
+
+// D1 caps bound parameters per statement, so id lists are queried in chunks.
+const inChunks = async <T>(
+  ids: string[],
+  query: (part: string[]) => Promise<T[]>
+): Promise<T[]> => {
+  const parts = await Promise.all(chunk(ids, IN_LIST_CHUNK).map(query));
+  return parts.flat();
+};
 
 const PAGE = 30;
 const DOSSIER_LIMIT = 50;
@@ -79,78 +90,81 @@ const streamInput = z.object({
   label: z.enum(trustLabels).nullish(),
 });
 
-const loadClaims = (db: Db, eventIds: string[]) => {
-  if (eventIds.length === 0) {
-    return [];
-  }
-  return db
-    .select()
-    .from(claim)
-    .where(and(inArray(claim.eventId, eventIds), isNull(claim.supersededBy)))
-    .orderBy(desc(claim.assertionCount));
+const loadClaims = async (db: Db, eventIds: string[]) => {
+  const rows = await inChunks(eventIds, (part) =>
+    db
+      .select()
+      .from(claim)
+      .where(and(inArray(claim.eventId, part), isNull(claim.supersededBy)))
+  );
+  return rows.toSorted((a, b) => b.assertionCount - a.assertionCount);
 };
 
-const loadAssertions = (db: Db, claimIds: string[]) => {
-  if (claimIds.length === 0) {
-    return [];
-  }
-  return db
-    .select({
-      id: assertion.id,
-      claimId: assertion.claimId,
-      stance: assertion.stance,
-      actorLabel: assertion.actorLabel,
-      actorEntityId: assertion.actorEntityId,
-      relayChain: assertion.relayChain,
-      span: assertion.span,
-      spanEnglish: assertion.spanEnglish,
-      spanLanguage: assertion.spanLanguage,
-      provenance: assertion.provenance,
-      originGroup: assertion.originGroup,
-      bloc: assertion.bloc,
-      createdAt: assertion.createdAt,
-      documentId: document.id,
-      documentUrl: document.url,
-      documentTitle: document.title,
-      publishedAt: document.publishedAt,
-      sourceId: source.id,
-      sourceName: source.name,
-      sourceKind: source.kind,
-    })
-    .from(assertion)
-    .innerJoin(document, eq(document.id, assertion.documentId))
-    .innerJoin(source, eq(source.id, assertion.sourceId))
-    .where(inArray(assertion.claimId, claimIds))
-    .orderBy(assertion.createdAt);
+const loadAssertions = async (db: Db, claimIds: string[]) => {
+  const rows = await inChunks(claimIds, (part) =>
+    db
+      .select({
+        id: assertion.id,
+        claimId: assertion.claimId,
+        stance: assertion.stance,
+        actorLabel: assertion.actorLabel,
+        actorEntityId: assertion.actorEntityId,
+        relayChain: assertion.relayChain,
+        span: assertion.span,
+        spanEnglish: assertion.spanEnglish,
+        spanLanguage: assertion.spanLanguage,
+        provenance: assertion.provenance,
+        originGroup: assertion.originGroup,
+        bloc: assertion.bloc,
+        createdAt: assertion.createdAt,
+        documentId: document.id,
+        documentUrl: document.url,
+        documentTitle: document.title,
+        publishedAt: document.publishedAt,
+        sourceId: source.id,
+        sourceName: source.name,
+        sourceKind: source.kind,
+      })
+      .from(assertion)
+      .innerJoin(document, eq(document.id, assertion.documentId))
+      .innerJoin(source, eq(source.id, assertion.sourceId))
+      .where(inArray(assertion.claimId, part))
+  );
+  return rows.toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 };
 
-const loadRelations = (db: Db, claimIds: string[]) => {
-  if (claimIds.length === 0) {
-    return [];
-  }
-  return db
-    .select()
-    .from(claimRelation)
-    .where(
-      or(
-        inArray(claimRelation.claimId, claimIds),
-        inArray(claimRelation.otherClaimId, claimIds)
+const loadRelations = async (db: Db, claimIds: string[]) => {
+  const rows = await inChunks(claimIds, (part) =>
+    db
+      .select()
+      .from(claimRelation)
+      .where(
+        or(
+          inArray(claimRelation.claimId, part),
+          inArray(claimRelation.otherClaimId, part)
+        )
       )
-    );
+  );
+  // A relation between two loaded claims comes back from both sides.
+  const unique = new Map(
+    rows.map((row) => [`${row.claimId}|${row.otherClaimId}|${row.kind}`, row])
+  );
+  return [...unique.values()];
 };
 
-const openMarkers = (db: Db, targetIds: string[]) =>
-  targetIds.length === 0
-    ? Promise.resolve([])
-    : db
-        .select()
-        .from(uncertaintyMarker)
-        .where(
-          and(
-            eq(uncertaintyMarker.status, "open"),
-            inArray(uncertaintyMarker.targetId, targetIds)
-          )
-        );
+const openMarkers = (db: Db, targetType: MarkerTarget, targetIds: string[]) =>
+  inChunks(targetIds, (part) =>
+    db
+      .select()
+      .from(uncertaintyMarker)
+      .where(
+        and(
+          eq(uncertaintyMarker.status, "open"),
+          eq(uncertaintyMarker.targetType, targetType),
+          inArray(uncertaintyMarker.targetId, part)
+        )
+      )
+  );
 
 export const ledgerRouter = {
   meta: protectedProcedure.handler(() => ({
@@ -270,49 +284,58 @@ export const ledgerRouter = {
       const eventIds = [row.id, ...merged.map((m) => m.id)];
       const claims = await loadClaims(db, eventIds);
       const claimIds = claims.map((c) => c.id);
-      const [assertions, relations, links, updates, entities, topics, markers] =
-        await Promise.all([
-          loadAssertions(db, claimIds),
-          loadRelations(db, claimIds),
-          db
-            .select({
-              id: eventLink.id,
-              fromEventId: eventLink.fromEventId,
-              toEventId: eventLink.toEventId,
-              type: eventLink.type,
-              rationale: eventLink.rationale,
-              confidence: eventLink.confidence,
-            })
-            .from(eventLink)
-            .where(
-              or(
-                inArray(eventLink.fromEventId, eventIds),
-                inArray(eventLink.toEventId, eventIds)
-              )
-            ),
-          db
-            .select()
-            .from(eventUpdate)
-            .where(inArray(eventUpdate.eventId, eventIds))
-            .orderBy(desc(eventUpdate.createdAt)),
-          db
-            .select({
-              id: entity.id,
-              name: entity.name,
-              type: entity.type,
-              role: eventEntity.role,
-              qid: entity.qid,
-            })
-            .from(eventEntity)
-            .innerJoin(entity, eq(entity.id, eventEntity.entityId))
-            .where(inArray(eventEntity.eventId, eventIds)),
-          db
-            .select({ id: topic.id, slug: topic.slug, name: topic.name })
-            .from(eventTopic)
-            .innerJoin(topic, eq(topic.id, eventTopic.topicId))
-            .where(eq(eventTopic.eventId, row.id)),
-          openMarkers(db, [...eventIds, ...claimIds]),
-        ]);
+      const [
+        assertions,
+        relations,
+        links,
+        updates,
+        entities,
+        topics,
+        eventMarkers,
+        claimMarkers,
+      ] = await Promise.all([
+        loadAssertions(db, claimIds),
+        loadRelations(db, claimIds),
+        db
+          .select({
+            id: eventLink.id,
+            fromEventId: eventLink.fromEventId,
+            toEventId: eventLink.toEventId,
+            type: eventLink.type,
+            rationale: eventLink.rationale,
+            confidence: eventLink.confidence,
+          })
+          .from(eventLink)
+          .where(
+            or(
+              inArray(eventLink.fromEventId, eventIds),
+              inArray(eventLink.toEventId, eventIds)
+            )
+          ),
+        db
+          .select()
+          .from(eventUpdate)
+          .where(inArray(eventUpdate.eventId, eventIds))
+          .orderBy(desc(eventUpdate.createdAt)),
+        db
+          .select({
+            id: entity.id,
+            name: entity.name,
+            type: entity.type,
+            role: eventEntity.role,
+            qid: entity.qid,
+          })
+          .from(eventEntity)
+          .innerJoin(entity, eq(entity.id, eventEntity.entityId))
+          .where(inArray(eventEntity.eventId, eventIds)),
+        db
+          .select({ id: topic.id, slug: topic.slug, name: topic.name })
+          .from(eventTopic)
+          .innerJoin(topic, eq(topic.id, eventTopic.topicId))
+          .where(eq(eventTopic.eventId, row.id)),
+        openMarkers(db, "event", eventIds),
+        openMarkers(db, "claim", claimIds),
+      ]);
       const linkedIds = [
         ...new Set(links.flatMap((l) => [l.fromEventId, l.toEventId])),
       ].filter((id) => !eventIds.includes(id));
@@ -334,7 +357,7 @@ export const ledgerRouter = {
         updates,
         entities,
         topics,
-        markers,
+        markers: [...eventMarkers, ...claimMarkers],
       };
     }),
 
@@ -375,7 +398,7 @@ export const ledgerRouter = {
             .from(thesisClaim)
             .innerJoin(thesis, eq(thesis.id, thesisClaim.thesisId))
             .where(eq(thesisClaim.claimId, row.id)),
-          openMarkers(db, [row.id]),
+          openMarkers(db, "claim", [row.id]),
         ]);
       const otherIds = relations.map((r) =>
         r.claimId === row.id ? r.otherClaimId : r.claimId
@@ -406,16 +429,30 @@ export const ledgerRouter = {
   theses: protectedProcedure
     .input(z.object({ cursor: z.string().nullish() }))
     .handler(async ({ context: { db }, input }) => {
+      // Theses without evidence sort last; the cursor follows the same (evidence time, id) order.
+      const evidenceAt = sql<number>`coalesce(${thesis.lastEvidenceAt}, 0)`;
+      const after = input.cursor ? decodeCursor(input.cursor) : null;
       const rows = await db
         .select()
         .from(thesis)
-        .where(input.cursor ? lt(thesis.id, input.cursor) : undefined)
-        .orderBy(desc(thesis.lastEvidenceAt), desc(thesis.id))
+        .where(
+          after
+            ? or(
+                lt(evidenceAt, after.at.getTime()),
+                and(eq(evidenceAt, after.at.getTime()), lt(thesis.id, after.id))
+              )
+            : undefined
+        )
+        .orderBy(desc(evidenceAt), desc(thesis.id))
         .limit(PAGE + 1);
       const page = rows.slice(0, PAGE);
+      const last = page.at(-1);
       return {
         items: page,
-        nextCursor: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null,
+        nextCursor:
+          rows.length > PAGE && last
+            ? encodeCursor(last.lastEvidenceAt ?? new Date(0), last.id)
+            : null,
       };
     }),
 

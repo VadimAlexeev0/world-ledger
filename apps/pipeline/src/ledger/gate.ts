@@ -1,6 +1,5 @@
 import { event, eventEntity } from "@world-ledger/db/schema/ledger";
 import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
-import { newId } from "@world-ledger/ledger/ids";
 import { gateSchema } from "@world-ledger/ledger/stages";
 import { familyOf } from "@world-ledger/ledger/taxonomy";
 import {
@@ -9,7 +8,9 @@ import {
   buildGatePrompt,
 } from "@world-ledger/llm/prompts/match";
 import { DurableObject } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
 
+import { sha256 } from "../ingest/url";
 import {
   findRecentEvents,
   loadEventCandidates,
@@ -26,18 +27,26 @@ import type {
   CreateThesisRequest,
   CreationGateRpc,
 } from "./rpc";
+import { createSerializer } from "./serial";
 
 type Occurrence = VerifiedExtraction["occurrences"][number];
 
 const TITLE_CHARS = 160;
+const EVENT_ID_HASH_CHARS = 24;
+
+// One occurrence of one document creates at most one event, however often its step is retried.
+const eventIdFor = async (request: CreateEventRequest): Promise<string> => {
+  const hash = await sha256(`${request.documentId}|${request.occurrenceKey}`);
+  return `ev_${hash.slice(0, EVENT_ID_HASH_CHARS)}`;
+};
 
 const insertEvent = async (
   services: Services,
   request: CreateEventRequest,
-  o: Occurrence
+  o: Occurrence,
+  id: string
 ): Promise<string> => {
   const { db, env } = services;
-  const id = newId("ev");
   const timeStart = parseOccurrenceTime(
     o.time_start,
     new Date(request.publishedAt)
@@ -45,20 +54,23 @@ const insertEvent = async (
   const timeEnd = o.time_end
     ? parseOccurrenceTime(o.time_end, timeStart)
     : null;
-  await db.insert(event).values({
-    id,
-    title: o.summary.slice(0, TITLE_CHARS),
-    summary: o.summary,
-    type: o.type,
-    family: familyOf(o.type),
-    placeName: o.place,
-    country: o.country,
-    timeStart,
-    timeEnd,
-    timePrecision: o.time_precision,
-    impact: request.impact,
-    boundaryConfidence: request.confidence,
-  });
+  await db
+    .insert(event)
+    .values({
+      id,
+      title: o.summary.slice(0, TITLE_CHARS),
+      summary: o.summary,
+      type: o.type,
+      family: familyOf(o.type),
+      placeName: o.place,
+      country: o.country,
+      timeStart,
+      timeEnd,
+      timePrecision: o.time_precision,
+      impact: request.impact,
+      boundaryConfidence: request.confidence,
+    })
+    .onConflictDoNothing();
   for (const { entityId, role } of request.roles) {
     // oxlint-disable-next-line no-await-in-loop -- few rows; D1 caps bound parameters per statement
     await db
@@ -80,6 +92,31 @@ const insertEvent = async (
   return id;
 };
 
+// A failed recheck must not block creation: the matcher already judged it new (D2).
+const recheck = async (
+  services: Services,
+  request: CreateEventRequest,
+  o: Occurrence,
+  recent: Awaited<ReturnType<typeof loadEventCandidates>>
+) => {
+  try {
+    return await services.llm.run({
+      stage: "gate",
+      promptVersion: MATCH_PROMPT_VERSION,
+      system: GATE_SYSTEM,
+      prompt: buildGatePrompt({
+        occurrence: occurrenceForMatch(request.extraction, o),
+        recent,
+      }),
+      schema: gateSchema,
+      refId: request.documentId,
+    });
+  } catch (error) {
+    console.error("gate recheck failed", request.documentId, error);
+    return null;
+  }
+};
+
 /** Rechecks recent events the matcher could not see, then redirects or creates. */
 export const createOrRedirect = async (
   services: Services,
@@ -93,36 +130,39 @@ export const createOrRedirect = async (
       `Occurrence ${request.occurrenceKey} is not in the extraction`
     );
   }
+  const id = await eventIdFor(request);
+  const [already] = await services.db
+    .select({ id: event.id })
+    .from(event)
+    .where(eq(event.id, id))
+    .limit(1);
+  if (already) {
+    // A retry after the event was created: finish the idempotent side effects and return it.
+    return {
+      eventId: await insertEvent(services, request, o, id),
+      created: true,
+      reason: "created",
+    };
+  }
   const seen = new Set(request.seenCandidateIds);
   const recentEvents = await findRecentEvents(services, o, request.entityIds);
-  const recentIds = recentEvents.filter((id) => !seen.has(id));
+  const recentIds = recentEvents.filter((eventId) => !seen.has(eventId));
   const recent = await loadEventCandidates(services, recentIds);
-  if (recent.length > 0) {
-    const decision = await services.llm.run({
-      stage: "gate",
-      promptVersion: MATCH_PROMPT_VERSION,
-      system: GATE_SYSTEM,
-      prompt: buildGatePrompt({
-        occurrence: occurrenceForMatch(request.extraction, o),
-        recent,
-      }),
-      schema: gateSchema,
-      refId: request.documentId,
-    });
-    if (
-      decision.action === "attach" &&
-      decision.event_id &&
-      recentIds.includes(decision.event_id)
-    ) {
-      return {
-        eventId: decision.event_id,
-        created: false,
-        reason: decision.reason,
-      };
-    }
+  const decision =
+    recent.length > 0 ? await recheck(services, request, o, recent) : null;
+  if (
+    decision?.action === "attach" &&
+    decision.event_id &&
+    recentIds.includes(decision.event_id)
+  ) {
+    return {
+      eventId: decision.event_id,
+      created: false,
+      reason: decision.reason,
+    };
   }
   return {
-    eventId: await insertEvent(services, request, o),
+    eventId: await insertEvent(services, request, o, id),
     created: true,
     reason: "created",
   };
@@ -133,20 +173,7 @@ export class CreationGate
   extends DurableObject<Env>
   implements CreationGateRpc
 {
-  // Outgoing fetches let requests interleave inside a Durable Object, so creation is chained explicitly.
-  private tail: Promise<unknown> = Promise.resolve();
-
-  private async serialize<T>(work: () => Promise<T>): Promise<T> {
-    const previous = this.tail;
-    const { promise, resolve } = Promise.withResolvers<null>();
-    this.tail = promise;
-    try {
-      await previous;
-      return await work();
-    } finally {
-      resolve(null);
-    }
-  }
+  private readonly serialize = createSerializer();
 
   createEvent(request: CreateEventRequest): Promise<CreateEventResult> {
     return this.serialize(() =>

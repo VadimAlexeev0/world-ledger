@@ -1,11 +1,15 @@
+import { document } from "@world-ledger/db/schema/ingest";
 import { claim, event } from "@world-ledger/db/schema/ledger";
 import { DurableObject } from "cloudflare:workers";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
+import { applyEventCorrection } from "../corrections";
 import { addMarker } from "../markers";
 import { createServices } from "../services";
+import type { Services } from "../services";
 import { integrateEvent } from "./integrate";
 import type { EventIntegratorRpc, PendingItem } from "./rpc";
+import { createSerializer } from "./serial";
 
 const SECOND_MS = 1000;
 // Updates are batched per event (D17): high-impact and brand-new events flush sooner.
@@ -16,15 +20,63 @@ const NEXT_BATCH_DELAY_MS = 5 * SECOND_MS;
 const MAX_BATCH = 8;
 const MAX_FAILURES = 4;
 const RETRY_BASE_MS = 60 * SECOND_MS;
+const MESSAGE_CHARS = 500;
 
 const itemKey = (item: PendingItem) =>
   `${item.documentId}/${item.occurrenceKey}`;
+
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+// A batch that keeps failing is given up: its documents end failed and visible, never stuck (§6.8).
+const giveUp = async (
+  { db }: Services,
+  batch: PendingItem[],
+  error: unknown,
+  failures: number
+) => {
+  const [first] = batch;
+  if (!first) {
+    return;
+  }
+  const message =
+    `Integration failed ${failures} times: ${errorText(error)}`.slice(
+      0,
+      MESSAGE_CHARS
+    );
+  await addMarker(db, {
+    kind: "stage_failure",
+    targetType: "event",
+    targetId: first.eventId,
+    message,
+    detail: { documents: batch.map(itemKey) },
+  });
+  const documentIds = [...new Set(batch.map((item) => item.documentId))];
+  await db
+    .update(document)
+    .set({ status: "failed", failureReason: message })
+    .where(
+      and(inArray(document.id, documentIds), eq(document.status, "processing"))
+    );
+  for (const documentId of documentIds) {
+    // oxlint-disable-next-line no-await-in-loop -- at most one batch of documents
+    await addMarker(db, {
+      kind: "stage_failure",
+      targetType: "document",
+      targetId: documentId,
+      message,
+    });
+  }
+};
 
 /** One per event (D24): the single writer that integrates new reporting into its event. */
 export class EventIntegrator
   extends DurableObject<Env>
   implements EventIntegratorRpc
 {
+  // Alarms and corrections both rewrite the event; they never interleave.
+  private readonly serialize = createSerializer();
+
   async enqueue(item: PendingItem): Promise<void> {
     const pending =
       (await this.ctx.storage.get<PendingItem[]>("pending")) ?? [];
@@ -32,28 +84,37 @@ export class EventIntegrator
       pending.push(item);
       await this.ctx.storage.put("pending", pending);
     }
-    let delay = DEBOUNCE_MS;
-    if (item.impact === "high" || item.impact === "critical") {
-      delay = URGENT_DELAY_MS;
-    } else {
-      const { db } = createServices(this.env);
-      const [existing] = await db
-        .select({ id: claim.id })
-        .from(claim)
-        .where(eq(claim.eventId, item.eventId))
-        .limit(1);
-      if (!existing) {
-        delay = NEW_EVENT_DELAY_MS;
-      }
-    }
-    const target = Date.now() + delay;
+    const target = Date.now() + (await this.delayFor(item));
     const current = await this.ctx.storage.getAlarm();
     if (current === null || target < current) {
       await this.ctx.storage.setAlarm(target);
     }
   }
 
-  async alarm(): Promise<void> {
+  correct(request: unknown): Promise<unknown> {
+    return this.serialize(() =>
+      applyEventCorrection(createServices(this.env), request)
+    );
+  }
+
+  alarm(): Promise<void> {
+    return this.serialize(() => this.flush());
+  }
+
+  private async delayFor(item: PendingItem): Promise<number> {
+    if (item.impact === "high" || item.impact === "critical") {
+      return URGENT_DELAY_MS;
+    }
+    const { db } = createServices(this.env);
+    const [existing] = await db
+      .select({ id: claim.id })
+      .from(claim)
+      .where(eq(claim.eventId, item.eventId))
+      .limit(1);
+    return existing ? DEBOUNCE_MS : NEW_EVENT_DELAY_MS;
+  }
+
+  private async flush(): Promise<void> {
     const pending =
       (await this.ctx.storage.get<PendingItem[]>("pending")) ?? [];
     const batch = pending.slice(0, MAX_BATCH);
@@ -68,23 +129,14 @@ export class EventIntegrator
       .where(eq(event.id, first.eventId))
       .limit(1);
     if (current?.mergedInto) {
-      // A merged event's reporting belongs to the event it was merged into.
-      const into = current.mergedInto;
-      await services.db.run(
-        sql`update or ignore event_document set event_id = ${into} where event_id = ${first.eventId}`
-      );
-      const target = this.env.INTEGRATOR.getByName(into);
-      for (const item of pending) {
-        // oxlint-disable-next-line no-await-in-loop -- keep forwarding order
-        await target.enqueue({ ...item, eventId: into });
-      }
-      await this.ctx.storage.delete("pending");
+      await this.forward(services, first.eventId, current.mergedInto, pending);
       return;
     }
     try {
       await integrateEvent(services, first.eventId, batch);
       await this.ctx.storage.put("failures", 0);
     } catch (error) {
+      console.error("integration failed", first.eventId, error);
       const failures =
         ((await this.ctx.storage.get<number>("failures")) ?? 0) + 1;
       await this.ctx.storage.put("failures", failures);
@@ -94,18 +146,7 @@ export class EventIntegrator
         );
         return;
       }
-      // Never block the event on one bad batch: drop it from the queue and flag it.
-      await addMarker(services.db, {
-        kind: "stage_failure",
-        targetType: "event",
-        targetId: first.eventId,
-        message:
-          `Integration failed ${failures} times: ${error instanceof Error ? error.message : String(error)}`.slice(
-            0,
-            500
-          ),
-        detail: { documents: batch.map(itemKey) },
-      });
+      await giveUp(services, batch, error, failures);
       await this.ctx.storage.put("failures", 0);
     }
     // New items may have arrived while integrating.
@@ -117,5 +158,23 @@ export class EventIntegrator
     if (remaining.length > 0) {
       await this.ctx.storage.setAlarm(Date.now() + NEXT_BATCH_DELAY_MS);
     }
+  }
+
+  // A merged event's reporting belongs to the event it was merged into.
+  private async forward(
+    services: Services,
+    from: string,
+    into: string,
+    pending: PendingItem[]
+  ) {
+    await services.db.run(
+      sql`update or ignore event_document set event_id = ${into} where event_id = ${from}`
+    );
+    const target = this.env.INTEGRATOR.getByName(into);
+    for (const item of pending) {
+      // oxlint-disable-next-line no-await-in-loop -- keep forwarding order
+      await target.enqueue({ ...item, eventId: into });
+    }
+    await this.ctx.storage.delete("pending");
   }
 }

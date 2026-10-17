@@ -25,6 +25,9 @@ export interface OccurrenceDecision {
   candidateIds: string[];
 }
 
+// Retrieval needs the main participants only; also bounds the `in (...)` lists built from them.
+const MAX_PARTICIPANTS = 30;
+
 export const participantEntityIds = (
   extraction: VerifiedExtraction,
   occurrenceKey: string,
@@ -40,7 +43,7 @@ export const participantEntityIds = (
         return id ? [id] : [];
       })
     ),
-  ];
+  ].slice(0, MAX_PARTICIPANTS);
 };
 
 export const matchOccurrences = async (

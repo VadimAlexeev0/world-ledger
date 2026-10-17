@@ -26,6 +26,7 @@ const SignInForm = ({ onSwitchToSignUp }: { onSwitchToSignUp: () => void }) => {
         {
           email: value.email,
           password: value.password,
+          callbackURL: window.location.origin,
         },
         {
           onSuccess: () => {

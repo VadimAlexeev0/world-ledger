@@ -36,6 +36,8 @@ export interface CreateThesisRequest {
 
 export interface EventIntegratorRpc extends Rpc.DurableObjectBranded {
   enqueue: (item: PendingItem) => Promise<void>;
+  // Merge and split rewrite the event's claims, so they run inside its single writer; validated there.
+  correct: (request: unknown) => Promise<unknown>;
 }
 
 export interface CreationGateRpc extends Rpc.DurableObjectBranded {

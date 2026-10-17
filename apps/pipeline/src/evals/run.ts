@@ -1,3 +1,4 @@
+import { chunk } from "@world-ledger/db/limits";
 import {
   evalResult,
   evalRun,
@@ -189,6 +190,7 @@ const scoreLedgerMatching = async ({ db }: Services) => {
       eventGroup: goldDocument.eventGroup,
     })
     .from(goldDocument);
+  // Gold documents are joined in SQL: their count is unbounded by D1's parameter limit.
   const placements = await db
     .select({
       documentId: eventDocument.documentId,
@@ -198,7 +200,7 @@ const scoreLedgerMatching = async ({ db }: Services) => {
     .where(
       inArray(
         eventDocument.documentId,
-        gold.map((g) => g.documentId)
+        db.select({ id: goldDocument.documentId }).from(goldDocument)
       )
     );
   const byDocument = new Map<string, Set<string>>();
@@ -224,16 +226,16 @@ const scoreLedgerResolution = async ({ db }: Services) => {
   if (gold.length === 0) {
     return scoreResolution([], new Map());
   }
-  const resolved = await db
-    .select({ id: mention.id, qid: entity.qid })
-    .from(mention)
-    .leftJoin(entity, eq(entity.id, mention.entityId))
-    .where(
-      inArray(
-        mention.id,
-        gold.map((g) => g.key)
-      )
-    );
+  const parts = await Promise.all(
+    chunk(gold.map((g) => g.key)).map((keys) =>
+      db
+        .select({ id: mention.id, qid: entity.qid })
+        .from(mention)
+        .leftJoin(entity, eq(entity.id, mention.entityId))
+        .where(inArray(mention.id, keys))
+    )
+  );
+  const resolved = parts.flat();
   return scoreResolution(gold, new Map(resolved.map((r) => [r.id, r.qid])));
 };
 

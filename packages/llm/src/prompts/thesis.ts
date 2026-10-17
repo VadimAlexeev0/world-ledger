@@ -1,3 +1,4 @@
+import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
 export const THESIS_PROMPT_VERSION = "thesis-1";
@@ -32,14 +33,14 @@ ${
   input.candidates
     .map(
       (t) =>
-        `<thesis id="${t.id}" claims="${t.claimCount}">${t.proposition}</thesis>`
+        `<thesis id="${t.id}" claims="${t.claimCount}">${escapeData(t.proposition)}</thesis>`
     )
     .join("\n") || "(none)"
 }
 </candidate_theses>
 
-<claim modality="${input.claim.modality}" event="${input.claim.event}">
-${input.claim.proposition}
+<claim modality="${input.claim.modality}" event="${escapeData(input.claim.event)}">
+${escapeData(input.claim.proposition)}
 </claim>
 
 Decide whether this claim links to a candidate thesis, creates a new thesis, or neither.`;
@@ -57,13 +58,13 @@ export const buildThesisAssessPrompt = (input: {
 ${input.evidence
   .map(
     (e) =>
-      `- [${e.at.toISOString().slice(0, 10)}] ${e.relation}, ${e.label ?? "unassessed"}: ${e.proposition} (event: ${e.event})`
+      `- [${e.at.toISOString().slice(0, 10)}] ${e.relation}, ${e.label ?? "unassessed"}: ${escapeData(e.proposition)} (event: ${escapeData(e.event)})`
   )
   .join("\n")}
 </evidence>
 
 <thesis>
-${input.proposition}
+${escapeData(input.proposition)}
 </thesis>
 
 Assess this thesis.`;

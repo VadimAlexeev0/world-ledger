@@ -1,5 +1,7 @@
 import { families } from "@world-ledger/ledger/taxonomy";
 
+import { escapeData } from "./escape";
+
 export const TRIAGE_PROMPT_VERSION = "triage-1";
 
 export const TRIAGE_SYSTEM = `You triage news documents for World Ledger, an autonomous record of what is happening in the world. Your decision controls whether a document gets full extraction, which is expensive, so skip documents that cannot add to a record of world events.
@@ -21,10 +23,10 @@ export interface TriageInput {
 const TRIAGE_EXCERPT_CHARS = 2500;
 
 export const buildTriagePrompt = (input: TriageInput): string => `<document>
-<source>${input.sourceName}</source>
-<title>${input.title ?? ""}</title>
+<source>${escapeData(input.sourceName)}</source>
+<title>${escapeData(input.title ?? "")}</title>
 <excerpt>
-${input.text.slice(0, TRIAGE_EXCERPT_CHARS)}
+${escapeData(input.text.slice(0, TRIAGE_EXCERPT_CHARS))}
 </excerpt>
 </document>
 

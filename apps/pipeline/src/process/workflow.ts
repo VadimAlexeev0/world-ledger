@@ -1,7 +1,6 @@
 import { document } from "@world-ledger/db/schema/ingest";
 import { eventDocument, eventEntity } from "@world-ledger/db/schema/ledger";
 import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
-import { LlmRefusalError } from "@world-ledger/llm/refusal-error";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import type {
   WorkflowEvent,
@@ -12,6 +11,7 @@ import { NonRetryableError } from "cloudflare:workflows";
 import { eq } from "drizzle-orm";
 
 import { addMarker } from "../markers";
+import { errorMessage, isRefusal } from "../refusal";
 import { createServices } from "../services";
 import { loadBody, loadDocument } from "./document";
 import { extractDocument } from "./extract";
@@ -36,8 +36,8 @@ const guard = async <T>(work: () => Promise<T>): Promise<T> => {
   try {
     return await work();
   } catch (error) {
-    if (error instanceof LlmRefusalError) {
-      throw new NonRetryableError(error.message, "LlmRefusalError");
+    if (isRefusal(error)) {
+      throw new NonRetryableError(errorMessage(error), "LlmRefusalError");
     }
     throw error;
   }

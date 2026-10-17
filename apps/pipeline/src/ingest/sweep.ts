@@ -1,6 +1,6 @@
 import type { Database } from "@world-ledger/db";
 import { document } from "@world-ledger/db/schema/ingest";
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, gte, lt } from "drizzle-orm";
 
 import { MAX_FETCH_ATTEMPTS } from "./fetch-queue";
 
@@ -24,4 +24,55 @@ export const findStrandedDocuments = async (
     )
     .limit(SWEEP_LIMIT);
   return rows.map((row) => row.id);
+};
+
+const HOUR_MS = 60 * 60 * 1000;
+// Far beyond a workflow's full retry schedule plus integration retries.
+const PROCESSING_TIMEOUT_MS = 12 * HOUR_MS;
+// Older unprocessed news is not worth the spend once the pipeline catches up.
+const BACKLOG_AFTER_MS = 24 * HOUR_MS;
+const SETTLE_LIMIT = 100;
+
+/**
+ * Gives every document a terminal status eventually (§6.8): nothing waits forever. Backlog
+ * expiry applies only while processing is possible, so documents captured before a model key
+ * exists stay available as a sample.
+ */
+export const settleStuckDocuments = async (
+  db: Database,
+  { canProcess }: { canProcess: boolean }
+): Promise<string[]> => {
+  const now = Date.now();
+  const timedOut = await db
+    .update(document)
+    .set({ status: "failed", failureReason: "processing_timeout" })
+    .where(
+      and(
+        eq(document.status, "processing"),
+        lt(document.updatedAt, new Date(now - PROCESSING_TIMEOUT_MS))
+      )
+    )
+    .returning({ id: document.id });
+  await db
+    .update(document)
+    .set({ status: "scrape_failed", failureReason: "retries_exhausted" })
+    .where(
+      and(
+        eq(document.status, "discovered"),
+        gte(document.fetchAttempts, MAX_FETCH_ATTEMPTS),
+        lt(document.updatedAt, new Date(now - STRANDED_AFTER_MS))
+      )
+    );
+  if (canProcess) {
+    await db
+      .update(document)
+      .set({ status: "skipped", failureReason: "backlog_expired" })
+      .where(
+        and(
+          eq(document.status, "fetched"),
+          lt(document.discoveredAt, new Date(now - BACKLOG_AFTER_MS))
+        )
+      );
+  }
+  return timedOut.slice(0, SETTLE_LIMIT).map((row) => row.id);
 };

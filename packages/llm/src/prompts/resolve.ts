@@ -1,3 +1,5 @@
+import { escapeData } from "./escape";
+
 export const RESOLVE_PROMPT_VERSION = "resolve-1";
 
 export const RESOLVE_SYSTEM = `You link entity mentions from a news document to canonical entities for World Ledger. Each entity in the ledger gathers every event, claim and statement about one real-world person, organization, state, armed group, place or instrument, so a wrong link merges two different things and a missed link splits one thing in two. Both damage the record.
@@ -31,25 +33,25 @@ export const buildResolvePrompt = (input: {
   sourceName: string;
   mentions: ResolveMention[];
 }): string => `<document_context>
-<source>${input.sourceName}</source>
-<title>${input.documentTitle ?? ""}</title>
+<source>${escapeData(input.sourceName)}</source>
+<title>${escapeData(input.documentTitle ?? "")}</title>
 </document_context>
 
 <mentions>
 ${input.mentions
   .map(
     (mention) => `<mention key="${mention.key}">
-surface: ${mention.surface}
-english name: ${mention.name}
+surface: ${escapeData(mention.surface)}
+english name: ${escapeData(mention.name)}
 type: ${mention.type}
-description: ${mention.description}
+description: ${escapeData(mention.description)}
 <candidates>
 ${
   mention.candidates.length > 0
     ? mention.candidates
         .map(
           (c) =>
-            `- ${c.id}: ${c.name}${c.type ? ` [${c.type}]` : ""}${c.description ? ` — ${c.description}` : ""}`
+            `- ${c.id}: ${escapeData(c.name)}${c.type ? ` [${c.type}]` : ""}${c.description ? ` — ${escapeData(c.description)}` : ""}`
         )
         .join("\n")
     : "(none)"

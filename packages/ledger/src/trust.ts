@@ -1,7 +1,7 @@
 import type { TrustLabel } from "@world-ledger/db/schema/ledger";
 import { z } from "zod";
 
-export const TRUST_RULES_VERSION = "rules-1";
+export const TRUST_RULES_VERSION = "rules-2";
 
 export const corroborationValues = [
   "none",
@@ -45,6 +45,35 @@ export type JudgedDimensions = z.infer<typeof judgedDimensionsSchema>;
 export interface Dimensions extends JudgedDimensions {
   provenance_health: (typeof provenanceValues)[number];
 }
+
+export type Corroboration = (typeof corroborationValues)[number];
+
+const CORROBORATION_RANK: Record<Corroboration, number> = {
+  none: 0,
+  single_bloc: 1,
+  cross_bloc: 2,
+};
+
+/**
+ * The model may judge corroboration lower than the sources allow (ten outlets quoting one
+ * ministry is none), never higher: one origin group is none, one bloc is at most single_bloc.
+ */
+export const clampCorroboration = (
+  judged: Corroboration,
+  backing: { originGroup: string; bloc: string }[]
+): Corroboration => {
+  const origins = new Set(backing.map((b) => b.originGroup)).size;
+  const blocs = new Set(backing.map((b) => b.bloc)).size;
+  let ceiling: Corroboration = "cross_bloc";
+  if (origins <= 1) {
+    ceiling = "none";
+  } else if (blocs <= 1) {
+    ceiling = "single_bloc";
+  }
+  return CORROBORATION_RANK[judged] <= CORROBORATION_RANK[ceiling]
+    ? judged
+    : ceiling;
+};
 
 const isStrongEvidence = (d: Dimensions): boolean =>
   d.evidence_proximity === "primary" ||

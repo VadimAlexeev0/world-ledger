@@ -2,10 +2,20 @@ import { createDb } from "@world-ledger/db";
 import { evalRun, evalStages } from "@world-ledger/db/schema/eval";
 import type { EvalStage } from "@world-ledger/db/schema/eval";
 import { document, source } from "@world-ledger/db/schema/ingest";
+import { eventDocument } from "@world-ledger/db/schema/ledger";
 import { newId } from "@world-ledger/ledger/ids";
-import { and, eq, gte, lt, notInArray, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gte,
+  inArray,
+  lt,
+  notExists,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 
-import { applyCorrection, correctionRequestSchema } from "./corrections";
+import { applyCorrection } from "./corrections";
 import { proposeBundles } from "./evals/run";
 import { captureDocument, markScrapeFailed } from "./ingest/capture";
 import { discoverSource } from "./ingest/discover";
@@ -13,8 +23,9 @@ import { MAX_FETCH_ATTEMPTS } from "./ingest/fetch-queue";
 import type { FetchMessage } from "./ingest/fetch-queue";
 import { createRenderPage } from "./ingest/render-page";
 import { sources } from "./ingest/sources";
-import { findStrandedDocuments } from "./ingest/sweep";
+import { findStrandedDocuments, settleStuckDocuments } from "./ingest/sweep";
 import { addMarker } from "./markers";
+import { isRefusal } from "./refusal";
 import { createServices, hasLlm } from "./services";
 import { assessClaim } from "./tasks/assess";
 import { OPTIONAL_BUDGET_SHARE, isOverBudget } from "./tasks/budget";
@@ -35,6 +46,7 @@ const UNSTARTED_AFTER_MS = 10 * MINUTE_MS;
 const START_LIMIT = 200;
 const CATCH_UP_MS = 24 * 60 * MINUTE_MS;
 const BUDGET_RETRY_SECONDS = 3600;
+const TASK_RETRY_SECONDS = 60;
 
 const syncSources = async (env: Env) => {
   const db = createDb(env);
@@ -127,6 +139,16 @@ const runIngest = async (env: Env) => {
   ]);
   await enqueueFetch(env, [...discovered.flat(), ...stranded]);
   await startUnprocessed(env);
+  const timedOut = await settleStuckDocuments(db, { canProcess: hasLlm(env) });
+  for (const documentId of timedOut) {
+    // oxlint-disable-next-line no-await-in-loop -- rare repair path
+    await addMarker(db, {
+      kind: "stage_failure",
+      targetType: "document",
+      targetId: documentId,
+      message: "Processing did not finish within 12 hours",
+    });
+  }
 };
 
 const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
@@ -162,6 +184,19 @@ const OPTIONAL_TASKS = new Set<TaskMessage["kind"]>([
   "assess_thesis",
 ]);
 
+const runTask = (
+  services: ReturnType<typeof createServices>,
+  task: TaskMessage
+) => {
+  if (task.kind === "assess_claim") {
+    return assessClaim(services, task.claimId);
+  }
+  if (task.kind === "match_thesis") {
+    return matchThesis(services, task.claimId);
+  }
+  return assessThesis(services, task.thesisId);
+};
+
 const handleTask = async (env: Env, message: Message<TaskMessage>) => {
   const services = createServices(env);
   const task = message.body;
@@ -169,20 +204,28 @@ const handleTask = async (env: Env, message: Message<TaskMessage>) => {
     OPTIONAL_TASKS.has(task.kind) &&
     (await isOverBudget(services, OPTIONAL_BUDGET_SHARE))
   ) {
-    message.retry({ delaySeconds: BUDGET_RETRY_SECONDS });
+    // A budget pause is not a failure: requeue without spending a retry attempt.
+    await env.TASK_QUEUE.send(task, { delaySeconds: BUDGET_RETRY_SECONDS });
+    message.ack();
     return;
   }
   try {
-    if (task.kind === "assess_claim") {
-      await assessClaim(services, task.claimId);
-    } else if (task.kind === "match_thesis") {
-      await matchThesis(services, task.claimId);
-    } else {
-      await assessThesis(services, task.thesisId);
-    }
+    await runTask(services, task);
     message.ack();
-  } catch {
-    message.retry({ delaySeconds: 60 * message.attempts });
+  } catch (error) {
+    console.error("task failed", task, error);
+    if (isRefusal(error)) {
+      // The model will decline again; record it once instead of retrying into the dead-letter queue.
+      await addMarker(services.db, {
+        kind: "refusal",
+        targetType: "thesisId" in task ? "thesis" : "claim",
+        targetId: "thesisId" in task ? task.thesisId : task.claimId,
+        message: `Task ${task.kind} was declined by the model`,
+      });
+      message.ack();
+      return;
+    }
+    message.retry({ delaySeconds: TASK_RETRY_SECONDS * message.attempts });
   }
 };
 
@@ -239,10 +282,26 @@ const handleInternal = async (
     typeof body.documentId === "string"
   ) {
     const db = createDb(env);
-    await db
+    // Only documents that never reached the ledger: rerunning a placed one would duplicate its claims.
+    const reset = await db
       .update(document)
       .set({ status: "fetched", failureReason: null })
-      .where(eq(document.id, body.documentId));
+      .where(
+        and(
+          eq(document.id, body.documentId),
+          inArray(document.status, ["failed", "skipped"]),
+          notExists(
+            db
+              .select({ id: eventDocument.eventId })
+              .from(eventDocument)
+              .where(eq(eventDocument.documentId, document.id))
+          )
+        )
+      )
+      .returning({ id: document.id });
+    if (reset.length === 0) {
+      return json({ error: "Document is not reprocessable" }, 409);
+    }
     await env.PROCESS_DOCUMENT.create({
       id: `${body.documentId}-${Date.now()}`,
       params: { documentId: body.documentId },
@@ -250,12 +309,7 @@ const handleInternal = async (
     return json({ ok: true });
   }
   if (pathname === "/internal/corrections") {
-    return json(
-      await applyCorrection(
-        createServices(env),
-        correctionRequestSchema.parse(body)
-      )
-    );
+    return json(await applyCorrection(env, body));
   }
   if (pathname === "/internal/evals/propose") {
     return json({ documents: await proposeBundles(createServices(env)) });

@@ -12,6 +12,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { entityText } from "./process/resolve";
+import { createServices } from "./services";
 import type { Services } from "./services";
 import { refreshTrustSummary } from "./tasks/assess";
 import { enqueueTasks } from "./tasks/messages";
@@ -450,16 +451,28 @@ const fixEntity = async (
   return { correctionId: id };
 };
 
-export const applyCorrection = (
-  services: Services,
-  request: CorrectionRequest
-) => {
+/** Merge and split, run by the event's EventIntegrator so they never race its integration. */
+export const applyEventCorrection = (services: Services, raw: unknown) => {
+  const request = correctionRequestSchema.parse(raw);
   if (request.kind === "merge_events") {
     return mergeEvents(services, request);
   }
   if (request.kind === "split_event") {
     return splitEvent(services, request);
   }
+  throw new Error(`${request.kind} is not an event correction`);
+};
+
+/** Routes a correction to the writer that owns its target. */
+export const applyCorrection = (env: Env, raw: unknown) => {
+  const request = correctionRequestSchema.parse(raw);
+  if (request.kind === "merge_events") {
+    return env.INTEGRATOR.getByName(request.fromEventId).correct(request);
+  }
+  if (request.kind === "split_event") {
+    return env.INTEGRATOR.getByName(request.eventId).correct(request);
+  }
+  const services = createServices(env);
   if (request.kind === "label_override") {
     return overrideLabel(services, request);
   }

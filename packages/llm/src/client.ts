@@ -139,18 +139,23 @@ export const createLlm = (options: LlmOptions) => {
       failure = error instanceof Error ? error.message : String(error);
       throw error;
     } finally {
-      await options.record?.({
-        ...usage,
-        stage: request.stage,
-        model,
-        promptVersion: request.promptVersion,
-        inputHash,
-        refId: request.refId ?? null,
-        costUsd: costOf(model, usage),
-        latencyMs: Date.now() - started,
-        stopReason,
-        error: failure,
-      });
+      // A paid call's result must survive a failed cost write; the write is retried nowhere.
+      await options
+        .record?.({
+          ...usage,
+          stage: request.stage,
+          model,
+          promptVersion: request.promptVersion,
+          inputHash,
+          refId: request.refId ?? null,
+          costUsd: costOf(model, usage),
+          latencyMs: Date.now() - started,
+          stopReason,
+          error: failure,
+        })
+        .catch((error: unknown) => {
+          console.error("llm call record failed", request.stage, error);
+        });
     }
   };
 

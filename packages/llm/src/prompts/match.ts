@@ -1,3 +1,5 @@
+import { escapeData } from "./escape";
+
 export const MATCH_PROMPT_VERSION = "match-1";
 
 const MATCH_RULES = `An event in World Ledger is one real-world happening, or one developing situation, scoped at the level a reader follows it: "the strike on the Aram fuel depot", "the 2026 Velorian presidential election", "talks between Veloria and Kestria in Geneva". Every document that reports on the same happening must attach to the same event, whatever its language, outlet or angle, including outlets that dispute what happened. Reports of a different happening must not attach, even when the actors, place and topic are the same.
@@ -45,12 +47,12 @@ export interface OccurrenceForMatch {
 }
 
 const formatCandidate = (c: EventCandidate): string => `<event id="${c.id}">
-title: ${c.title}
+title: ${escapeData(c.title)}
 type: ${c.type}
 when: ${c.timeStart.toISOString()} (${c.timePrecision})
-where: ${[c.place, c.country].filter(Boolean).join(", ") || "unknown"}
-entities: ${c.entities.join(", ") || "none"}
-understanding: ${c.summary}
+where: ${escapeData([c.place, c.country].filter(Boolean).join(", ") || "unknown")}
+entities: ${escapeData(c.entities.join(", ") || "none")}
+understanding: ${escapeData(c.summary)}
 </event>`;
 
 export const formatOccurrence = (
@@ -58,11 +60,11 @@ export const formatOccurrence = (
 ): string => `<occurrence key="${o.key}">
 type: ${o.type}
 when: ${o.timeStart} (${o.timePrecision})
-where: ${[o.place, o.country].filter(Boolean).join(", ") || "unknown"}
-participants: ${o.participants.join(", ") || "none"}
-summary: ${o.summary}
+where: ${escapeData([o.place, o.country].filter(Boolean).join(", ") || "unknown")}
+participants: ${escapeData(o.participants.join(", ") || "none")}
+summary: ${escapeData(o.summary)}
 claims:
-${o.claims.map((claim) => `- ${claim}`).join("\n")}
+${o.claims.map((claim) => `- ${escapeData(claim)}`).join("\n")}
 </occurrence>`;
 
 export const buildMatchPrompt = (input: {
@@ -73,7 +75,7 @@ export const buildMatchPrompt = (input: {
     candidates: EventCandidate[];
   }[];
 }): string => `<document_context>
-<source>${input.sourceName}</source>
+<source>${escapeData(input.sourceName)}</source>
 <published>${input.publishedAt?.toISOString() ?? "unknown"}</published>
 </document_context>
 

@@ -13,7 +13,11 @@ import {
   mention,
   topic,
 } from "@world-ledger/db/schema/ledger";
-import type { RelayHop, Understanding } from "@world-ledger/db/schema/ledger";
+import type {
+  IntegrationEffects,
+  RelayHop,
+  Understanding,
+} from "@world-ledger/db/schema/ledger";
 import type {
   VerifiedClaim,
   VerifiedExtraction,
@@ -27,6 +31,7 @@ import {
   writePlanSchema,
 } from "@world-ledger/ledger/plan";
 import type { WritePlan } from "@world-ledger/ledger/plan";
+import { LlmOutputError } from "@world-ledger/llm/client";
 import {
   INTEGRATE_PROMPT_VERSION,
   INTEGRATE_SYSTEM,
@@ -36,6 +41,7 @@ import type {
   IncomingDocument,
   IntegrateInput,
 } from "@world-ledger/llm/prompts/integrate";
+import { LlmRefusalError } from "@world-ledger/llm/refusal-error";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 
@@ -47,6 +53,7 @@ import { dateBucket, queryVectors, upsertVectors } from "../vectors";
 import type { PendingItem } from "./rpc";
 
 const RELATED_LIMIT = 10;
+const MAX_PROMPT_CLAIMS = 60;
 const VECTOR_RELATED = 8;
 const ANONYMOUS_ACTOR =
   /\b(?:sources?|officials?|reports?|residents?|witnesses?|people)\b/iu;
@@ -68,11 +75,35 @@ interface IncomingContext {
   ref: string;
 }
 
+// Only placements not yet integrated: a replayed or re-enqueued item is a no-op (single writer per event).
 const loadIncoming = async (
   { db }: Services,
-  items: PendingItem[]
+  eventId: string,
+  pending: PendingItem[]
 ): Promise<IncomingContext[]> => {
-  const documentIds = [...new Set(items.map((i) => i.documentId))];
+  const documentIds = [...new Set(pending.map((i) => i.documentId))];
+  const open = await db
+    .select({
+      documentId: eventDocument.documentId,
+      occurrenceKey: eventDocument.occurrenceKey,
+    })
+    .from(eventDocument)
+    .where(
+      and(
+        eq(eventDocument.eventId, eventId),
+        inArray(eventDocument.documentId, documentIds),
+        isNull(eventDocument.integratedAt)
+      )
+    );
+  const openKeys = new Set(
+    open.map((o) => `${o.documentId}/${o.occurrenceKey}`)
+  );
+  const items = pending.filter((i) =>
+    openKeys.has(`${i.documentId}/${i.occurrenceKey}`)
+  );
+  if (items.length === 0) {
+    return [];
+  }
   const [docs, extractions] = await Promise.all([
     db
       .select({
@@ -264,6 +295,38 @@ const fallbackPlan = (
   duplicate_of: [],
 });
 
+// Returns the plan, or a reason when the model refused or returned unusable output.
+const planOnce = async (
+  services: Services,
+  eventId: string,
+  prompt: string
+): Promise<WritePlan | string> => {
+  try {
+    return await services.llm.run({
+      stage: "integrate",
+      promptVersion: INTEGRATE_PROMPT_VERSION,
+      system: INTEGRATE_SYSTEM,
+      prompt,
+      schema: writePlanSchema,
+      refId: eventId,
+    });
+  } catch (error) {
+    if (error instanceof LlmRefusalError) {
+      await addMarker(services.db, {
+        kind: "refusal",
+        targetType: "event",
+        targetId: eventId,
+        message: `Integration was refused: ${error.message}`,
+      });
+      return error.message;
+    }
+    if (error instanceof LlmOutputError) {
+      return error.message;
+    }
+    throw error;
+  }
+};
+
 const planFor = async (
   services: Services,
   input: IntegrateInput,
@@ -282,14 +345,12 @@ const planFor = async (
   let errors: string[] = [];
   for (let attempt = 0; attempt < 2; attempt += 1) {
     // oxlint-disable-next-line no-await-in-loop -- the second attempt depends on the first one's errors
-    const plan = await services.llm.run({
-      stage: "integrate",
-      promptVersion: INTEGRATE_PROMPT_VERSION,
-      system: INTEGRATE_SYSTEM,
-      prompt,
-      schema: writePlanSchema,
-      refId: input.event.id,
-    });
+    const plan = await planOnce(services, input.event.id, prompt);
+    if (typeof plan === "string") {
+      // The model could not produce a plan at all; retrying the same prompt would only spend more.
+      errors = [plan];
+      break;
+    }
     errors = validatePlan(plan, context);
     if (errors.length === 0) {
       return { plan, fallback: false, errors };
@@ -345,10 +406,7 @@ interface WriteContext {
 
 interface Write {
   statements: BatchItem<"sqlite">[];
-  touchedIds: string[];
-  newDurable: string[];
-  material: boolean;
-  idOf: (ref: string) => string;
+  effects: IntegrationEffects;
 }
 
 const assertionStatement = (
@@ -396,7 +454,10 @@ const claimStatements = (
   const newDurable: string[] = [];
   for (const planClaim of plan.claims) {
     const id = idOf(planClaim.ref);
-    touched.add(id);
+    // Only claims that gain evidence change; mentioning an existing claim alone does not.
+    if (isNewRef(planClaim.ref) || planClaim.extracted.length > 0) {
+      touched.add(id);
+    }
     if (isNewRef(planClaim.ref)) {
       statements.push(
         db.insert(claim).values({
@@ -474,15 +535,7 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
   const entityOfMention = new Map(mentionRows.map((m) => [m.id, m.entityId]));
 
   const now = new Date();
-  const statements: BatchItem<"sqlite">[] = [
-    // First: a replay conflicts here and rolls back the whole batch.
-    db.insert(integrationReceipt).values({
-      id: receiptId,
-      eventId,
-      documentIds: incoming.map((i) => i.doc.id),
-      plan,
-    }),
-  ];
+  const statements: BatchItem<"sqlite">[] = [];
 
   const { touched, newDurable } = claimStatements(
     ctx,
@@ -531,6 +584,10 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
       .where(eq(event.id, eventId))
   );
 
+  for (const relation of plan.relations) {
+    touched.add(idOf(relation.claim));
+    touched.add(idOf(relation.other));
+  }
   const touchedIds = [...touched];
   for (const id of touchedIds) {
     statements.push(
@@ -613,21 +670,50 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
       and not exists (select 1 from event_document ed where ed.document_id = document.id and ed.integrated_at is null)`)
   );
 
-  return { statements, touchedIds, newDurable, material, idOf };
+  const effects: IntegrationEffects = {
+    touchedClaimIds: touchedIds,
+    newDurableClaimIds: newDurable,
+    newClaims: plan.claims
+      .filter((c) => isNewRef(c.ref))
+      .map((c) => ({ id: idOf(c.ref), proposition: c.proposition ?? "" })),
+    material,
+    title: plan.event.title,
+    summary: plan.event.summary,
+    duplicates: plan.duplicate_of.map((d) => ({
+      eventId: d.event_id,
+      reason: d.reason,
+    })),
+    fallbackErrors: fallback ? errors : null,
+  };
+  // First: a replay conflicts here and rolls back the whole batch.
+  statements.unshift(
+    db.insert(integrationReceipt).values({
+      id: receiptId,
+      eventId,
+      documentIds: incoming.map((i) => i.doc.id),
+      plan,
+      effects,
+    })
+  );
+  return { statements, effects };
 };
 
-// After the commit: downstream work, retrieval indexes, push, review flags.
-const afterCommit = async (ctx: WriteContext, write: Write) => {
-  const { services, current, plan, fallback, errors } = ctx;
+// After the commit: downstream work, retrieval indexes, push, review flags. Every effect is
+// idempotent, so a crash part-way is repaired by replaying the receipt on the next integration.
+const applyEffects = async (
+  services: Services,
+  current: typeof event.$inferSelect,
+  receiptId: string,
+  effects: IntegrationEffects
+) => {
   const { db, env } = services;
   const eventId = current.id;
-  const { touchedIds, newDurable, material, idOf } = write;
   await enqueueTasks(env.TASK_QUEUE, [
-    ...touchedIds.map((claimId) => ({
+    ...effects.touchedClaimIds.map((claimId) => ({
       kind: "assess_claim" as const,
       claimId,
     })),
-    ...newDurable.map((claimId) => ({
+    ...effects.newDurableClaimIds.map((claimId) => ({
       kind: "match_thesis" as const,
       claimId,
     })),
@@ -635,7 +721,7 @@ const afterCommit = async (ctx: WriteContext, write: Write) => {
   await upsertVectors(env.AI, env.EVENT_INDEX, [
     {
       id: eventId,
-      text: `${plan.event.title}\n${plan.event.summary}`,
+      text: `${effects.title}\n${effects.summary}`,
       metadata: {
         date_bucket: dateBucket(current.timeStart),
         country: current.country ?? "",
@@ -646,36 +732,56 @@ const afterCommit = async (ctx: WriteContext, write: Write) => {
   await upsertVectors(
     env.AI,
     env.CLAIM_INDEX,
-    plan.claims
-      .filter((c) => isNewRef(c.ref))
-      .map((c) => ({
-        id: idOf(c.ref),
-        text: c.proposition ?? "",
-        metadata: { kind: "claim" },
-      }))
+    effects.newClaims.map((c) => ({
+      id: c.id,
+      text: c.proposition,
+      metadata: { kind: "claim" },
+    }))
   );
-  if (material) {
-    await env.FEED_HUB.getByName("global").ping();
-  }
-  for (const duplicate of plan.duplicate_of) {
+  for (const duplicate of effects.duplicates) {
     // oxlint-disable-next-line no-await-in-loop -- rare path
     await addMarker(db, {
       kind: "duplicate_suspected",
       targetType: "event",
       targetId: eventId,
       message: `May duplicate another event: ${duplicate.reason}`,
-      detail: { otherEventId: duplicate.event_id },
+      detail: { otherEventId: duplicate.eventId },
     });
   }
-  if (fallback) {
+  if (effects.fallbackErrors) {
     await addMarker(db, {
       kind: "stage_failure",
       targetType: "event",
       targetId: eventId,
-      message:
-        "Integration fell back to one claim per extracted claim after invalid plans",
-      detail: { errors },
+      message: "Integration fell back to one claim per extracted claim",
+      detail: { errors: effects.fallbackErrors },
     });
+  }
+  await db
+    .update(integrationReceipt)
+    .set({ effectsAppliedAt: new Date() })
+    .where(eq(integrationReceipt.id, receiptId));
+  if (effects.material) {
+    await env.FEED_HUB.getByName("global").ping();
+  }
+};
+
+const replayUnappliedEffects = async (
+  services: Services,
+  current: typeof event.$inferSelect
+) => {
+  const receipts = await services.db
+    .select({ id: integrationReceipt.id, effects: integrationReceipt.effects })
+    .from(integrationReceipt)
+    .where(
+      and(
+        eq(integrationReceipt.eventId, current.id),
+        isNull(integrationReceipt.effectsAppliedAt)
+      )
+    );
+  for (const receipt of receipts) {
+    // oxlint-disable-next-line no-await-in-loop -- rare repair path, in commit order
+    await applyEffects(services, current, receipt.id, receipt.effects);
   }
 };
 
@@ -693,21 +799,15 @@ export const integrateEvent = async (
   if (!current) {
     throw new Error(`Event ${eventId} does not exist`);
   }
-  const incoming = await loadIncoming(services, items);
-  const keys = items
-    .map((i) => `${i.documentId}/${i.occurrenceKey}`)
-    .toSorted();
+  await replayUnappliedEffects(services, current);
+  const incoming = await loadIncoming(services, eventId, items);
+  if (incoming.length === 0) {
+    return { applied: false, material: false, touchedClaimIds: [] };
+  }
+  const keys = incoming.map((i) => `${i.doc.id}/${i.occurrenceKey}`).toSorted();
   const receiptId = await sha256(
     `${eventId}|${keys.join(",")}|${PLAN_VERSION}`
   );
-  const [done] = await db
-    .select({ id: integrationReceipt.id })
-    .from(integrationReceipt)
-    .where(eq(integrationReceipt.id, receiptId))
-    .limit(1);
-  if (done || incoming.length === 0) {
-    return { applied: false, material: false, touchedClaimIds: [] };
-  }
 
   const [existingClaims, topics, related] = await Promise.all([
     loadExistingClaims(services, eventId),
@@ -729,7 +829,10 @@ export const integrateEvent = async (
       ),
       topics: topics.map((t) => t.name),
     },
-    claims: existingClaims,
+    // Prompt size stays bounded on long-running events: the best-attested claims are shown.
+    claims: existingClaims
+      .toSorted((x, y) => y.assertions - x.assertions)
+      .slice(0, MAX_PROMPT_CLAIMS),
     documents: toPromptDocuments(incoming),
     related,
   };
@@ -750,8 +853,7 @@ export const integrateEvent = async (
     errors,
     receiptId,
   };
-  const write = await buildWrite(ctx);
-  const { statements } = write;
+  const { statements, effects } = await buildWrite(ctx);
   try {
     await db.batch(
       statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]
@@ -763,10 +865,10 @@ export const integrateEvent = async (
     throw error;
   }
 
-  await afterCommit(ctx, write);
+  await applyEffects(services, current, receiptId, effects);
   return {
     applied: true,
-    material: write.material,
-    touchedClaimIds: write.touchedIds,
+    material: effects.material,
+    touchedClaimIds: effects.touchedClaimIds,
   };
 };

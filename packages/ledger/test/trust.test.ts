@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { deriveThesisLabel, deriveTrustLabel } from "../src/trust";
+import { clampCorroboration, deriveThesisLabel, deriveTrustLabel } from "../src/trust";
 import type { Dimensions } from "../src/trust";
 
 const base: Dimensions = {
@@ -88,5 +88,23 @@ describe("deriveThesisLabel", () => {
     expect(
       deriveThesisLabel([{ relation: "supports", label: "unverified" }])
     ).toBe("unverified");
+  });
+});
+
+describe("clampCorroboration", () => {
+  const west = (originGroup: string) => ({ originGroup, bloc: "west" });
+
+  it("caps one origin group at none however many outlets relay it", () => {
+    expect(clampCorroboration("cross_bloc", [west("wire"), west("wire")])).toBe("none");
+  });
+
+  it("caps a single bloc at single_bloc", () => {
+    expect(clampCorroboration("cross_bloc", [west("a"), west("b")])).toBe("single_bloc");
+  });
+
+  it("allows cross_bloc only across blocs and keeps lower judgements", () => {
+    const backing = [west("a"), { originGroup: "ru-state", bloc: "russia" }];
+    expect(clampCorroboration("cross_bloc", backing)).toBe("cross_bloc");
+    expect(clampCorroboration("none", backing)).toBe("none");
   });
 });

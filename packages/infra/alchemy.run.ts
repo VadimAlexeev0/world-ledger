@@ -141,6 +141,11 @@ export const server = Cloudflare.Worker(
         OWNER_EMAIL: Config.String("OWNER_EMAIL"),
         AUTH_COOKIE_DOMAIN: domains ? ROOT_DOMAIN : "",
         AUTH_COOKIE_PREFIX: domains?.cookiePrefix ?? "wl-dev",
+        // Verification mail proves an address before an owner or invite role is granted.
+        EMAIL: Cloudflare.Email.SendEmail("auth-email", {
+          allowedSenderAddresses: [DIGEST_SENDER],
+        }),
+        MAIL_SENDER: DIGEST_SENDER,
       },
       dev: { port: 3000 },
     };
