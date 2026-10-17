@@ -3,6 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 
 import { EventCard } from "@/components/event-card";
+import { InStream } from "@/components/in-stream";
 import { Empty, Failed, Loading, Screen } from "@/components/screen";
 import { Mono, Rule, Serif } from "@/components/type";
 import { plural } from "@/lib/format";
@@ -26,7 +27,10 @@ const TopicScreen = () => {
       <Serif accessibilityRole="header" className="text-3xl">
         {topic.name}
       </Serif>
-      <Mono className="mt-2 mb-4">{plural(events.length, "event")}</Mono>
+      <View className="mt-2 mb-4 flex-row items-center gap-4">
+        <Mono>{plural(events.length, "event")}</Mono>
+        <InStream scope={topic.name} topicId={topic.id} />
+      </View>
       <Rule />
       {events.map((event) => (
         <View key={event.id}>

@@ -4,6 +4,7 @@ import * as WebBrowser from "expo-web-browser";
 import { Pressable, View } from "react-native";
 
 import { EventCard } from "@/components/event-card";
+import { InStream } from "@/components/in-stream";
 import { LinkRow } from "@/components/link-row";
 import { Markers } from "@/components/markers";
 import { Empty, Failed, Loading, Screen } from "@/components/screen";
@@ -56,6 +57,7 @@ const EntityScreen = () => {
             <Mono className="text-foreground underline">{entity.qid} ↗</Mono>
           </Pressable>
         ) : null}
+        <InStream scope={entity.name} entityId={entity.id} />
       </View>
       {entity.description ? (
         <Body className="mt-4">{entity.description}</Body>
