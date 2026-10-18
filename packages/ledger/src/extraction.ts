@@ -53,6 +53,8 @@ export const extractionSchema = z.object({
       proposition: z.string(),
       modality: z.enum(claimModalities),
       high_impact: z.enum(highImpactKinds).nullable(),
+      // The proposition is the asserting party's own act or statement (trust rules-4).
+      self_attested: z.boolean(),
       durable: z.boolean(),
       assertions: z.array(
         z.object({
