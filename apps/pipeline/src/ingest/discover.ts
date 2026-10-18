@@ -1,10 +1,10 @@
 import type { Database } from "@world-ledger/db";
 import { document, ingestRun } from "@world-ledger/db/schema/ingest";
 
-import { parseFeed } from "./feed";
+import { parseFeed, parseListing } from "./feed";
 import type { FeedItem } from "./feed";
 import { FetchFailureError, USER_AGENT } from "./fetch-page";
-import { sourceTrims } from "./sources";
+import { listingPages, sourceTrims } from "./sources";
 import type { SourceDefinition } from "./sources";
 import { canonicalizeUrl, isSkippedPage, sha256 } from "./url";
 
@@ -56,7 +56,11 @@ const readFeed = async (
   feedUrl: string,
   now: Date
 ): Promise<{ items: number; rows: (typeof document.$inferInsert)[] }> => {
-  const items = parseFeed(await fetchFeed(feedUrl));
+  const body = await fetchFeed(feedUrl);
+  const articlePath = listingPages[src.id];
+  const items = articlePath
+    ? parseListing(body, feedUrl, articlePath)
+    : parseFeed(body);
   const fresh = items.flatMap((item) => {
     const url = canonicalOrNull(item.url);
     return url &&

@@ -2,9 +2,7 @@
   "version": "7",
   "dialect": "sqlite",
   "id": "b71bc078-04d1-409d-96e4-b2e684717551",
-  "prevIds": [
-    "ad66fd97-be27-410f-ad50-920ca87f535d"
-  ],
+  "prevIds": ["ad66fd97-be27-410f-ad50-920ca87f535d"],
   "ddl": [
     {
       "name": "invite",
@@ -3309,13 +3307,9 @@
       "table": "wikidata_cache"
     },
     {
-      "columns": [
-        "invited_by"
-      ],
+      "columns": ["invited_by"],
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "SET NULL",
       "nameExplicit": false,
@@ -3324,13 +3318,9 @@
       "table": "invite"
     },
     {
-      "columns": [
-        "user_id"
-      ],
+      "columns": ["user_id"],
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -3339,13 +3329,9 @@
       "table": "account"
     },
     {
-      "columns": [
-        "user_id"
-      ],
+      "columns": ["user_id"],
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -3354,13 +3340,9 @@
       "table": "session"
     },
     {
-      "columns": [
-        "source_id"
-      ],
+      "columns": ["source_id"],
       "tableTo": "source",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3369,13 +3351,9 @@
       "table": "document"
     },
     {
-      "columns": [
-        "document_id"
-      ],
+      "columns": ["document_id"],
       "tableTo": "document",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -3384,13 +3362,9 @@
       "table": "document_sketch"
     },
     {
-      "columns": [
-        "source_id"
-      ],
+      "columns": ["source_id"],
       "tableTo": "source",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3399,13 +3373,9 @@
       "table": "ingest_run"
     },
     {
-      "columns": [
-        "run_id"
-      ],
+      "columns": ["run_id"],
       "tableTo": "eval_run",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -3414,13 +3384,9 @@
       "table": "eval_result"
     },
     {
-      "columns": [
-        "document_id"
-      ],
+      "columns": ["document_id"],
       "tableTo": "document",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3429,13 +3395,9 @@
       "table": "eval_result"
     },
     {
-      "columns": [
-        "bundle_id"
-      ],
+      "columns": ["bundle_id"],
       "tableTo": "gold_bundle",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -3444,13 +3406,9 @@
       "table": "gold_document"
     },
     {
-      "columns": [
-        "document_id"
-      ],
+      "columns": ["document_id"],
       "tableTo": "document",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3459,13 +3417,9 @@
       "table": "gold_document"
     },
     {
-      "columns": [
-        "document_id"
-      ],
+      "columns": ["document_id"],
       "tableTo": "document",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3474,13 +3428,9 @@
       "table": "gold_label"
     },
     {
-      "columns": [
-        "updated_by"
-      ],
+      "columns": ["updated_by"],
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "SET NULL",
       "nameExplicit": false,
@@ -3489,13 +3439,9 @@
       "table": "gold_label"
     },
     {
-      "columns": [
-        "claim_id"
-      ],
+      "columns": ["claim_id"],
       "tableTo": "claim",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3504,13 +3450,9 @@
       "table": "assertion"
     },
     {
-      "columns": [
-        "document_id"
-      ],
+      "columns": ["document_id"],
       "tableTo": "document",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3519,13 +3461,9 @@
       "table": "assertion"
     },
     {
-      "columns": [
-        "source_id"
-      ],
+      "columns": ["source_id"],
       "tableTo": "source",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3534,13 +3472,9 @@
       "table": "assertion"
     },
     {
-      "columns": [
-        "actor_entity_id"
-      ],
+      "columns": ["actor_entity_id"],
       "tableTo": "entity",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3549,13 +3483,9 @@
       "table": "assertion"
     },
     {
-      "columns": [
-        "event_id"
-      ],
+      "columns": ["event_id"],
       "tableTo": "event",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3564,13 +3494,9 @@
       "table": "claim"
     },
     {
-      "columns": [
-        "claim_id"
-      ],
+      "columns": ["claim_id"],
       "tableTo": "claim",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3579,13 +3505,9 @@
       "table": "claim_relation"
     },
     {
-      "columns": [
-        "other_claim_id"
-      ],
+      "columns": ["other_claim_id"],
       "tableTo": "claim",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3594,13 +3516,9 @@
       "table": "claim_relation"
     },
     {
-      "columns": [
-        "author_id"
-      ],
+      "columns": ["author_id"],
       "tableTo": "user",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "SET NULL",
       "nameExplicit": false,
@@ -3609,13 +3527,9 @@
       "table": "correction"
     },
     {
-      "columns": [
-        "entity_id"
-      ],
+      "columns": ["entity_id"],
       "tableTo": "entity",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -3624,13 +3538,9 @@
       "table": "entity_alias"
     },
     {
-      "columns": [
-        "entity_a"
-      ],
+      "columns": ["entity_a"],
       "tableTo": "entity",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -3639,13 +3549,9 @@
       "table": "entity_pair"
     },
     {
-      "columns": [
-        "entity_b"
-      ],
+      "columns": ["entity_b"],
       "tableTo": "entity",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -3654,13 +3560,9 @@
       "table": "entity_pair"
     },
     {
-      "columns": [
-        "event_id"
-      ],
+      "columns": ["event_id"],
       "tableTo": "event",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -3669,13 +3571,9 @@
       "table": "event_document"
     },
     {
-      "columns": [
-        "document_id"
-      ],
+      "columns": ["document_id"],
       "tableTo": "document",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3684,13 +3582,9 @@
       "table": "event_document"
     },
     {
-      "columns": [
-        "event_id"
-      ],
+      "columns": ["event_id"],
       "tableTo": "event",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -3699,13 +3593,9 @@
       "table": "event_entity"
     },
     {
-      "columns": [
-        "entity_id"
-      ],
+      "columns": ["entity_id"],
       "tableTo": "entity",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3714,13 +3604,9 @@
       "table": "event_entity"
     },
     {
-      "columns": [
-        "from_event_id"
-      ],
+      "columns": ["from_event_id"],
       "tableTo": "event",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3729,13 +3615,9 @@
       "table": "event_link"
     },
     {
-      "columns": [
-        "to_event_id"
-      ],
+      "columns": ["to_event_id"],
       "tableTo": "event",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3744,13 +3626,9 @@
       "table": "event_link"
     },
     {
-      "columns": [
-        "event_id"
-      ],
+      "columns": ["event_id"],
       "tableTo": "event",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
       "nameExplicit": false,
@@ -3759,13 +3637,9 @@
       "table": "event_topic"
     },
     {
-      "columns": [
-        "topic_id"
-      ],
+      "columns": ["topic_id"],
       "tableTo": "topic",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3774,13 +3648,9 @@
       "table": "event_topic"
     },
     {
-      "columns": [
-        "event_id"
-      ],
+      "columns": ["event_id"],
       "tableTo": "event",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3789,13 +3659,9 @@
       "table": "event_update"
     },
     {
-      "columns": [
-        "document_id"
-      ],
+      "columns": ["document_id"],
       "tableTo": "document",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3804,13 +3670,9 @@
       "table": "extraction"
     },
     {
-      "columns": [
-        "document_id"
-      ],
+      "columns": ["document_id"],
       "tableTo": "document",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3819,13 +3681,9 @@
       "table": "mention"
     },
     {
-      "columns": [
-        "entity_id"
-      ],
+      "columns": ["entity_id"],
       "tableTo": "entity",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3834,13 +3692,9 @@
       "table": "mention"
     },
     {
-      "columns": [
-        "thesis_id"
-      ],
+      "columns": ["thesis_id"],
       "tableTo": "thesis",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3849,13 +3703,9 @@
       "table": "thesis_claim"
     },
     {
-      "columns": [
-        "claim_id"
-      ],
+      "columns": ["claim_id"],
       "tableTo": "claim",
-      "columnsTo": [
-        "id"
-      ],
+      "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
       "nameExplicit": false,
@@ -3864,354 +3714,266 @@
       "table": "thesis_claim"
     },
     {
-      "columns": [
-        "run_id",
-        "document_id"
-      ],
+      "columns": ["run_id", "document_id"],
       "nameExplicit": false,
       "name": "eval_result_pk",
       "entityType": "pks",
       "table": "eval_result"
     },
     {
-      "columns": [
-        "bundle_id",
-        "document_id"
-      ],
+      "columns": ["bundle_id", "document_id"],
       "nameExplicit": false,
       "name": "gold_document_pk",
       "entityType": "pks",
       "table": "gold_document"
     },
     {
-      "columns": [
-        "claim_id",
-        "other_claim_id",
-        "kind"
-      ],
+      "columns": ["claim_id", "other_claim_id", "kind"],
       "nameExplicit": false,
       "name": "claim_relation_pk",
       "entityType": "pks",
       "table": "claim_relation"
     },
     {
-      "columns": [
-        "alias_key",
-        "entity_id"
-      ],
+      "columns": ["alias_key", "entity_id"],
       "nameExplicit": false,
       "name": "entity_alias_pk",
       "entityType": "pks",
       "table": "entity_alias"
     },
     {
-      "columns": [
-        "entity_a",
-        "entity_b"
-      ],
+      "columns": ["entity_a", "entity_b"],
       "nameExplicit": false,
       "name": "entity_pair_pk",
       "entityType": "pks",
       "table": "entity_pair"
     },
     {
-      "columns": [
-        "event_id",
-        "document_id",
-        "occurrence_key"
-      ],
+      "columns": ["event_id", "document_id", "occurrence_key"],
       "nameExplicit": false,
       "name": "event_document_pk",
       "entityType": "pks",
       "table": "event_document"
     },
     {
-      "columns": [
-        "event_id",
-        "entity_id",
-        "role"
-      ],
+      "columns": ["event_id", "entity_id", "role"],
       "nameExplicit": false,
       "name": "event_entity_pk",
       "entityType": "pks",
       "table": "event_entity"
     },
     {
-      "columns": [
-        "event_id",
-        "topic_id"
-      ],
+      "columns": ["event_id", "topic_id"],
       "nameExplicit": false,
       "name": "event_topic_pk",
       "entityType": "pks",
       "table": "event_topic"
     },
     {
-      "columns": [
-        "thesis_id",
-        "claim_id"
-      ],
+      "columns": ["thesis_id", "claim_id"],
       "nameExplicit": false,
       "name": "thesis_claim_pk",
       "entityType": "pks",
       "table": "thesis_claim"
     },
     {
-      "columns": [
-        "email"
-      ],
+      "columns": ["email"],
       "nameExplicit": false,
       "name": "invite_pk",
       "table": "invite",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "account_pk",
       "table": "account",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "rate_limit_pk",
       "table": "rate_limit",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "session_pk",
       "table": "session",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "user_pk",
       "table": "user",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "verification_pk",
       "table": "verification",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "document_pk",
       "table": "document",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "document_id"
-      ],
+      "columns": ["document_id"],
       "nameExplicit": false,
       "name": "document_sketch_pk",
       "table": "document_sketch",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "ingest_run_pk",
       "table": "ingest_run",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "source_pk",
       "table": "source",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "eval_run_pk",
       "table": "eval_run",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "gold_bundle_pk",
       "table": "gold_bundle",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "document_id"
-      ],
+      "columns": ["document_id"],
       "nameExplicit": false,
       "name": "gold_label_pk",
       "table": "gold_label",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "assertion_pk",
       "table": "assertion",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "assessment_pk",
       "table": "assessment",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "claim_pk",
       "table": "claim",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "correction_pk",
       "table": "correction",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "entity_pk",
       "table": "entity",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "event_pk",
       "table": "event",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "event_link_pk",
       "table": "event_link",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "event_update_pk",
       "table": "event_update",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "document_id"
-      ],
+      "columns": ["document_id"],
       "nameExplicit": false,
       "name": "extraction_pk",
       "table": "extraction",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "integration_receipt_pk",
       "table": "integration_receipt",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "llm_call_pk",
       "table": "llm_call",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "mention_pk",
       "table": "mention",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "thesis_pk",
       "table": "thesis",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "topic_pk",
       "table": "topic",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "id"
-      ],
+      "columns": ["id"],
       "nameExplicit": false,
       "name": "uncertainty_marker_pk",
       "table": "uncertainty_marker",
       "entityType": "pks"
     },
     {
-      "columns": [
-        "query"
-      ],
+      "columns": ["query"],
       "nameExplicit": false,
       "name": "wikidata_cache_pk",
       "table": "wikidata_cache",
@@ -4860,54 +4622,42 @@
       "table": "uncertainty_marker"
     },
     {
-      "columns": [
-        "key"
-      ],
+      "columns": ["key"],
       "nameExplicit": false,
       "name": "rate_limit_key_unique",
       "entityType": "uniques",
       "table": "rate_limit"
     },
     {
-      "columns": [
-        "token"
-      ],
+      "columns": ["token"],
       "nameExplicit": false,
       "name": "session_token_unique",
       "entityType": "uniques",
       "table": "session"
     },
     {
-      "columns": [
-        "email"
-      ],
+      "columns": ["email"],
       "nameExplicit": false,
       "name": "user_email_unique",
       "entityType": "uniques",
       "table": "user"
     },
     {
-      "columns": [
-        "fingerprint"
-      ],
+      "columns": ["fingerprint"],
       "nameExplicit": false,
       "name": "document_fingerprint_unique",
       "entityType": "uniques",
       "table": "document"
     },
     {
-      "columns": [
-        "qid"
-      ],
+      "columns": ["qid"],
       "nameExplicit": false,
       "name": "entity_qid_unique",
       "entityType": "uniques",
       "table": "entity"
     },
     {
-      "columns": [
-        "slug"
-      ],
+      "columns": ["slug"],
       "nameExplicit": false,
       "name": "topic_slug_unique",
       "entityType": "uniques",

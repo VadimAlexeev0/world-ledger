@@ -41,20 +41,6 @@ export const sources: SourceDefinition[] = [
     feeds: ["https://feeds.bbci.co.uk/news/world/rss.xml"],
   },
   {
-    id: "guardian",
-    name: "The Guardian",
-    homepage: "https://www.theguardian.com",
-    kind: "outlet",
-    originGroup: "uk-guardian",
-    bloc: "west",
-    country: "GB",
-    language: "en",
-    feeds: [
-      "https://www.theguardian.com/world/rss",
-      "https://www.theguardian.com/politics/rss",
-    ],
-  },
-  {
     id: "foxnews",
     name: "Fox News",
     homepage: "https://www.foxnews.com",
@@ -68,30 +54,31 @@ export const sources: SourceDefinition[] = [
       "https://moxie.foxnews.com/google-publisher/politics.xml",
     ],
   },
+  // Politico and Politico Europe share an owner, so they count as one origin.
   {
-    id: "npr",
-    name: "NPR",
-    homepage: "https://www.npr.org",
-    kind: "public_broadcaster",
-    originGroup: "us-npr",
+    id: "politico",
+    name: "Politico",
+    homepage: "https://www.politico.com",
+    kind: "outlet",
+    originGroup: "de-axelspringer",
     bloc: "west",
     country: "US",
     language: "en",
     feeds: [
-      "https://feeds.npr.org/1004/rss.xml",
-      "https://feeds.npr.org/1014/rss.xml",
+      "https://rss.politico.com/politics-news.xml",
+      "https://rss.politico.com/defense.xml",
     ],
   },
   {
-    id: "dw",
-    name: "Deutsche Welle",
-    homepage: "https://www.dw.com",
-    kind: "state_media",
-    originGroup: "de-state",
+    id: "politicoeu",
+    name: "Politico Europe",
+    homepage: "https://www.politico.eu",
+    kind: "outlet",
+    originGroup: "de-axelspringer",
     bloc: "west",
-    country: "DE",
+    country: "BE",
     language: "en",
-    feeds: ["https://rss.dw.com/rdf/rss-en-all"],
+    feeds: ["https://www.politico.eu/feed/"],
   },
   {
     id: "france24",
@@ -117,20 +104,6 @@ export const sources: SourceDefinition[] = [
       "https://www.spiegel.de/ausland/index.rss",
       "https://www.spiegel.de/politik/deutschland/index.rss",
     ],
-  },
-  {
-    id: "elpais",
-    name: "El País",
-    homepage: "https://elpais.com",
-    kind: "outlet",
-    originGroup: "es-prisa",
-    bloc: "west",
-    country: "ES",
-    language: "es",
-    feeds: [
-      "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada",
-    ],
-    fetchMode: "browser",
   },
   {
     id: "kyivindependent",
@@ -205,6 +178,18 @@ export const sources: SourceDefinition[] = [
     language: "en",
     feeds: ["http://en.kremlin.ru/events/president/news/feed"],
   },
+  // Pro-war, privately owned: front-line detail the state wire leaves out.
+  {
+    id: "readovka",
+    name: "Readovka",
+    homepage: "https://readovka.news",
+    kind: "outlet",
+    originGroup: "ru-readovka",
+    bloc: "russia",
+    country: "RU",
+    language: "ru",
+    feeds: ["https://readovka.news/rss"],
+  },
   {
     id: "cgtn",
     name: "CGTN",
@@ -216,6 +201,18 @@ export const sources: SourceDefinition[] = [
     language: "en",
     feeds: ["https://www.cgtn.com/subscribe/rss/section/world.xml"],
   },
+  // The People's Daily's nationalist tabloid. Its RSS feed is stale; the news sitemap is current.
+  {
+    id: "globaltimes",
+    name: "Global Times",
+    homepage: "https://www.globaltimes.cn",
+    kind: "state_media",
+    originGroup: "cn-state",
+    bloc: "china",
+    country: "CN",
+    language: "en",
+    feeds: ["https://www.globaltimes.cn/sitemap.xml"],
+  },
   {
     id: "scmp",
     name: "South China Morning Post",
@@ -225,7 +222,8 @@ export const sources: SourceDefinition[] = [
     bloc: "china",
     country: "HK",
     language: "en",
-    feeds: ["https://www.scmp.com/rss/91/feed"],
+    // The China desk; the all-news feed is mostly Hong Kong pages and world wire copy.
+    feeds: ["https://www.scmp.com/rss/4/feed"],
     fetchMode: "browser",
   },
   // Press TV is omitted: its origin answers Cloudflare subrequests and Browser Run with 526.
@@ -239,6 +237,32 @@ export const sources: SourceDefinition[] = [
     country: "IR",
     language: "en",
     feeds: ["https://www.tehrantimes.com/rss"],
+  },
+  // The Houthi movement's channel, which takes the camp of its Iranian allies. Saba, the agency
+  // the Houthis run in Sanaa, refuses Cloudflare subrequests and Browser Run with 403.
+  {
+    id: "almasirah",
+    name: "Al-Masirah",
+    homepage: "https://english.masirahtv.net",
+    kind: "state_media",
+    originGroup: "ye-houthi",
+    bloc: "iran",
+    country: "YE",
+    language: "en",
+    feeds: ["https://english.almasirah.net.ye/rss.php"],
+  },
+  // The Palestinian Authority's agency publishes no feed; its latest-news page is read for links
+  // (listingPages).
+  {
+    id: "wafa",
+    name: "WAFA",
+    homepage: "https://english.wafa.ps",
+    kind: "state_media",
+    originGroup: "ps-state",
+    bloc: "palestine",
+    country: "PS",
+    language: "en",
+    feeds: ["https://english.wafa.ps/Pages/LastNews"],
   },
   {
     id: "aljazeera",
@@ -261,17 +285,6 @@ export const sources: SourceDefinition[] = [
     country: "TR",
     language: "en",
     feeds: ["https://www.aa.com.tr/en/rss/default?cat=guncel"],
-  },
-  {
-    id: "thehindu",
-    name: "The Hindu",
-    homepage: "https://www.thehindu.com",
-    kind: "outlet",
-    originGroup: "in-thehindu",
-    bloc: "india",
-    country: "IN",
-    language: "en",
-    feeds: ["https://www.thehindu.com/news/national/feeder/default.rss"],
   },
   {
     id: "dawn",
@@ -341,17 +354,6 @@ export const sources: SourceDefinition[] = [
     feeds: ["https://medyascope.tv/feed/"],
   },
   {
-    id: "bianet",
-    name: "Bianet",
-    homepage: "https://bianet.org/english",
-    kind: "outlet",
-    originGroup: "tr-bianet",
-    bloc: "turkey",
-    country: "TR",
-    language: "en",
-    feeds: ["https://bianet.org/english/rss"],
-  },
-  {
     id: "meduza",
     name: "Meduza",
     homepage: "https://meduza.io/en",
@@ -361,39 +363,6 @@ export const sources: SourceDefinition[] = [
     country: "LV",
     language: "en",
     feeds: ["https://meduza.io/rss/en/all"],
-  },
-  {
-    id: "rferl",
-    name: "Radio Free Europe/Radio Liberty",
-    homepage: "https://www.rferl.org",
-    kind: "state_media",
-    originGroup: "us-state",
-    bloc: "west",
-    country: "CZ",
-    language: "en",
-    feeds: ["https://www.rferl.org/api/epiqq"],
-  },
-  {
-    id: "notesfrompoland",
-    name: "Notes from Poland",
-    homepage: "https://notesfrompoland.com",
-    kind: "outlet",
-    originGroup: "pl-notesfrompoland",
-    bloc: "west",
-    country: "PL",
-    language: "en",
-    feeds: ["https://notesfrompoland.com/feed/"],
-  },
-  {
-    id: "balkaninsight",
-    name: "Balkan Insight",
-    homepage: "https://balkaninsight.com",
-    kind: "outlet",
-    originGroup: "ba-birn",
-    bloc: "west",
-    country: "BA",
-    language: "en",
-    feeds: ["https://balkaninsight.com/feed/"],
   },
   {
     id: "madamasr",
@@ -431,19 +400,6 @@ export const sources: SourceDefinition[] = [
     ],
   },
   {
-    id: "cna",
-    name: "CNA",
-    homepage: "https://www.channelnewsasia.com",
-    kind: "state_media",
-    originGroup: "sg-mediacorp",
-    bloc: "asean",
-    country: "SG",
-    language: "en",
-    feeds: [
-      "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml",
-    ],
-  },
-  {
     id: "rappler",
     name: "Rappler",
     homepage: "https://www.rappler.com",
@@ -464,17 +420,6 @@ export const sources: SourceDefinition[] = [
     country: "VN",
     language: "en",
     feeds: ["https://e.vnexpress.net/rss/news.rss"],
-  },
-  {
-    id: "bangkokpost",
-    name: "Bangkok Post",
-    homepage: "https://www.bangkokpost.com",
-    kind: "outlet",
-    originGroup: "th-bangkokpost",
-    bloc: "asean",
-    country: "TH",
-    language: "en",
-    feeds: ["https://www.bangkokpost.com/rss/data/topstories.xml"],
   },
   {
     id: "hkfp",
@@ -499,20 +444,6 @@ export const sources: SourceDefinition[] = [
     feeds: ["https://www.taipeitimes.com/xml/index.rss"],
   },
   {
-    id: "folha",
-    name: "Folha de S.Paulo",
-    homepage: "https://www.folha.uol.com.br",
-    kind: "outlet",
-    originGroup: "br-folha",
-    bloc: "latam",
-    country: "BR",
-    language: "pt",
-    feeds: [
-      "https://feeds.folha.uol.com.br/mundo/rss091.xml",
-      "https://feeds.folha.uol.com.br/poder/rss091.xml",
-    ],
-  },
-  {
     id: "agenciabrasil",
     name: "Agência Brasil",
     homepage: "https://agenciabrasil.ebc.com.br",
@@ -522,20 +453,6 @@ export const sources: SourceDefinition[] = [
     country: "BR",
     language: "pt",
     feeds: ["https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml"],
-  },
-  {
-    id: "lanacion",
-    name: "La Nación",
-    homepage: "https://www.lanacion.com.ar",
-    kind: "outlet",
-    originGroup: "ar-lanacion",
-    bloc: "latam",
-    country: "AR",
-    language: "es",
-    feeds: [
-      "https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/politica/?outputType=xml",
-      "https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/el-mundo/?outputType=xml",
-    ],
   },
   {
     id: "eltiempo",
@@ -573,17 +490,6 @@ export const sources: SourceDefinition[] = [
     country: "CG",
     language: "en",
     feeds: ["https://www.africanews.com/feed/rss"],
-  },
-  {
-    id: "propublica",
-    name: "ProPublica",
-    homepage: "https://www.propublica.org",
-    kind: "outlet",
-    originGroup: "us-propublica",
-    bloc: "west",
-    country: "US",
-    language: "en",
-    feeds: ["https://feeds.propublica.org/propublica/main"],
   },
   {
     id: "newscientist",
@@ -624,11 +530,13 @@ export interface SourceTrim {
 // Outlets whose feeds mix their own reporting with local pages, agency relays, flashes or premium
 // teasers (2026-10-18).
 export const sourceTrims: Record<string, SourceTrim> = {
-  // State and city desks (/news/national/<state>/…, /news/cities/…) and AFP/AP/PTI copies.
-  thehindu: {
-    skipPath: /^\/news\/(?:cities\/|national\/[^/]+\/[^/]+\/article)/u,
-    skipAgencyCopies: true,
-  },
+  // AFP and AP copies are the agency's reporting, not the outlet's voice (a quarter of Dawn's).
+  dawn: { skipAgencyCopies: true },
+  hkfp: { skipAgencyCopies: true },
+  timesofisrael: { skipAgencyCopies: true },
+  vnexpress: { skipAgencyCopies: true },
+  // The feed carries its podcasts.
+  politicoeu: { skipPath: /^\/podcast\//u },
   // Premium politics analysis shows one lead sentence; its news stories stay free.
   standard: { paywall: /Premium Article\s+Get Full Access/u },
   // The world desk relays other outlets' news; Russian positions sit on the politics and defense desks.
@@ -642,4 +550,9 @@ export const sourceTrims: Record<string, SourceTrim> = {
     skipTitle:
       /^(?:\(URGENT\)|Yonhap News Summary|Today in Korean history|Summary of |Key developments on )/u,
   },
+};
+
+// Outlets without a feed: the feed URL is their latest-news page, read for links to articles.
+export const listingPages: Record<string, RegExp> = {
+  wafa: /^\/Pages\/Details\/\d+$/u,
 };

@@ -19,6 +19,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { fetchArticle } from "../ingest/capture";
 import { fetchFeed } from "../ingest/discover";
 import { parseFeed } from "../ingest/feed";
+import { fetchDirect } from "../ingest/fetch-page";
 import { createRenderPage } from "../ingest/render-page";
 import { sha256 } from "../ingest/url";
 import { narrateEvent } from "../ledger/narrate";
@@ -124,6 +125,11 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
         sample: items.slice(0, PROBE_SAMPLE_ITEMS),
         head: items.length === 0 ? xml.slice(0, PROBE_HEAD_CHARS) : null,
       };
+    }
+    if (variant.raw) {
+      const html =
+        mode === "browser" ? await renderPage(url) : await fetchDirect(url);
+      return { url, mode, html };
     }
     const article = await fetchArticle(url, mode, renderPage);
     return {

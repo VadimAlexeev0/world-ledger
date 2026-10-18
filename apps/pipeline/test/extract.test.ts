@@ -34,6 +34,11 @@ describe("extractArticle", () => {
     expect(article?.text).not.toContain("data protection law");
   });
 
+  it("keeps a byline's credit line without the timestamp it runs into", () => {
+    const html = `<html><body><article><div class="byline">By AFP\t\t\n\t\t\tToday, 5:20 pm</div><p>${paragraph}</p></article></body></html>`;
+    expect(extractArticle(html)?.byline).toBe("By AFP");
+  });
+
   it("returns null when no substantive body exists", () => {
     const html = `<html><body><p>Subscribe to read this article.</p></body></html>`;
     expect("Subscribe to read this article.".length).toBeLessThan(

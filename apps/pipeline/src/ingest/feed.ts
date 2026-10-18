@@ -1,4 +1,5 @@
 import { XMLParser } from "fast-xml-parser";
+import { parseHTML } from "linkedom";
 
 export interface FeedItem {
   url: string;
@@ -122,4 +123,27 @@ export const parseFeed = (xml: string): FeedItem[] => {
       },
     ];
   });
+};
+
+/**
+ * Article links on a latest-news page, for outlets without a feed (WAFA). The page gives no dates;
+ * discovery every few minutes stands in for them.
+ */
+export const parseListing = (
+  html: string,
+  pageUrl: string,
+  articlePath: RegExp
+): FeedItem[] => {
+  const { document } = parseHTML(html);
+  const items = new Map<string, FeedItem>();
+  for (const anchor of document.querySelectorAll("a[href]")) {
+    const href = anchor.getAttribute("href") ?? "";
+    const url = URL.canParse(href, pageUrl) ? new URL(href, pageUrl) : null;
+    // A page links one article from a headline and an image; keep the headline.
+    const title = anchor.textContent?.trim() || null;
+    if (url && articlePath.test(url.pathname) && !items.get(url.href)?.title) {
+      items.set(url.href, { url: url.href, title, publishedAt: null });
+    }
+  }
+  return [...items.values()];
 };

@@ -89,6 +89,7 @@ export const blocNames: Record<string, string> = {
   china: "China",
   iran: "Iran",
   gulf: "Gulf",
+  palestine: "Palestine",
   turkey: "Turkey",
   india: "India",
   pakistan: "Pakistan",

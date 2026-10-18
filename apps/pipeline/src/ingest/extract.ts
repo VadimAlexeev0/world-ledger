@@ -91,7 +91,8 @@ export const extractArticle = (html: string): ExtractedArticle | null => {
   }
   return {
     title: article?.title?.trim() || null,
-    byline: article?.byline?.trim() || null,
+    // The credit line alone: some bylines run on into a timestamp ("By AFP\n\tToday, 5:20 pm").
+    byline: article?.byline?.trim().split("\n")[0]?.trim() || null,
     language: article?.lang?.split("-")[0] ?? language,
     publishedAt,
     text,

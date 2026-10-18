@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseFeed } from "../src/ingest/feed";
+import { parseFeed, parseListing } from "../src/ingest/feed";
 
 describe("parseFeed", () => {
   it("reads RSS 2.0 items", () => {
@@ -54,5 +54,33 @@ describe("parseFeed", () => {
     expect(
       parseFeed(`<rss><channel><item><title>E</title></item></channel></rss>`)
     ).toEqual([]);
+  });
+});
+
+describe("parseListing", () => {
+  it("reads article links from a latest-news page, with their headlines", () => {
+    const html = `<html><body><nav><a href="/Home/AboutUs">About</a></nav>
+      <a href="/Pages/Details/176018"><img src="/a.jpg"></a>
+      <a href="/Pages/Details/176018">EU condemns colonists&#x27; attacks</a>
+      <a href="https://english.wafa.ps/Pages/Details/176019">Vice President commends Egypt</a>
+      <a href="/Pages/Details/176019/print">Print</a></body></html>`;
+    expect(
+      parseListing(
+        html,
+        "https://english.wafa.ps/Pages/LastNews",
+        /^\/Pages\/Details\/\d+$/u
+      )
+    ).toEqual([
+      {
+        url: "https://english.wafa.ps/Pages/Details/176018",
+        title: "EU condemns colonists' attacks",
+        publishedAt: null,
+      },
+      {
+        url: "https://english.wafa.ps/Pages/Details/176019",
+        title: "Vice President commends Egypt",
+        publishedAt: null,
+      },
+    ]);
   });
 });

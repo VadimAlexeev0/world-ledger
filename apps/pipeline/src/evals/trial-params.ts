@@ -8,6 +8,8 @@ export interface TrialVariant {
   // fetch: how the probe reaches the URL, and whether it is a feed rather than an article.
   mode?: "direct" | "browser";
   feed?: boolean;
+  // fetch: keep the page's HTML instead of extracting it, to see why extraction misses text.
+  raw?: boolean;
 }
 
 export interface TrialParams {
