@@ -40,7 +40,7 @@ const isChanged = (data: unknown): boolean => {
 
 /**
  * Live FeedHub pings (D27). The hub only says "something changed"; the
- * stream is re-read from the API.
+ * stream and the briefing are re-read from the API.
  */
 export const useFeed = (enabled: boolean) => {
   const queryClient = useQueryClient();
@@ -56,7 +56,12 @@ export const useFeed = (enabled: boolean) => {
     let stopped = false;
 
     const refresh = () =>
-      queryClient.invalidateQueries({ queryKey: orpc.ledger.stream.key() });
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: orpc.ledger.stream.key() }),
+        queryClient.invalidateQueries({
+          queryKey: orpc.ledger.briefing.key(),
+        }),
+      ]);
 
     const scheduleReconnect = (connect: () => Promise<void>) => {
       clearInterval(pinger);

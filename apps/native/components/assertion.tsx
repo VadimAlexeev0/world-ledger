@@ -1,13 +1,19 @@
-import * as WebBrowser from "expo-web-browser";
-import { Pressable, View } from "react-native";
+import { Text, View } from "react-native";
 
+import { ExternalLink } from "@/components/link-row";
 import { Body, Mono, Serif } from "@/components/type";
-import { humanize, joinMeta, timeAgo } from "@/lib/format";
+import { joinMeta, languageName, shortDate } from "@/lib/format";
+import { blocName, sourceKindNames, stanceNames } from "@/lib/labels";
 import type { Assertion } from "@/lib/types";
 
 const ENGLISH = "en";
 
-/** Speaker first, relaying outlet last, without repeating either end. */
+const provenanceText: Record<Assertion["provenance"], string | null> = {
+  complete: null,
+  partial: "Partly verified against the source",
+  broken: "Could not be verified against the source",
+};
+
 // Speaker first, relaying outlet last; an outlet speaking in its own voice appears once.
 const chainOf = (assertion: Assertion): string[] => {
   const hops = [
@@ -21,48 +27,64 @@ const chainOf = (assertion: Assertion): string[] => {
   );
 };
 
-export const AssertionItem = ({ assertion }: { assertion: Assertion }) => {
+/** Distinct speakers in first-seen order. */
+export const speakersOf = (assertions: Assertion[]): string[] => [
+  ...new Set(assertions.map((a) => a.actorLabel)),
+];
+
+/** A verbatim quote with its translation, who said it, who relayed it and where to read it. */
+export const AssertionItem = ({
+  assertion,
+  showStance = false,
+}: {
+  assertion: Assertion;
+  showStance?: boolean;
+}) => {
   const translated =
     assertion.spanEnglish &&
     assertion.spanLanguage !== ENGLISH &&
     assertion.spanEnglish !== assertion.span;
+  const language =
+    assertion.spanLanguage && assertion.spanLanguage !== ENGLISH
+      ? `In ${languageName(assertion.spanLanguage)}`
+      : null;
   return (
-    <View className="gap-2 py-4">
-      <Mono className="text-foreground">
-        <Mono className="tracking-widest uppercase">{assertion.stance}</Mono>
-        {"  "}
-        {chainOf(assertion).join(" → ")}
-      </Mono>
+    <View className="gap-2 py-3">
       <View className="border-separator border-l-2 pl-3">
-        <Serif className="text-base leading-6 italic">“{assertion.span}”</Serif>
+        <Serif className="text-base leading-6 italic" selectable>
+          “{assertion.span}”
+        </Serif>
         {translated ? (
-          <Body className="text-muted mt-1 text-sm leading-5">
+          <Body className="text-muted mt-1.5 text-sm leading-5" selectable>
+            <Text className="font-semibold">Translation </Text>
             {assertion.spanEnglish}
           </Body>
         ) : null}
       </View>
+      <Body className="text-[13px] leading-5">
+        {showStance ? (
+          <Text className="text-muted font-semibold">
+            {stanceNames[assertion.stance]}:{" "}
+          </Text>
+        ) : null}
+        {chainOf(assertion).join(" → ")}
+      </Body>
       <View className="flex-row items-center justify-between gap-3">
-        <Mono className="flex-1">
+        <Mono className="flex-1 leading-4">
           {joinMeta([
-            assertion.sourceName,
-            humanize(assertion.originGroup),
-            assertion.bloc ? humanize(assertion.bloc) : null,
-            assertion.spanLanguage?.toUpperCase(),
-            timeAgo(assertion.publishedAt ?? assertion.createdAt),
-            assertion.provenance === "complete"
-              ? null
-              : `provenance ${assertion.provenance}`,
+            sourceKindNames[assertion.sourceKind],
+            blocName(assertion.bloc),
+            language,
+            shortDate(assertion.publishedAt ?? assertion.createdAt),
+            provenanceText[assertion.provenance],
           ])}
         </Mono>
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={`Open source: ${assertion.documentTitle ?? assertion.sourceName}`}
-          hitSlop={8}
-          onPress={() => WebBrowser.openBrowserAsync(assertion.documentUrl)}
-          className="active:opacity-60"
+        <ExternalLink
+          url={assertion.documentUrl}
+          label={`Read the original: ${assertion.documentTitle ?? assertion.sourceName}`}
         >
-          <Mono className="text-foreground underline">Source ↗</Mono>
-        </Pressable>
+          <Body className="py-1 text-[13px] underline">Original ↗</Body>
+        </ExternalLink>
       </View>
     </View>
   );

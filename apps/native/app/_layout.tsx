@@ -48,9 +48,10 @@ const RootStack = () => {
           <Stack.Screen name="event/[id]" options={{ title: "Event" }} />
           <Stack.Screen name="claim/[id]" options={{ title: "Claim" }} />
           <Stack.Screen name="thesis/[id]" options={{ title: "Thesis" }} />
-          <Stack.Screen name="entity/[id]" options={{ title: "Entity" }} />
+          <Stack.Screen name="entity/[id]" options={{ title: "Profile" }} />
           <Stack.Screen name="topic/[slug]" options={{ title: "Topic" }} />
           <Stack.Screen name="search" options={{ title: "Search" }} />
+          <Stack.Screen name="method" options={{ title: "How to read" }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="login" options={{ headerShown: false }} />

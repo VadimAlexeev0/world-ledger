@@ -1,17 +1,18 @@
+import { cn, useThemeColor } from "heroui-native";
 import { View } from "react-native";
+import type { ViewStyle } from "react-native";
 
-import { Mono } from "@/components/type";
+import { Body, Serif } from "@/components/type";
 import { useAppTheme } from "@/contexts/app-theme-context";
-
-export const trustLabels = [
-  "confirmed",
-  "corroborated",
-  "contested",
-  "unverified",
-  "doubtful",
-] as const;
-
-export type TrustLabel = (typeof trustLabels)[number];
+import {
+  PENDING_MEANING,
+  SELF_ATTESTED_NOTE,
+  isTrustLabel,
+  trustLabelMeanings,
+  trustLabelNames,
+  trustLabels,
+} from "@/lib/labels";
+import type { TrustLabel } from "@/lib/labels";
 
 // The single trust colour system: ink tones that read on paper and on night.
 const palette: Record<TrustLabel, { light: string; dark: string }> = {
@@ -22,57 +23,142 @@ const palette: Record<TrustLabel, { light: string; dark: string }> = {
   doubtful: { light: "#9a2f2b", dark: "#e5928c" },
 };
 
-const isTrustLabel = (value: string): value is TrustLabel =>
-  (trustLabels as readonly string[]).includes(value);
+// A tenth of the label's ink, behind badges.
+const TINT_ALPHA = "1a";
+const MARK_SIZE = 7;
+const CONTESTED_SCALE = 0.85;
 
-export const useTrustColor = (label: TrustLabel): string => {
+/** Narrows any stored label to a known one; anything else reads as pending. */
+export const asTrustLabel = (
+  label: string | null | undefined
+): TrustLabel | null => (label && isTrustLabel(label) ? label : null);
+
+export const useTrustColor = (label: TrustLabel | null): string => {
   const { isDark } = useAppTheme();
+  const muted = useThemeColor("muted");
+  if (!label) {
+    return muted;
+  }
   return isDark ? palette[label].dark : palette[label].light;
 };
 
-export const TrustBadge = ({
+// Shape varies with the label too, so colour is never the only signal (as on the web).
+const markShape = (
+  label: TrustLabel | null,
+  color: string,
+  size: number
+): ViewStyle => {
+  switch (label) {
+    case "confirmed": {
+      return { borderRadius: size, backgroundColor: color };
+    }
+    case "corroborated": {
+      return { borderRadius: size, backgroundColor: color, opacity: 0.8 };
+    }
+    case "contested": {
+      const side = size * CONTESTED_SCALE;
+      return {
+        width: side,
+        height: side,
+        margin: (size - side) / 2,
+        backgroundColor: color,
+        transform: [{ rotate: "45deg" }],
+      };
+    }
+    case "unverified": {
+      return { borderRadius: size, borderWidth: 1.25, borderColor: color };
+    }
+    case "doubtful": {
+      return { backgroundColor: color };
+    }
+    default: {
+      return {
+        borderRadius: size,
+        borderWidth: 1,
+        borderStyle: "dashed",
+        borderColor: color,
+      };
+    }
+  }
+};
+
+/** The label's mark: a coloured shape, decorative beside its name. */
+export const TrustMark = ({
   label,
-  count,
+  size = MARK_SIZE,
 }: {
-  label: string | null | undefined;
-  count?: number;
+  label: TrustLabel | null;
+  size?: number;
 }) => {
-  const known = label && isTrustLabel(label) ? label : "unverified";
-  const color = useTrustColor(known);
-  const text = label ?? "unassessed";
-  const suffix = count === undefined ? "" : ` ${count}`;
+  const color = useTrustColor(label);
   return (
     <View
-      accessibilityLabel={`Trust ${text}${suffix}`}
-      className="flex-row items-center gap-1.5 self-start rounded-sm border px-1.5 py-0.5"
-      style={{ borderColor: color }}
+      accessible={false}
+      importantForAccessibility="no"
+      style={[{ width: size, height: size }, markShape(label, color, size)]}
+    />
+  );
+};
+
+export const TrustBadge = ({
+  label: raw,
+  size = "sm",
+}: {
+  label: string | null | undefined;
+  size?: "sm" | "lg";
+}) => {
+  const label = asTrustLabel(raw);
+  const color = useTrustColor(label);
+  const name = label ? trustLabelNames[label] : "Pending";
+  const large = size === "lg";
+  return (
+    <View
+      accessible
+      accessibilityLabel={`Trust label: ${name}`}
+      className={cn(
+        "flex-row items-center self-start rounded-sm border",
+        large ? "gap-2 px-3 py-1.5" : "gap-1.5 px-1.5 py-0.5"
+      )}
+      style={{
+        borderColor: color,
+        borderStyle: label ? "solid" : "dashed",
+        backgroundColor: label ? `${color}${TINT_ALPHA}` : undefined,
+      }}
     >
-      <View
-        className="size-1.5 rounded-full"
-        style={{ backgroundColor: color }}
-      />
-      <Mono className="text-[10px] tracking-wider uppercase" style={{ color }}>
-        {text}
-        {suffix}
-      </Mono>
+      <TrustMark label={label} size={large ? 10 : MARK_SIZE} />
+      <Body
+        className={cn(
+          "font-semibold tracking-wider uppercase",
+          large ? "text-sm leading-5" : "text-[10px] leading-4"
+        )}
+        style={{ color }}
+      >
+        {name}
+      </Body>
     </View>
   );
 };
 
-export const TrustSummary = ({
-  summary,
-}: {
-  summary: Partial<Record<TrustLabel, number>> | null | undefined;
-}) => {
-  const entries = trustLabels.filter((label) => (summary?.[label] ?? 0) > 0);
-  if (entries.length === 0) {
-    return null;
-  }
-  return (
-    <View className="flex-row flex-wrap gap-1.5">
-      {entries.map((label) => (
-        <TrustBadge key={label} label={label} count={summary?.[label]} />
-      ))}
+const LegendRow = ({ label }: { label: TrustLabel | null }) => (
+  <View className="flex-row gap-3 py-2.5">
+    <View className="w-28 pt-0.5">
+      <TrustBadge label={label} />
     </View>
-  );
-};
+    <Body className="flex-1 text-sm leading-5">
+      {label ? trustLabelMeanings[label] : PENDING_MEANING}
+    </Body>
+  </View>
+);
+
+/** Every label with its plain meaning, and the cap on a party's word about itself. */
+export const TrustLegend = () => (
+  <View>
+    {trustLabels.map((label) => (
+      <LegendRow key={label} label={label} />
+    ))}
+    <LegendRow label={null} />
+    <Serif className="text-muted mt-2 text-sm leading-5 italic">
+      {SELF_ATTESTED_NOTE}
+    </Serif>
+  </View>
+);

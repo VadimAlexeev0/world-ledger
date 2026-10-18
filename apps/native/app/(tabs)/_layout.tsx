@@ -2,7 +2,7 @@ import { router, Tabs } from "expo-router";
 import { useThemeColor } from "heroui-native";
 import { Pressable, StyleSheet } from "react-native";
 
-import { Mono, monoFamily, serifFamily } from "@/components/type";
+import { Kicker, serifFamily } from "@/components/type";
 
 const SearchButton = () => (
   <Pressable
@@ -10,13 +10,26 @@ const SearchButton = () => (
     accessibilityLabel="Search"
     hitSlop={8}
     onPress={() => router.push("/search")}
-    className="px-4 active:opacity-60"
+    className="px-4 py-2 active:opacity-60"
   >
-    <Mono className="text-foreground tracking-widest uppercase">Search</Mono>
+    <Kicker className="text-foreground">Search</Kicker>
+  </Pressable>
+);
+
+const GuideButton = () => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel="How to read World Ledger"
+    hitSlop={8}
+    onPress={() => router.push("/method")}
+    className="px-4 py-2 active:opacity-60"
+  >
+    <Kicker className="text-foreground">Guide</Kicker>
   </Pressable>
 );
 
 const renderSearch = () => <SearchButton />;
+const renderGuide = () => <GuideButton />;
 
 const TabLayout = () => {
   const foreground = useThemeColor("foreground");
@@ -38,9 +51,9 @@ const TabLayout = () => {
         tabBarIconStyle: { display: "none" },
         tabBarLabelPosition: "beside-icon",
         tabBarLabelStyle: {
-          fontFamily: monoFamily,
           fontSize: 11,
-          letterSpacing: 1,
+          fontWeight: "600",
+          letterSpacing: 1.2,
           textTransform: "uppercase",
         },
         tabBarStyle: {
@@ -52,7 +65,10 @@ const TabLayout = () => {
         sceneStyle: { backgroundColor: background },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "Stream" }} />
+      <Tabs.Screen
+        name="index"
+        options={{ title: "Stream", headerLeft: renderGuide }}
+      />
       <Tabs.Screen name="theses" options={{ title: "Theses" }} />
       <Tabs.Screen name="topics" options={{ title: "Topics" }} />
       <Tabs.Screen

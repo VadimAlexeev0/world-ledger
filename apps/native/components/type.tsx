@@ -9,7 +9,7 @@ export const serifFamily = Platform.select({
   default: "Georgia, 'Times New Roman', serif",
 });
 
-export const monoFamily = Platform.select({
+const monoFamily = Platform.select({
   ios: "Menlo",
   android: "monospace",
   default: "ui-monospace, Menlo, monospace",
@@ -47,6 +47,17 @@ export const Body = ({ className, ...props }: Props) => (
   />
 );
 
+/** Small spaced capitals: kickers, labels, group names. */
+export const Kicker = ({ className, ...props }: Props) => (
+  <Text
+    className={cn(
+      "text-muted text-[11px] font-semibold tracking-widest uppercase",
+      className
+    )}
+    {...props}
+  />
+);
+
 export const Rule = ({ className }: { className?: string }) => (
   <View
     className={cn("bg-separator", className)}
@@ -54,24 +65,29 @@ export const Rule = ({ className }: { className?: string }) => (
   />
 );
 
-/** Section heading: small mono capitals over a hairline. */
+/** Section: a prominent serif title and an optional note, set apart by space rather than rules. */
 export const Section = ({
   title,
+  note,
   className,
   children,
 }: {
   title: string;
+  note?: string;
   className?: string;
   children: ReactNode;
 }) => (
-  <View className={cn("mt-8", className)}>
-    <Mono
+  <View className={cn("mt-12", className)}>
+    <Serif
       accessibilityRole="header"
-      className="text-foreground mb-2 tracking-widest uppercase"
+      className="text-[22px] leading-7 font-semibold"
     >
       {title}
-    </Mono>
-    <Rule />
+    </Serif>
+    {note ? (
+      <Body className="text-muted mt-1 text-sm leading-5">{note}</Body>
+    ) : null}
+    <View className="h-2" />
     {children}
   </View>
 );

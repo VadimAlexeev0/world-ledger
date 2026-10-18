@@ -1,28 +1,26 @@
 import { View } from "react-native";
 
-import { Body, Mono, Section } from "@/components/type";
-import { humanize, joinMeta } from "@/lib/format";
+import { Body, Section } from "@/components/type";
+import { markerReaderText } from "@/lib/labels";
 import type { Marker } from "@/lib/types";
 
-/** Open uncertainty markers (§5.4): decisions the system made without confidence. */
-export const Markers = ({
-  markers,
-  targetOf,
-}: {
-  markers: Marker[];
-  targetOf?: (marker: Marker) => string | null;
-}) => {
-  if (markers.length === 0) {
+/**
+ * Open uncertainty markers (§5.4) in a reader's words: decisions the system made without
+ * confidence. Pipeline failures are for admins and stay out.
+ */
+export const Markers = ({ markers }: { markers: Marker[] }) => {
+  const notes = new Set(
+    markers.flatMap((marker) => markerReaderText[marker.kind] ?? [])
+  );
+  if (notes.size === 0) {
     return null;
   }
   return (
-    <Section title="Uncertainty">
-      {markers.map((marker) => (
-        <View key={marker.id} className="gap-0.5 py-3">
-          <Mono className="tracking-wider uppercase">
-            {joinMeta([humanize(marker.kind), targetOf?.(marker)])}
-          </Mono>
-          <Body className="text-sm leading-5">{marker.message}</Body>
+    <Section title="Caveats" note="Where the record itself is uncertain.">
+      {[...notes].map((text) => (
+        <View key={text} className="flex-row gap-3 py-2">
+          <Body className="text-muted text-base leading-6">—</Body>
+          <Body className="flex-1 text-base leading-6">{text}</Body>
         </View>
       ))}
     </Section>

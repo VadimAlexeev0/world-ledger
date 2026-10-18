@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { Platform, Pressable } from "react-native";
 
-import { Mono } from "@/components/type";
+import { Kicker } from "@/components/type";
 import { useAppTheme } from "@/contexts/app-theme-context";
 
 export const ThemeToggle = () => {
@@ -20,11 +20,9 @@ export const ThemeToggle = () => {
         }
         toggleTheme();
       }}
-      className="px-2.5"
+      className="px-2.5 py-2"
     >
-      <Mono className="text-foreground tracking-widest uppercase">
-        {isLight ? "Dark" : "Light"}
-      </Mono>
+      <Kicker className="text-foreground">{isLight ? "Dark" : "Light"}</Kicker>
     </Pressable>
   );
 };

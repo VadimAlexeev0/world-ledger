@@ -2,7 +2,7 @@ import { View } from "react-native";
 
 import { TrustBadge } from "@/components/trust";
 import { Body, Mono, Rule, Section } from "@/components/type";
-import { dateTime, humanize } from "@/lib/format";
+import { dateTime, humanize, sentence } from "@/lib/format";
 import type { Assessment } from "@/lib/types";
 
 const dimensionOrder = [
@@ -58,17 +58,19 @@ export const AssessmentView = ({ assessment }: { assessment: Assessment }) => {
     <View className="gap-4 pt-3">
       <View className="flex-row items-center gap-3">
         <TrustBadge label={assessment.label} />
-        <Mono>
-          v{assessment.version} · {dateTime(assessment.createdAt)}
-        </Mono>
+        <Mono>{dateTime(assessment.createdAt)}</Mono>
       </View>
       {rows.length > 0 ? (
         <View>
           {rows.map((row) => (
             <View key={row.key}>
               <View className="flex-row justify-between gap-4 py-2">
-                <Mono>{humanize(row.key)}</Mono>
-                <Mono className="text-foreground">{row.value}</Mono>
+                <Body className="text-muted flex-1 text-sm leading-5">
+                  {sentence(row.key)}
+                </Body>
+                <Body className="text-sm leading-5 font-semibold">
+                  {row.value}
+                </Body>
               </View>
               <Rule />
             </View>
@@ -77,9 +79,9 @@ export const AssessmentView = ({ assessment }: { assessment: Assessment }) => {
       ) : null}
       {incentives.map((incentive) => (
         <View key={incentive.party} className="gap-1">
-          <Mono className="text-foreground">
+          <Body className="text-sm leading-5 font-semibold">
             {incentive.party} · {humanize(incentive.alignment)}
-          </Mono>
+          </Body>
           <Body className="text-sm leading-5">{incentive.interest}</Body>
         </View>
       ))}
@@ -104,7 +106,10 @@ export const AssessmentHistory = ({
   }
   return (
     <>
-      <Section title="Assessment">
+      <Section
+        title="Assessment"
+        note="The judgement the label rules were applied to, and each party's interest."
+      >
         <AssessmentView assessment={latest} />
       </Section>
       {earlier.length > 0 ? (
@@ -113,9 +118,7 @@ export const AssessmentHistory = ({
             <View key={assessment.id} className="gap-2 py-3">
               <View className="flex-row items-center gap-3">
                 <TrustBadge label={assessment.label} />
-                <Mono>
-                  v{assessment.version} · {dateTime(assessment.createdAt)}
-                </Mono>
+                <Mono>{dateTime(assessment.createdAt)}</Mono>
               </View>
               <Body className="text-sm leading-5">{assessment.rationale}</Body>
             </View>

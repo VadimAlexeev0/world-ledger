@@ -1,25 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
-import * as WebBrowser from "expo-web-browser";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
+import { Capped } from "@/components/disclosure";
 import { EventCard } from "@/components/event-card";
 import { InStream } from "@/components/in-stream";
-import { LinkRow } from "@/components/link-row";
+import { ExternalLink, LinkRow } from "@/components/link-row";
 import { Markers } from "@/components/markers";
 import { Empty, Failed, Loading, Screen } from "@/components/screen";
 import { TrustBadge } from "@/components/trust";
-import { Body, Mono, Rule, Section, Serif } from "@/components/type";
-import { humanize, joinMeta, timeAgo } from "@/lib/format";
+import { Body, Kicker, Mono, Rule, Section, Serif } from "@/components/type";
+import { countryName, joinMeta, timeAgo } from "@/lib/format";
+import {
+  entityTypeNames,
+  roleNames,
+  roleOrder,
+  stanceNames,
+} from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
 
-const roleOrder = [
-  "actor",
-  "target",
-  "location",
-  "affected",
-  "mentioned",
-] as const;
+const SHOWN = 5;
 
 const EntityScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,36 +37,36 @@ const EntityScreen = () => {
 
   return (
     <Screen refetch={query.refetch}>
-      <Serif accessibilityRole="header" className="text-3xl">
+      <Kicker>
+        {joinMeta([entityTypeNames[entity.type], countryName(entity.country)])}
+      </Kicker>
+      <Serif
+        accessibilityRole="header"
+        className="mt-2 text-[30px] leading-9 font-semibold"
+      >
         {entity.name}
       </Serif>
-      <View className="mt-2 flex-row flex-wrap items-center gap-3">
-        <Mono>{joinMeta([humanize(entity.type), entity.country])}</Mono>
-        {entity.qid ? (
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={`Wikidata ${entity.qid}`}
-            hitSlop={8}
-            onPress={() =>
-              WebBrowser.openBrowserAsync(
-                `https://www.wikidata.org/wiki/${entity.qid}`
-              )
-            }
-            className="active:opacity-60"
-          >
-            <Mono className="text-foreground underline">{entity.qid} ↗</Mono>
-          </Pressable>
-        ) : null}
-        <InStream scope={entity.name} entityId={entity.id} />
-      </View>
       {entity.description ? (
-        <Body className="mt-4">{entity.description}</Body>
+        <Body className="mt-3 text-[17px] leading-7">{entity.description}</Body>
       ) : null}
       {otherAliases.length > 0 ? (
-        <Mono className="mt-4 leading-5">{otherAliases.join(" · ")}</Mono>
+        <Body className="text-muted mt-3 text-sm leading-5">
+          Also known as {otherAliases.join(" · ")}
+        </Body>
       ) : null}
-
-      <Markers markers={markers} />
+      <View className="mt-3 flex-row flex-wrap items-center gap-4">
+        <InStream scope={entity.name} entityId={entity.id} />
+        {entity.qid ? (
+          <ExternalLink
+            url={`https://www.wikidata.org/wiki/${entity.qid}`}
+            label={`${entity.name} on Wikidata`}
+          >
+            <Body className="py-1 text-[13px] leading-5 underline">
+              Wikidata ↗
+            </Body>
+          </ExternalLink>
+        ) : null}
+      </View>
 
       {roleOrder.map((role) => {
         const group = events.filter((e) => e.role === role);
@@ -74,48 +74,54 @@ const EntityScreen = () => {
           return null;
         }
         return (
-          <Section key={role} title={`${role} · ${group.length}`}>
-            {group.map((event) => (
-              <View key={event.id}>
-                <View className="py-4">
-                  <EventCard event={event} />
+          <Section key={role} title={`${roleNames[role]} · ${group.length}`}>
+            <Capped items={group} shown={SHOWN} noun="events">
+              {(event, index) => (
+                <View key={event.id}>
+                  {index > 0 ? <Rule /> : null}
+                  <View className="py-4">
+                    <EventCard event={event} size="compact" />
+                  </View>
                 </View>
-                <Rule />
-              </View>
-            ))}
+              )}
+            </Capped>
           </Section>
         );
       })}
       {events.length === 0 ? <Empty>No events yet</Empty> : null}
 
       {statements.length > 0 ? (
-        <Section title="Statements">
-          {statements.map((statement) => (
-            <View key={`${statement.claimId}:${statement.at.getTime()}`}>
-              <LinkRow
-                href={`/claim/${statement.claimId}`}
-                label={`Claim: ${statement.proposition}`}
-              >
-                <View className="gap-2 py-4">
-                  <Mono className="tracking-wider uppercase">
-                    {joinMeta([
-                      statement.stance,
-                      statement.sourceName,
-                      timeAgo(statement.at),
-                    ])}
-                  </Mono>
-                  <Serif className="text-base leading-6 italic">
-                    “{statement.spanEnglish ?? statement.span}”
-                  </Serif>
-                  <Body className="text-muted text-sm leading-5">
-                    {statement.proposition}
-                  </Body>
-                  <TrustBadge label={statement.trustLabel} />
-                </View>
-              </LinkRow>
-              <Rule />
-            </View>
-          ))}
+        <Section
+          title="In their own words"
+          note="Statements attributed to them, verbatim."
+        >
+          <Capped items={statements} shown={SHOWN} noun="statements">
+            {(statement) => (
+              <View key={`${statement.claimId}:${statement.at.getTime()}`}>
+                <LinkRow
+                  href={`/claim/${statement.claimId}`}
+                  label={`Claim: ${statement.proposition}`}
+                >
+                  <View className="gap-2 py-4">
+                    <Mono>
+                      {joinMeta([
+                        stanceNames[statement.stance],
+                        statement.sourceName,
+                        timeAgo(statement.at),
+                      ])}
+                    </Mono>
+                    <Serif className="text-base leading-6 italic">
+                      “{statement.spanEnglish ?? statement.span}”
+                    </Serif>
+                    <Body className="text-muted text-sm leading-5">
+                      {statement.proposition}
+                    </Body>
+                    <TrustBadge label={statement.trustLabel} />
+                  </View>
+                </LinkRow>
+              </View>
+            )}
+          </Capped>
         </Section>
       ) : null}
 
@@ -139,6 +145,8 @@ const EntityScreen = () => {
           ))}
         </Section>
       ) : null}
+
+      <Markers markers={markers} />
     </Screen>
   );
 };

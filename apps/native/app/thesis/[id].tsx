@@ -6,12 +6,15 @@ import { AssessmentHistory } from "@/components/assessment";
 import { LinkRow } from "@/components/link-row";
 import { Markers } from "@/components/markers";
 import { Failed, Loading, Screen } from "@/components/screen";
-import { TrustBadge } from "@/components/trust";
-import { Body, Mono, Rule, Section, Serif } from "@/components/type";
+import { TrustBadge, asTrustLabel } from "@/components/trust";
+import { Body, Kicker, Mono, Rule, Section, Serif } from "@/components/type";
 import { eventTime, joinMeta, plural, timeAgo } from "@/lib/format";
+import {
+  labelMeaning,
+  thesisRelationNames,
+  thesisRelationOrder,
+} from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
-
-const relationOrder = ["supports", "challenges", "contextualizes"] as const;
 
 const ThesisScreen = () => {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,11 +31,15 @@ const ThesisScreen = () => {
 
   return (
     <Screen refetch={query.refetch}>
-      <Serif accessibilityRole="header" className="text-2xl leading-8">
+      <Kicker>Thesis</Kicker>
+      <Serif
+        accessibilityRole="header"
+        className="mt-2 text-[26px] leading-9 font-semibold"
+      >
         {thesis.proposition}
       </Serif>
       <View className="mt-3 flex-row items-center gap-3">
-        <TrustBadge label={thesis.trustLabel} />
+        <TrustBadge label={thesis.trustLabel} size="lg" />
         <Mono>
           {joinMeta([
             plural(thesis.claimCount, "claim"),
@@ -40,16 +47,24 @@ const ThesisScreen = () => {
           ])}
         </Mono>
       </View>
+      <Body className="mt-3 text-[15px] leading-6">
+        {labelMeaning(asTrustLabel(thesis.trustLabel))}
+      </Body>
+      <Body className="text-muted mt-2 text-sm leading-5">
+        A thesis is a durable proposition that persists across events; its
+        evidence is the claims below.
+      </Body>
 
-      <Markers markers={markers} />
-
-      {relationOrder.map((relation) => {
+      {thesisRelationOrder.map((relation) => {
         const group = evidence.filter((e) => e.relation === relation);
         if (group.length === 0) {
           return null;
         }
         return (
-          <Section key={relation} title={`${relation} · ${group.length}`}>
+          <Section
+            key={relation}
+            title={`${thesisRelationNames[relation]} · ${group.length}`}
+          >
             {group.map((item) => (
               <View key={item.claimId}>
                 <LinkRow
@@ -80,6 +95,8 @@ const ThesisScreen = () => {
           </Section>
         );
       })}
+
+      <Markers markers={markers} />
 
       <AssessmentHistory assessments={assessments} />
     </Screen>

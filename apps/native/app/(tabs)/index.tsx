@@ -1,7 +1,13 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { FlatList, Pressable, RefreshControl, View } from "react-native";
+import {
+  Pressable,
+  RefreshControl,
+  SectionList,
+  Text,
+  View,
+} from "react-native";
 
 import { EventCard } from "@/components/event-card";
 import {
@@ -12,35 +18,173 @@ import {
   PageFooter,
   usePullToRefresh,
 } from "@/components/screen";
-import { StreamFilters } from "@/components/stream-filters";
+import { StreamFilters, isFiltered } from "@/components/stream-filters";
 import type { StreamFilter } from "@/components/stream-filters";
-import { Mono, Rule, Serif } from "@/components/type";
-import { humanize, joinMeta, timeAgo } from "@/lib/format";
-import type { StreamItem } from "@/lib/types";
+import { TrustMark } from "@/components/trust";
+import { Body, Kicker, Rule, Serif } from "@/components/type";
+import { clock, dayHeading, plural, since } from "@/lib/format";
+import { trustLabelNames, updateKindNames } from "@/lib/labels";
+import { groupStream, parseLabelChange } from "@/lib/stream";
+import type { StreamDay, StreamEntry } from "@/lib/stream";
+import type { BriefingItem } from "@/lib/types";
 import { orpc } from "@/utils/orpc";
 
 const END_THRESHOLD = 0.5;
 
-const StreamRow = ({ item }: { item: StreamItem }) => (
-  <View className="gap-3 py-5">
-    <View className="gap-1">
-      <Mono className="tracking-wider uppercase">
-        {joinMeta([timeAgo(item.update.createdAt), humanize(item.update.kind)])}
-      </Mono>
-      <Serif className="text-xl leading-7 font-semibold">
-        {item.update.headline}
-      </Serif>
+const MAX_DEVELOPMENTS = 2;
+
+/** "Now corroborated: X" with the new label's mark, on one line. */
+const LabelChange = ({ headline }: { headline: string }) => {
+  const { label, text } = parseLabelChange(headline);
+  return (
+    <View className="flex-row items-center gap-2">
+      <TrustMark label={label} />
+      <Body
+        className="text-muted flex-1 text-[13px] leading-5"
+        numberOfLines={1}
+      >
+        {label ? (
+          <Text className="font-semibold">
+            Now {trustLabelNames[label].toLowerCase()}:{" "}
+          </Text>
+        ) : null}
+        {text}
+      </Body>
     </View>
-    <View className="border-separator border-l pl-3">
-      <EventCard event={item.event} />
-    </View>
+  );
+};
+
+/** A development, set off by a rule in the margin. */
+const Development = ({ text, lines }: { text: string; lines?: number }) => (
+  <View className="border-separator border-l-2 pl-3">
+    <Body className="text-base leading-6" numberOfLines={lines}>
+      {text}
+    </Body>
   </View>
 );
 
-const renderItem = ({ item }: { item: StreamItem }) => (
-  <StreamRow item={item} />
+const entryKind = (entry: StreamEntry): string => {
+  if (entry.created) {
+    return updateKindNames.created;
+  }
+  return entry.developments.length > 0
+    ? updateKindNames.claims
+    : updateKindNames.assessment;
+};
+
+/**
+ * One event's updates of the day as one card: up to two developments and one label change.
+ * A new event's founding update restates its headline, so only later developments show.
+ */
+const StreamRow = ({ entry }: { entry: StreamEntry }) => {
+  const developments = entry.developments.filter((d) => d.kind !== "created");
+  const [labelChange] = entry.labelChanges;
+  const more = developments.length - MAX_DEVELOPMENTS;
+  return (
+    <View className="py-6">
+      <EventCard
+        event={entry.event}
+        kicker={entryKind(entry)}
+        time={clock(entry.latestAt)}
+      >
+        {developments.length > 0 ? (
+          <View className="mt-1 gap-2">
+            {developments.slice(0, MAX_DEVELOPMENTS).map((d) => (
+              <Development key={d.id} text={d.headline} />
+            ))}
+            {more > 0 ? (
+              <Body className="text-muted text-[13px] leading-5">
+                +{plural(more, "more development")}
+              </Body>
+            ) : null}
+          </View>
+        ) : null}
+        {labelChange ? <LabelChange headline={labelChange.headline} /> : null}
+      </EventCard>
+    </View>
+  );
+};
+
+/** The latest development says what is new; a founding update only restates the headline. */
+const latestText = (item: BriefingItem): string | null => {
+  if (!item.latest || item.latest.kind === "created") {
+    return null;
+  }
+  return item.latest.kind === "assessment"
+    ? parseLabelChange(item.latest.headline).text
+    : item.latest.headline;
+};
+
+const updated = (item: BriefingItem) =>
+  item.latest ? `Updated ${since(item.latest.createdAt)}` : undefined;
+
+/** The day's most significant events: the lead with its latest development, the rest as headlines. */
+const Briefing = ({ items }: { items: BriefingItem[] }) => {
+  const [lead, ...rest] = items;
+  if (!lead) {
+    return null;
+  }
+  const leadLatest = latestText(lead);
+  return (
+    <View className="pt-6">
+      <Serif
+        accessibilityRole="header"
+        className="text-[26px] leading-8 font-semibold"
+      >
+        Top stories
+      </Serif>
+      <Body className="text-muted mt-1 text-[13px] leading-5">
+        The last day’s most significant events, by impact and how widely they
+        are reported.
+      </Body>
+      <View className="pt-6 pb-4">
+        <EventCard
+          event={lead.event}
+          size="lead"
+          time={updated(lead)}
+          showSummary={!leadLatest}
+        >
+          {leadLatest ? (
+            <View className="border-foreground mt-1 border-l-2 pl-3">
+              <Kicker className="text-foreground">Latest</Kicker>
+              <Body className="text-base leading-6">{leadLatest}</Body>
+            </View>
+          ) : null}
+        </EventCard>
+      </View>
+      {rest.map((item) => {
+        const latest = latestText(item);
+        return (
+          <View key={item.event.id} className="py-4">
+            <EventCard event={item.event} time={updated(item)}>
+              {latest ? <Development text={latest} lines={2} /> : null}
+            </EventCard>
+          </View>
+        );
+      })}
+      <View className="bg-foreground mt-4 h-px" />
+    </View>
+  );
+};
+
+const DayHeading = ({ section }: { section: StreamDay }) => (
+  <View className="bg-background pt-8 pb-1">
+    <Serif
+      accessibilityRole="header"
+      className="text-[22px] leading-7 font-semibold"
+    >
+      {dayHeading(section.date)}
+    </Serif>
+  </View>
 );
-const keyOf = (item: StreamItem) => item.update.id;
+
+const renderItem = ({ item }: { item: StreamEntry }) => (
+  <StreamRow entry={item} />
+);
+const renderSectionHeader = ({ section }: { section: StreamDay }) => (
+  <DayHeading section={section} />
+);
+const keyOf = (entry: StreamEntry) => entry.key;
 const Separator = () => <Rule />;
 
 interface StreamScope {
@@ -70,9 +214,9 @@ const ScopeBar = ({ scope }: { scope: string }) => (
           topicId: undefined,
         })
       }
-      className="active:opacity-60"
+      className="py-2 active:opacity-60"
     >
-      <Mono className="text-foreground tracking-wider uppercase">Clear</Mono>
+      <Kicker className="text-foreground">Clear</Kicker>
     </Pressable>
   </View>
 );
@@ -96,7 +240,13 @@ const StreamList = ({
       getNextPageParam: (page) => page.nextCursor,
     })
   );
-  const { refreshing, onRefresh } = usePullToRefresh(query.refetch);
+  const filtered = isFiltered(filter) || scope.scope !== undefined;
+  const briefing = useQuery(
+    orpc.ledger.briefing.queryOptions({ enabled: !filtered })
+  );
+  const { refreshing, onRefresh } = usePullToRefresh(() =>
+    Promise.all([query.refetch(), filtered ? null : briefing.refetch()])
+  );
 
   if (query.isPending) {
     return <Loading />;
@@ -105,19 +255,16 @@ const StreamList = ({
     return <Failed error={query.error} retry={query.refetch} />;
   }
 
-  const filtered =
-    filter.family !== null ||
-    filter.label !== null ||
-    scope.scope !== undefined;
-
   return (
-    <FlatList
+    <SectionList
       className="flex-1"
       contentContainerStyle={{ paddingHorizontal: GUTTER }}
-      data={query.data.pages.flatMap((page) => page.items)}
+      sections={groupStream(query.data.pages.flatMap((page) => page.items))}
       renderItem={renderItem}
+      renderSectionHeader={renderSectionHeader}
       keyExtractor={keyOf}
       ItemSeparatorComponent={Separator}
+      stickySectionHeadersEnabled
       onEndReachedThreshold={END_THRESHOLD}
       onEndReached={() => {
         if (query.hasNextPage && !query.isFetchingNextPage) {
@@ -126,6 +273,9 @@ const StreamList = ({
       }}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+      }
+      ListHeaderComponent={
+        filtered ? null : <Briefing items={briefing.data ?? []} />
       }
       ListEmptyComponent={
         <Empty>

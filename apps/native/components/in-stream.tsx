@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { Pressable } from "react-native";
 
-import { Mono } from "@/components/type";
+import { Body } from "@/components/type";
 
 /** Opens the stream scoped to one entity or topic; the stream shows the scope and clears it. */
 export const InStream = ({
@@ -20,10 +20,8 @@ export const InStream = ({
     onPress={() =>
       router.dismissTo({ pathname: "/", params: { scope, entityId, topicId } })
     }
-    className="active:opacity-60"
+    className="py-1 active:opacity-60"
   >
-    <Mono className="text-foreground tracking-wider uppercase underline">
-      In stream
-    </Mono>
+    <Body className="text-[13px] leading-5 underline">See in the stream</Body>
   </Pressable>
 );

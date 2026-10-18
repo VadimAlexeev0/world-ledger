@@ -8,7 +8,7 @@ import { LinkRow } from "@/components/link-row";
 import { Empty, Screen } from "@/components/screen";
 import { TrustBadge } from "@/components/trust";
 import { Body, Mono, Rule, Section, Serif } from "@/components/type";
-import { humanize } from "@/lib/format";
+import { entityTypeNames } from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
 
 const MIN_QUERY = 2;
@@ -47,7 +47,7 @@ const Search = () => {
           accessibilityLabel="Search the ledger"
           value={text}
           onChangeText={setText}
-          placeholder="Entities, events, theses"
+          placeholder="People, places, events, theses"
           autoFocus
           autoCapitalize="none"
           autoCorrect={false}
@@ -65,7 +65,7 @@ const Search = () => {
       {nothing ? <Empty>No matches</Empty> : null}
 
       {data && data.entities.length > 0 ? (
-        <Section title="Entities">
+        <Section title="People, groups and places">
           {data.entities.map((entity) => (
             <View key={entity.id}>
               <LinkRow
@@ -75,7 +75,7 @@ const Search = () => {
                 <View className="gap-1 py-3">
                   <View className="flex-row items-baseline justify-between gap-3">
                     <Serif className="flex-1 text-lg">{entity.name}</Serif>
-                    <Mono>{humanize(entity.type)}</Mono>
+                    <Mono>{entityTypeNames[entity.type]}</Mono>
                   </View>
                   {entity.description ? (
                     <Body className="text-muted text-sm leading-5">
@@ -95,7 +95,7 @@ const Search = () => {
           {data.events.map((event) => (
             <View key={event.id}>
               <View className="py-4">
-                <EventCard event={event} />
+                <EventCard event={event} size="compact" />
               </View>
               <Rule />
             </View>

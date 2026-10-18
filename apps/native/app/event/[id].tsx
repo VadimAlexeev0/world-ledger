@@ -1,246 +1,431 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import type { ReactNode } from "react";
+import { View } from "react-native";
 
-import { AssertionItem } from "@/components/assertion";
-import { EventCard } from "@/components/event-card";
+import {
+  AccountsDiffer,
+  AllClaims,
+  WhatWeKnow,
+  differing,
+  orderClaims,
+  standingMark,
+} from "@/components/claim-list";
+import { BlocMap, WhoIsReporting } from "@/components/coverage";
+import { Capped, ReadMore } from "@/components/disclosure";
+import { MetaLine } from "@/components/event-card";
 import { ChipRow, LinkChip, LinkRow } from "@/components/link-row";
 import { Markers } from "@/components/markers";
-import { Failed, Loading, Screen } from "@/components/screen";
-import { TrustBadge, TrustSummary } from "@/components/trust";
-import { Body, Mono, Rule, Section, Serif } from "@/components/type";
+import { Failed, Loading, Screen, TextButton } from "@/components/screen";
+import { TrustLegend, TrustMark, asTrustLabel } from "@/components/trust";
+import { Body, Kicker, Mono, Section, Serif } from "@/components/type";
 import { useFamilyLabel } from "@/hooks/use-meta";
-import { dateTime, eventTime, humanize, joinMeta, plural } from "@/lib/format";
-import type { Assertion, EventPage } from "@/lib/types";
+import {
+  dateTime,
+  eventTime,
+  joinMeta,
+  placeOf,
+  plural,
+  sentence,
+  since,
+} from "@/lib/format";
+import {
+  ANALYSIS_NOTE,
+  linkPhrase,
+  roleNames,
+  roleOrder,
+  sortBlocs,
+  standingOf,
+  standings,
+  updateKindNames,
+} from "@/lib/labels";
+import type {
+  Assertion,
+  EventCardData,
+  EventLink,
+  EventPage,
+} from "@/lib/types";
 import { orpc } from "@/utils/orpc";
 
-const PREVIEW_ASSERTIONS = 2;
+const SHOWN_CONNECTIONS = 3;
+const SHOWN_UPDATES = 4;
+const confidenceRank = { low: 0, medium: 1, high: 2 } as const;
 
-type Claim = EventPage["claims"][number];
-type Relation = EventPage["relations"][number];
+const Cell = ({ label, children }: { label: string; children: ReactNode }) => (
+  <View className="flex-1 gap-1">
+    <Kicker>{label}</Kicker>
+    {children}
+  </View>
+);
 
-const ClaimBlock = ({
-  claim,
-  number,
-  assertions,
-  relations,
-  numberOf,
-}: {
-  claim: Claim;
-  number: number;
-  assertions: Assertion[];
-  relations: Relation[];
-  numberOf: (claimId: string) => number | undefined;
-}) => {
-  const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? assertions : assertions.slice(0, PREVIEW_ASSERTIONS);
-  const hidden = assertions.length - shown.length;
-  const related = relations.flatMap((relation) => {
-    const other =
-      relation.claimId === claim.id ? relation.otherClaimId : relation.claimId;
-    const otherNumber = numberOf(other);
-    return otherNumber ? [`${humanize(relation.kind)} ${otherNumber}`] : [];
+/** Who reports it, how its claims stand, and how fresh it is, side by side. */
+const AtAGlance = ({ data }: { data: EventPage }) => {
+  const { event, claims } = data;
+  const blocs = sortBlocs(data.reports.map((r) => r.bloc));
+  const origins = new Set(data.reports.map((r) => r.originGroup)).size;
+  const counts = standings.flatMap((standing) => {
+    const count = claims.filter(
+      (c) => standingOf(asTrustLabel(c.trustLabel)) === standing.id
+    ).length;
+    return count > 0 ? [{ id: standing.id, name: standing.name, count }] : [];
   });
-
+  const updatedAt = event.lastMaterialAt ?? event.updatedAt;
+  const material = data.updates.filter((u) => u.material).length;
   return (
-    <View className="py-4">
-      <LinkRow
-        href={`/claim/${claim.id}`}
-        label={`Claim: ${claim.proposition}`}
-      >
-        <View className="gap-2">
-          <View className="flex-row gap-3">
-            <Mono className="text-foreground pt-1">{number}</Mono>
-            <Serif className="flex-1 text-lg leading-6">
-              {claim.proposition}
-            </Serif>
+    <View className="bg-surface mt-6 flex-row gap-3 rounded-md p-4">
+      <Cell label="Reported by">
+        <BlocMap blocs={blocs} />
+        <Body className="text-[13px] leading-5">
+          {plural(origins, "independent source")} in{" "}
+          {plural(blocs.length, "bloc")}
+        </Body>
+      </Cell>
+      <Cell label="Claims">
+        {counts.map((standing) => (
+          <View key={standing.id} className="flex-row gap-1.5">
+            <View className="h-5 justify-center">
+              <TrustMark label={standingMark[standing.id]} />
+            </View>
+            <Body className="flex-1 text-[13px] leading-5">
+              {standing.count} {standing.name.toLowerCase()}
+            </Body>
           </View>
-          <View className="flex-row flex-wrap items-center gap-3 pl-6">
-            <TrustBadge label={claim.trustLabel} />
-            <Mono>
-              {joinMeta([
-                claim.modality,
-                claim.highImpact ? humanize(claim.highImpact) : null,
-                plural(claim.assertionCount, "assertion"),
-                plural(claim.originGroupCount, "origin"),
-              ])}
-            </Mono>
-          </View>
-          {related.length > 0 ? (
-            <Mono className="pl-6">{related.join(" · ")}</Mono>
-          ) : null}
-        </View>
-      </LinkRow>
-      <View className="pl-6">
-        {shown.map((assertion) => (
-          <AssertionItem key={assertion.id} assertion={assertion} />
         ))}
-        {hidden > 0 ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Show ${hidden} more assertions`}
-            onPress={() => setExpanded(true)}
-            className="py-2 active:opacity-60"
-          >
-            <Mono className="text-foreground underline">
-              {plural(hidden, "more assertion")}
-            </Mono>
-          </Pressable>
-        ) : null}
-      </View>
+      </Cell>
+      <Cell label="Updated">
+        <Body className="text-[13px] leading-5">
+          {sentence(since(updatedAt))}
+        </Body>
+        <Body className="text-muted text-[13px] leading-5">
+          {plural(material, "update")}
+        </Body>
+      </Cell>
     </View>
   );
 };
 
-const EventDetail = ({ data }: { data: EventPage }) => {
-  const familyLabel = useFamilyLabel();
-  const { event, claims, assertions, relations } = data;
-  const { understanding } = event;
-  const ownIds = new Set([event.id, ...data.merged.map((m) => m.id)]);
-  const numbers = new Map(claims.map((claim, index) => [claim.id, index + 1]));
-  const numberOf = (claimId: string) => numbers.get(claimId);
-  const linkedById = new Map(data.linkedEvents.map((e) => [e.id, e]));
-  const entities = [
-    ...new Map(data.entities.map((e) => [`${e.id}:${e.role}`, e])).values(),
-  ];
+/** One row per other event, the most confident link kept, oldest first. */
+const connections = (data: EventPage) => {
+  const own = new Set([data.event.id, ...data.merged.map((m) => m.id)]);
+  const linked = new Map(data.linkedEvents.map((e) => [e.id, e]));
+  const best = new Map<
+    string,
+    { link: EventLink; other: EventCardData; outgoing: boolean }
+  >();
+  for (const link of data.links) {
+    const outgoing = own.has(link.fromEventId);
+    const other = linked.get(outgoing ? link.toEventId : link.fromEventId);
+    const current = other ? best.get(other.id) : undefined;
+    if (
+      other &&
+      (!current ||
+        confidenceRank[link.confidence] >
+          confidenceRank[current.link.confidence])
+    ) {
+      best.set(other.id, { link, other, outgoing });
+    }
+  }
+  return [...best.values()].toSorted(
+    (a, b) => a.other.timeStart.getTime() - b.other.timeStart.getTime()
+  );
+};
 
-  return (
-    <>
-      <Serif accessibilityRole="header" className="text-2xl leading-8">
-        {event.title}
-      </Serif>
-      <Mono className="mt-2">
-        {joinMeta([
-          eventTime(event.timeStart, event.timePrecision),
-          event.placeName,
-          event.country,
-          familyLabel(event.family),
-          `${event.impact} impact`,
-          `boundary ${event.boundaryConfidence}`,
-        ])}
-      </Mono>
-      <View className="mt-3 gap-2">
-        <TrustSummary summary={event.trustSummary} />
-        <Mono>
-          {joinMeta([
-            plural(event.documentCount, "document"),
-            plural(event.originGroupCount, "origin"),
-            data.merged.length > 0
-              ? plural(data.merged.length, "merged event")
-              : null,
-          ])}
-        </Mono>
-      </View>
-      {event.mergedInto ? (
-        <ChipRow>
-          <LinkChip href={`/event/${event.mergedInto}`} label="Merged into" />
-        </ChipRow>
-      ) : null}
-      <Body className="mt-5">{event.summary}</Body>
-
-      <Markers
-        markers={data.markers}
-        targetOf={(marker) => {
-          if (marker.targetType !== "claim") {
-            return null;
-          }
-          const claimNumber = numberOf(marker.targetId);
-          return claimNumber ? `claim ${claimNumber}` : null;
-        }}
+const TimelineRow = ({
+  kicker,
+  title,
+  current = false,
+}: {
+  kicker: string;
+  title: string;
+  current?: boolean;
+}) => (
+  <View className="flex-row gap-3 py-2.5">
+    <View className="items-center pt-1.5">
+      <View
+        className={
+          current ? "bg-foreground size-2.5" : "bg-muted size-2 rounded-full"
+        }
       />
+    </View>
+    <View className="flex-1 gap-0.5">
+      <Kicker className={current ? "text-foreground" : undefined}>
+        {kicker}
+      </Kicker>
+      <Serif
+        className={
+          current
+            ? "text-[17px] leading-6 font-semibold"
+            : "text-[17px] leading-6"
+        }
+      >
+        {title}
+      </Serif>
+    </View>
+  </View>
+);
 
-      {understanding ? (
-        <Section title="Current understanding">
-          {understanding.statements.map((statement) => {
-            const refs = statement.claimIds
-              .map(numberOf)
-              .filter((n) => n !== undefined);
-            return (
-              <View key={statement.text} className="gap-1 py-3">
-                <Body>{statement.text}</Body>
-                {refs.length > 0 ? <Mono>claims {refs.join(", ")}</Mono> : null}
-              </View>
-            );
-          })}
-          {understanding.openQuestions.length > 0 ? (
-            <View className="gap-2 pt-3">
-              <Mono className="tracking-wider uppercase">Open questions</Mono>
-              {understanding.openQuestions.map((question) => (
-                <Body key={question} className="text-muted">
-                  {question}
-                </Body>
-              ))}
-            </View>
-          ) : null}
-          {understanding.analysis ? (
-            <View className="gap-2 pt-5">
-              <Mono className="tracking-wider uppercase">Analysis</Mono>
-              <Body>{understanding.analysis}</Body>
-            </View>
-          ) : null}
-        </Section>
+/** Linked events as a short timeline, this event placed among them; earlier ones on request. */
+const Connections = ({ data }: { data: EventPage }) => {
+  const [all, setAll] = useState(false);
+  const rows = connections(data);
+  if (rows.length === 0) {
+    return null;
+  }
+  const shown = all ? rows : rows.slice(-SHOWN_CONNECTIONS);
+  const after = shown.findIndex(
+    (r) => r.other.timeStart.getTime() > data.event.timeStart.getTime()
+  );
+  const position = after === -1 ? shown.length : after;
+  const here = (
+    <TimelineRow
+      key="this"
+      kicker="This event"
+      title={data.event.title}
+      current
+    />
+  );
+  return (
+    <Section title="How this connects">
+      {rows.length > shown.length ? (
+        <TextButton
+          label={`Show ${plural(rows.length - shown.length, "earlier connection")}`}
+          onPress={() => setAll(true)}
+        />
       ) : null}
-
-      <Section title={`Claims · ${claims.length}`}>
-        {claims.map((claim) => (
-          <View key={claim.id}>
-            <ClaimBlock
-              claim={claim}
-              number={numberOf(claim.id) ?? 0}
-              assertions={assertions.filter((a) => a.claimId === claim.id)}
-              relations={relations.filter(
-                (r) => r.claimId === claim.id || r.otherClaimId === claim.id
-              )}
-              numberOf={numberOf}
+      {shown.flatMap(({ link, other, outgoing }, index) => {
+        const phrase =
+          linkPhrase[link.type][outgoing ? "outgoing" : "incoming"];
+        const row = (
+          <LinkRow
+            key={other.id}
+            href={`/event/${other.id}`}
+            label={`${phrase}: ${other.title}`}
+          >
+            <TimelineRow
+              kicker={joinMeta([
+                phrase,
+                eventTime(other.timeStart, other.timePrecision),
+              ])}
+              title={other.title}
             />
-            <Rule />
-          </View>
-        ))}
-      </Section>
+          </LinkRow>
+        );
+        return index === position ? [here, row] : [row];
+      })}
+      {position === shown.length ? here : null}
+    </Section>
+  );
+};
 
-      {data.links.length > 0 ? (
-        <Section title="Linked events">
-          {data.links.map((link) => {
-            const outgoing = ownIds.has(link.fromEventId);
-            const other = linkedById.get(
-              outgoing ? link.toEventId : link.fromEventId
-            );
-            if (!other) {
-              return null;
-            }
-            return (
-              <View key={link.id} className="gap-2 py-4">
-                <Mono className="tracking-wider uppercase">
-                  {outgoing
-                    ? `This ${humanize(link.type)}`
-                    : `${humanize(link.type)} this`}
-                  {` · ${link.confidence}`}
-                </Mono>
-                <EventCard event={other} />
-                <Body className="text-muted text-sm leading-5">
-                  {link.rationale}
-                </Body>
-              </View>
-            );
-          })}
-        </Section>
-      ) : null}
-
-      {entities.length > 0 ? (
-        <Section title="Entities">
+const PeopleAndPlaces = ({ entities }: { entities: EventPage["entities"] }) => {
+  const groups = roleOrder.flatMap((role) => {
+    const group = [
+      ...new Map(
+        entities.filter((e) => e.role === role).map((e) => [e.id, e])
+      ).values(),
+    ];
+    return group.length > 0 ? [{ role, group }] : [];
+  });
+  if (groups.length === 0) {
+    return null;
+  }
+  return (
+    <Section title="People and places">
+      {groups.map(({ role, group }) => (
+        <View key={role} className="pt-3">
+          <Kicker>{roleNames[role]}</Kicker>
           <ChipRow>
-            {entities.map((entity) => (
+            {group.map((entity) => (
               <LinkChip
-                key={`${entity.id}:${entity.role}`}
+                key={entity.id}
                 href={`/entity/${entity.id}`}
                 label={entity.name}
-                detail={entity.role}
               />
             ))}
           </ChipRow>
+        </View>
+      ))}
+    </Section>
+  );
+};
+
+const History = ({ updates }: { updates: EventPage["updates"] }) => (
+  <Section title="History" note="Every change to this record, newest first.">
+    <Capped items={updates} shown={SHOWN_UPDATES} noun="changes">
+      {(update) => (
+        <View key={update.id} className="flex-row gap-3 py-2.5">
+          <View
+            className={
+              update.material
+                ? "bg-foreground mt-1.5 size-2 rounded-full"
+                : "border-muted mt-1.5 size-2 rounded-full border"
+            }
+          />
+          <View className="flex-1 gap-0.5">
+            <Mono>
+              {joinMeta([
+                dateTime(update.createdAt),
+                updateKindNames[update.kind],
+              ])}
+            </Mono>
+            <Body
+              className={
+                update.material
+                  ? "text-[15px] leading-[22px]"
+                  : "text-muted text-[15px] leading-[22px]"
+              }
+            >
+              {update.headline}
+            </Body>
+          </View>
+        </View>
+      )}
+    </Capped>
+  </Section>
+);
+
+/** Interpretation, kept apart from the record and folded until asked for. */
+const Analysis = ({ text }: { text: string }) => (
+  <View className="border-foreground bg-surface-secondary mt-12 gap-1 border-l-2 px-5 py-4">
+    <View className="flex-row flex-wrap items-baseline justify-between gap-x-3">
+      <Serif
+        accessibilityRole="header"
+        className="text-[22px] leading-7 font-semibold"
+      >
+        Analysis
+      </Serif>
+      <LinkRow href="/method" label="How analysis works">
+        <Body className="text-muted py-1 text-[13px] leading-5 underline">
+          How analysis works
+        </Body>
+      </LinkRow>
+    </View>
+    <Body className="text-muted text-[13px] leading-5">{ANALYSIS_NOTE}</Body>
+    <View className="mt-3">
+      <ReadMore text={text} more="Read the analysis" serif />
+    </View>
+  </View>
+);
+
+const EventDetail = ({ data }: { data: EventPage }) => {
+  const familyLabel = useFamilyLabel();
+  const [legend, setLegend] = useState(false);
+  const { event, assertions } = data;
+  const { understanding } = event;
+  const claims = orderClaims(data.claims);
+  const claimById = new Map(claims.map((claim) => [claim.id, claim]));
+  const byClaim = new Map<string, Assertion[]>();
+  for (const assertion of assertions) {
+    byClaim.set(assertion.claimId, [
+      ...(byClaim.get(assertion.claimId) ?? []),
+      assertion,
+    ]);
+  }
+  const assertionsOf = (claimId: string) => byClaim.get(claimId) ?? [];
+  const pairs = differing(data.relations, claimById);
+  const type = event.type.split(".").at(-1);
+
+  return (
+    <>
+      <Kicker>
+        {joinMeta([familyLabel(event.family), type ? sentence(type) : null])}
+      </Kicker>
+      <Serif
+        accessibilityRole="header"
+        className="mt-2 text-[28px] leading-9 font-semibold"
+      >
+        {event.title}
+      </Serif>
+      <View className="mt-2">
+        <MetaLine
+          time={eventTime(event.timeStart, event.timePrecision)}
+          place={placeOf(event)}
+          impact={event.impact}
+        />
+      </View>
+      {event.mergedInto ? (
+        <LinkRow
+          href={`/event/${event.mergedInto}`}
+          label="This event was merged into another; open it"
+        >
+          <Body className="mt-3 text-sm underline">
+            This event was merged into another. Open it →
+          </Body>
+        </LinkRow>
+      ) : null}
+      <View className="mt-4">
+        <ReadMore text={event.summary} serif />
+      </View>
+
+      <AtAGlance data={data} />
+      <View className="mt-2">
+        <TextButton
+          label={legend ? "Hide label meanings" : "What the labels mean"}
+          expanded={legend}
+          onPress={() => setLegend(!legend)}
+        />
+        {legend ? <TrustLegend /> : null}
+      </View>
+
+      {understanding && understanding.statements.length > 0 ? (
+        <Section
+          title="What we know"
+          note="Tap a statement for the claims it rests on."
+        >
+          <WhatWeKnow
+            statements={understanding.statements}
+            claimById={claimById}
+          />
         </Section>
       ) : null}
+
+      {pairs.length > 0 ? (
+        <Section
+          title="Where accounts differ"
+          note="Competing accounts side by side, each with who makes it."
+        >
+          <AccountsDiffer
+            pairs={pairs}
+            claimById={claimById}
+            assertionsOf={assertionsOf}
+          />
+        </Section>
+      ) : null}
+
+      <Section title="Who's reporting" note="Tap a bloc for its articles.">
+        <WhoIsReporting reports={data.reports} />
+      </Section>
+
+      {understanding && understanding.openQuestions.length > 0 ? (
+        <Section title="Open questions">
+          {understanding.openQuestions.map((question) => (
+            <View key={question} className="flex-row gap-3 py-2">
+              <Serif className="text-muted text-[17px] leading-[26px]">?</Serif>
+              <Body className="flex-1 text-[17px] leading-[26px]">
+                {question}
+              </Body>
+            </View>
+          ))}
+        </Section>
+      ) : null}
+
+      {understanding?.analysis ? (
+        <Analysis text={understanding.analysis} />
+      ) : null}
+
+      <Section
+        title={`All claims · ${claims.length}`}
+        note="Each claim with who makes it and how far it holds up. Open one for its quotes."
+      >
+        {claims.length > 0 ? (
+          <AllClaims claims={claims} assertionsOf={assertionsOf} />
+        ) : (
+          <Body className="text-muted text-base leading-6">No claims yet.</Body>
+        )}
+      </Section>
+
+      <Connections data={data} />
 
       {data.topics.length > 0 ? (
         <Section title="Topics">
@@ -256,25 +441,11 @@ const EventDetail = ({ data }: { data: EventPage }) => {
         </Section>
       ) : null}
 
-      <Section title="Timeline">
-        {data.updates.map((update) => (
-          <View key={update.id} className="flex-row gap-3 py-3">
-            <View
-              className={
-                update.material
-                  ? "bg-foreground mt-1.5 size-1.5 rounded-full"
-                  : "border-muted mt-1.5 size-1.5 rounded-full border"
-              }
-            />
-            <View className="flex-1 gap-0.5">
-              <Mono>
-                {joinMeta([dateTime(update.createdAt), humanize(update.kind)])}
-              </Mono>
-              <Body className="text-sm leading-5">{update.headline}</Body>
-            </View>
-          </View>
-        ))}
-      </Section>
+      <PeopleAndPlaces entities={data.entities} />
+
+      <Markers markers={data.markers} />
+
+      {data.updates.length > 0 ? <History updates={data.updates} /> : null}
     </>
   );
 };

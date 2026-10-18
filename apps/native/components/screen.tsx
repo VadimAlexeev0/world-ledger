@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Body, Mono } from "@/components/type";
+import { Body, Kicker, Mono } from "@/components/type";
 
 export const GUTTER = 20;
 const BOTTOM_SPACE = 32;
@@ -52,6 +52,28 @@ export const Screen = ({
   );
 };
 
+/** An underlined text action: show more, hide, explain. */
+export const TextButton = ({
+  label,
+  onPress,
+  expanded,
+}: {
+  label: string;
+  onPress: () => void;
+  expanded?: boolean;
+}) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityState={expanded === undefined ? undefined : { expanded }}
+    accessibilityLabel={label}
+    hitSlop={8}
+    onPress={onPress}
+    className="self-start py-1.5 active:opacity-60"
+  >
+    <Body className="text-[13px] leading-5 underline">{label}</Body>
+  </Pressable>
+);
+
 export const Centered = ({ children }: { children: ReactNode }) => (
   <View className="bg-background flex-1 items-center justify-center gap-4 p-8">
     {children}
@@ -81,7 +103,7 @@ export const Failed = ({
       onPress={retry}
       className="border-foreground rounded-sm border px-4 py-2 active:opacity-60"
     >
-      <Mono className="text-foreground tracking-widest uppercase">Retry</Mono>
+      <Kicker className="text-foreground">Retry</Kicker>
     </Pressable>
   </Centered>
 );
