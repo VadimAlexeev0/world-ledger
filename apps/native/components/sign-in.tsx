@@ -10,12 +10,15 @@ import {
 } from "heroui-native";
 import type { InputRef } from "heroui-native";
 import { useRef } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import z from "zod";
 
+import { Mono } from "@/components/type";
 import { authClient } from "@/lib/auth-client";
 import { getErrorMessage } from "@/lib/form-error";
 import { queryClient } from "@/utils/orpc";
+
+import { ENV } from "../src/env";
 
 const signInSchema = z.object({
   email: z
@@ -62,6 +65,29 @@ export const SignIn = () => {
       );
     },
   });
+
+  // The reset link opens the web app, which sets the new password; the app then signs in as usual.
+  const requestReset = async () => {
+    const email = form.getFieldValue("email").trim();
+    if (!z.email().safeParse(email).success) {
+      toast.show({
+        variant: "danger",
+        label: "Enter your email address first",
+      });
+      return;
+    }
+    const { error } = await authClient.requestPasswordReset({
+      email,
+      redirectTo: `${ENV.EXPO_PUBLIC_WEB_URL}/reset-password`,
+    });
+    toast.show(
+      error
+        ? { variant: "danger", label: error.message || "Failed to send link" }
+        : {
+            label: "If that address has an account, a reset link is on its way",
+          }
+    );
+  };
 
   return (
     <View>
@@ -132,6 +158,16 @@ export const SignIn = () => {
                   <Button.Label>Sign In</Button.Label>
                 )}
               </Button>
+              <Pressable
+                accessibilityRole="button"
+                onPress={requestReset}
+                hitSlop={8}
+                className="items-center py-2 active:opacity-60"
+              >
+                <Mono className="tracking-wider uppercase">
+                  Forgot password
+                </Mono>
+              </Pressable>
             </View>
           </>
         )}
