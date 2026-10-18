@@ -167,6 +167,8 @@ export const assessClaim = async (
     .select({
       stance: assertion.stance,
       actor: assertion.actorLabel,
+      actorType: entity.type,
+      actorCountry: entity.country,
       actorDescription: entity.description,
       relayChain: assertion.relayChain,
       outlet: source.name,
@@ -197,7 +199,11 @@ export const assessClaim = async (
       assertions: assertions.map((a) => ({
         stance: a.stance,
         actor: a.actor,
-        actorDescription: a.actorDescription,
+        // The actor's dossier: what kind of party it is and where it sits.
+        actorDescription:
+          [a.actorType?.replace("_", " "), a.actorCountry, a.actorDescription]
+            .filter(Boolean)
+            .join(", ") || null,
         // Intermediaries only: the actor and outlet are shown separately.
         relayChain: a.relayChain.slice(1, -1).map((hop) => hop.label),
         outlet: a.outlet,

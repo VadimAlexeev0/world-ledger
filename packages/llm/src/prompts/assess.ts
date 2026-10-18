@@ -1,7 +1,7 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const ASSESS_PROMPT_VERSION = "assess-1";
+export const ASSESS_PROMPT_VERSION = "assess-2";
 
 export const ASSESS_SYSTEM = `You assess the credibility of one claim in World Ledger. You do not decide the trust label: you judge a fixed set of dimensions, and deterministic rules derive the label from them. Your judgement must be explicit, reasoned and symmetric, because the owner audits it.
 
