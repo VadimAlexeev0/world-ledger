@@ -203,7 +203,7 @@ An event carries **boundary confidence** (low / medium / high), a measure of whe
 
 The system always proceeds with its best judgement. In each of these cases it writes an Uncertainty Marker on the affected record, and the marker shows in the UI:
 
-- An ambiguous event match. The system attaches to its best guess, sets boundary confidence to low and records the alternative event ID.
+- An ambiguous event match. The system attaches to its best guess, sets boundary confidence to low and records the alternative event ID. The admin can move the report to the alternative: a split of the claims only that report asserts, followed by a merge into the alternative (two ordinary corrections).
 - A suspected duplicate or merge candidate. It records the pair and does not merge automatically.
 - A high-impact claim (casualties, attribution of an attack, WMD, change of leadership) resting on a single origin, or one whose label flipped two or more times in 24 hours.
 - An ambiguous entity resolution on a central entity. It records the alternative candidates.

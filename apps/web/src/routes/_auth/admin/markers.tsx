@@ -61,6 +61,18 @@ const MarkerItem = ({ marker }: { marker: MarkerRow }) => {
       onError: (error) => toast.error(error.message),
     })
   );
+  const move = useMutation(
+    orpc.admin.corrections.moveReport.mutationOptions({
+      onSuccess: async () => {
+        toast.success("Report moved");
+        await Promise.all([
+          refresh(),
+          queryClient.invalidateQueries({ queryKey: orpc.ledger.key() }),
+        ]);
+      },
+      onError: (error) => toast.error(error.message),
+    })
+  );
   const detail = isRecord(marker.detail) ? marker.detail : {};
   const otherEventId =
     typeof detail.otherEventId === "string" ? detail.otherEventId : null;
@@ -68,7 +80,7 @@ const MarkerItem = ({ marker }: { marker: MarkerRow }) => {
     typeof detail.alternativeEventId === "string"
       ? detail.alternativeEventId
       : null;
-  const busy = close.isPending || merge.isPending;
+  const busy = close.isPending || merge.isPending || move.isPending;
   const open = marker.status === "open";
   const extra = Object.entries(detail).filter(
     ([key]) => key !== "otherEventId" && key !== "alternativeEventId"
@@ -141,6 +153,20 @@ const MarkerItem = ({ marker }: { marker: MarkerRow }) => {
                 }
               >
                 Merge
+              </Button>
+            ) : null}
+            {alternativeEventId && marker.kind === "ambiguous_event_match" ? (
+              <Button
+                size="sm"
+                disabled={busy}
+                onClick={() =>
+                  move.mutate({
+                    markerId: marker.id,
+                    note: note.trim() || null,
+                  })
+                }
+              >
+                Move to alternative
               </Button>
             ) : null}
             <Button

@@ -16,6 +16,7 @@ import {
   source,
 } from "@world-ledger/db/schema/ingest";
 import {
+  claim,
   correction,
   event,
   eventDocument,
@@ -129,6 +130,94 @@ const correctionsRouter = {
         authorId: session.user.id,
       })
     ),
+
+  // An ambiguous match attached a report to its best guess (§5.4). Moving it splits off the
+  // claims only that report asserts, then merges them into the alternative event.
+  moveReport: adminProcedure
+    .input(z.object({ markerId: z.string(), note }))
+    .handler(async ({ context: { db, pipeline, session }, input }) => {
+      const [marker] = await db
+        .select()
+        .from(uncertaintyMarker)
+        .where(eq(uncertaintyMarker.id, input.markerId))
+        .limit(1);
+      const detail = marker?.detail as
+        | { documentId?: string; alternativeEventId?: string | null }
+        | null
+        | undefined;
+      if (
+        !(
+          marker?.kind === "ambiguous_event_match" &&
+          marker.status === "open" &&
+          detail?.documentId &&
+          detail.alternativeEventId
+        )
+      ) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "Not an open ambiguous match with an alternative event",
+        });
+      }
+      const fromEventId = marker.targetId;
+      const intoEventId = detail.alternativeEventId;
+      const [own, [total], [alternative]] = await Promise.all([
+        db.all<{ id: string }>(sql`select c.id from claim c
+          where c.event_id = ${fromEventId}
+          and exists (select 1 from assertion a where a.claim_id = c.id and a.document_id = ${detail.documentId})
+          and not exists (select 1 from assertion a where a.claim_id = c.id and a.document_id <> ${detail.documentId})`),
+        db
+          .select({ n: sql<number>`count(*)` })
+          .from(claim)
+          .where(eq(claim.eventId, fromEventId)),
+        db
+          .select({ title: event.title, summary: event.summary })
+          .from(event)
+          .where(eq(event.id, intoEventId))
+          .limit(1),
+      ]);
+      if (!alternative) {
+        throw new ORPCError("BAD_REQUEST", {
+          message: "The alternative event no longer exists",
+        });
+      }
+      if (own.length === 0) {
+        throw new ORPCError("BAD_REQUEST", {
+          message:
+            "Every claim from this report is shared with other reports; split the event by hand",
+        });
+      }
+      const authorId = session.user.id;
+      // The whole event came from this report: merge it rather than split everything off.
+      let movedEventId = fromEventId;
+      if (own.length < (total?.n ?? 0)) {
+        const split = (await pipeline("/internal/corrections", {
+          kind: "split_event",
+          eventId: fromEventId,
+          claimIds: own.map((c) => c.id),
+          title: alternative.title,
+          summary: alternative.summary,
+          note: input.note,
+          authorId,
+        })) as { eventId: string };
+        movedEventId = split.eventId;
+      }
+      const merged = await pipeline("/internal/corrections", {
+        kind: "merge_events",
+        fromEventId: movedEventId,
+        intoEventId,
+        note: input.note,
+        authorId,
+      });
+      await db
+        .update(uncertaintyMarker)
+        .set({ status: "resolved", resolvedAt: new Date() })
+        .where(
+          and(
+            eq(uncertaintyMarker.id, marker.id),
+            eq(uncertaintyMarker.status, "open")
+          )
+        );
+      return merged;
+    }),
 
   splitEvent: adminProcedure
     .input(
