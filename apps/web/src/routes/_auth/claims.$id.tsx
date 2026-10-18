@@ -1,105 +1,21 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { Button } from "@world-ledger/ui/components/button";
-import { Input } from "@world-ledger/ui/components/input";
-import { NativeSelect } from "@world-ledger/ui/components/native-select";
-import { useId, useState } from "react";
-import { toast } from "sonner";
 
 import { AssertionItem } from "@/components/assertion";
 import AssessmentHistory from "@/components/assessment-history";
 import { ClaimMeta } from "@/components/claim-list";
 import EmptyState, { ErrorState } from "@/components/empty-state";
 import EventCard from "@/components/event-card";
-import Field from "@/components/field";
+import LabelOverride from "@/components/label-override";
 import MarkerNotices from "@/components/marker-notice";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
 import { TrustBadge } from "@/components/trust-badge";
-import type { ClaimDetail, TrustLabel } from "@/lib/api-types";
-import { formatStamp, oneOf } from "@/lib/format";
-import {
-  stanceNames,
-  stanceOrder,
-  thesisRelationNames,
-  trustLabelNames,
-  trustLabelOrder,
-} from "@/lib/labels";
+import type { ClaimDetail } from "@/lib/api-types";
+import { formatStamp } from "@/lib/format";
+import { stanceNames, stanceOrder, thesisRelationNames } from "@/lib/labels";
 import { useIsAdmin } from "@/lib/use-is-admin";
 import { orpc } from "@/utils/orpc";
-
-const CLEAR = "__clear";
-
-const LabelOverride = ({
-  claimId,
-  current,
-}: {
-  claimId: string;
-  current: TrustLabel | null;
-}) => {
-  const id = useId();
-  const queryClient = useQueryClient();
-  const [value, setValue] = useState<string>(
-    current ?? trustLabelOrder[0] ?? ""
-  );
-  const [note, setNote] = useState("");
-  const override = useMutation(
-    orpc.admin.corrections.overrideLabel.mutationOptions({
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({ queryKey: orpc.ledger.key() });
-        toast.success(
-          value === CLEAR ? "Override cleared" : "Label overridden"
-        );
-        setNote("");
-      },
-      onError: (error) => toast.error(error.message),
-    })
-  );
-  return (
-    <form
-      className="space-y-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        override.mutate({
-          claimId,
-          label: oneOf(trustLabelOrder, value) ?? null,
-          note: note.trim() || null,
-        });
-      }}
-    >
-      <Field label="Label" htmlFor={`${id}-label`}>
-        <NativeSelect
-          id={`${id}-label`}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          className="w-full"
-        >
-          {trustLabelOrder.map((label) => (
-            <option key={label} value={label}>
-              {trustLabelNames[label]}
-            </option>
-          ))}
-          <option value={CLEAR}>Clear override</option>
-        </NativeSelect>
-      </Field>
-      <Field label="Note" htmlFor={`${id}-note`}>
-        <Input
-          id={`${id}-note`}
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-      </Field>
-      <Button
-        type="submit"
-        size="sm"
-        disabled={override.isPending}
-        className="w-full"
-      >
-        {override.isPending ? "Saving" : "Apply"}
-      </Button>
-    </form>
-  );
-};
 
 const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
   const { claim } = detail;
@@ -176,7 +92,11 @@ const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
               <h2 className="smallcaps border-rule mb-3 border-b pb-1 text-[10px]">
                 Override label
               </h2>
-              <LabelOverride claimId={claim.id} current={claim.trustLabel} />
+              <LabelOverride
+                targetType="claim"
+                targetId={claim.id}
+                current={claim.trustLabel}
+              />
             </div>
           ) : null}
           <div>

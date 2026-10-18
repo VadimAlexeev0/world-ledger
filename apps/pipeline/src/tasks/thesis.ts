@@ -24,6 +24,7 @@ import {
 } from "@world-ledger/llm/prompts/thesis";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
+import { labelOverrideFor } from "../label-override";
 import type { Services } from "../services";
 import { queryVectors, upsertVectors } from "../vectors";
 import { THESIS_SETTLE_SECONDS, enqueueTasks } from "./messages";
@@ -226,7 +227,9 @@ export const assessThesis = async (
     schema: thesisAssessmentSchema,
     refId: thesisId,
   });
-  const label = deriveThesisLabel(evidence);
+  const label =
+    (await labelOverrideFor(db, "thesis", thesisId)) ??
+    deriveThesisLabel(evidence);
   const now = new Date();
   await db.batch([
     db.insert(assessment).values({

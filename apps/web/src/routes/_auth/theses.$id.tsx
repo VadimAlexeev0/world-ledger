@@ -4,6 +4,7 @@ import { cn } from "@world-ledger/ui/lib/utils";
 
 import AssessmentHistory from "@/components/assessment-history";
 import EmptyState, { ErrorState } from "@/components/empty-state";
+import LabelOverride from "@/components/label-override";
 import MarkerNotices from "@/components/marker-notice";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
@@ -11,6 +12,7 @@ import { TrustBadge } from "@/components/trust-badge";
 import type { ThesisDetail, ThesisRelation } from "@/lib/api-types";
 import { formatDate, formatStamp, plural } from "@/lib/format";
 import { thesisRelationNames, thesisRelationOrder } from "@/lib/labels";
+import { useIsAdmin } from "@/lib/use-is-admin";
 import { orpc } from "@/utils/orpc";
 
 const relationRule: Record<ThesisRelation, string> = {
@@ -77,6 +79,7 @@ const Evidence = ({
 const ThesisPage = () => {
   const { id } = Route.useParams();
   const query = useQuery(orpc.ledger.thesis.queryOptions({ input: { id } }));
+  const isAdmin = useIsAdmin();
   if (query.isPending) {
     return <ArticleSkeleton />;
   }
@@ -129,6 +132,17 @@ const ThesisPage = () => {
       <Section title="Assessment history">
         <AssessmentHistory assessments={assessments} />
       </Section>
+      {isAdmin ? (
+        <Section title="Override label">
+          <div className="max-w-xs">
+            <LabelOverride
+              targetType="thesis"
+              targetId={thesis.id}
+              current={thesis.trustLabel}
+            />
+          </div>
+        </Section>
+      ) : null}
     </Page>
   );
 };

@@ -4,7 +4,6 @@ import {
   assertion,
   claim,
   claimRelation,
-  correction,
   entity,
   event,
   eventUpdate,
@@ -27,6 +26,7 @@ import {
 } from "@world-ledger/llm/prompts/assess";
 import { and, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 
+import { labelOverrideFor } from "../label-override";
 import { addMarker } from "../markers";
 import type { Services } from "../services";
 import { THESIS_SETTLE_SECONDS, enqueueTasks } from "./messages";
@@ -130,28 +130,6 @@ const flagFlapping = async (services: Services, claimId: string) => {
   }
 };
 
-/** The owner's latest label override for a claim, if any: it outranks the rules (D21). */
-const labelOverrideFor = async (
-  { db }: Services,
-  claimId: string
-): Promise<TrustLabel | null> => {
-  const [latest] = await db
-    .select({ payload: correction.payload })
-    .from(correction)
-    .where(
-      and(
-        eq(correction.kind, "label_override"),
-        eq(correction.targetType, "claim"),
-        eq(correction.targetId, claimId)
-      )
-    )
-    .orderBy(desc(correction.createdAt))
-    .limit(1);
-  return (
-    (latest?.payload as { label: TrustLabel | null } | undefined)?.label ?? null
-  );
-};
-
 /** Assesses one claim: the model judges dimensions, rules derive the label (D8). */
 export const assessClaim = async (
   services: Services,
@@ -249,7 +227,8 @@ export const assessClaim = async (
     provenance_health: provenanceHealth(assertions.map((a) => a.provenance)),
   };
   const label =
-    (await labelOverrideFor(services, claimId)) ?? deriveTrustLabel(dimensions);
+    (await labelOverrideFor(db, "claim", claimId)) ??
+    deriveTrustLabel(dimensions);
   const previous = row.claim.trustLabel;
   const now = new Date();
   await db.batch([

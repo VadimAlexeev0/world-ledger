@@ -151,7 +151,8 @@ const correctionsRouter = {
   overrideLabel: adminProcedure
     .input(
       z.object({
-        claimId: z.string(),
+        targetType: z.enum(["claim", "thesis"]),
+        targetId: z.string(),
         label: z.enum(trustLabels).nullable(),
         note,
       })

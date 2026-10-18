@@ -5,6 +5,7 @@ import {
   entity,
   event,
   eventUpdate,
+  thesis,
   trustLabels,
   uncertaintyMarker,
 } from "@world-ledger/db/schema/ledger";
@@ -40,7 +41,8 @@ export const correctionRequestSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("label_override"),
-    claimId: z.string(),
+    targetType: z.enum(["claim", "thesis"]),
+    targetId: z.string(),
     label: z.enum(trustLabels).nullable(),
     note: z.string().nullish(),
     authorId: z.string(),
@@ -293,18 +295,67 @@ const splitEvent = async (
   return { correctionId: id, eventId: newEventId };
 };
 
-const overrideLabel = async (
+type LabelOverrideRequest = Extract<
+  CorrectionRequest,
+  { kind: "label_override" }
+>;
+
+// A thesis label is derived state: setting it never bumps updated_at, which tracks evidence.
+const overrideThesisLabel = async (
   services: Services,
-  request: Extract<CorrectionRequest, { kind: "label_override" }>
+  request: LabelOverrideRequest
 ) => {
   const { db, env } = services;
   const [row] = await db
     .select()
-    .from(claim)
-    .where(eq(claim.id, request.claimId))
+    .from(thesis)
+    .where(eq(thesis.id, request.targetId))
     .limit(1);
   if (!row) {
-    throw new Error(`Claim ${request.claimId} does not exist`);
+    throw new Error(`Thesis ${request.targetId} does not exist`);
+  }
+  const id = newId("cor");
+  await db.insert(correction).values({
+    id,
+    kind: "label_override",
+    targetType: "thesis",
+    targetId: row.id,
+    payload: { label: request.label, previous: row.trustLabel },
+    note: request.note ?? null,
+    authorId: request.authorId,
+  });
+  if (request.label === null) {
+    await db
+      .update(thesis)
+      .set({ updatedAt: new Date() })
+      .where(eq(thesis.id, row.id));
+    await enqueueTasks(env.TASK_QUEUE, [
+      { kind: "assess_thesis", thesisId: row.id },
+    ]);
+    return { correctionId: id };
+  }
+  await db.run(sql`update thesis set trust_label = ${request.label},
+    label_changed_at = case when trust_label is ${request.label} then label_changed_at else ${Date.now()} end
+    where id = ${row.id}`);
+  await env.FEED_HUB.getByName("global").ping();
+  return { correctionId: id };
+};
+
+const overrideLabel = async (
+  services: Services,
+  request: LabelOverrideRequest
+) => {
+  if (request.targetType === "thesis") {
+    return overrideThesisLabel(services, request);
+  }
+  const { db, env } = services;
+  const [row] = await db
+    .select()
+    .from(claim)
+    .where(eq(claim.id, request.targetId))
+    .limit(1);
+  if (!row) {
+    throw new Error(`Claim ${request.targetId} does not exist`);
   }
   const id = newId("cor");
   await db.insert(correction).values({
