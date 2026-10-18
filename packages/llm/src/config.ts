@@ -3,6 +3,7 @@ export const stages = [
   "extract",
   "resolve",
   "match",
+  "place",
   "gate",
   "integrate",
   "assess",
@@ -55,6 +56,12 @@ export const stageConfig: Record<Stage, StageConfig> = {
     effort: "medium",
     escalatedEffort: "high",
     maxTokens: 16_000,
+  },
+  // One call per document: placement of every occurrence and linking of every claim.
+  place: {
+    model: HAIKU,
+    effort: "medium",
+    maxTokens: 32_000,
   },
   gate: {
     model: HAIKU,

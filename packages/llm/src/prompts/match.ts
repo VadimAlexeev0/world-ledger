@@ -2,7 +2,7 @@ import { escapeData } from "./escape";
 
 export const MATCH_PROMPT_VERSION = "match-3";
 
-const MATCH_RULES = `An event in World Ledger is one real-world happening, or one developing situation, scoped at the level a reader follows it: "the strike on the Aram fuel depot", "the 2026 Velorian presidential election", "talks between Veloria and Kestria in Geneva". Every document that reports on the same happening must attach to the same event, whatever its language, outlet or angle, including outlets that dispute what happened. Reports of a different happening must not attach, even when the actors, place and topic are the same.
+export const MATCH_RULES = `An event in World Ledger is one real-world happening, or one developing situation, scoped at the level a reader follows it: "the strike on the Aram fuel depot", "the 2026 Velorian presidential election", "talks between Veloria and Kestria in Geneva". Every document that reports on the same happening must attach to the same event, whatever its language, outlet or angle, including outlets that dispute what happened. Reports of a different happening must not attach, even when the actors, place and topic are the same.
 
 Attach when the occurrence is the same happening as a candidate event: same core action, compatible time and place, overlapping participants. A follow-up that adds information, a casualty update, a denial, a reaction or an official statement about the happening attaches to it.
 

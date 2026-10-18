@@ -4,6 +4,7 @@ import { BUNDLE_PROMPT_VERSION } from "./prompts/bundle";
 import { EXTRACT_PROMPT_VERSION } from "./prompts/extract";
 import { INTEGRATE_PROMPT_VERSION } from "./prompts/integrate";
 import { MATCH_PROMPT_VERSION } from "./prompts/match";
+import { PLACE_PROMPT_VERSION } from "./prompts/place";
 import { RESOLVE_PROMPT_VERSION } from "./prompts/resolve";
 import { THESIS_PROMPT_VERSION } from "./prompts/thesis";
 import { TRIAGE_PROMPT_VERSION } from "./prompts/triage";
@@ -13,6 +14,7 @@ const promptVersions = {
   extract: EXTRACT_PROMPT_VERSION,
   resolve: RESOLVE_PROMPT_VERSION,
   match: MATCH_PROMPT_VERSION,
+  place: PLACE_PROMPT_VERSION,
   integrate: INTEGRATE_PROMPT_VERSION,
   assess: ASSESS_PROMPT_VERSION,
   thesis: THESIS_PROMPT_VERSION,

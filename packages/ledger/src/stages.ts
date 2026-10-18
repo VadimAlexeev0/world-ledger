@@ -1,5 +1,6 @@
 // Structured outputs of the smaller pipeline stages.
 import {
+  claimRelationKinds,
   impacts,
   levels,
   thesisRelations,
@@ -104,3 +105,36 @@ export const thesisAssessmentSchema = z.object({
 });
 
 export type ThesisAssessmentOutput = z.infer<typeof thesisAssessmentSchema>;
+
+// One document's placement: keys first and constrained to the document's own, so decoding
+// cannot drift onto another occurrence or claim.
+export const placementSchema = (
+  occurrenceKeys: [string, ...string[]],
+  claimKeys: [string, ...string[]]
+) =>
+  z.object({
+    occurrences: z.array(
+      z.object({
+        key: z.enum(occurrenceKeys),
+        action: z.enum(["attach", "create"]),
+        event_id: z.string().nullable(),
+        confidence: z.enum(levels),
+        alternative_event_id: z.string().nullable(),
+        reason: z.string(),
+        claims: z.array(
+          z.object({
+            key: z.enum(claimKeys),
+            same_as: z.string().nullable(),
+            relation: z
+              .object({
+                kind: z.enum(claimRelationKinds),
+                claim_id: z.string(),
+              })
+              .nullable(),
+          })
+        ),
+      })
+    ),
+  });
+
+export type Placement = z.infer<ReturnType<typeof placementSchema>>;
