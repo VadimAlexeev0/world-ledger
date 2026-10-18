@@ -4,6 +4,7 @@ import { document, ingestRun } from "@world-ledger/db/schema/ingest";
 import { parseFeed } from "./feed";
 import type { FeedItem } from "./feed";
 import { FetchFailureError, USER_AGENT } from "./fetch-page";
+import { sourceTrims } from "./sources";
 import type { SourceDefinition } from "./sources";
 import { canonicalizeUrl, isSkippedPage, sha256 } from "./url";
 
@@ -37,6 +38,9 @@ const canonicalOrNull = (url: string): string | null => {
 const isFresh = (publishedAt: Date | null, now: Date) =>
   !(publishedAt && now.getTime() - publishedAt.getTime() > MAX_ITEM_AGE_MS);
 
+const isTrimmedPath = (url: string, src: SourceDefinition) =>
+  sourceTrims[src.id]?.skipPath?.test(new URL(url).pathname) === true;
+
 // An item in another language than its source's is a translation desk's copy (Reuters /fr/).
 const inSourceLanguage = (item: FeedItem, src: SourceDefinition) =>
   !item.language || item.language.startsWith(src.language);
@@ -53,6 +57,7 @@ const readFeed = async (
     return url &&
       isFresh(item.publishedAt, now) &&
       inSourceLanguage(item, src) &&
+      !isTrimmedPath(url, src) &&
       !isSkippedPage(url)
       ? [{ item, url }]
       : [];

@@ -618,3 +618,19 @@ export const sources: SourceDefinition[] = [
     fetchMode: "browser",
   },
 ];
+
+export interface SourceTrim {
+  // Pages of the feed outside the outlet's own national or world reporting.
+  skipPath?: RegExp;
+  // Copies credited only to news agencies, which the outlet relays rather than reports.
+  skipAgencyCopies?: boolean;
+}
+
+// Outlets whose feeds mix their own reporting with local pages and agency relays (2026-10-18).
+export const sourceTrims: Record<string, SourceTrim> = {
+  // State and city desks (/news/national/<state>/…, /news/cities/…) and AFP/AP/PTI copies.
+  thehindu: {
+    skipPath: /^\/news\/(?:cities\/|national\/[^/]+\/[^/]+\/article)/u,
+    skipAgencyCopies: true,
+  },
+};

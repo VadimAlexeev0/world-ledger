@@ -7,7 +7,7 @@ import type { ExtractedArticle } from "./extract";
 import { FetchFailureError, fetchDirect } from "./fetch-page";
 import { findSameSourceMatch } from "./near-duplicate";
 import type { SameSourceMatch } from "./near-duplicate";
-import { sources } from "./sources";
+import { sourceTrims, sources } from "./sources";
 import { sha256 } from "./url";
 
 export type RenderPage = (url: string) => Promise<string>;
@@ -66,15 +66,42 @@ export const soleWireCredit = (byline: string | null): string | null => {
   return directWires.has(credit) ? credit : null;
 };
 
+const AGENCY =
+  "afp|ap|pti|ani|ians|reuters|associated press|the associated press|agence france-presse|xinhua|dpa|efe|bloomberg";
+const AGENCIES_ONLY = new RegExp(
+  `^(?:${AGENCY})(?:\\s*(?:,|&|/|and)\\s*(?:${AGENCY}))*$`,
+  "iu"
+);
+
+/** Whether a byline credits news agencies alone ("AFP", "By AP and Reuters"). */
+export const isAgencyCopy = (byline: string | null): boolean =>
+  AGENCIES_ONLY.test((byline ?? "").trim().replace(BYLINE_PREFIX, ""));
+
+// Why a captured copy adds nothing to the ledger, if it does not.
+const relayReason = (
+  sourceId: string,
+  sourceKind: string,
+  byline: string | null
+): string | null => {
+  if (sourceKind === "wire") {
+    return null;
+  }
+  const wire = soleWireCredit(byline);
+  if (wire) {
+    return `Copy credited to ${wire}, which is read directly`;
+  }
+  if (sourceTrims[sourceId]?.skipAgencyCopies && isAgencyCopy(byline)) {
+    return `Agency copy (${byline}) relayed by this outlet`;
+  }
+  return null;
+};
+
 const captureOutcome = (
   match: SameSourceMatch | null,
-  wire: string | null
+  relay: string | null
 ): { status: CaptureResult; reason: string | null } => {
-  if (wire) {
-    return {
-      status: "skipped",
-      reason: `Copy credited to ${wire}, which is read directly`,
-    };
+  if (relay) {
+    return { status: "skipped", reason: relay };
   }
   if (!match) {
     return { status: "fetched", reason: null };
@@ -157,7 +184,7 @@ export const captureDocument = async (
   // The body is kept either way, so an admin can still reprocess a document the check got wrong.
   const outcome = captureOutcome(
     match,
-    row.sourceKind === "wire" ? null : soleWireCredit(article.byline)
+    relayReason(row.sourceId, row.sourceKind, article.byline)
   );
   await db
     .update(document)

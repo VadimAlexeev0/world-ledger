@@ -33,6 +33,15 @@ export const judgeTriage = (
     refId: doc.id,
   });
 
+// Local or routine happenings are not worth full extraction (budget decision, 2026-10-18).
+export const isAdmitted = (triage: Triage): boolean =>
+  triage.newsworthy && triage.impact !== "low";
+
+const skipReason = (triage: Triage): string =>
+  triage.newsworthy
+    ? `triage: low impact: ${triage.reason}`
+    : `triage: ${triage.reason}`;
+
 export const triageDocument = async (
   services: Services,
   doc: LoadedDocument,
@@ -42,13 +51,9 @@ export const triageDocument = async (
   await services.db
     .update(document)
     .set(
-      triage.newsworthy
+      isAdmitted(triage)
         ? { triage }
-        : {
-            triage,
-            status: "skipped",
-            failureReason: `triage: ${triage.reason}`,
-          }
+        : { triage, status: "skipped", failureReason: skipReason(triage) }
     )
     .where(eq(document.id, doc.id));
   return triage;

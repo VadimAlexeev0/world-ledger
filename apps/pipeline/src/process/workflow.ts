@@ -18,7 +18,7 @@ import { extractDocument } from "./extract";
 import { matchOccurrences, participantEntityIds } from "./match";
 import type { OccurrenceDecision } from "./match";
 import { resolveMentions } from "./resolve";
-import { triageDocument } from "./triage";
+import { isAdmitted, triageDocument } from "./triage";
 
 export interface ProcessDocumentParams {
   documentId: string;
@@ -102,7 +102,7 @@ export class ProcessDocument extends WorkflowEntrypoint<
           .where(eq(document.id, documentId));
         const text = await loadBody(this.env, doc.bodyKey);
         const result = await triageDocument(services, doc, text);
-        return { newsworthy: result.newsworthy, impact: result.impact };
+        return { newsworthy: isAdmitted(result), impact: result.impact };
       })
     );
     if (!triage?.newsworthy) {
