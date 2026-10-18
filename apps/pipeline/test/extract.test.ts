@@ -92,6 +92,14 @@ describe("extractArticle", () => {
     expect(text).not.toContain("Published in Dawn");
   });
 
+  it("keeps a lead set apart from the body", () => {
+    const html = `<html><body><h3 class="lead">TEHRAN – Settlers attacked diplomats, the minister said.</h3>
+      <div class="story"><p>${paragraph}</p><p>${paragraph}</p></div></body></html>`;
+    const text = extractArticle(html, { lead: "h3.lead" })?.text ?? "";
+    expect(text.startsWith("TEHRAN – Settlers attacked diplomats")).toBe(true);
+    expect(text).toContain("Officials said the talks");
+  });
+
   it("returns null when no substantive body exists", () => {
     const html = `<html><body><p>Subscribe to read this article.</p></body></html>`;
     expect("Subscribe to read this article.".length).toBeLessThan(

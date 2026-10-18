@@ -1236,6 +1236,13 @@ export const sourceTrims: Record<string, SourceTrim> = {
   },
   japanmofa: { dropLines: /^(?:Top > .+|Press Releases)$/u },
   chinamod: { dropLines: /^loading\.\.\.$/u },
+  // Leads that name the speaker and the occasion, which the body leaves out ("Vladimir Putin sent
+  // greetings…", "The minister delivers remarks at…").
+  tasnim: { lead: "h3.lead" },
+  kremlin: { lead: ".read__lead" },
+  number10: { lead: ".gem-c-lead-paragraph" },
+  fcdo: { lead: ".gem-c-lead-paragraph" },
+  ukmod: { lead: ".gem-c-lead-paragraph" },
   // Its sign-off: the credit, the time and a serial number.
   spa: { dropLines: /^(?:-- SPA|\d\d:\d\d Local Time \d\d:\d\d GMT|\d{4})$/u },
 };

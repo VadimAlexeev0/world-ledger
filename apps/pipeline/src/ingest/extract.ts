@@ -18,6 +18,9 @@ export interface PageFurniture {
   strip?: string;
   // Whole lines of the extracted text to drop.
   dropLines?: RegExp;
+  // The lead paragraph, when the site sets it apart from the body (Tasnim's opening sentence,
+  // which names who said what, sits above the story).
+  lead?: string;
 }
 
 // Invisible characters scattered through the text (Reuters puts zero-width spaces inside words):
@@ -191,6 +194,26 @@ const splitBodyText = (document: HtmlDocument): string | null => {
   return null;
 };
 
+const SPACING = /\s+/gu;
+
+// A lead is one paragraph, however the page's source wraps it.
+const leadText = (document: HtmlDocument, selector?: string): string =>
+  selector
+    ? normalizeText(
+        (document.querySelector(selector)?.textContent ?? "").replaceAll(
+          SPACING,
+          " "
+        )
+      )
+    : "";
+
+// Lines are matched once spacing is normalised, then the gaps they leave are closed.
+const cleanText = (raw: string, dropLines?: RegExp): string =>
+  normalizeText(dropFurnitureLines(normalizeText(raw), dropLines));
+
+const withLead = (lead: string, body: string): string =>
+  lead && !body.includes(lead) ? `${lead}\n${body}` : body;
+
 /** Extracts the readable article body from a page's HTML. Returns null when no body is found. */
 export const extractArticle = (
   html: string,
@@ -205,17 +228,11 @@ export const extractArticle = (
   );
   stripOverlays(document);
   stripFurniture(document, furniture.strip);
+  const lead = leadText(document, furniture.lead);
   const split = splitBodyText(document);
   const article = new Readability(document as never).parse();
-  // Lines are matched once spacing is normalised, then the gaps they leave are closed.
-  const text = normalizeText(
-    dropFurnitureLines(
-      normalizeText(
-        split ?? (article?.content ? blockText(article.content) : "")
-      ),
-      furniture.dropLines
-    )
-  );
+  const raw = split ?? (article?.content ? blockText(article.content) : "");
+  const text = withLead(lead, cleanText(raw, furniture.dropLines));
   if (text.length < MIN_BODY_CHARS) {
     return null;
   }
