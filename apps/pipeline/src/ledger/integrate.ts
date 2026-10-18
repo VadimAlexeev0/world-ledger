@@ -734,25 +734,25 @@ const applyEffects = async (
   const { db, env } = services;
   const eventId = current.id;
   const created = new Set(effects.newClaims.map((c) => c.id));
+  const existing = effects.touchedClaimIds.filter((id) => !created.has(id));
   await enqueueTasks(env.TASK_QUEUE, [
-    ...effects.newClaims.map((c) => ({
-      kind: "assess_claim" as const,
-      claimId: c.id,
-    })),
+    ...(created.size > 0
+      ? [{ kind: "assess_claims" as const, eventId, claimIds: [...created] }]
+      : []),
     ...effects.newDurableClaimIds.map((claimId) => ({
       kind: "match_thesis" as const,
       claimId,
     })),
   ]);
   // Existing claims are reassessed once their evidence settles: a burst of reports on a busy
-  // event costs one reassessment per claim, and the evidence key skips it when nothing changed.
-  await enqueueTasks(
-    env.TASK_QUEUE,
-    effects.touchedClaimIds
-      .filter((claimId) => !created.has(claimId))
-      .map((claimId) => ({ kind: "assess_claim" as const, claimId })),
-    { delaySeconds: ASSESS_SETTLE_SECONDS }
-  );
+  // event costs one reassessment, and the evidence key skips claims whose evidence is unchanged.
+  if (existing.length > 0) {
+    await enqueueTasks(
+      env.TASK_QUEUE,
+      [{ kind: "assess_claims", eventId, claimIds: existing }],
+      { delaySeconds: ASSESS_SETTLE_SECONDS }
+    );
+  }
   const claimRecords = effects.newClaims.map((c) => ({
     id: c.id,
     text: c.proposition,

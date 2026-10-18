@@ -31,7 +31,7 @@ import { findStrandedDocuments, settleStuckDocuments } from "./ingest/sweep";
 import { addMarker } from "./markers";
 import { errorMessage, isFinalLlmError, isRefusal } from "./refusal";
 import { autoProcessing, createServices, hasLlm } from "./services";
-import { assessClaim } from "./tasks/assess";
+import { assessClaims } from "./tasks/assess";
 import { OPTIONAL_BUDGET_SHARE, isOverBudget } from "./tasks/budget";
 import { sendMarkerDigest } from "./tasks/digest";
 import { taskTarget } from "./tasks/messages";
@@ -40,6 +40,7 @@ import { assessThesis, matchThesis } from "./tasks/thesis";
 import { upsertVectors } from "./vectors";
 
 export { EvalRun } from "./evals/run";
+export { TrialRun } from "./evals/trial";
 export { CreationGate } from "./ledger/gate";
 export { EventIntegrator } from "./ledger/integrator";
 export { FeedHub } from "./ledger/feed-hub";
@@ -234,8 +235,8 @@ const runTask = (
   services: ReturnType<typeof createServices>,
   task: TaskMessage
 ) => {
-  if (task.kind === "assess_claim") {
-    return assessClaim(services, task.claimId);
+  if (task.kind === "assess_claims") {
+    return assessClaims(services, task.eventId, task.claimIds);
   }
   if (task.kind === "match_thesis") {
     return matchThesis(services, task.claimId);

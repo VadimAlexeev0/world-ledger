@@ -73,6 +73,11 @@ export const assessmentSchema = z.object({
 
 export type AssessmentOutput = z.infer<typeof assessmentSchema>;
 
+// One call judges several claims of one event; each item names its claim by the prompt's key.
+export const assessmentBatchSchema = z.object({
+  assessments: z.array(assessmentSchema.extend({ claim: z.string() })),
+});
+
 export const thesisMatchSchema = z.object({
   action: z.enum(["link", "create", "none"]),
   thesis_id: z.string().nullable(),

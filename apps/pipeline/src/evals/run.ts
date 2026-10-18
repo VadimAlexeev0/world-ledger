@@ -155,7 +155,7 @@ const draftLabel = async (services: Services, documentId: string) => {
     services,
     doc,
     await loadBody(services.env, doc.bodyKey),
-    "label"
+    { stage: "label" }
   );
   await services.db
     .insert(goldLabel)

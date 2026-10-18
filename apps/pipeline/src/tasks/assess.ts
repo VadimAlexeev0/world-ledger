@@ -11,7 +11,8 @@ import {
 } from "@world-ledger/db/schema/ledger";
 import type { TrustLabel } from "@world-ledger/db/schema/ledger";
 import { newId } from "@world-ledger/ledger/ids";
-import { assessmentSchema } from "@world-ledger/ledger/stages";
+import { assessmentBatchSchema } from "@world-ledger/ledger/stages";
+import type { AssessmentOutput } from "@world-ledger/ledger/stages";
 import {
   TRUST_RULES_VERSION,
   clampCorroboration,
@@ -20,11 +21,13 @@ import {
 } from "@world-ledger/ledger/trust";
 import type { Dimensions } from "@world-ledger/ledger/trust";
 import { stageConfig } from "@world-ledger/llm/config";
+import type { Effort } from "@world-ledger/llm/config";
 import {
   ASSESS_PROMPT_VERSION,
   ASSESS_SYSTEM,
   buildAssessPrompt,
 } from "@world-ledger/llm/prompts/assess";
+import type { AssessClaimInput } from "@world-ledger/llm/prompts/assess";
 import { and, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { sha256 } from "../ingest/url";
@@ -38,6 +41,9 @@ const DAY_MS = 86_400_000;
 const FLAP_THRESHOLD = 2;
 // Competing claims shown to the assessor; also keeps the lookup under D1's parameter limit.
 const MAX_COMPETING = 20;
+// Claims judged in one call: enough to share the event's context, few enough to keep each
+// judgement focused and the answer well inside the output budget.
+const ASSESS_BATCH = 8;
 
 const provenanceHealth = (
   states: string[]
@@ -176,35 +182,9 @@ const flagFlapping = async (services: Services, claimId: string) => {
   }
 };
 
-/** Assesses one claim: the model judges dimensions, rules derive the label (D8). */
-export const assessClaim = async (
-  services: Services,
-  claimId: string
-): Promise<void> => {
-  const { db, llm, env } = services;
-  const [row] = await db
-    .select({
-      claim,
-      eventTitle: event.title,
-      eventSummary: event.summary,
-      understanding: event.understanding,
-    })
-    .from(claim)
-    .innerJoin(event, eq(event.id, claim.eventId))
-    .where(eq(claim.id, claimId))
-    .limit(1);
-  if (!row || row.claim.supersededBy) {
-    return;
-  }
-  const [latest] = await db
-    .select({ version: assessment.version, basisKey: assessment.basisKey })
-    .from(assessment)
-    .where(
-      and(eq(assessment.targetType, "claim"), eq(assessment.targetId, claimId))
-    )
-    .orderBy(desc(assessment.version))
-    .limit(1);
+type AssertionRow = Awaited<ReturnType<typeof loadAssertions>>[number];
 
+const loadAssertions = async ({ db }: Services, claimId: string) => {
   const rows = await db
     .select({
       stance: assertion.stance,
@@ -225,8 +205,49 @@ export const assessClaim = async (
     .innerJoin(source, eq(source.id, assertion.sourceId))
     .leftJoin(entity, eq(entity.id, assertion.actorEntityId))
     .where(eq(assertion.claimId, claimId));
-  const assertions = rows.map((a) => ({ ...a, speaker: speakerKey(a) }));
-  const [competing, override] = await Promise.all([
+  return rows.map((a) => ({ ...a, speaker: speakerKey(a) }));
+};
+
+/** What one claim's assessment rests on, loaded once for judging and for writing. */
+export interface ClaimBasis {
+  claim: typeof claim.$inferSelect;
+  understanding: (typeof event.$inferSelect)["understanding"];
+  latestVersion: number;
+  assertions: AssertionRow[];
+  competing: Awaited<ReturnType<typeof loadCompeting>>;
+  override: TrustLabel | null;
+  basisKey: string;
+}
+
+/** The claim's basis, or null when it is superseded or its evidence was already judged. */
+export const loadBasis = async (
+  services: Services,
+  claimId: string,
+  { force = false } = {}
+): Promise<ClaimBasis | null> => {
+  const { db } = services;
+  const [row] = await db
+    .select({ claim, understanding: event.understanding })
+    .from(claim)
+    .innerJoin(event, eq(event.id, claim.eventId))
+    .where(eq(claim.id, claimId))
+    .limit(1);
+  if (!row || row.claim.supersededBy) {
+    return null;
+  }
+  const [[latest], assertions, competing, override] = await Promise.all([
+    db
+      .select({ version: assessment.version, basisKey: assessment.basisKey })
+      .from(assessment)
+      .where(
+        and(
+          eq(assessment.targetType, "claim"),
+          eq(assessment.targetId, claimId)
+        )
+      )
+      .orderBy(desc(assessment.version))
+      .limit(1),
+    loadAssertions(services, claimId),
     loadCompeting(services, claimId),
     labelOverrideFor(db, "claim", claimId),
   ]);
@@ -241,48 +262,126 @@ export const assessClaim = async (
     override,
   });
   // The latest assessment already judged this evidence: nothing it depends on has changed.
-  if (latest?.basisKey === basisKey) {
-    return;
+  if (!force && latest?.basisKey === basisKey) {
+    return null;
   }
+  return {
+    claim: row.claim,
+    understanding: row.understanding,
+    latestVersion: latest?.version ?? 0,
+    assertions,
+    competing,
+    override,
+    basisKey,
+  };
+};
 
+const toAssessClaim = (key: string, basis: ClaimBasis): AssessClaimInput => ({
+  key,
+  proposition: basis.claim.proposition,
+  modality: basis.claim.modality,
+  highImpact: basis.claim.highImpact,
+  assertions: basis.assertions.map((a) => ({
+    stance: a.stance,
+    actor: a.actor,
+    // The actor's dossier: what kind of party it is and where it sits.
+    actorDescription:
+      [a.actorType?.replace("_", " "), a.actorCountry, a.actorDescription]
+        .filter(Boolean)
+        .join(", ") || null,
+    // Intermediaries only: the actor and outlet are shown separately.
+    relayChain: a.relayChain.slice(1, -1).map((hop) => hop.label),
+    outlet: a.outlet,
+    originGroup: a.originGroup,
+    bloc: a.bloc,
+    span: a.spanEnglish ?? a.span,
+  })),
+  competing: basis.competing,
+  counts: {
+    speakers: new Set(basis.assertions.map((a) => a.speaker)).size,
+    originGroups: new Set(basis.assertions.map((a) => a.originGroup)).size,
+    blocs: new Set(basis.assertions.map((a) => a.bloc)).size,
+  },
+});
+
+export interface JudgeOptions {
+  effort?: Effort;
+  // Tags trial runs so their calls are told apart from live ones in cost records.
+  promptTag?: string;
+}
+
+/**
+ * One call judges up to a batch of one event's claims: the event context is read once and
+ * the reasoning about its parties is shared. Returns each judged claim's output by claim ID.
+ */
+export const judgeClaims = async (
+  { llm }: Services,
+  context: { eventId: string; title: string; summary: string },
+  bases: ClaimBasis[],
+  options: JudgeOptions = {}
+): Promise<Map<string, AssessmentOutput>> => {
+  const keyed = bases.map((basis, i) => ({ key: `k${i + 1}`, basis }));
   const output = await llm.run({
     stage: "assess",
-    promptVersion: ASSESS_PROMPT_VERSION,
+    promptVersion: options.promptTag
+      ? `${ASSESS_PROMPT_VERSION}+${options.promptTag}`
+      : ASSESS_PROMPT_VERSION,
     system: ASSESS_SYSTEM,
     prompt: buildAssessPrompt({
-      claim: {
-        id: claimId,
-        proposition: row.claim.proposition,
-        modality: row.claim.modality,
-        highImpact: row.claim.highImpact,
-      },
-      event: { title: row.eventTitle, summary: row.eventSummary },
-      assertions: assertions.map((a) => ({
-        stance: a.stance,
-        actor: a.actor,
-        // The actor's dossier: what kind of party it is and where it sits.
-        actorDescription:
-          [a.actorType?.replace("_", " "), a.actorCountry, a.actorDescription]
-            .filter(Boolean)
-            .join(", ") || null,
-        // Intermediaries only: the actor and outlet are shown separately.
-        relayChain: a.relayChain.slice(1, -1).map((hop) => hop.label),
-        outlet: a.outlet,
-        originGroup: a.originGroup,
-        bloc: a.bloc,
-        span: a.spanEnglish ?? a.span,
-      })),
-      competing,
-      counts: {
-        speakers: new Set(assertions.map((a) => a.speaker)).size,
-        originGroups: new Set(assertions.map((a) => a.originGroup)).size,
-        blocs: new Set(assertions.map((a) => a.bloc)).size,
-      },
+      event: { title: context.title, summary: context.summary },
+      claims: keyed.map(({ key, basis }) => toAssessClaim(key, basis)),
     }),
-    schema: assessmentSchema,
-    refId: claimId,
+    schema: assessmentBatchSchema,
+    refId: context.eventId,
+    effort: options.effort,
   });
+  const byKey = new Map(output.assessments.map((a) => [a.claim, a]));
+  const judged = new Map<string, AssessmentOutput>();
+  for (const { key, basis } of keyed) {
+    const item = byKey.get(key);
+    if (item) {
+      judged.set(basis.claim.id, item);
+    }
+  }
+  return judged;
+};
 
+const judgeAll = async (
+  services: Services,
+  context: { eventId: string; title: string; summary: string },
+  bases: ClaimBasis[]
+) => {
+  const judged = new Map<string, AssessmentOutput>();
+  for (let i = 0; i < bases.length; i += ASSESS_BATCH) {
+    // oxlint-disable-next-line no-await-in-loop -- batches of one event run in turn, each one call
+    const batch = await judgeClaims(
+      services,
+      context,
+      bases.slice(i, i + ASSESS_BATCH)
+    );
+    for (const [id, out] of batch) {
+      judged.set(id, out);
+    }
+  }
+  // A claim the model skipped gets one call of its own; a second miss is left to a marker.
+  const missed = bases.filter((b) => !judged.has(b.claim.id));
+  if (missed.length > 0) {
+    const retry = await judgeClaims(services, context, missed);
+    for (const [id, out] of retry) {
+      judged.set(id, out);
+    }
+  }
+  return judged;
+};
+
+const applyAssessment = async (
+  services: Services,
+  basis: ClaimBasis,
+  output: AssessmentOutput
+) => {
+  const { db, env } = services;
+  const { claim: row, assertions, override, basisKey } = basis;
+  const claimId = row.id;
   const backing = assertions.filter(
     (a) => a.stance === "asserts" || a.stance === "supports"
   );
@@ -295,14 +394,14 @@ export const assessClaim = async (
     provenance_health: provenanceHealth(assertions.map((a) => a.provenance)),
   };
   const label = override ?? deriveTrustLabel(dimensions);
-  const previous = row.claim.trustLabel;
+  const previous = row.trustLabel;
   const now = new Date();
   await db.batch([
     db.insert(assessment).values({
       id: newId("asm"),
       targetType: "claim",
       targetId: claimId,
-      version: (latest?.version ?? 0) + 1,
+      version: basis.latestVersion + 1,
       dimensions,
       incentives: output.incentives,
       rationale: output.rationale,
@@ -310,7 +409,7 @@ export const assessClaim = async (
       rulesVersion: TRUST_RULES_VERSION,
       model: stageConfig.assess.model,
       promptVersion: ASSESS_PROMPT_VERSION,
-      basisUpdatedAt: row.claim.updatedAt,
+      basisUpdatedAt: row.updatedAt,
       basisKey,
     }),
     // Raw SQL: the label is derived state and must not bump updated_at, which tracks evidence.
@@ -318,16 +417,15 @@ export const assessClaim = async (
       label_changed_at = case when trust_label is ${label} then label_changed_at else ${now.getTime()} end
       where id = ${claimId}`),
   ]);
-  await refreshTrustSummary(services, row.claim.eventId);
 
   // A trust change on an assessed claim is a material update (D5).
   if (previous && previous !== label) {
     await db.insert(eventUpdate).values({
       id: newId("up"),
-      eventId: row.claim.eventId,
+      eventId: row.eventId,
       kind: "assessment",
       material: true,
-      headline: `Now ${label}: ${row.claim.proposition}`,
+      headline: `Now ${label}: ${row.proposition}`,
       detail: { claimId, from: previous, to: label },
       claimIds: [claimId],
       documentIds: [],
@@ -335,20 +433,20 @@ export const assessClaim = async (
     await db
       .update(event)
       .set({ lastMaterialAt: now })
-      .where(eq(event.id, row.claim.eventId));
+      .where(eq(event.id, row.eventId));
     await env.FEED_HUB.getByName("global").ping();
     await flagFlapping(services, claimId);
   }
-  if (row.claim.highImpact && dimensions.independent_corroboration === "none") {
+  if (row.highImpact && dimensions.independent_corroboration === "none") {
     await addMarker(db, {
       kind: "high_impact_single_origin",
       targetType: "claim",
       targetId: claimId,
-      message: `High-impact claim (${row.claim.highImpact}) rests on a single origin`,
+      message: `High-impact claim (${row.highImpact}) rests on a single origin`,
     });
   }
   // Only when the current understanding depends on a claim no identified speaker vouches for (§5.4).
-  const cited = (row.understanding?.statements ?? []).some((st) =>
+  const cited = (basis.understanding?.statements ?? []).some((st) =>
     st.claimIds.includes(claimId)
   );
   if (cited && !assertions.some((a) => a.provenance === "complete")) {
@@ -380,4 +478,42 @@ export const assessClaim = async (
   await enqueueTasks(env.TASK_QUEUE, followUps, {
     delaySeconds: THESIS_SETTLE_SECONDS,
   });
+};
+
+/** Assesses an event's claims: the model judges dimensions, rules derive each label (D8). */
+export const assessClaims = async (
+  services: Services,
+  eventId: string,
+  claimIds: string[]
+): Promise<void> => {
+  const { db } = services;
+  const [current] = await db
+    .select({ title: event.title, summary: event.summary })
+    .from(event)
+    .where(eq(event.id, eventId))
+    .limit(1);
+  if (!current) {
+    return;
+  }
+  const loaded = await Promise.all(
+    [...new Set(claimIds)].map((id) => loadBasis(services, id))
+  );
+  const bases = loaded.filter((b): b is ClaimBasis => b !== null);
+  if (bases.length === 0) {
+    return;
+  }
+  const judged = await judgeAll(services, { eventId, ...current }, bases);
+  for (const basis of bases) {
+    const output = judged.get(basis.claim.id);
+    // oxlint-disable-next-line no-await-in-loop -- each write is a small batch with per-claim follow-ups
+    await (output
+      ? applyAssessment(services, basis, output)
+      : addMarker(db, {
+          kind: "stage_failure",
+          targetType: "claim",
+          targetId: basis.claim.id,
+          message: "The assessor returned no judgement for this claim",
+        }));
+  }
+  await refreshTrustSummary(services, eventId);
 };

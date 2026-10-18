@@ -374,7 +374,7 @@ const overrideLabel = async (
       .set({ updatedAt: new Date() })
       .where(eq(claim.id, row.id));
     await enqueueTasks(env.TASK_QUEUE, [
-      { kind: "assess_claim", claimId: row.id },
+      { kind: "assess_claims", eventId: row.eventId, claimIds: [row.id] },
     ]);
     return { correctionId: id };
   }

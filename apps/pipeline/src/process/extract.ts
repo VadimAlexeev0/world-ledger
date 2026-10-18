@@ -6,6 +6,7 @@ import {
 import type { VerificationReport } from "@world-ledger/ledger/extraction";
 import { createSpanVerifier } from "@world-ledger/ledger/spans";
 import { stageConfig } from "@world-ledger/llm/config";
+import type { Effort } from "@world-ledger/llm/config";
 import {
   EXTRACT_PROMPT_VERSION,
   EXTRACT_SYSTEM,
@@ -15,16 +16,27 @@ import {
 import type { Services } from "../services";
 import type { LoadedDocument } from "./document";
 
+export interface ExtractionOptions {
+  stage?: "extract" | "label";
+  // Trial runs only: a variant's effort, system prompt and cost-record tag.
+  effort?: Effort;
+  system?: string;
+  promptTag?: string;
+}
+
 export const runExtraction = async (
   services: Services,
   doc: LoadedDocument,
   text: string,
-  stage: "extract" | "label" = "extract"
+  { stage = "extract", effort, system, promptTag }: ExtractionOptions = {}
 ): Promise<VerificationReport> => {
   const raw = await services.llm.run({
     stage,
-    promptVersion: EXTRACT_PROMPT_VERSION,
-    system: EXTRACT_SYSTEM,
+    promptVersion: promptTag
+      ? `${EXTRACT_PROMPT_VERSION}+${promptTag}`
+      : EXTRACT_PROMPT_VERSION,
+    system: system ?? EXTRACT_SYSTEM,
+    effort,
     prompt: buildExtractPrompt({
       sourceName: doc.sourceName,
       sourceCountry: doc.sourceCountry,

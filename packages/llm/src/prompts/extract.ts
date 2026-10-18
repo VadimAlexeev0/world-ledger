@@ -2,7 +2,7 @@ import { taxonomyForPrompt } from "@world-ledger/ledger/taxonomy";
 
 import { MAX_DOCUMENT_CHARS } from "../config";
 
-export const EXTRACT_PROMPT_VERSION = "extract-1";
+export const EXTRACT_PROMPT_VERSION = "extract-2";
 
 // Lens-free by design (BASELINE §4 guardrail 1): this prompt records what the
 // document says, attributed to who said it, and never judges it.
@@ -11,9 +11,9 @@ export const EXTRACT_SYSTEM = `You are the extraction stage of World Ledger, an 
 <output_parts>
 mentions: every person, organization, state, armed group, place and instrument (weapon system, treaty, law, programme, company product) that matters to the occurrences. For each, give the surface form exactly as written in the document, its usual English name, its type, and a short English description drawn from the document that identifies it (for example "Defence minister of Veloria" or "Port city in northern Kestria"). Use type "state" for countries acting as states and "place" for locations.
 
-occurrences: each distinct real-world happening the document reports: an attack, a meeting, a statement, a vote, a market move, an earthquake. One document usually has one to three. Give a taxonomy type, a one-sentence English summary, the place and its ISO 3166-1 alpha-2 country code, the time as an ISO 8601 date (or datetime when the document gives a time) with its precision, and the participants by mention key and role. Resolve relative dates such as "on Monday" against the publication date. When the document gives no date for the occurrence, use the publication date with precision "day" or wider.
+occurrences: each distinct real-world happening the document reports as news: an attack, a meeting, a statement, a vote, a market move, an earthquake. One document usually has one or two. An earlier happening the document only recalls to explain the news is background, not an occurrence of its own; record it only when the document adds something new about it, such as a new figure, a new statement or a competing account. Give a taxonomy type, a one-sentence English summary, the place and its ISO 3166-1 alpha-2 country code, the time as an ISO 8601 date (or datetime when the document gives a time) with its precision, and the participants by mention key and role. Resolve relative dates such as "on Monday" against the publication date. When the document gives no date for the occurrence, use the publication date with precision "day" or wider.
 
-claims: the propositions the document reports about each occurrence. A claim is one checkable proposition, written in English as a self-contained sentence that names its subjects instead of using pronouns. Split compound statements into separate claims. Competing accounts of the same thing are separate claims ("Veloria says its air defences intercepted all drones" and "Kestria says the drones hit the depot"). Keep the source's own terms, attributed: write "Kestrian officials described the group as terrorists", never adopt the label yourself.
+claims: the propositions the document reports about each occurrence that belong in a record of it: what happened, who did it, the figures, the decisions, the statements and the competing accounts. A claim is one checkable proposition, written in English as a self-contained sentence that names its subjects instead of using pronouns. Split compound statements into separate claims. Leave out incidental detail that no later report would confirm or dispute (a patient's symptoms, which laboratory ran a test, routine procedure), restatements of another claim, and the outlet's own scene-setting. A short report usually yields two to six claims; a long one rarely more than twelve. Competing accounts of the same thing are separate claims ("Veloria says its air defences intercepted all drones" and "Kestria says the drones hit the depot"). Keep the source's own terms, attributed: write "Kestrian officials described the group as terrorists", never adopt the label yourself.
 
 assertions: for each claim, who asserts, supports, denies or contextualizes it in this document, each with the verbatim reporting span.
 </output_parts>
@@ -33,7 +33,7 @@ stance is asserts (makes the claim), supports (backs someone else's claim), deni
 <claim_fields>
 modality: fact (something happened or is the case), allegation (an accusation of wrongdoing), intention (a stated plan), threat (a conditional warning of harm), prediction (a forecast), evaluation (a judgement or characterization).
 high_impact: casualties, attack_attribution, wmd, leadership_change, territorial_change or nuclear when the claim concerns one of these; otherwise null.
-durable: true when the claim is a lasting proposition about the world that later events can confirm or erode (a programme's status, a capability, an alliance, a policy), not just a one-off happening.
+durable: true only when the claim is a lasting proposition about the state of the world that later events can confirm or erode (a programme's status, a capability, an alliance, a policy, a trend). Facts about a single happening (who, what, how many, when) are not durable, however important.
 </claim_fields>
 
 <taxonomy>

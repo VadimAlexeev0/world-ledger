@@ -7,6 +7,7 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import "varlock/auto-load";
 
+import type { TrialParams } from "../../apps/pipeline/src/evals/trial-params";
 import type {
   CreationGateRpc,
   EventIntegratorRpc,
@@ -102,6 +103,10 @@ export const pipeline = Cloudflare.Worker(
         }>("ProcessDocument", { className: "ProcessDocument" }),
         EVAL_RUN: Cloudflare.Workflow<{ runId: string }>("EvalRun", {
           className: "EvalRun",
+        }),
+        // Stage variants on chosen inputs, outputs to R2, no ledger writes (tuning, §6.9).
+        TRIAL_RUN: Cloudflare.Workflow<TrialParams>("TrialRun", {
+          className: "TrialRun",
         }),
         INTEGRATOR:
           Cloudflare.DurableObject<EventIntegratorRpc>("EventIntegrator"),

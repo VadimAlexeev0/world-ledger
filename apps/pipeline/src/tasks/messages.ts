@@ -1,7 +1,8 @@
 import type { VectorRecord } from "../vectors";
 
 export type TaskMessage =
-  | { kind: "assess_claim"; claimId: string }
+  // An event's claims are judged together: one call shares the event's context (§6.9).
+  | { kind: "assess_claims"; eventId: string; claimIds: string[] }
   | { kind: "match_thesis"; claimId: string }
   | { kind: "assess_thesis"; thesisId: string }
   // Vector writes are rate limited: they retry on the queue, off the integrator's path.
@@ -20,6 +21,9 @@ export const taskTarget = (
   }
   if (task.kind === "index_vectors") {
     return { targetType: task.index, targetId: task.records[0]?.id ?? "" };
+  }
+  if (task.kind === "assess_claims") {
+    return { targetType: "event", targetId: task.eventId };
   }
   return { targetType: "claim", targetId: task.claimId };
 };

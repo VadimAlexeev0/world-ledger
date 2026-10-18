@@ -69,7 +69,7 @@ export const stageConfig: Record<Stage, StageConfig> = {
   assess: {
     model: HAIKU,
     effort: "high",
-    maxTokens: 24_000,
+    maxTokens: 32_000,
   },
   thesis: {
     model: HAIKU,
