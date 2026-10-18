@@ -1,7 +1,7 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const NARRATE_PROMPT_VERSION = "narrate-3";
+export const NARRATE_PROMPT_VERSION = "narrate-4";
 
 // Code records claims as reporting arrives; this call only rewrites what a reader sees, once a
 // material change has settled, so a burst of reports costs one rewrite (§6.6).
@@ -16,7 +16,7 @@ understanding: the current understanding of the event as a short list of plain, 
 
 Write about the event, never about the ledger: do not mention trust labels, assessment, or how many sources or claims the ledger holds. Name who reports or asserts something rather than counting outlets ("multiple outlets report"), and never append verdicts such as "this is unverified": attribution already tells the reader whose word it is.
 
-Each claim carries when the happening it describes took place. An event that unfolds over days is told in order, saying when ("on 14 March", "early on 16 March"). Statements about different days are successive developments, never conflicting accounts: say how claims compete only when they are rival accounts of the same happening at the same time.
+Each claim carries when the happening it describes took place, as an ISO date and its precision ("2026-03-14", "2026-03", "week of 2026-03-09"). Use it to order and separate developments, not as wording: write a date the way a news report would ("on 14 March", "in early March") and only where the reader needs it, never as "week of" or an ISO date, and keep dates out of a title unless the date is the news. An event that unfolds over days is told in order. Statements about different days are successive developments, never conflicting accounts: say how claims compete only when they are rival accounts of the same happening at the same time.
 
 Keep the claims' own terms. A speaker's term stays in quotation marks as theirs, quotations stay verbatim, and a source's loaded or disputed term is never swapped for a softer or neutral one. Attribute every evaluation, intention, threat, prediction and allegation to whoever made it.
 

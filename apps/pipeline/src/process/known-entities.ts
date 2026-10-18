@@ -1,6 +1,6 @@
 import { chunk } from "@world-ledger/db/limits";
 import { entity, entityAlias } from "@world-ledger/db/schema/ledger";
-import { nameKey } from "@world-ledger/ledger/keys";
+import { identityKey } from "@world-ledger/ledger/keys";
 import type { KnownEntity } from "@world-ledger/llm/prompts/extract";
 import { eq, inArray } from "drizzle-orm";
 
@@ -80,7 +80,7 @@ export const nameSpans = (text: string): Map<string, number> => {
         if (edges.some((w) => CONNECTORS.has(w))) {
           continue;
         }
-        const key = nameKey(span.join(" "));
+        const key = identityKey(span.join(" "));
         if (key && !(span.length === 1 && STARTERS.has(key))) {
           counts.set(key, (counts.get(key) ?? 0) + 1);
         }

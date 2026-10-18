@@ -10,5 +10,29 @@ export const nameKey = (name: string): string =>
     .replace(NON_WORD, " ")
     .trim();
 
+const POSSESSIVE = /['’]s\b/gu;
+// Words a name carries or drops without naming something else: "the", and "of" in "Ministry of Defence".
+const FILLER = new Set(["the", "of"]);
+// British and American spellings of one word.
+const SPELLINGS: Record<string, string> = {
+  defence: "defense",
+  organisation: "organization",
+  centre: "center",
+  programme: "program",
+};
+
+/**
+ * Identity key for entity names and aliases: also insensitive to possessives, filler words, word
+ * order and spelling, since reports name one body "Russian Defence Ministry" and "Russian
+ * Ministry of Defense" in the same hour.
+ */
+export const identityKey = (name: string): string =>
+  nameKey(name.replace(POSSESSIVE, ""))
+    .split(" ")
+    .filter((word) => word && !FILLER.has(word))
+    .map((word) => SPELLINGS[word] ?? word)
+    .toSorted()
+    .join(" ");
+
 export const slugify = (name: string): string =>
   nameKey(name).replaceAll(" ", "-");

@@ -1,3 +1,4 @@
+import { identityKey } from "@world-ledger/ledger/keys";
 import { describe, expect, it } from "vitest";
 
 import { nameSpans } from "../src/process/known-entities";
@@ -7,11 +8,10 @@ describe("nameSpans", () => {
     const spans = nameSpans(
       "The Velorian Ministry of Defence said Aram Front fighters fled. Aram Front's leader spoke."
     );
-    expect(spans.get("velorian ministry of defence")).toBe(1);
-    expect(spans.get("ministry of defence")).toBe(1);
-    expect(spans.get("aram front")).toBe(2);
-    expect(spans.has("of defence")).toBe(false);
-    expect(spans.has("the")).toBe(false);
+    expect(spans.get(identityKey("Velorian Ministry of Defence"))).toBe(1);
+    expect(spans.get(identityKey("Ministry of Defence"))).toBe(1);
+    expect(spans.get(identityKey("Aram Front"))).toBe(2);
+    expect(spans.has("")).toBe(false);
   });
 
   it("skips words capitalized only because they open a sentence", () => {

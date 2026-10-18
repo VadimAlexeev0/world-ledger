@@ -8,7 +8,7 @@ import {
   splitName,
 } from "@world-ledger/ledger/entity-names";
 import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
-import { nameKey } from "@world-ledger/ledger/keys";
+import { identityKey } from "@world-ledger/ledger/keys";
 import { resolutionSchema } from "@world-ledger/ledger/stages";
 import {
   RESOLVE_PROMPT_VERSION,
@@ -30,6 +30,8 @@ import { searchWikidata } from "./wikidata";
 import type { WikidataItem } from "./wikidata";
 
 const VECTOR_CANDIDATES = 5;
+// Entities found by the mention's surface or by one word of its name.
+const NAME_CANDIDATES = 6;
 const CENTRAL_ROLES = new Set(["actor", "target"]);
 
 // A mention's name as the ledger files it, with any other name it gave in parentheses.
@@ -41,7 +43,24 @@ const withCleanName = (m: VerifiedExtraction["mentions"][number]): Mention => {
 };
 
 const nameKeys = (m: Mention) =>
-  [m.name, m.aka].filter((n): n is string => Boolean(n)).map(nameKey);
+  [m.name, m.aka].filter((n): n is string => Boolean(n)).map(identityKey);
+
+const MIN_TOKEN_CHARS = 3;
+const NAME_PARTICLES = new Set(["al", "el", "bin", "ibn", "abu", "and", "for"]);
+
+// Each distinctive word of a name is looked up as a name of its own: a report's "Abdel Fatteh
+// El Sisi" finds the entity filed as "Sisi" in D1 at once, where a vector neighbour can lag
+// minutes behind a report processed in parallel. Such matches are candidates, never identity.
+const tokenKeys = (m: Mention) => [
+  ...new Set(
+    [m.name, m.aka, m.surface]
+      .filter((n): n is string => Boolean(n))
+      .flatMap((n) => identityKey(n).split(" "))
+      .filter(
+        (token) => token.length >= MIN_TOKEN_CHARS && !NAME_PARTICLES.has(token)
+      )
+  ),
+];
 
 export type MentionResolution = Record<string, string>;
 
@@ -64,7 +83,13 @@ const findByAliases = async (
   mentions: Mention[]
 ): Promise<Map<string, ExistingEntity[]>> => {
   const keys = [
-    ...new Set(mentions.flatMap((m) => [...nameKeys(m), nameKey(m.surface)])),
+    ...new Set(
+      mentions.flatMap((m) => [
+        ...nameKeys(m),
+        identityKey(m.surface),
+        ...tokenKeys(m),
+      ])
+    ),
   ].filter(Boolean);
   const byKey = new Map<string, ExistingEntity[]>();
   if (keys.length === 0) {
@@ -140,7 +165,7 @@ const exactMatches = (m: Mention, byKey: Map<string, ExistingEntity[]>) =>
   aliasMatches(nameKeys(m), m.type, byKey);
 
 const surfaceMatches = (m: Mention, byKey: Map<string, ExistingEntity[]>) =>
-  aliasMatches([nameKey(m.surface)], m.type, byKey);
+  aliasMatches([identityKey(m.surface), ...tokenKeys(m)], m.type, byKey);
 
 const gatherCandidates = async (
   services: Services,
@@ -215,7 +240,8 @@ const createEntity = (
     description: item?.description ?? m.description,
     qid: item?.id ?? null,
     aka: [m.aka, item?.label].filter(
-      (n): n is string => Boolean(n) && nameKey(n ?? "") !== nameKey(m.name)
+      (n): n is string =>
+        Boolean(n) && identityKey(n ?? "") !== identityKey(m.name)
     ),
   });
 
@@ -275,7 +301,7 @@ const aliasesOf = (
   byKey: Map<string, ExistingEntity[]>,
   language: string | null
 ) => {
-  const surfaceKey = nameKey(m.surface);
+  const surfaceKey = identityKey(m.surface);
   const surfaceTaken = (byKey.get(surfaceKey) ?? []).some(
     (e) => e.id !== entityId
   );
@@ -288,7 +314,7 @@ const aliasesOf = (
   ].map(({ alias, language: lang }) => ({
     entityId,
     alias,
-    aliasKey: nameKey(alias),
+    aliasKey: identityKey(alias),
     language: lang,
   }));
 };
@@ -302,7 +328,7 @@ const suspectedPairs = (
 ) =>
   [m.surface, m.name, m.aka]
     .filter((n): n is string => Boolean(n) && isProperSurface(n ?? ""))
-    .flatMap((n) => byKey.get(nameKey(n)) ?? [])
+    .flatMap((n) => byKey.get(identityKey(n)) ?? [])
     .filter((e) => e.id !== entityId && sameFamily(e.type, m.type))
     .map((e) => e.id);
 
@@ -428,7 +454,7 @@ export const resolveMentions = async (
         ...new Map(
           [
             ...exactMatches(entry.mention, byKey),
-            ...surfaceMatches(entry.mention, byKey),
+            ...surfaceMatches(entry.mention, byKey).slice(0, NAME_CANDIDATES),
           ].map((e) => [e.id, e])
         ).values(),
       ]);

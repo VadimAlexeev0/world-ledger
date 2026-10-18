@@ -6,6 +6,7 @@ import {
   sameFamily,
   splitName,
 } from "../src/entity-names";
+import { identityKey } from "../src/keys";
 
 describe("splitName", () => {
   it("takes a parenthetical as another name", () => {
@@ -42,5 +43,24 @@ describe("families", () => {
     expect(sameFamily("organization", "armed_group")).toBe(true);
     expect(sameFamily("state", "place")).toBe(false);
     expect(familyTypes("person")).toEqual(["person"]);
+  });
+});
+
+describe("identityKey", () => {
+  it("matches one body named in another word order or spelling", () => {
+    expect(identityKey("Russian Defence Ministry")).toBe(
+      identityKey("Russian Ministry of Defense")
+    );
+    expect(identityKey("Egypt's National Defence Council")).toBe(
+      identityKey("National Defense Council of Egypt")
+    );
+  });
+
+  it("keeps names that differ in a word apart", () => {
+    expect(identityKey("Party for Freedom")).not.toBe(
+      identityKey("Freedom Party")
+    );
+    expect(identityKey("U.S.")).toBe("s u");
+    expect(identityKey("The")).toBe("");
   });
 });

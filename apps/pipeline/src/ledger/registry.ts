@@ -1,7 +1,7 @@
 import { entity, entityAlias } from "@world-ledger/db/schema/ledger";
 import { familyTypes } from "@world-ledger/ledger/entity-names";
 import { newId } from "@world-ledger/ledger/ids";
-import { nameKey } from "@world-ledger/ledger/keys";
+import { identityKey } from "@world-ledger/ledger/keys";
 import { DurableObject } from "cloudflare:workers";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
@@ -49,9 +49,9 @@ export const ensureEntity = async (
       return { id: byQid.id, created: false };
     }
   }
-  const key = nameKey(request.name);
+  const key = identityKey(request.name);
   const keys = [
-    ...new Set([request.name, ...request.aka].map(nameKey).filter(Boolean)),
+    ...new Set([request.name, ...request.aka].map(identityKey).filter(Boolean)),
   ];
   const rows =
     keys.length > 0
@@ -122,7 +122,12 @@ export const ensureEntity = async (
     // oxlint-disable-next-line no-await-in-loop -- a name and at most a few others
     await db
       .insert(entityAlias)
-      .values({ entityId: id, alias, aliasKey: nameKey(alias), language: "en" })
+      .values({
+        entityId: id,
+        alias,
+        aliasKey: identityKey(alias),
+        language: "en",
+      })
       .onConflictDoNothing();
   }
   return { id, created: true };

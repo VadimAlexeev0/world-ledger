@@ -7,7 +7,7 @@ import {
   mention,
 } from "@world-ledger/db/schema/ledger";
 import { sameFamily } from "@world-ledger/ledger/entity-names";
-import { nameKey } from "@world-ledger/ledger/keys";
+import { identityKey } from "@world-ledger/ledger/keys";
 import { dedupeSchema } from "@world-ledger/ledger/stages";
 import type { DedupeDecision } from "@world-ledger/ledger/stages";
 import {
@@ -160,13 +160,13 @@ const misattachedNames = (
   shared: Set<string>
 ) =>
   decision.names.flatMap(({ name, belongs_to: owner }) => {
-    const key = nameKey(name);
+    const key = identityKey(name);
     if (!shared.has(key) || owner === "both") {
       return [];
     }
     const holders = { a: [b], b: [a], neither: [a, b] }[owner];
     return holders
-      .filter((p) => nameKey(p.name) !== key)
+      .filter((p) => identityKey(p.name) !== key)
       .map((p) => ({ entityId: p.id, aliasKey: key }));
   });
 

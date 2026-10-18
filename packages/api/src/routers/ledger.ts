@@ -20,7 +20,6 @@ import {
   trustLabels,
   uncertaintyMarker,
 } from "@world-ledger/db/schema/ledger";
-import { nameKey } from "@world-ledger/ledger/keys";
 import { families, taxonomy } from "@world-ledger/ledger/taxonomy";
 import {
   and,
@@ -738,7 +737,6 @@ export const ledgerRouter = {
   search: protectedProcedure
     .input(z.object({ q: z.string().min(2).max(100) }))
     .handler(async ({ context: { db }, input }) => {
-      const key = nameKey(input.q);
       const pattern = `%${input.q.replaceAll("%", "")}%`;
       const [entities, events, theses] = await Promise.all([
         db
@@ -750,7 +748,7 @@ export const ledgerRouter = {
           })
           .from(entityAlias)
           .innerJoin(entity, eq(entity.id, entityAlias.entityId))
-          .where(like(entityAlias.aliasKey, `${key}%`))
+          .where(like(entityAlias.alias, pattern))
           .limit(SEARCH_LIMIT),
         db
           .select(eventCard)
