@@ -195,28 +195,30 @@ export const findEventCandidates = async (
 const RECENT_HOURS = 12;
 const HOUR_MS = 3_600_000;
 
-/** Events created recently that may not be in Vectorize yet: what the CreationGate rechecks. */
+/**
+ * Events created recently that may not be in Vectorize yet: what the CreationGate rechecks.
+ * Busy hours create dozens of events a minute, so recency alone would push a duplicate out of
+ * view: candidates sit in the occurrence's time window and rank by shared participants first.
+ */
 export const findRecentEvents = async (
   { db }: Services,
   o: Occurrence,
-  entityIds: string[]
+  entityIds: string[],
+  publishedAt: Date
 ): Promise<string[]> => {
   const since = new Date(Date.now() - RECENT_HOURS * HOUR_MS);
+  const { from, to } = occurrenceWindow(o, publishedAt);
   const family = familyOf(o.type);
   const conditions = [eq(event.family, family)];
   if (o.country) {
     conditions.push(eq(event.country, o.country));
   }
+  const shared =
+    entityIds.length > 0
+      ? sql<number>`(select count(*) from ${eventEntity} where ${eventEntity.eventId} = ${event.id} and ${inArray(eventEntity.entityId, entityIds)})`
+      : sql<number>`0`;
   if (entityIds.length > 0) {
-    conditions.push(
-      inArray(
-        event.id,
-        db
-          .select({ id: eventEntity.eventId })
-          .from(eventEntity)
-          .where(inArray(eventEntity.entityId, entityIds))
-      )
-    );
+    conditions.push(sql`${shared} > 0`);
   }
   const rows = await db
     .select({ id: event.id })
@@ -225,10 +227,11 @@ export const findRecentEvents = async (
       and(
         gte(event.createdAt, since),
         isNull(event.mergedInto),
+        between(event.timeStart, from, to),
         or(...conditions)
       )
     )
-    .orderBy(desc(event.createdAt))
+    .orderBy(desc(shared), desc(event.createdAt))
     .limit(MAX_CANDIDATES * 2);
   return rows.map((r) => r.id);
 };

@@ -146,7 +146,12 @@ export const createOrRedirect = async (
     };
   }
   const seen = new Set(request.seenCandidateIds);
-  const recentEvents = await findRecentEvents(services, o, request.entityIds);
+  const recentEvents = await findRecentEvents(
+    services,
+    o,
+    request.entityIds,
+    new Date(request.publishedAt)
+  );
   const recentIds = recentEvents.filter((eventId) => !seen.has(eventId));
   const recent = await loadEventCandidates(services, recentIds);
   const decision =
