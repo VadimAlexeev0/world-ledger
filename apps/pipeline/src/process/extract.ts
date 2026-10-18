@@ -18,9 +18,8 @@ import type { LoadedDocument } from "./document";
 
 export interface ExtractionOptions {
   stage?: "extract" | "label";
-  // Trial runs only: a variant's effort, system prompt and cost-record tag.
+  // Trial runs only: a variant's effort and cost-record tag.
   effort?: Effort;
-  system?: string;
   promptTag?: string;
 }
 
@@ -28,14 +27,14 @@ export const runExtraction = async (
   services: Services,
   doc: LoadedDocument,
   text: string,
-  { stage = "extract", effort, system, promptTag }: ExtractionOptions = {}
+  { stage = "extract", effort, promptTag }: ExtractionOptions = {}
 ): Promise<VerificationReport> => {
   const raw = await services.llm.run({
     stage,
     promptVersion: promptTag
       ? `${EXTRACT_PROMPT_VERSION}+${promptTag}`
       : EXTRACT_PROMPT_VERSION,
-    system: system ?? EXTRACT_SYSTEM,
+    system: EXTRACT_SYSTEM,
     effort,
     prompt: buildExtractPrompt({
       sourceName: doc.sourceName,

@@ -3,8 +3,6 @@
 export interface TrialVariant {
   name: string;
   effort?: "low" | "medium" | "high";
-  // extract: "previous" runs the frozen extract-1 prompt.
-  prompt?: "previous";
   // assess: claims per call (default 8).
   batch?: number;
 }

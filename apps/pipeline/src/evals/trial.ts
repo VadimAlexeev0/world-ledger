@@ -4,7 +4,6 @@ import {
   clampCorroboration,
   deriveTrustLabel,
 } from "@world-ledger/ledger/trust";
-import { EXTRACT_SYSTEM_PREVIOUS } from "@world-ledger/llm/prompts/extract-previous";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import { and, eq, isNull } from "drizzle-orm";
@@ -93,8 +92,6 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
       await loadBody(this.env, doc.bodyKey),
       {
         effort: variant.effort,
-        system:
-          variant.prompt === "previous" ? EXTRACT_SYSTEM_PREVIOUS : undefined,
         promptTag: `trial-${params.name}-${variant.name}`,
       }
     );
