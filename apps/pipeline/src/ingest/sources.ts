@@ -1,5 +1,7 @@
 import type { source } from "@world-ledger/db/schema/ingest";
 
+import type { PageFurniture } from "./extract";
+
 export type SourceDefinition = Omit<
   typeof source.$inferInsert,
   "createdAt" | "updatedAt"
@@ -68,6 +70,7 @@ export const sources: SourceDefinition[] = [
       "https://rss.politico.com/politics-news.xml",
       "https://rss.politico.com/defense.xml",
     ],
+    fetchMode: "browser",
   },
   {
     id: "politicoeu",
@@ -140,6 +143,7 @@ export const sources: SourceDefinition[] = [
     country: "IL",
     language: "en",
     feeds: ["https://www.israelhayom.com/feed/"],
+    fetchMode: "browser",
   },
   {
     id: "yonhap",
@@ -298,6 +302,7 @@ export const sources: SourceDefinition[] = [
     country: "TR",
     language: "en",
     feeds: ["https://www.aa.com.tr/en/rss/default?cat=guncel"],
+    fetchMode: "browser",
   },
   {
     id: "dawn",
@@ -695,6 +700,7 @@ export const sources: SourceDefinition[] = [
     country: "IN",
     language: "en",
     feeds: ["https://thewire.in/news-sitemap.xml"],
+    fetchMode: "browser",
   },
   {
     id: "newscientist",
@@ -721,7 +727,9 @@ export const sources: SourceDefinition[] = [
   },
 ];
 
-export interface SourceTrim {
+// Page furniture (strip, dropLines) is what the site prints around and inside its articles beyond
+// what extraction removes everywhere: promo blocks, author bios, timestamps (audit 2026-10-18).
+export interface SourceTrim extends PageFurniture {
   // Pages of the feed outside the outlet's own national or world reporting.
   skipPath?: RegExp;
   // Feed items that only repeat or anticipate the outlet's full stories.
@@ -740,14 +748,24 @@ export interface SourceTrim {
 // teasers (2026-10-18).
 export const sourceTrims: Record<string, SourceTrim> = {
   // AFP and AP copies are the agency's reporting, not the outlet's voice (a quarter of Dawn's).
-  dawn: { skipAgencyCopies: true },
-  hkfp: { skipAgencyCopies: true },
-  timesofisrael: { skipAgencyCopies: true },
+  dawn: { skipAgencyCopies: true, dropLines: /^Published in Dawn, /u },
+  hkfp: {
+    skipAgencyCopies: true,
+    strip: "section.below-content, .author-bio",
+  },
+  timesofisrael: {
+    skipAgencyCopies: true,
+    strip: ".crm-post-module, li.subscribe, .newsletter-article",
+  },
   vnexpress: { skipAgencyCopies: true },
   // The feed carries its podcasts.
   politicoeu: { skipPath: /^\/podcast\//u },
-  // Substack's stub for a post kept to paying subscribers.
-  dropsite: { paywall: /This post is for paid subscribers/u },
+  // Substack's stub for a post kept to paying subscribers, and the outlet's own plugs in the body.
+  dropsite: {
+    paywall: /This post is for paid subscribers/u,
+    dropLines:
+      /^(?:➡️ FOLLOW Drop Site|LISTEN to the show|SUBSCRIBE to Drop Site|Don’t like social media\?|Drop Site’s ongoing collaboration|Stay INFORMED on our latest)/u,
+  },
   // The feed also links to partners' articles (Lawfare) and project pages.
   airwars: { ownSiteOnly: true },
   dabanga: { skipTitle: /^Op-ed:/u },
@@ -758,7 +776,10 @@ export const sourceTrims: Record<string, SourceTrim> = {
     skipPath: /^\/ptiprnews\//u,
   },
   // Premium politics analysis shows one lead sentence; its news stories stay free.
-  standard: { paywall: /Premium Article\s+Get Full Access/u },
+  standard: {
+    paywall: /Premium Article\s+Get Full Access/u,
+    strip: ".subscribe-mid-art",
+  },
   // The world desk relays other outlets' news; Russian positions sit on the politics and defense desks.
   tass: { skipPath: /^\/(?:world|society|sport|culture)\//u },
   // Front and Taiwan pages are its own reporting; world and business pages relay agencies.
@@ -769,6 +790,51 @@ export const sourceTrims: Record<string, SourceTrim> = {
   yonhap: {
     skipTitle:
       /^(?:\(URGENT\)|Yonhap News Summary|Today in Korean history|Summary of |Key developments on )/u,
+    dropLines: /^\(END\)$/u,
+  },
+  africanews: {
+    dropLines: /^(?:Copyright .+|\d+ (?:minutes?|hours?|days?) ago|-|By AP)$/u,
+  },
+  aljazeera: { dropLines: /^(?:\d\d:\d\d|Published On \d.+)$/u },
+  almasirah: {
+    strip: ".btn-tag",
+    dropLines: /^about \d+ (?:minutes?|hours?|days?)$/u,
+  },
+  bbc: {
+    dropLines:
+      /^(?:By[A-Z][\p{L} .'-]+|Updated \d+ (?:minutes?|hours?|days?) ago)$/u,
+  },
+  eltiempo: { strip: ".c-sugerencia, .c-leatambien" },
+  // The featured video's title and caption, the audio player, the gallery's buttons.
+  foxnews: {
+    strip: ".featured-video, .video-ct, .beyondwords-wrapper",
+    dropLines: /^(?:prev|next)$/u,
+  },
+  meduza: {
+    dropLines:
+      /^(?:At Meduza, we are committed to transparency about our use of artificial intelligence|If you find any errors in this translation|To read Meduza’s exclusive content in English)/u,
+  },
+  premiumtimes: { strip: ".premi-after-content" },
+  // An AI summary above the article repeats it.
+  rappler: {
+    strip: "#ira-content-summary",
+    dropLines:
+      /^(?:Already have Rappler\+\?.*|How does this make you feel\?)$/u,
+  },
+  readovka: {
+    dropLines:
+      /^(?:(?:сегодня|вчера) в \d\d:\d\d|Фотографии в материале:.*|Ссылка на источник:.*|Использованы материалы следующих авторов:|Поделиться:)$/u,
+  },
+  reuters: {
+    dropLines:
+      /^(?:Our Standards: The Thomson Reuters Trust Principles.*|Jumpstart your morning.*|The Reuters Power Up newsletter.*|Summary|Companies|\[\d+\/\d+\].*)$/u,
+  },
+  scmp: {
+    dropLines: /^(?:\d\d:\d\d|SCMP Plus is a new premium news platform.*)$/u,
+  },
+  scroll: { strip: ".mail-us-section" },
+  newscientist: {
+    dropLines: /^(?:\d{1,2} \p{L}+ \d{4}|[\p{L} ]+(?: \/ [\p{L} ]+)+)$/u,
   },
 };
 

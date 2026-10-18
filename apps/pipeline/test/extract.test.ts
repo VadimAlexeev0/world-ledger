@@ -53,6 +53,45 @@ describe("extractArticle", () => {
     expect(extractArticle(html)?.byline).toBe("By AFP");
   });
 
+  it("drops captions, related links and furniture lines but keeps quoted posts", () => {
+    const linkedProse =
+      "The climate activist joined the students in Paris on Sunday and said the young were being left out of every debate that will decide what their future looks like.";
+    const html = `<html><body><article><p>${paragraph}</p>
+      <figure><img src="a.jpg"><figcaption>Police at the scene. Photo: Staff</figcaption></figure>
+      <p><a href="/other">Read more: Another story entirely</a></p>
+      <ul><li><a href="/x">Related headline one</a></li></ul>
+      <p>Story continues below this ad</p>
+      <p>Protesters outside the ministry on Sunday. (Jane Doe/Reuters)</p>
+      <p><a href="https://x.com/post">${linkedProse}</a></p>
+      <figure class="wp-block-embed"><blockquote class="twitter-tweet"><p><a href="https://x.com/pm">We will not let violence win</a></p></blockquote></figure>
+      <p>Rel​iance said on Mon⁠day it had no rival bid<a href="/r"><span>, opens new tab</span></a>.</p>
+      <p>${paragraph}</p></article></body></html>`;
+    const text = extractArticle(html)?.text ?? "";
+    expect(text).toContain("Officials said the talks");
+    expect(text).not.toContain("Police at the scene");
+    expect(text).not.toContain("Another story");
+    expect(text).not.toContain("Related headline");
+    expect(text).not.toContain("Story continues");
+    expect(text).not.toContain("Jane Doe/Reuters");
+    expect(text).toContain(linkedProse);
+    expect(text).toContain("We will not let violence win");
+    expect(text).toContain("Reliance said on Monday it had no rival bid.");
+  });
+
+  it("applies a site's own furniture rules", () => {
+    const html = `<html><body><article><p>${paragraph}</p>
+      <div class="support-box"><p>Support our journalism today and every day.</p></div>
+      <p>Published in Dawn, October 18th, 2026</p></article></body></html>`;
+    const text =
+      extractArticle(html, {
+        strip: ".support-box",
+        dropLines: /^Published in Dawn, /u,
+      })?.text ?? "";
+    expect(text).toContain("Officials said the talks");
+    expect(text).not.toContain("Support our journalism");
+    expect(text).not.toContain("Published in Dawn");
+  });
+
   it("returns null when no substantive body exists", () => {
     const html = `<html><body><p>Subscribe to read this article.</p></body></html>`;
     expect("Subscribe to read this article.".length).toBeLessThan(

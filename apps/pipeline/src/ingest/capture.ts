@@ -3,7 +3,7 @@ import { document, source } from "@world-ledger/db/schema/ingest";
 import { eq } from "drizzle-orm";
 
 import { extractArticle } from "./extract";
-import type { ExtractedArticle } from "./extract";
+import type { ExtractedArticle, PageFurniture } from "./extract";
 import { FetchFailureError, fetchDirect } from "./fetch-page";
 import { findSameSourceMatch } from "./near-duplicate";
 import type { SameSourceMatch } from "./near-duplicate";
@@ -26,12 +26,13 @@ export const bodyKey = (documentId: string): string =>
 export const fetchArticle = async (
   url: string,
   mode: "direct" | "browser",
-  renderPage: RenderPage
+  renderPage: RenderPage,
+  furniture: PageFurniture = {}
 ): Promise<ExtractedArticle> => {
   let directFailure: unknown = null;
   if (mode === "direct") {
     try {
-      const article = extractArticle(await fetchDirect(url));
+      const article = extractArticle(await fetchDirect(url), furniture);
       if (article) {
         return article;
       }
@@ -41,7 +42,7 @@ export const fetchArticle = async (
   }
   // Some origins refuse Worker subrequests (e.g. Cloudflare 52x) but serve a real browser.
   try {
-    const article = extractArticle(await renderPage(url));
+    const article = extractArticle(await renderPage(url), furniture);
     if (!article) {
       throw new FetchFailureError("no_body", false);
     }
@@ -162,7 +163,12 @@ export const captureDocument = async (
 
   let article: ExtractedArticle;
   try {
-    article = await fetchArticle(row.url, row.fetchMode, renderPage);
+    article = await fetchArticle(
+      row.url,
+      row.fetchMode,
+      renderPage,
+      sourceTrims[row.sourceId]
+    );
   } catch (error) {
     if (error instanceof FetchFailureError && !error.retryable) {
       await db

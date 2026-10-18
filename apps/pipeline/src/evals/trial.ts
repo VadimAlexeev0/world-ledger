@@ -55,6 +55,8 @@ const RETRY = {
   timeout: "15 minutes",
 } as const;
 
+const STEP_ID_CHARS = 200;
+
 export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
   async run(
     workflowEvent: Readonly<WorkflowEvent<TrialParams>>,
@@ -62,10 +64,12 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
   ) {
     const params = workflowEvent.payload;
     let done = 0;
-    for (const id of params.ids) {
+    for (const [index, id] of params.ids.entries()) {
       for (const variant of params.variants) {
+        // Step names are capped at 256 characters, and some article URLs are longer.
+        const name = `${variant.name}:${index}:${id.slice(0, STEP_ID_CHARS)}`;
         // oxlint-disable-next-line no-await-in-loop -- one input and variant at a time keeps trial cost visible
-        const ok = await step.do(`${variant.name}:${id}`, RETRY, async () => {
+        const ok = await step.do(name, RETRY, async () => {
           try {
             const result = await this.runOne(params, variant, id);
             await this.env.DOCUMENTS.put(
