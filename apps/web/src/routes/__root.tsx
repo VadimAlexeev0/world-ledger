@@ -63,7 +63,16 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "World Ledger" },
-      { name: "theme-color", content: "#f7f3ec" },
+      {
+        name: "theme-color",
+        content: "#f7f3ec",
+        media: "(prefers-color-scheme: light)",
+      },
+      {
+        name: "theme-color",
+        content: "#161412",
+        media: "(prefers-color-scheme: dark)",
+      },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
