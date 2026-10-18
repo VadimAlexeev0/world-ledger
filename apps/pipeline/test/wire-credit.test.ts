@@ -67,6 +67,19 @@ describe("desk trims", () => {
     ).toBe(true);
   });
 
+  it("finds the agency's credit in an Africanews body", () => {
+    const credit = sourceTrims.africanews?.agencyCredit;
+    expect(credit?.test("Pope Leo led prayers.\nBy AP\n6 hours ago")).toBe(
+      true
+    );
+    expect(
+      credit?.test(
+        "Text.\nCopyright 2026 The Associated Press. All rights reserved"
+      )
+    ).toBe(true);
+    expect(credit?.test("By Moki Kindzeka\nYaoundé, Cameroon")).toBe(false);
+  });
+
   it("drops Yonhap's flashes and digests", () => {
     const skip = sourceTrims.yonhap?.skipTitle;
     expect(

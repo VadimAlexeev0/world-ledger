@@ -82,7 +82,8 @@ export const isAgencyCopy = (byline: string | null): boolean =>
 const relayReason = (
   sourceId: string,
   sourceKind: string,
-  byline: string | null
+  byline: string | null,
+  text: string
 ): string | null => {
   if (sourceKind === "wire") {
     return null;
@@ -91,8 +92,13 @@ const relayReason = (
   if (wire) {
     return `Copy credited to ${wire}, which is read directly`;
   }
-  if (sourceTrims[sourceId]?.skipAgencyCopies && isAgencyCopy(byline)) {
+  const trim = sourceTrims[sourceId];
+  if (trim?.skipAgencyCopies && isAgencyCopy(byline)) {
     return `Agency copy (${byline}) relayed by this outlet`;
+  }
+  const credit = trim?.agencyCredit?.exec(text)?.[0];
+  if (credit) {
+    return `Agency copy (${credit}) relayed by this outlet`;
   }
   return null;
 };
@@ -198,7 +204,7 @@ export const captureDocument = async (
   // The body is kept either way, so an admin can still reprocess a document the check got wrong.
   const outcome = captureOutcome(
     match,
-    relayReason(row.sourceId, row.sourceKind, article.byline),
+    relayReason(row.sourceId, row.sourceKind, article.byline, article.text),
     isPaywalled(row.sourceId, article.text)
   );
   await db

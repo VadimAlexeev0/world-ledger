@@ -736,6 +736,8 @@ export interface SourceTrim extends PageFurniture {
   skipTitle?: RegExp;
   // Copies credited only to news agencies, which the outlet relays rather than reports.
   skipAgencyCopies?: boolean;
+  // The agency's credit printed in the body, for an outlet whose byline names only itself.
+  agencyCredit?: RegExp;
   // The notice on a premium article, whose captured body is then only a teaser.
   paywall?: RegExp;
   // Feed items linking to another site's article, which would be filed under this source.
@@ -792,8 +794,12 @@ export const sourceTrims: Record<string, SourceTrim> = {
       /^(?:\(URGENT\)|Yonhap News Summary|Today in Korean history|Summary of |Key developments on )/u,
     dropLines: /^\(END\)$/u,
   },
+  // Two in three of its stories are AP's, credited in the body under its own byline.
   africanews: {
-    dropLines: /^(?:Copyright .+|\d+ (?:minutes?|hours?|days?) ago|-|By AP)$/u,
+    agencyCredit:
+      /^(?:By (?:AP|AFP|Reuters)|Copyright \d{4} The Associated Press.*)$/mu,
+    dropLines:
+      /^(?:Copyright © africanews|\d+ (?:minutes?|hours?|days?) ago|-)$/u,
   },
   aljazeera: { dropLines: /^(?:\d\d:\d\d|Published On \d.+)$/u },
   almasirah: {
