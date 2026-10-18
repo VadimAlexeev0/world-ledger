@@ -4,6 +4,8 @@ export interface FeedItem {
   url: string;
   title: string | null;
   publishedAt: Date | null;
+  // Declared by news sitemaps; RSS and Atom items leave it to the source.
+  language?: string;
 }
 
 const parser = new XMLParser({
@@ -62,6 +64,7 @@ interface NewsSitemapEntry {
   "news:news"?: {
     "news:title"?: unknown;
     "news:publication_date"?: unknown;
+    "news:publication"?: { "news:language"?: unknown };
   };
 }
 
@@ -73,11 +76,13 @@ const sitemapItems = (urls: NewsSitemapEntry[]): FeedItem[] =>
       return [];
     }
     const news = entry["news:news"];
+    const language = text(news?.["news:publication"]?.["news:language"]);
     return [
       {
         url,
         title: text(news?.["news:title"]),
         publishedAt: date(news?.["news:publication_date"] ?? entry.lastmod),
+        ...(language ? { language } : {}),
       },
     ];
   });

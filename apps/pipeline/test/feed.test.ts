@@ -39,12 +39,13 @@ describe("parseFeed", () => {
   });
 
   it("reads Google News sitemaps", () => {
-    const xml = `<?xml version="1.0"?><urlset xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"><url><loc>https://www.reuters.com/world/a-2026-10-18/</loc><lastmod>2026-10-18T11:38:30Z</lastmod><news:news><news:publication_date>2026-10-18T09:49:32Z</news:publication_date><news:title>France counts cost</news:title></news:news></url></urlset>`;
+    const xml = `<?xml version="1.0"?><urlset xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"><url><loc>https://www.reuters.com/world/a-2026-10-18/</loc><lastmod>2026-10-18T11:38:30Z</lastmod><news:news><news:publication><news:name>Reuters</news:name><news:language>fr</news:language></news:publication><news:publication_date>2026-10-18T09:49:32Z</news:publication_date><news:title>France counts cost</news:title></news:news></url></urlset>`;
     expect(parseFeed(xml)).toEqual([
       {
         url: "https://www.reuters.com/world/a-2026-10-18/",
         title: "France counts cost",
         publishedAt: new Date("2026-10-18T09:49:32Z"),
+        language: "fr",
       },
     ]);
   });
