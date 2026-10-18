@@ -41,10 +41,12 @@ export const stageConfig: Record<Stage, StageConfig> = {
     effort: "low",
     maxTokens: 4000,
   },
+  // Dense hard news ran to 29–32k output tokens at medium effort; at 32k a tenth of trial
+  // extractions were cut off and redone at low effort. About 280 tokens/s, so 64k fits the timeout.
   extract: {
     model: HAIKU,
     effort: "medium",
-    maxTokens: 32_000,
+    maxTokens: 64_000,
   },
   resolve: {
     model: HAIKU,
