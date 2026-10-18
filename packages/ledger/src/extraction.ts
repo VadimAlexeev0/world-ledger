@@ -39,6 +39,8 @@ export const extractionSchema = z.object({
       time_precision: z.enum(timePrecisions),
       // Recalled to explain the news rather than reported as news.
       background: z.boolean(),
+      // The occurrence this is a part, reaction or follow-up of; code folds it into that one.
+      part_of: z.string().nullable(),
       participants: z.array(
         z.object({ mention: z.string(), role: z.enum(eventEntityRoles) })
       ),
@@ -92,12 +94,68 @@ export interface VerificationReport {
 }
 
 const ISO_COUNTRY = /^[A-Z]{2}$/u;
+const MAX_PART_DEPTH = 8;
+
+type RawOccurrence = RawExtraction["occurrences"][number];
+
+/**
+ * The happening an occurrence belongs to, following part_of while it names a known
+ * occurrence of the same kind: news folds into news and background into background, so a
+ * recalled earlier happening never absorbs the news, nor the news a past event.
+ */
+const rootOf = (
+  o: RawOccurrence,
+  byKey: Map<string, RawOccurrence>
+): RawOccurrence => {
+  let current = o;
+  const visited = new Set([o.key]);
+  for (let depth = 0; depth < MAX_PART_DEPTH; depth += 1) {
+    const parent = current.part_of ? byKey.get(current.part_of) : undefined;
+    if (!parent || parent.background !== o.background) {
+      return current;
+    }
+    // A cycle names no happening to fold into.
+    if (visited.has(parent.key)) {
+      return o;
+    }
+    visited.add(parent.key);
+    current = parent;
+  }
+  return current;
+};
+
+/** Folds parts, reactions and follow-ups into the happening a reader follows (§6.3). */
+export const foldParts = (raw: RawExtraction): RawExtraction => {
+  const byKey = new Map(raw.occurrences.map((o) => [o.key, o]));
+  const root = new Map(raw.occurrences.map((o) => [o.key, rootOf(o, byKey)]));
+  const occurrences = raw.occurrences
+    .filter((o) => root.get(o.key) === o)
+    .map((o) => {
+      const parts = raw.occurrences.filter((x) => root.get(x.key) === o);
+      const seen = new Set<string>();
+      const participants = parts
+        .flatMap((x) => x.participants)
+        .filter((p) => {
+          const key = `${p.mention}|${p.role}`;
+          const fresh = !seen.has(key);
+          seen.add(key);
+          return fresh;
+        });
+      return { ...o, part_of: null, participants };
+    });
+  const claims = raw.claims.map((c) => ({
+    ...c,
+    occurrence: root.get(c.occurrence)?.key ?? c.occurrence,
+  }));
+  return { ...raw, occurrences, claims };
+};
 
 // Applies the code-side guarantees: verbatim spans, known references, valid countries.
 export const verifyExtraction = (
-  raw: RawExtraction,
+  unfolded: RawExtraction,
   verify: (span: string) => { start: number; end: number; text: string } | null
 ): VerificationReport => {
+  const raw = foldParts(unfolded);
   const mentionKeys = new Set(raw.mentions.map((m) => m.key));
   const occurrenceKeys = new Set(raw.occurrences.map((o) => o.key));
   let spansTotal = 0;
