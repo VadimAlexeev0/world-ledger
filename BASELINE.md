@@ -52,6 +52,7 @@ It is built as a consumer product. It is operated for, and used only by, the own
 | D31 | Priority | Quality first. Cost is measured from day one and tuned later. |
 | D32 | Rebuild | The repo is replaced by a fresh scaffold, with no git history kept. This file is carried over. |
 | D33 | Cost architecture | **LLM calls scale with documents, not with events touched.** One placement call per document attaches its occurrences, links its claims and judges materiality; code writes the ledger; narration rewrites an event's account once per settled material change; the assessor judges only claims whose label a judgement can change. Chosen by the owner over a larger budget, 2026-10-18, each part trialled against the stage it replaced. |
+| D34 | Reading | The reader gets enough to judge a story for themselves: what happened, who says so, how established each part is, where accounts differ, who reports it and who does not, and what is still unknown. Analysis is kept apart from the record. Pages are **scannable first, with detail on demand** (owner feedback 2026-10-18: "a wall of text"): headlines before paragraphs, standing shown as marks, long prose folded (§7.6). |
 
 ## 3. Domain language
 
@@ -448,6 +449,16 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 - There is no fallback model (D29). Every call is recorded in `llm_call` with effort, tokens (including cache writes), output length, cost, latency and stop reason; the admin cost page estimates each stage's thinking share from them.
 - AI Gateway metadata tags every call with its stage and reference ID.
 - The daily marker digest (07:00 UTC) is sent through Cloudflare Email Sending to `OWNER_EMAIL`.
+
+### 7.6 Reading experience
+
+The same rules apply on web and native.
+
+- **Stream.** *Top stories* come first: the last day's events ranked by impact × (1 + min(independent sources, 8) / 2), each with its latest development. The chronology follows, grouped by day. Within a day, all of an event's updates fold into one entry: the headline, a meta line (family · place · date · impact), the bloc strip with the count of independent sources, any disputed claims, up to two developments and one label change. A new event shows its headline alone, because its founding update only restates it.
+- **Event.** The order is: summary; a glance strip (blocs and independent sources, claims by standing, last update); *What we know* as a list, each statement marked by the standing of the claims it cites (disputed if any is, established only if all are); *Where accounts differ*, with competing claims side by side; *Open questions*; the *Analysis*, labelled as interpretation and folded to three lines; every claim as one row with its label and who makes it (quotes and counts open on demand); connections as a short timeline. The sidebar holds *Who's reporting* (outlets by bloc, each opening to its articles, plus the blocs not heard from), topics, entities by role, caveats and history.
+- **Vocabulary.** Readers never see internal IDs. Blocs, source kinds, standings (Established, Disputed, Not yet corroborated, Doubtful), label meanings and caveats use the plain names in `labels.ts` (web and native share them). `/method` explains the record, the labels, blocs and independent sources, the sources read, and what reaches the stream.
+- **Density.** Reading text keeps a measure of about 44rem. Section headings are serif. Prose over about 320 characters folds to three lines. Silence is shown as information ("No reports yet from …"), never hidden.
+- **API.** Event cards carry `blocs`, the blocs whose outlets reported the event. `ledger.briefing` returns the top stories. `ledger.event` returns `reports`, each document with its outlet, kind, bloc and origin group. `ledger.topic` returns its key `entities`. `ledger.sources` lists the outlets read.
 
 ## 8. Quality: evaluation first
 
