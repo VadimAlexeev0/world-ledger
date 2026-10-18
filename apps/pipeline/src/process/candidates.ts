@@ -238,12 +238,13 @@ export const findRecentEvents = async (
   if (o.country) {
     conditions.push(eq(event.country, o.country));
   }
-  const shared =
-    entityIds.length > 0
-      ? sql<number>`(select count(*) from ${eventEntity} where ${eventEntity.eventId} = ${event.id} and ${inArray(eventEntity.entityId, entityIds)})`
-      : sql<number>`0`;
+  // Without participants there is nothing to share, and SQLite would read a constant sort key
+  // ("order by 0") as a column position.
+  const order = [desc(event.createdAt)];
   if (entityIds.length > 0) {
+    const shared = sql<number>`(select count(*) from ${eventEntity} where ${eventEntity.eventId} = ${event.id} and ${inArray(eventEntity.entityId, entityIds)})`;
     conditions.push(sql`${shared} > 0`);
+    order.unshift(desc(shared));
   }
   const rows = await db
     .select({ id: event.id })
@@ -256,7 +257,7 @@ export const findRecentEvents = async (
         or(...conditions)
       )
     )
-    .orderBy(desc(shared), desc(event.createdAt))
+    .orderBy(...order)
     .limit(MAX_CANDIDATES * 2);
   return rows.map((r) => r.id);
 };

@@ -1,7 +1,7 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const NARRATE_PROMPT_VERSION = "narrate-1";
+export const NARRATE_PROMPT_VERSION = "narrate-2";
 
 // Code records claims as reporting arrives; this call only rewrites what a reader sees, once a
 // material change has settled, so a burst of reports costs one rewrite (§6.6).
@@ -13,6 +13,8 @@ title: a short, specific headline naming actor, action and place.
 summary: one paragraph saying what happened, who reports it, and what is disputed.
 
 understanding: the current understanding of the event as a short list of plain, descriptive statements, each citing the claim IDs it rests on. State what is reported and by whom, how claims compete, and what remains open. A claim's trust label says how far it is established: present a claim as established only when its label is confirmed or corroborated, and otherwise as what its asserters say. open_questions lists what is still unknown. analysis is two to four sentences of realist analysis of what the event means for the parties' relative power and security, or null when the event has no strategic dimension.
+
+Write about the event, never about the ledger: do not mention trust labels, assessment, or how many sources or claims the ledger holds.
 
 Keep the claims' own terms. A speaker's term stays in quotation marks as theirs, quotations stay verbatim, and a source's loaded or disputed term is never swapped for a softer or neutral one. Attribute every evaluation, intention, threat, prediction and allegation to whoever made it.
 
