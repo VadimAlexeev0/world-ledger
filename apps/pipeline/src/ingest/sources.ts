@@ -1262,9 +1262,10 @@ export const listingPages: Record<string, ListingPage> = {
   },
   // Shorter IDs are overview pages.
   germanyfo: { articlePath: /^\/en\/newsroom\/news\/\d{7}-\d{7}$/u },
-  // Its navigation links share the pattern; the press material sits in cards.
+  // Its navigation links share the pattern; the press material sits in cards. Headquarters only:
+  // the delegations post local events, calls for applications and op-eds.
   eeas: {
-    articlePath: /^\/(?:eeas|delegations\/[\da-z-]+)\/[\da-z-]+_en$/u,
+    articlePath: /^\/eeas\/[\da-z-]+_en$/u,
     links: "h3.card-title a",
     render: true,
   },
