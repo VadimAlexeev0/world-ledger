@@ -7,6 +7,7 @@ import type { ExtractedArticle } from "./extract";
 import { FetchFailureError, fetchDirect } from "./fetch-page";
 import { findSameSourceMatch } from "./near-duplicate";
 import type { SameSourceMatch } from "./near-duplicate";
+import { sources } from "./sources";
 import { sha256 } from "./url";
 
 export type RenderPage = (url: string) => Promise<string>;
@@ -52,9 +53,29 @@ export const fetchArticle = async (
   }
 };
 
+// Wires the ledger reads directly: another outlet's copy credited only to one adds nothing.
+const directWires = new Set(
+  sources.filter((s) => s.kind === "wire").map((s) => s.name.toLowerCase())
+);
+
+const BYLINE_PREFIX = /^by\s+/iu;
+
+/** The directly read wire a byline credits alone ("Reuters", "By Reuters"), if any. */
+export const soleWireCredit = (byline: string | null): string | null => {
+  const credit = (byline ?? "").trim().replace(BYLINE_PREFIX, "").toLowerCase();
+  return directWires.has(credit) ? credit : null;
+};
+
 const captureOutcome = (
-  match: SameSourceMatch | null
+  match: SameSourceMatch | null,
+  wire: string | null
 ): { status: CaptureResult; reason: string | null } => {
+  if (wire) {
+    return {
+      status: "skipped",
+      reason: `Copy credited to ${wire}, which is read directly`,
+    };
+  }
   if (!match) {
     return { status: "fetched", reason: null };
   }
@@ -88,6 +109,7 @@ export const captureDocument = async (
       language: document.language,
       publishedAt: document.publishedAt,
       fetchMode: source.fetchMode,
+      sourceKind: source.kind,
     })
     .from(document)
     .innerJoin(source, eq(source.id, document.sourceId))
@@ -133,7 +155,10 @@ export const captureDocument = async (
     },
   });
   // The body is kept either way, so an admin can still reprocess a document the check got wrong.
-  const outcome = captureOutcome(match);
+  const outcome = captureOutcome(
+    match,
+    row.sourceKind === "wire" ? null : soleWireCredit(article.byline)
+  );
   await db
     .update(document)
     .set({
