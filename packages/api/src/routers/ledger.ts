@@ -205,13 +205,13 @@ export const ledgerRouter = {
   // The day's most significant developing events: impact first, then how widely they are reported.
   // The window ends at the newest material update, so a paused pipeline still shows its last day.
   briefing: protectedProcedure.handler(async ({ context: { db } }) => {
-    const [latest] = await db
+    const [newest] = await db
       .select({ at: sql<number | null>`max(${event.lastMaterialAt})` })
       .from(event);
-    if (!latest?.at) {
+    if (!newest?.at) {
       return [];
     }
-    const since = new Date(latest.at - BRIEFING_WINDOW_MS);
+    const since = new Date(newest.at - BRIEFING_WINDOW_MS);
     const events = await db
       .select(eventCard)
       .from(event)
@@ -247,8 +247,8 @@ export const ledgerRouter = {
     return events.map((e) => {
       const own = updates.filter((u) => u.eventId === e.id);
       // A development leads; a label change only when nothing else moved.
-      const latest = own.find((u) => u.kind !== "assessment") ?? own[0];
-      return { event: e, latest: latest ?? null, updates: own.length };
+      const lead = own.find((u) => u.kind !== "assessment") ?? own[0];
+      return { event: e, latest: lead ?? null, updates: own.length };
     });
   }),
 
