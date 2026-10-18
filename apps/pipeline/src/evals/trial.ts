@@ -9,6 +9,7 @@ import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import { and, eq, isNull } from "drizzle-orm";
 
+import { replanEvent } from "../ledger/integrate";
 import { loadBody, loadDocument } from "../process/document";
 import { runExtraction } from "../process/extract";
 import { errorMessage } from "../refusal";
@@ -43,10 +44,7 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
         // oxlint-disable-next-line no-await-in-loop -- one input and variant at a time keeps trial cost visible
         const ok = await step.do(`${variant.name}:${id}`, RETRY, async () => {
           try {
-            const result =
-              params.kind === "extract"
-                ? await this.extract(params, variant, id)
-                : await this.assess(params, variant, id);
+            const result = await this.runOne(params, variant, id);
             await this.env.DOCUMENTS.put(
               trialKey(params, variant.name, id),
               JSON.stringify(result)
@@ -64,6 +62,19 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
       }
     }
     return { done };
+  }
+
+  private runOne(params: TrialParams, variant: TrialVariant, id: string) {
+    if (params.kind === "extract") {
+      return this.extract(params, variant, id);
+    }
+    if (params.kind === "integrate") {
+      return replanEvent(createServices(this.env), id, {
+        effort: variant.effort,
+        promptTag: `trial-${params.name}-${variant.name}`,
+      });
+    }
+    return this.assess(params, variant, id);
   }
 
   private async extract(

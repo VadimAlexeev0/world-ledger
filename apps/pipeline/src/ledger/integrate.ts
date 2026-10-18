@@ -35,6 +35,7 @@ import {
 import type { WritePlan } from "@world-ledger/ledger/plan";
 import { ANONYMOUS_ACTOR } from "@world-ledger/ledger/trust";
 import { LlmOutputError } from "@world-ledger/llm/client";
+import type { Effort } from "@world-ledger/llm/config";
 import {
   INTEGRATE_PROMPT_VERSION,
   INTEGRATE_SYSTEM,
@@ -81,7 +82,8 @@ interface IncomingContext {
 const loadIncoming = async (
   { db }: Services,
   eventId: string,
-  pending: PendingItem[]
+  pending: PendingItem[],
+  { includeIntegrated = false } = {}
 ): Promise<IncomingContext[]> => {
   const documentIds = [...new Set(pending.map((i) => i.documentId))];
   const open = await db
@@ -94,7 +96,7 @@ const loadIncoming = async (
       and(
         eq(eventDocument.eventId, eventId),
         inArray(eventDocument.documentId, documentIds),
-        isNull(eventDocument.integratedAt)
+        includeIntegrated ? undefined : isNull(eventDocument.integratedAt)
       )
     );
   const openKeys = new Set(
@@ -298,12 +300,16 @@ const fallbackPlan = (
 const planOnce = async (
   services: Services,
   eventId: string,
-  prompt: string
+  prompt: string,
+  trial: { effort?: Effort; promptTag?: string } = {}
 ): Promise<WritePlan | string> => {
   try {
     return await services.llm.run({
       stage: "integrate",
-      promptVersion: INTEGRATE_PROMPT_VERSION,
+      effort: trial.effort,
+      promptVersion: trial.promptTag
+        ? `${INTEGRATE_PROMPT_VERSION}+${trial.promptTag}`
+        : INTEGRATE_PROMPT_VERSION,
       system: INTEGRATE_SYSTEM,
       prompt,
       schema: writePlanSchema,
@@ -829,6 +835,86 @@ const replayUnappliedEffects = async (
     // oxlint-disable-next-line no-await-in-loop -- rare repair path, in commit order
     await applyEffects(services, current, receipt.id, receipt.effects);
   }
+};
+
+/**
+ * Tuning trials only: plans an event's whole reporting set as if the event were new, under a
+ * variant effort, and returns the plan with its validation errors. Nothing is written.
+ */
+export const replanEvent = async (
+  services: Services,
+  eventId: string,
+  trial: { effort?: Effort; promptTag?: string }
+) => {
+  const { db } = services;
+  const [current] = await db
+    .select()
+    .from(event)
+    .where(eq(event.id, eventId))
+    .limit(1);
+  if (!current) {
+    throw new Error(`Event ${eventId} does not exist`);
+  }
+  const placements = await db
+    .select({
+      documentId: eventDocument.documentId,
+      occurrenceKey: eventDocument.occurrenceKey,
+    })
+    .from(eventDocument)
+    .where(eq(eventDocument.eventId, eventId));
+  const incoming = await loadIncoming(
+    services,
+    eventId,
+    placements.map((p) => ({
+      ...p,
+      eventId,
+      impact: current.impact,
+      lowConfidence: false,
+    })),
+    { includeIntegrated: true }
+  );
+  const related = await loadRelated(services, current);
+  const input: IntegrateInput = {
+    event: {
+      id: current.id,
+      title: current.title,
+      summary: current.summary,
+      type: current.type,
+      place: current.placeName,
+      country: current.country,
+      timeStart: current.timeStart,
+      impact: current.impact,
+      understanding: [],
+      topics: [],
+    },
+    claims: [],
+    documents: toPromptDocuments(incoming),
+    related,
+  };
+  const plan = await planOnce(
+    services,
+    eventId,
+    buildIntegratePrompt(input),
+    trial
+  );
+  if (typeof plan === "string") {
+    return { documents: incoming.length, plan: null, errors: [plan] };
+  }
+  const errors = validatePlan(plan, {
+    eventId,
+    existingClaimIds: new Set<string>(),
+    incomingClaimRefs: new Set(
+      incoming.flatMap((item) => item.claims.map((c) => `${item.ref}/${c.key}`))
+    ),
+    relatedEventIds: new Set(related.map((r) => r.id)),
+    isNew: true,
+  });
+  return {
+    documents: incoming.length,
+    incomingClaims: incoming.reduce((n, i) => n + i.claims.length, 0),
+    plan,
+    errors,
+  };
 };
 
 export const integrateEvent = async (

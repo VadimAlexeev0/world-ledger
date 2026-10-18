@@ -11,8 +11,8 @@ export interface TrialVariant {
 
 export interface TrialParams {
   name: string;
-  kind: "extract" | "assess";
-  // Document IDs for extract, event IDs for assess.
+  kind: "extract" | "assess" | "integrate";
+  // Document IDs for extract, event IDs for assess and integrate.
   ids: string[];
   variants: TrialVariant[];
 }

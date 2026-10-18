@@ -418,18 +418,18 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 - Local stages can set `MOCK_LLM_URL` to a mock Messages endpoint. That runs the whole pipeline (workflow, gate, integrator, tasks, API) without spend. Deployed stages always use the AI Gateway.
 - Each stage's model is configured in `packages/llm/src/config.ts`:
 
-| Stage     | Model      | Effort |
-| --------- | ---------- | ------ |
-| triage    | Haiku 5.5  | low    |
-| extract   | Haiku 5.5  | medium |
-| resolve   | Haiku 5.5  | low    |
+| Stage     | Model      | Effort                                    |
+| --------- | ---------- | ----------------------------------------- |
+| triage    | Haiku 5.5  | low                                       |
+| extract   | Haiku 5.5  | medium                                    |
+| resolve   | Haiku 5.5  | low                                       |
 | match     | Haiku 5.5  | medium, high for low-confidence decisions |
-| gate      | Haiku 5.5  | high   |
-| integrate | Haiku 5.5  | high   |
-| assess    | Haiku 5.5  | high   |
-| thesis    | Haiku 5.5  | medium |
-| label     | Sonnet 5.5 | high   |
-| bundle    | Sonnet 5.5 | high   |
+| gate      | Haiku 5.5  | high                                      |
+| integrate | Haiku 5.5  | high                                      |
+| assess    | Haiku 5.5  | high                                      |
+| thesis    | Haiku 5.5  | medium                                    |
+| label     | Sonnet 5.5 | high                                      |
+| bundle    | Sonnet 5.5 | high                                      |
 
 - There is no fallback model (D29). Every call is recorded in `llm_call` with effort, tokens (including cache writes), output length, cost, latency and stop reason; the admin cost page estimates each stage's thinking share from them.
 - AI Gateway metadata tags every call with its stage and reference ID.
