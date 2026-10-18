@@ -36,6 +36,31 @@ const blockText = (html: string): string => {
   return document.body.textContent ?? "";
 };
 
+// Overlays carry long legal or consent text that can outweigh a short article in Readability's
+// scoring (a KVKK notice won over Medyascope's columns). They are never the article.
+const OVERLAY_SELECTOR =
+  'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"], [data-elementor-type="popup"]';
+const OVERLAY_TOKEN = /^(?:popup|modal|cookie|consent|gdpr)/iu;
+const STRUCTURAL = new Set(["HTML", "BODY", "MAIN", "ARTICLE"]);
+
+const stripOverlays = (document: HtmlDocument) => {
+  for (const element of document.querySelectorAll(OVERLAY_SELECTOR)) {
+    element.remove();
+  }
+  for (const element of document.querySelectorAll("[class], [id]")) {
+    const tokens = [
+      ...(element.getAttribute("class") ?? "").split(/\s+/u),
+      element.getAttribute("id") ?? "",
+    ];
+    if (
+      !STRUCTURAL.has(element.tagName) &&
+      tokens.some((token) => OVERLAY_TOKEN.test(token))
+    ) {
+      element.remove();
+    }
+  }
+};
+
 const metaContent = (document: HtmlDocument, selector: string): string | null =>
   document.querySelector(selector)?.getAttribute("content")?.trim() || null;
 
@@ -56,6 +81,7 @@ export const extractArticle = (html: string): ExtractedArticle | null => {
     metaContent(document, 'meta[property="article:published_time"]') ??
       metaContent(document, 'meta[name="date"]')
   );
+  stripOverlays(document);
   const article = new Readability(document as never).parse();
   const text = normalizeText(
     article?.content ? blockText(article.content) : ""

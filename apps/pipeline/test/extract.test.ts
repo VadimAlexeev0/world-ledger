@@ -23,6 +23,17 @@ describe("extractArticle", () => {
     expect(article?.text).toContain("said on Friday.\nPresident Xi spoke.");
   });
 
+  it("ignores a pop-up whose legal text outweighs the article", () => {
+    const notice =
+      "Personal data is processed under the data protection law. ".repeat(40);
+    const html = `<html><body><article><p>${paragraph}</p></article>
+      <div data-elementor-type="popup"><section class="popup-approval"><p>${notice}</p></section></div>
+      <div class="cookie-banner"><p>${notice}</p></div></body></html>`;
+    const article = extractArticle(html);
+    expect(article?.text).toContain("Officials said the talks");
+    expect(article?.text).not.toContain("data protection law");
+  });
+
   it("returns null when no substantive body exists", () => {
     const html = `<html><body><p>Subscribe to read this article.</p></body></html>`;
     expect("Subscribe to read this article.".length).toBeLessThan(
