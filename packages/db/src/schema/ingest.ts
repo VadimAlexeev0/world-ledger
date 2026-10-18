@@ -115,3 +115,23 @@ export const ingestRun = sqliteTable(
     index("ingest_run_source_idx").on(table.sourceId, table.startedAt),
   ]
 );
+
+// MinHash sketches of recent bodies, to skip a same-source republication before any model call.
+// Kept only for the comparison window and pruned after it.
+export const documentSketch = sqliteTable(
+  "document_sketch",
+  {
+    documentId: text("document_id")
+      .primaryKey()
+      .references(() => document.id, { onDelete: "cascade" }),
+    sourceId: text("source_id").notNull(),
+    // Base64 of the MinHash signature (32-bit minima).
+    signature: text("signature").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .default(now)
+      .notNull(),
+  },
+  (table) => [
+    index("document_sketch_source_idx").on(table.sourceId, table.createdAt),
+  ]
+);

@@ -24,6 +24,7 @@ import { captureDocument, markScrapeFailed } from "./ingest/capture";
 import { discoverSource } from "./ingest/discover";
 import { MAX_FETCH_ATTEMPTS } from "./ingest/fetch-queue";
 import type { FetchMessage } from "./ingest/fetch-queue";
+import { pruneSketches } from "./ingest/near-duplicate";
 import { createRenderPage } from "./ingest/render-page";
 import { sources } from "./ingest/sources";
 import { findStrandedDocuments, settleStuckDocuments } from "./ingest/sweep";
@@ -178,6 +179,7 @@ const runIngest = async (env: Env) => {
   const [discovered, stranded] = await Promise.all([
     Promise.all(active.map((definition) => discoverSource(db, definition))),
     findStrandedDocuments(db),
+    pruneSketches(db),
   ]);
   await enqueueFetch(env, [...discovered.flat(), ...stranded]);
   await startUnprocessed(env);

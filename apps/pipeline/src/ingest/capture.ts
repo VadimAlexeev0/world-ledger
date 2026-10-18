@@ -5,6 +5,8 @@ import { eq } from "drizzle-orm";
 import { extractArticle } from "./extract";
 import type { ExtractedArticle } from "./extract";
 import { FetchFailureError, fetchDirect } from "./fetch-page";
+import { findSameSourceMatch } from "./near-duplicate";
+import type { SameSourceMatch } from "./near-duplicate";
 import { sha256 } from "./url";
 
 export type RenderPage = (url: string) => Promise<string>;
@@ -50,6 +52,24 @@ const fetchArticle = async (
   }
 };
 
+const captureOutcome = (
+  match: SameSourceMatch | null
+): { status: CaptureResult; reason: string | null } => {
+  if (!match) {
+    return { status: "fetched", reason: null };
+  }
+  if (match.kind === "copy") {
+    return {
+      status: "skipped",
+      reason: `Same-source copy of ${match.documentId}`,
+    };
+  }
+  return {
+    status: "scrape_failed",
+    reason: `boilerplate: body shared with ${match.documentId}`,
+  };
+};
+
 /**
  * Captures a discovered document's source material into R2. Retryable failures throw so the queue
  * retries; final failures are recorded as scrape failures and never reach processing.
@@ -61,6 +81,7 @@ export const captureDocument = async (
   const [row] = await db
     .select({
       url: document.url,
+      sourceId: document.sourceId,
       status: document.status,
       attempts: document.fetchAttempts,
       title: document.title,
@@ -100,12 +121,25 @@ export const captureDocument = async (
   await bodies.put(key, article.text, {
     httpMetadata: { contentType: "text/plain; charset=utf-8" },
   });
+  const title = article.title ?? row.title;
+  const match = await findSameSourceMatch(db, {
+    documentId,
+    sourceId: row.sourceId,
+    title,
+    text: article.text,
+    loadBody: async (id) => {
+      const object = await bodies.get(bodyKey(id));
+      return object ? object.text() : null;
+    },
+  });
+  // The body is kept either way, so an admin can still reprocess a document the check got wrong.
+  const outcome = captureOutcome(match);
   await db
     .update(document)
     .set({
-      status: "fetched",
-      failureReason: null,
-      title: article.title ?? row.title,
+      status: outcome.status,
+      failureReason: outcome.reason,
+      title,
       byline: article.byline,
       language: article.language ?? row.language,
       publishedAt: row.publishedAt ?? article.publishedAt,
@@ -115,7 +149,7 @@ export const captureDocument = async (
       fetchedAt: new Date(),
     })
     .where(eq(document.id, documentId));
-  return "fetched";
+  return outcome.status;
 };
 
 /** Records a final scrape failure for a document whose retries are exhausted. */
