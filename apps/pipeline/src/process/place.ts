@@ -1,0 +1,213 @@
+import {
+  assertion,
+  claim,
+  eventDocument,
+} from "@world-ledger/db/schema/ledger";
+import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
+import { placementSchema } from "@world-ledger/ledger/stages";
+import type { Placement } from "@world-ledger/ledger/stages";
+import type { Effort } from "@world-ledger/llm/config";
+import {
+  PLACE_PROMPT_VERSION,
+  PLACE_SYSTEM,
+  buildPlacePrompt,
+} from "@world-ledger/llm/prompts/place";
+import type { PlaceOccurrence } from "@world-ledger/llm/prompts/place";
+import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+
+import type { Services } from "../services";
+import {
+  findEventCandidates,
+  loadEventCandidates,
+  occurrenceForMatch,
+} from "./candidates";
+import type { LoadedDocument } from "./document";
+import { participantEntityIds } from "./match";
+import type { MentionResolution } from "./resolve";
+
+// Existing claims shown per candidate event, most backed first.
+const CLAIMS_PER_EVENT = 40;
+// Characters per placement call: a roundup of many happenings is placed in several calls.
+const PLACE_PROMPT_BUDGET = 80_000;
+
+export type PlacedOccurrence = Placement["occurrences"][number];
+
+export interface PlaceOptions {
+  // Trials replay a placed document: what only it backs is hidden, as if it arrived now.
+  excludeDocument?: string;
+  effort?: Effort;
+  promptTag?: string;
+}
+
+const candidatesFor = async (
+  services: Services,
+  extraction: VerifiedExtraction,
+  o: VerifiedExtraction["occurrences"][number],
+  resolution: MentionResolution,
+  publishedAt: Date,
+  exclude: string | undefined
+): Promise<PlaceOccurrence> => {
+  const { db } = services;
+  let ids = await findEventCandidates(
+    services,
+    extraction,
+    o,
+    participantEntityIds(extraction, o.key, resolution),
+    publishedAt
+  );
+  if (exclude && ids.length > 0) {
+    const backed = await db
+      .selectDistinct({ eventId: eventDocument.eventId })
+      .from(eventDocument)
+      .where(
+        and(
+          inArray(eventDocument.eventId, ids),
+          ne(eventDocument.documentId, exclude)
+        )
+      );
+    const visible = new Set(backed.map((r) => r.eventId));
+    ids = ids.filter((id) => visible.has(id));
+  }
+  const candidates = await loadEventCandidates(services, ids);
+  const otherDocuments = exclude
+    ? sql`exists (select 1 from ${assertion} where ${assertion.claimId} = ${claim.id} and ${assertion.documentId} != ${exclude})`
+    : undefined;
+  const withClaims = await Promise.all(
+    candidates.map(async (c) => ({
+      ...c,
+      claims: await db
+        .select({ id: claim.id, proposition: claim.proposition })
+        .from(claim)
+        .where(
+          and(
+            eq(claim.eventId, c.id),
+            isNull(claim.supersededBy),
+            otherDocuments
+          )
+        )
+        .orderBy(desc(claim.assertionCount))
+        .limit(CLAIMS_PER_EVENT),
+    }))
+  );
+  return {
+    occurrence: occurrenceForMatch(extraction, o),
+    claims: extraction.claims
+      .filter((c) => c.occurrence === o.key)
+      .map((c) => ({ key: c.key, proposition: c.proposition })),
+    candidates: withClaims,
+  };
+};
+
+const created = (o: PlaceOccurrence): PlacedOccurrence => ({
+  key: o.occurrence.key,
+  action: "create",
+  event_id: null,
+  confidence: "high",
+  alternative_event_id: null,
+  reason: "No candidate events",
+  claims: o.claims.map((c) => ({ key: c.key, same_as: null, relation: null })),
+});
+
+/**
+ * Places every occurrence of a document and links each of its claims in as few calls as fit the
+ * prompt budget (§6.4). Occurrences without candidates are new without a call. Decisions that
+ * name an event or claim outside the prompt are corrected to create and new.
+ */
+export const placeDocument = async (
+  services: Services,
+  doc: LoadedDocument,
+  extraction: VerifiedExtraction,
+  resolution: MentionResolution,
+  { excludeDocument, effort, promptTag }: PlaceOptions = {}
+): Promise<{ occurrences: PlaceOccurrence[]; placed: PlacedOccurrence[] }> => {
+  const publishedAt = doc.publishedAt ?? new Date();
+  const occurrences = await Promise.all(
+    extraction.occurrences.map((o) =>
+      candidatesFor(
+        services,
+        extraction,
+        o,
+        resolution,
+        publishedAt,
+        excludeDocument
+      )
+    )
+  );
+  const promptFor = (group: PlaceOccurrence[]) =>
+    buildPlacePrompt({
+      sourceName: doc.sourceName,
+      publishedAt: doc.publishedAt,
+      occurrences: group,
+    });
+  const groups: PlaceOccurrence[][] = [];
+  for (const o of occurrences.filter((x) => x.candidates.length > 0)) {
+    const last = groups.at(-1);
+    if (last && promptFor([...last, o]).length <= PLACE_PROMPT_BUDGET) {
+      last.push(o);
+    } else {
+      groups.push([o]);
+    }
+  }
+  const decide = async (group: PlaceOccurrence[]) => {
+    const [firstOccurrence, ...otherOccurrences] = group.map(
+      (o) => o.occurrence.key
+    );
+    const [firstClaim, ...otherClaims] = group.flatMap((o) =>
+      o.claims.map((c) => c.key)
+    );
+    if (!(firstOccurrence && firstClaim)) {
+      return group.map(created);
+    }
+    const output = await services.llm.run({
+      stage: "place",
+      promptVersion: promptTag
+        ? `${PLACE_PROMPT_VERSION}+${promptTag}`
+        : PLACE_PROMPT_VERSION,
+      system: PLACE_SYSTEM,
+      prompt: promptFor(group),
+      schema: placementSchema(
+        [firstOccurrence, ...otherOccurrences],
+        [firstClaim, ...otherClaims]
+      ),
+      refId: doc.id,
+      effort,
+    });
+    return output.occurrences;
+  };
+  const decidedGroups = await Promise.all(groups.map(decide));
+  const decided = decidedGroups.flat();
+  const placed = occurrences.map((o) => {
+    const decision = decided.find((d) => d.key === o.occurrence.key);
+    const event = o.candidates.find((c) => c.id === decision?.event_id);
+    if (!(decision && decision.action === "attach" && event)) {
+      return {
+        ...created(o),
+        reason: decision?.reason ?? "No decision returned",
+      };
+    }
+    const claimIds = new Set(event.claims.map((c) => c.id));
+    const known = (id: string | null | undefined) =>
+      id && claimIds.has(id) ? id : null;
+    return {
+      ...decision,
+      alternative_event_id: o.candidates.some(
+        (c) => c.id === decision.alternative_event_id
+      )
+        ? decision.alternative_event_id
+        : null,
+      claims: o.claims.map((c) => {
+        const link = decision.claims.find((x) => x.key === c.key);
+        const relatedId = known(link?.relation?.claim_id);
+        return {
+          key: c.key,
+          same_as: known(link?.same_as),
+          relation:
+            link?.relation && relatedId
+              ? { kind: link.relation.kind, claim_id: relatedId }
+              : null,
+        };
+      }),
+    };
+  });
+  return { occurrences, placed };
+};

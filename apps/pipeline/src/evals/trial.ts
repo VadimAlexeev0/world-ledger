@@ -7,20 +7,14 @@ import {
   mention,
 } from "@world-ledger/db/schema/ledger";
 import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
-import { placementSchema } from "@world-ledger/ledger/stages";
 import {
   TRUST_RULES_VERSION,
   clampCorroboration,
   deriveTrustLabel,
 } from "@world-ledger/ledger/trust";
-import {
-  PLACE_PROMPT_VERSION,
-  PLACE_SYSTEM,
-  buildPlacePrompt,
-} from "@world-ledger/llm/prompts/place";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
-import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import { fetchArticle } from "../ingest/capture";
 import { fetchFeed } from "../ingest/discover";
@@ -28,14 +22,9 @@ import { parseFeed } from "../ingest/feed";
 import { createRenderPage } from "../ingest/render-page";
 import { sha256 } from "../ingest/url";
 import { replanEvent } from "../ledger/integrate";
-import {
-  findEventCandidates,
-  loadEventCandidates,
-  occurrenceForMatch,
-} from "../process/candidates";
 import { loadBody, loadDocument } from "../process/document";
 import { runExtraction } from "../process/extract";
-import { participantEntityIds } from "../process/match";
+import { placeDocument } from "../process/place";
 import { judgeTriage } from "../process/triage";
 import { errorMessage } from "../refusal";
 import { createServices } from "../services";
@@ -48,8 +37,6 @@ import type { TrialParams, TrialVariant } from "./trial-params";
 // tagged in llm_call (prompt version "<version>+trial-<name>-<variant>") for its cost.
 
 const DEFAULT_BATCH = 8;
-// Existing claims shown per candidate event in a placement trial, most backed first.
-const PLACE_CLAIMS_PER_EVENT = 40;
 
 const PROBE_HEAD_CHARS = 800;
 const PROBE_TAIL_CHARS = 300;
@@ -205,82 +192,17 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
         return entityId ? [[m.key, entityId]] : [];
       })
     );
-    const publishedAt = doc.publishedAt ?? new Date();
-    const occurrences = await Promise.all(
-      ex.occurrences.map(async (o) => {
-        const ids = await findEventCandidates(
-          services,
-          ex,
-          o,
-          participantEntityIds(ex, o.key, resolution),
-          publishedAt
-        );
-        const shared =
-          ids.length > 0
-            ? await db
-                .selectDistinct({ eventId: eventDocument.eventId })
-                .from(eventDocument)
-                .where(
-                  and(
-                    inArray(eventDocument.eventId, ids),
-                    ne(eventDocument.documentId, documentId)
-                  )
-                )
-            : [];
-        const visible = new Set(shared.map((r) => r.eventId));
-        const candidates = await loadEventCandidates(
-          services,
-          ids.filter((id) => visible.has(id))
-        );
-        const withClaims = await Promise.all(
-          candidates.map(async (c) => ({
-            ...c,
-            claims: await db
-              .select({ id: claim.id, proposition: claim.proposition })
-              .from(claim)
-              .where(
-                and(
-                  eq(claim.eventId, c.id),
-                  isNull(claim.supersededBy),
-                  sql`exists (select 1 from ${assertion} where ${assertion.claimId} = ${claim.id} and ${assertion.documentId} != ${documentId})`
-                )
-              )
-              .orderBy(desc(claim.assertionCount))
-              .limit(PLACE_CLAIMS_PER_EVENT),
-          }))
-        );
-        return {
-          occurrence: occurrenceForMatch(ex, o),
-          claims: ex.claims
-            .filter((c) => c.occurrence === o.key)
-            .map((c) => ({ key: c.key, proposition: c.proposition })),
-          candidates: withClaims,
-        };
-      })
+    const { occurrences, placed: decisions } = await placeDocument(
+      services,
+      doc,
+      ex,
+      resolution,
+      {
+        excludeDocument: documentId,
+        effort: variant.effort,
+        promptTag: `trial-${params.name}-${variant.name}`,
+      }
     );
-    const [firstOccurrence, ...otherOccurrences] = ex.occurrences.map(
-      (o) => o.key
-    );
-    const [firstClaim, ...otherClaims] = ex.claims.map((c) => c.key);
-    if (!(firstOccurrence && firstClaim)) {
-      throw new Error("Extraction has no claims");
-    }
-    const placement = await services.llm.run({
-      stage: "place",
-      promptVersion: `${PLACE_PROMPT_VERSION}+trial-${params.name}-${variant.name}`,
-      system: PLACE_SYSTEM,
-      prompt: buildPlacePrompt({
-        sourceName: doc.sourceName,
-        publishedAt: doc.publishedAt,
-        occurrences,
-      }),
-      schema: placementSchema(
-        [firstOccurrence, ...otherOccurrences],
-        [firstClaim, ...otherClaims]
-      ),
-      refId: documentId,
-      effort: variant.effort,
-    });
     // What live matching and integration did with the same document.
     const [placed, own] = await Promise.all([
       db
@@ -303,7 +225,7 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
     ]);
     return {
       document: { id: doc.id, source: doc.sourceName, title: doc.title },
-      placement,
+      placement: { occurrences: decisions },
       candidates: occurrences.map((o) => ({
         occurrence: o.occurrence.key,
         background: o.occurrence.background,
