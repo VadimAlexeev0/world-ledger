@@ -9,6 +9,7 @@ import {
   entity,
   entityAlias,
   event,
+  eventDocument,
   eventEntity,
   eventLink,
   eventTopic,
@@ -63,6 +64,18 @@ const decodeCursor = (cursor: string) => {
   return { at: new Date(Number(time)), id: rest.join("_") };
 };
 
+// The blocs whose outlets reported an event: how widely it is covered, at a glance.
+// Raw names: drizzle drops table qualifiers inside a single-table select.
+const reportingBlocs = sql`(
+  select group_concat(distinct s.bloc)
+  from event_document ed
+  join document d on d.id = ed.document_id
+  join source s on s.id = d.source_id
+  where ed.event_id = "event"."id"
+)`.mapWith((value: unknown): string[] =>
+  typeof value === "string" && value ? value.split(",") : []
+);
+
 const eventCard = {
   id: event.id,
   title: event.title,
@@ -80,7 +93,16 @@ const eventCard = {
   originGroupCount: event.originGroupCount,
   lastMaterialAt: event.lastMaterialAt,
   mergedInto: event.mergedInto,
+  blocs: reportingBlocs,
 };
+
+const BRIEFING_LIMIT = 5;
+const BRIEFING_WINDOW_MS = 24 * 60 * 60 * 1000;
+const TOPIC_ENTITIES = 12;
+// Impact weighted by breadth of coverage: a high-impact event reported across blocs leads a
+// critical one resting on a single outlet, which still leads routine news.
+const MAX_COUNTED_ORIGINS = 8;
+const briefingScore = sql`(case ${event.impact} when 'critical' then 4 when 'high' then 3 when 'medium' then 2 else 1 end) * (1 + min(${event.originGroupCount}, ${MAX_COUNTED_ORIGINS}) / 2.0)`;
 
 const streamInput = z.object({
   cursor: z.string().nullish(),
@@ -179,6 +201,56 @@ export const ledgerRouter = {
     })),
     trustLabels,
   })),
+
+  // The day's most significant developing events: impact first, then how widely they are reported.
+  // The window ends at the newest material update, so a paused pipeline still shows its last day.
+  briefing: protectedProcedure.handler(async ({ context: { db } }) => {
+    const [latest] = await db
+      .select({ at: sql<number | null>`max(${event.lastMaterialAt})` })
+      .from(event);
+    if (!latest?.at) {
+      return [];
+    }
+    const since = new Date(latest.at - BRIEFING_WINDOW_MS);
+    const events = await db
+      .select(eventCard)
+      .from(event)
+      .where(
+        and(
+          isNull(event.mergedInto),
+          sql`${event.lastMaterialAt} >= ${since.getTime()}`
+        )
+      )
+      .orderBy(desc(briefingScore), desc(event.lastMaterialAt))
+      .limit(BRIEFING_LIMIT);
+    const updates =
+      events.length > 0
+        ? await db
+            .select({
+              eventId: eventUpdate.eventId,
+              kind: eventUpdate.kind,
+              headline: eventUpdate.headline,
+              createdAt: eventUpdate.createdAt,
+            })
+            .from(eventUpdate)
+            .where(
+              and(
+                eq(eventUpdate.material, true),
+                inArray(
+                  eventUpdate.eventId,
+                  events.map((e) => e.id)
+                )
+              )
+            )
+            .orderBy(desc(eventUpdate.createdAt))
+        : [];
+    return events.map((e) => {
+      const own = updates.filter((u) => u.eventId === e.id);
+      // A development leads; a label change only when nothing else moved.
+      const latest = own.find((u) => u.kind !== "assessment") ?? own[0];
+      return { event: e, latest: latest ?? null, updates: own.length };
+    });
+  }),
 
   stream: protectedProcedure
     .input(streamInput)
@@ -346,6 +418,25 @@ export const ledgerRouter = {
         openMarkers(db, "event", eventIds),
         openMarkers(db, "claim", claimIds),
       ]);
+      const reports = await db
+        .selectDistinct({
+          documentId: document.id,
+          url: document.url,
+          title: document.title,
+          publishedAt: document.publishedAt,
+          sourceId: source.id,
+          sourceName: source.name,
+          kind: source.kind,
+          bloc: source.bloc,
+          originGroup: source.originGroup,
+          country: source.country,
+          language: source.language,
+        })
+        .from(eventDocument)
+        .innerJoin(document, eq(document.id, eventDocument.documentId))
+        .innerJoin(source, eq(source.id, document.sourceId))
+        .where(inArray(eventDocument.eventId, eventIdsQuery))
+        .orderBy(desc(document.publishedAt));
       const linkedIds = [
         ...new Set(links.flatMap((l) => [l.fromEventId, l.toEventId])),
       ].filter((id) => !eventIds.includes(id));
@@ -363,6 +454,7 @@ export const ledgerRouter = {
         updates,
         entities,
         topics,
+        reports,
         markers: [...eventMarkers, ...claimMarkers],
       };
     }),
@@ -607,7 +699,22 @@ export const ledgerRouter = {
         .where(and(eq(eventTopic.topicId, row.id), isNull(event.mergedInto)))
         .orderBy(desc(event.timeStart))
         .limit(DOSSIER_LIMIT * 2);
-      return { topic: row, events };
+      const eventCount = sql<number>`count(distinct ${eventEntity.eventId})`;
+      const entities = await db
+        .select({
+          id: entity.id,
+          name: entity.name,
+          type: entity.type,
+          events: eventCount,
+        })
+        .from(eventTopic)
+        .innerJoin(eventEntity, eq(eventEntity.eventId, eventTopic.eventId))
+        .innerJoin(entity, eq(entity.id, eventEntity.entityId))
+        .where(eq(eventTopic.topicId, row.id))
+        .groupBy(entity.id)
+        .orderBy(desc(eventCount))
+        .limit(TOPIC_ENTITIES);
+      return { topic: row, events, entities };
     }),
 
   search: protectedProcedure
