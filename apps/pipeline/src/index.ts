@@ -151,13 +151,23 @@ const processChosen = async (env: Env, ids: unknown[]) => {
   if (documentIds.length === 0) {
     return { started: 0, reason: null };
   }
+  // Claiming the rows first makes a double click start each document once. The instance ID
+  // is fresh because a run the switch turned back already holds the plain document ID.
   const rows = await createDb(env)
-    .select({ id: document.id })
-    .from(document)
+    .update(document)
+    .set({ status: "processing" })
     .where(
       and(inArray(document.id, documentIds), eq(document.status, "fetched"))
-    );
-  await Promise.all(rows.map((row) => startProcessing(env, row.id)));
+    )
+    .returning({ id: document.id });
+  await Promise.all(
+    rows.map((row) =>
+      env.PROCESS_DOCUMENT.create({
+        id: `${row.id}-${Date.now()}`,
+        params: { documentId: row.id, chosen: true },
+      })
+    )
+  );
   return { started: rows.length, reason: null };
 };
 
@@ -341,7 +351,7 @@ const handleInternal = async (
     }
     await env.PROCESS_DOCUMENT.create({
       id: `${body.documentId}-${Date.now()}`,
-      params: { documentId: body.documentId },
+      params: { documentId: body.documentId, chosen: true },
     });
     return json({ ok: true });
   }

@@ -12,7 +12,7 @@ import { eq } from "drizzle-orm";
 
 import { addMarker } from "../markers";
 import { errorMessage, isFinalLlmError } from "../refusal";
-import { createServices } from "../services";
+import { autoProcessing, createServices } from "../services";
 import { loadBody, loadDocument } from "./document";
 import { extractDocument } from "./extract";
 import { matchOccurrences, participantEntityIds } from "./match";
@@ -22,6 +22,8 @@ import { triageDocument } from "./triage";
 
 export interface ProcessDocumentParams {
   documentId: string;
+  // Started by an admin: runs while automatic processing is off.
+  chosen?: boolean;
 }
 
 const LLM_STEP: WorkflowStepConfig = {
@@ -52,9 +54,9 @@ export class ProcessDocument extends WorkflowEntrypoint<
     event: Readonly<WorkflowEvent<ProcessDocumentParams>>,
     step: WorkflowStep
   ) {
-    const { documentId } = event.payload;
+    const { documentId, chosen = false } = event.payload;
     try {
-      return await this.process(documentId, step);
+      return await this.process(documentId, chosen, step);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       await step.do("fail", async () => {
@@ -74,12 +76,24 @@ export class ProcessDocument extends WorkflowEntrypoint<
     }
   }
 
-  private async process(documentId: string, step: WorkflowStep) {
+  private async process(
+    documentId: string,
+    chosen: boolean,
+    step: WorkflowStep
+  ) {
     const triage = await step.do("triage", LLM_STEP, () =>
       guard(async () => {
         const services = createServices(this.env);
         const doc = await loadDocument(services, documentId);
         if (!(doc?.bodyKey && PROCESSABLE.has(doc.status))) {
+          return null;
+        }
+        // The switch also holds runs started before it was turned off: back to waiting, unpaid.
+        if (!(chosen || autoProcessing(this.env))) {
+          await services.db
+            .update(document)
+            .set({ status: "fetched" })
+            .where(eq(document.id, documentId));
           return null;
         }
         await services.db

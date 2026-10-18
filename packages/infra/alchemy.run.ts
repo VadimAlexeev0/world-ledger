@@ -96,10 +96,10 @@ export const pipeline = Cloudflare.Worker(
         ENTITY_INDEX: entityIndex,
         EVENT_INDEX: eventIndex,
         CLAIM_INDEX: claimIndex,
-        PROCESS_DOCUMENT: Cloudflare.Workflow<{ documentId: string }>(
-          "ProcessDocument",
-          { className: "ProcessDocument" }
-        ),
+        PROCESS_DOCUMENT: Cloudflare.Workflow<{
+          documentId: string;
+          chosen?: boolean;
+        }>("ProcessDocument", { className: "ProcessDocument" }),
         EVAL_RUN: Cloudflare.Workflow<{ runId: string }>("EvalRun", {
           className: "EvalRun",
         }),
