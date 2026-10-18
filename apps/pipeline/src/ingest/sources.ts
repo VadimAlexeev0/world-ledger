@@ -128,6 +128,19 @@ export const sources: SourceDefinition[] = [
     feeds: ["https://www.timesofisrael.com/feed/"],
     fetchMode: "browser",
   },
+  // The Israeli right's paper, close to Netanyahu. Haaretz, its counterpart on the left, serves
+  // three in four reports as a premium teaser behind a registration wall.
+  {
+    id: "israelhayom",
+    name: "Israel Hayom",
+    homepage: "https://www.israelhayom.com",
+    kind: "outlet",
+    originGroup: "il-israelhayom",
+    bloc: "west",
+    country: "IL",
+    language: "en",
+    feeds: ["https://www.israelhayom.com/feed/"],
+  },
   {
     id: "yonhap",
     name: "Yonhap",
