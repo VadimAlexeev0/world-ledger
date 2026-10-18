@@ -266,6 +266,10 @@ export class ProcessDocument extends WorkflowEntrypoint<
             impact: triage.impact,
             lowConfidence:
               placement.action === "attach" && placement.confidence === "low",
+            background:
+              extraction.occurrences.find(
+                (o) => o.key === placement.occurrence
+              )?.background === true,
           })
         )
       );

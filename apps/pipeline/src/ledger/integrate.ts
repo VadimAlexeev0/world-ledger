@@ -895,6 +895,7 @@ export const replanEvent = async (
       eventId,
       impact: current.impact,
       lowConfidence: false,
+      background: false,
     })),
     { includeIntegrated: true }
   );

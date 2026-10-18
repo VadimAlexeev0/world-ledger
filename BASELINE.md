@@ -304,7 +304,7 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 
 ### 6.6 Integration (EventIntegrator, one per event)
 
-1. The object holds pending extractions for its event. A debounce alarm (3 minutes; 1 minute for a new event; 30 seconds when a high-impact report creates an event or raises an existing event's impact) loads the event graph from D1. A merged event forwards its pending work to the event it was merged into.
+1. The object holds pending extractions for its event. A debounce alarm (3 minutes; 1 minute for a new event; 30 seconds when a high-impact report creates an event or raises an existing event's impact; 2 hours for a background recap, so recaps of one past event share a plan) loads the event graph from D1. A merged event forwards its pending work to the event it was merged into.
 2. The strong model produces a **write plan**:
    - claim merges and new claims, and the assertions attached to them;
    - competing-claim links;

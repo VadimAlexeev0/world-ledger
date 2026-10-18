@@ -16,6 +16,8 @@ const SECOND_MS = 1000;
 const URGENT_DELAY_MS = 30 * SECOND_MS;
 const NEW_EVENT_DELAY_MS = 60 * SECOND_MS;
 const DEBOUNCE_MS = 180 * SECOND_MS;
+const MINUTE_MS = 60 * SECOND_MS;
+const BACKGROUND_DELAY_MS = 120 * MINUTE_MS;
 const NEXT_BATCH_DELAY_MS = 5 * SECOND_MS;
 const MAX_BATCH = 8;
 const MAX_FAILURES = 4;
@@ -107,6 +109,10 @@ export class EventIntegrator
   // Speed matters for the first report of a happening and for an escalation, not for the
   // fortieth report on a busy event: those wait for the normal batch, which costs one plan.
   private async delayFor(item: PendingItem): Promise<number> {
+    // Recaps of the same past event accumulate into one plan; news on the event flushes them sooner.
+    if (item.background) {
+      return BACKGROUND_DELAY_MS;
+    }
     const { db } = createServices(this.env);
     const [current] = await db
       .select({ impact: event.impact, documents: event.documentCount })

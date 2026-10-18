@@ -8,6 +8,8 @@ export interface PendingItem {
   impact: "low" | "medium" | "high" | "critical";
   // Attached to its best-guess event (§5.4): the event's boundary confidence drops to low.
   lowConfidence: boolean;
+  // A recap of a past happening: it waits for a long batch, since it never needs to be fast.
+  background: boolean;
 }
 
 export interface CreateEventRequest {
