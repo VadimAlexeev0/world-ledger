@@ -29,6 +29,8 @@ export interface OccurrenceDecision {
 
 // Retrieval needs the main participants only; also bounds the `in (...)` lists built from them.
 const MAX_PARTICIPANTS = 30;
+// Characters per match call: a few occurrences with their candidates, far below the hard limit.
+const MATCH_PROMPT_BUDGET = 60_000;
 
 export const participantEntityIds = (
   extraction: VerifiedExtraction,
@@ -71,45 +73,68 @@ export const matchOccurrences = async (
     })
   );
 
-  // With no candidates anywhere there is nothing to decide.
-  if (withCandidates.every((entry) => entry.candidates.length === 0)) {
-    return withCandidates.map(({ occurrence }) => ({
-      occurrence: occurrence.key,
-      action: "create",
-      eventId: null,
-      confidence: "high",
-      alternativeEventId: null,
-      reason: "No candidate events",
-      candidateIds: [],
-    }));
+  // An occurrence without candidates can only be new; the rest are decided in calls that each
+  // stay well under the prompt limit, so a roundup of twenty happenings still places.
+  const contested = withCandidates.filter((e) => e.candidates.length > 0);
+  const promptFor = (group: typeof contested) =>
+    buildMatchPrompt({
+      sourceName: doc.sourceName,
+      publishedAt: doc.publishedAt,
+      occurrences: group.map(({ occurrence, candidates }) => ({
+        occurrence: occurrenceForMatch(extraction, occurrence),
+        candidates,
+      })),
+    });
+  const groups: (typeof contested)[] = [];
+  for (const entry of contested) {
+    const last = groups.at(-1);
+    if (last && promptFor([...last, entry]).length <= MATCH_PROMPT_BUDGET) {
+      last.push(entry);
+    } else {
+      groups.push([entry]);
+    }
   }
 
-  const decide = (effort?: Effort) =>
+  const decide = (prompt: string, effort?: Effort) =>
     services.llm.run({
       stage: "match",
       promptVersion: MATCH_PROMPT_VERSION,
       system: MATCH_SYSTEM,
-      prompt: buildMatchPrompt({
-        sourceName: doc.sourceName,
-        publishedAt: doc.publishedAt,
-        occurrences: withCandidates.map(({ occurrence, candidates }) => ({
-          occurrence: occurrenceForMatch(extraction, occurrence),
-          candidates,
-        })),
-      }),
+      prompt,
       schema: matchSchema,
       refId: doc.id,
       effort,
     });
-  let { decisions } = await decide();
-  // A placement the model itself finds ambiguous gets a second, deeper look (§6.9).
-  const { escalatedEffort } = stageConfig.match;
-  if (escalatedEffort && decisions.some((d) => d.confidence === "low")) {
-    ({ decisions } = await decide(escalatedEffort));
-  }
+  const decideGroup = async (group: typeof contested) => {
+    const prompt = promptFor(group);
+    const first = await decide(prompt);
+    // A placement the model itself finds ambiguous gets a second, deeper look (§6.9).
+    const { escalatedEffort } = stageConfig.match;
+    if (
+      escalatedEffort &&
+      first.decisions.some((d) => d.confidence === "low")
+    ) {
+      const escalated = await decide(prompt, escalatedEffort);
+      return escalated.decisions;
+    }
+    return first.decisions;
+  };
+  const decided = await Promise.all(groups.map(decideGroup));
+  const decisions = decided.flat();
 
   return withCandidates.map(({ occurrence, candidates }) => {
     const candidateIds = candidates.map((c) => c.id);
+    if (candidates.length === 0) {
+      return {
+        occurrence: occurrence.key,
+        action: "create" as const,
+        eventId: null,
+        confidence: "high" as const,
+        alternativeEventId: null,
+        reason: "No candidate events",
+        candidateIds: [],
+      };
+    }
     const decision = decisions.find((d) => d.occurrence === occurrence.key);
     const valid =
       decision?.action === "attach" &&
