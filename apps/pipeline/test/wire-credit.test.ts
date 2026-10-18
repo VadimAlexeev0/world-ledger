@@ -54,6 +54,29 @@ describe("The Hindu trim", () => {
   });
 });
 
+describe("desk trims", () => {
+  it("drops TASS's relay and Taipei Times' agency desks", () => {
+    expect(sourceTrims.tass?.skipPath?.test("/world/2203759")).toBe(true);
+    expect(sourceTrims.tass?.skipPath?.test("/politics/2203535")).toBe(false);
+    const taipei = sourceTrims.taipeitimes?.skipPath;
+    expect(taipei?.test("/News/biz/archives/2026/10/18/2003866145")).toBe(true);
+    expect(taipei?.test("/News/taiwan/archives/2026/10/18/2003866169")).toBe(
+      false
+    );
+  });
+
+  it("drops Yonhap's flashes and digests", () => {
+    const skip = sourceTrims.yonhap?.skipTitle;
+    expect(
+      skip?.test("(URGENT) N. Korea says it conducted new torpedo test")
+    ).toBe(true);
+    expect(skip?.test("Yonhap News Summary")).toBe(true);
+    expect(
+      skip?.test("(LEAD) N. Korea tests new precision-guided torpedo")
+    ).toBe(false);
+  });
+});
+
 describe("isPaywalled", () => {
   it("recognizes The Standard's premium teaser", () => {
     const teaser =

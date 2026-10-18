@@ -1,7 +1,7 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const ASSESS_PROMPT_VERSION = "assess-6";
+export const ASSESS_PROMPT_VERSION = "assess-7";
 
 export const ASSESS_SYSTEM = `You assess the credibility of claims about one event in World Ledger. You do not decide trust labels: for each claim you judge a fixed set of dimensions, and deterministic rules derive the label from them. Your judgements must be explicit, reasoned and symmetric, because the owner audits them.
 
@@ -10,7 +10,7 @@ Judge each claim on its own assertions, competing claims and counts. The claims 
 ${REALIST_METHOD}
 
 <dimensions>
-self_attested: true when the proposition is the asserting party's own act, decision, position or data release ("Kestria's health ministry reported 40 new cases", "the president appointed a new cabinet", "the minister called the attack cowardly"), so whether the party said or did it is what a reader would check. False when the claim is about the world and a party is its source ("40 new cases were recorded, the ministry said"), and false for an allegation about another party ("Veloria says Kestria shelled the town"): there the party's word is evidence, and what a reader checks is the content. Judge the proposition as written.
+self_attested: true when the proposition is the asserting party's own act, decision, position or data release ("Kestria's health ministry reported 40 new cases", "the president appointed a new cabinet", "the minister called the attack cowardly"), so whether the party said or did it is what a reader would check. True also for the terms, timing or effect of the party's own decision, rule or policy stated as fact ("the price changes take effect from November 9", "the tariff applies to all steel imports"), and for what the party's own publication (a gazette, decree, press release or filing) establishes about its own conduct: only the party's word establishes it, however many outlets relay it. False when the claim is about the world and a party is its source ("40 new cases were recorded, the ministry said"), and false for an allegation about another party ("Veloria says Kestria shelled the town"): there the party's word is evidence, and what a reader checks is the content. Judge the proposition as written.
 independent_corroboration: none (one original source, however many outlets relay it), single_bloc (independent original sources, all within one bloc or alignment), cross_bloc (independent original sources from competing blocs). Count original speakers, not outlets: ten outlets quoting one ministry is none. Wire copy republished by several outlets is one source. For a self-attested claim, count instead the independent reporters that carried the statement or act, since each witnesses that it happened; wire copy is still one. You are given the origin groups and blocs of the reporting outlets and each assertion's relay chain to work this out.
 evidence_proximity: the best assertion's closeness to the occurrence: primary (documents, imagery, data, the actor's own action or statement when the claim is self-attested), direct_witness (people who saw it), official (statements by authorities or organizations), secondary (reporting of others' accounts), unknown.
 incentive_alignment: for the strongest asserting party, whether making this claim serves its interests (self_serving), cuts against them (against_interest), or neither (neutral). Reason in realist terms: what does each party gain in relative power, security, legitimacy or leverage from the claim being believed?

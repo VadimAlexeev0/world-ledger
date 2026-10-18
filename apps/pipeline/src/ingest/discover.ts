@@ -38,8 +38,13 @@ const canonicalOrNull = (url: string): string | null => {
 const isFresh = (publishedAt: Date | null, now: Date) =>
   !(publishedAt && now.getTime() - publishedAt.getTime() > MAX_ITEM_AGE_MS);
 
-const isTrimmedPath = (url: string, src: SourceDefinition) =>
-  sourceTrims[src.id]?.skipPath?.test(new URL(url).pathname) === true;
+const isTrimmed = (item: FeedItem, url: string, src: SourceDefinition) => {
+  const trim = sourceTrims[src.id];
+  return (
+    trim?.skipPath?.test(new URL(url).pathname) === true ||
+    trim?.skipTitle?.test(item.title ?? "") === true
+  );
+};
 
 // An item in another language than its source's is a translation desk's copy (Reuters /fr/).
 const inSourceLanguage = (item: FeedItem, src: SourceDefinition) =>
@@ -57,7 +62,7 @@ const readFeed = async (
     return url &&
       isFresh(item.publishedAt, now) &&
       inSourceLanguage(item, src) &&
-      !isTrimmedPath(url, src) &&
+      !isTrimmed(item, url, src) &&
       !isSkippedPage(url)
       ? [{ item, url }]
       : [];

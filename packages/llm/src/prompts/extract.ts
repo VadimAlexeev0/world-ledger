@@ -2,7 +2,7 @@ import { taxonomyForPrompt } from "@world-ledger/ledger/taxonomy";
 
 import { MAX_DOCUMENT_CHARS } from "../config";
 
-export const EXTRACT_PROMPT_VERSION = "extract-9";
+export const EXTRACT_PROMPT_VERSION = "extract-10";
 
 // Lens-free by design (BASELINE §4 guardrail 1): this prompt records what the
 // document says, attributed to who said it, and never judges it.
@@ -33,7 +33,7 @@ stance is asserts (makes the claim), supports (backs someone else's claim), deni
 <claim_fields>
 modality: fact (something happened or is the case), allegation (an accusation of wrongdoing), intention (a stated plan), threat (a conditional warning of harm), prediction (a forecast), evaluation (a judgement or characterization).
 high_impact: casualties, attack_attribution, wmd, leadership_change, territorial_change or nuclear when the claim concerns one of these; otherwise null.
-self_attested: true when the proposition is the asserting party's own act, decision, position, statement or data release ("Kestria's health ministry reported 40 new cases", "the president appointed a new cabinet", "the minister called the attack cowardly"), so whether the party said or did it is what a reader would check. False when the claim is about the world and a party is its source ("40 new cases were recorded, the ministry said"), and false for an allegation about another party ("Veloria says Kestria shelled the town"). Judge the proposition as written; this records the claim's form, not whether it is true.
+self_attested: true when the proposition is the asserting party's own act, decision, position, statement or data release ("Kestria's health ministry reported 40 new cases", "the president appointed a new cabinet", "the minister called the attack cowardly"), so whether the party said or did it is what a reader would check. True also for the terms, timing or effect of the party's own decision, rule or policy stated as fact ("the price changes take effect from November 9", "the tariff applies to all steel imports"), and for what the party's own publication (a gazette, decree, press release or filing) establishes about its own conduct: only the party's word establishes it, however many outlets relay it. False when the claim is about the world and a party is its source ("40 new cases were recorded, the ministry said"), and false for an allegation about another party ("Veloria says Kestria shelled the town"). Judge the proposition as written; this records the claim's form, not whether it is true.
 durable: true only when the claim is a lasting proposition about the state of the world that later events can confirm or erode (a programme's status, a capability, an alliance, a policy, a trend). Facts about a single happening (who, what, how many, when) are not durable, however important.
 </claim_fields>
 

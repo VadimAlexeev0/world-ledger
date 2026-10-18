@@ -164,7 +164,12 @@ export const sources: SourceDefinition[] = [
     bloc: "west",
     country: "KR",
     language: "en",
-    feeds: ["https://en.yna.co.kr/RSS/news.xml"],
+    // The all-news feed is mostly sport and markets; the North Korea and national desks are its
+    // own reporting.
+    feeds: [
+      "https://en.yna.co.kr/RSS/nk.xml",
+      "https://en.yna.co.kr/RSS/national.xml",
+    ],
   },
   {
     id: "japantimes",
@@ -245,20 +250,6 @@ export const sources: SourceDefinition[] = [
     country: "QA",
     language: "en",
     feeds: ["https://www.aljazeera.com/xml/rss/all.xml"],
-  },
-  {
-    id: "aljazeera-ar",
-    name: "Al Jazeera Arabic",
-    homepage: "https://www.aljazeera.net",
-    kind: "state_media",
-    // Same owner as the English channel: the two never corroborate each other.
-    originGroup: "qa-state",
-    bloc: "gulf",
-    country: "QA",
-    language: "ar",
-    feeds: [
-      "https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9",
-    ],
   },
   {
     id: "anadolu",
@@ -622,14 +613,16 @@ export const sources: SourceDefinition[] = [
 export interface SourceTrim {
   // Pages of the feed outside the outlet's own national or world reporting.
   skipPath?: RegExp;
+  // Feed items that only repeat or anticipate the outlet's full stories.
+  skipTitle?: RegExp;
   // Copies credited only to news agencies, which the outlet relays rather than reports.
   skipAgencyCopies?: boolean;
   // The notice on a premium article, whose captured body is then only a teaser.
   paywall?: RegExp;
 }
 
-// Outlets whose feeds mix their own reporting with local pages, agency relays or premium teasers
-// (2026-10-18).
+// Outlets whose feeds mix their own reporting with local pages, agency relays, flashes or premium
+// teasers (2026-10-18).
 export const sourceTrims: Record<string, SourceTrim> = {
   // State and city desks (/news/national/<state>/…, /news/cities/…) and AFP/AP/PTI copies.
   thehindu: {
@@ -638,4 +631,15 @@ export const sourceTrims: Record<string, SourceTrim> = {
   },
   // Premium politics analysis shows one lead sentence; its news stories stay free.
   standard: { paywall: /Premium Article\s+Get Full Access/u },
+  // The world desk relays other outlets' news; Russian positions sit on the politics and defense desks.
+  tass: { skipPath: /^\/(?:world|society|sport|culture)\//u },
+  // Front and Taiwan pages are its own reporting; world and business pages relay agencies.
+  taipeitimes: {
+    skipPath: /^\/News\/(?:world|biz|feat|lang|sport|editorials|life)\//u,
+  },
+  // One-line flashes that a full story follows, and digests of stories already carried.
+  yonhap: {
+    skipTitle:
+      /^(?:\(URGENT\)|Yonhap News Summary|Today in Korean history|Summary of |Key developments on )/u,
+  },
 };
