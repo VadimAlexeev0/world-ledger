@@ -8,6 +8,11 @@ import {
 import { Button } from "@world-ledger/ui/components/button";
 import { Input } from "@world-ledger/ui/components/input";
 import { Textarea } from "@world-ledger/ui/components/textarea";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@world-ledger/ui/components/tooltip";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { ScissorsIcon } from "lucide-react";
 import { Fragment, useId, useState } from "react";
@@ -16,17 +21,24 @@ import { toast } from "sonner";
 
 import { EntityChip, TopicChip } from "@/components/chips";
 import ClaimList, {
+  ClaimParties,
   CompetingPairs,
   claimAnchor,
 } from "@/components/claim-list";
 import { BlocMap, WhoIsReporting } from "@/components/coverage";
 import EmptyState, { ErrorState } from "@/components/empty-state";
-import EventCard, { ImpactMark } from "@/components/event-card";
+import { ImpactMark } from "@/components/event-card";
 import Field from "@/components/field";
+import FoldedText from "@/components/folded-text";
 import MarkerNotices from "@/components/marker-notice";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
-import { ClaimBar, TrustDot } from "@/components/trust-badge";
+import {
+  ClaimBar,
+  StandingMark,
+  TrustBadge,
+  TrustDot,
+} from "@/components/trust-badge";
 import type { AssertionRow, ClaimRow, EventDetail } from "@/lib/api-types";
 import {
   countryName,
@@ -48,54 +60,136 @@ import {
   trustLabelNames,
   updateKindNames,
 } from "@/lib/labels";
+import type { Standing } from "@/lib/labels";
 import { useIsAdmin } from "@/lib/use-is-admin";
 import { useFamilyName } from "@/lib/use-meta";
 import { orpc } from "@/utils/orpc";
 
+/** A citation in the account: the claim's number and label, previewing the claim on hover or focus. */
+const Citation = ({
+  claim,
+  number,
+  assertions,
+  onRef,
+}: {
+  claim: ClaimRow | undefined;
+  number: number | undefined;
+  assertions: AssertionRow[];
+  onRef: () => void;
+}) => {
+  const label = claim?.trustLabel ?? null;
+  const labelName = label ? trustLabelNames[label] : "not yet assessed";
+  return (
+    <sup className="ml-0.5 font-sans text-[10px]">
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <a
+              href={claim ? `#${claimAnchor(claim.id)}` : undefined}
+              onClick={onRef}
+              aria-label={`Claim ${number ?? ""}, ${labelName}`}
+              className="hover:bg-muted inline-flex items-center gap-0.5 px-0.5 tabular-nums"
+            />
+          }
+        >
+          {label ? <TrustDot label={label} /> : null}
+          {number ?? "?"}
+        </TooltipTrigger>
+        {claim ? (
+          <TooltipContent className="bg-popover text-popover-foreground block max-w-sm border p-3 text-left shadow-md [&>div:last-child]:hidden">
+            <p className="font-display text-[15px] leading-snug">
+              {claim.proposition}
+            </p>
+            <ClaimParties assertions={assertions} className="mt-1" />
+            <div className="mt-2">
+              <TrustBadge label={label} />
+            </div>
+          </TooltipContent>
+        ) : null}
+      </Tooltip>
+    </sup>
+  );
+};
+
 const Understanding = ({
   detail,
   numbers,
+  assertions,
   onRef,
 }: {
   detail: EventDetail;
   numbers: Map<string, number>;
+  assertions: Map<string, AssertionRow[]>;
   onRef: (claimId: string) => void;
 }) => {
   const { understanding } = detail.event;
-  const labels = new Map(detail.claims.map((c) => [c.id, c.trustLabel]));
+  const claims = new Map(detail.claims.map((c) => [c.id, c]));
   if (!understanding || understanding.statements.length === 0) {
     return <EmptyState title="No account yet" />;
   }
   return (
-    <div className="font-display space-y-3 text-[17px] leading-relaxed">
+    <ul className="max-w-[44rem] space-y-3.5">
       {understanding.statements.map((statement) => (
-        <p key={statement.text}>
-          {statement.text}
-          {statement.claimIds.map((claimId) => {
-            const label = labels.get(claimId);
-            return (
-              <sup key={claimId} className="ml-0.5 font-sans text-[10px]">
-                <a
-                  href={`#${claimAnchor(claimId)}`}
-                  onClick={() => onRef(claimId)}
-                  className="hover:bg-muted inline-flex items-center gap-0.5 px-0.5 tabular-nums"
-                  title={label ? trustLabelNames[label] : "Not yet assessed"}
-                  aria-label={`Claim ${numbers.get(claimId) ?? ""}, ${label ? trustLabelNames[label] : "not yet assessed"}`}
-                >
-                  {label ? <TrustDot label={label} /> : null}
-                  {numbers.get(claimId) ?? "?"}
-                </a>
-              </sup>
-            );
-          })}
-        </p>
+        <li
+          key={statement.text}
+          className="grid grid-cols-[0.875rem_minmax(0,1fr)] gap-x-2.5"
+        >
+          <StandingMark
+            standing={statementStanding(statement.claimIds, claims)}
+            className="mt-[0.55rem]"
+          />
+          <p className="font-display text-[17px] leading-normal text-pretty">
+            {statement.text}
+            {statement.claimIds.map((claimId) => (
+              <Citation
+                key={claimId}
+                claim={claims.get(claimId)}
+                number={numbers.get(claimId)}
+                assertions={assertions.get(claimId) ?? []}
+                onRef={() => onRef(claimId)}
+              />
+            ))}
+          </p>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 };
 
+/** A statement holds as firmly as its claims together: disputed if any is, established only if all are. */
+const statementStanding = (
+  claimIds: string[],
+  claims: Map<string, ClaimRow>
+): Standing => {
+  const cited = claimIds.map((id) =>
+    standingOf(claims.get(id)?.trustLabel ?? null)
+  );
+  if (cited.includes("disputed")) {
+    return "disputed";
+  }
+  if (cited.length > 0 && cited.every((s) => s === "established")) {
+    return "established";
+  }
+  if (cited.length > 0 && cited.every((s) => s === "doubtful")) {
+    return "doubtful";
+  }
+  return "single";
+};
+
+/** The marks used in "What we know", named once beside its heading. */
+const StandingKey = () => (
+  <span className="flex flex-wrap gap-x-3 gap-y-1">
+    {standings.map((standing) => (
+      <span key={standing.id} className="inline-flex items-center gap-1.5">
+        <StandingMark standing={standing.id} />
+        {standing.name}
+      </span>
+    ))}
+  </span>
+);
+
 const OpenQuestions = ({ questions }: { questions: string[] }) => (
-  <ul className="marker:text-press list-['?_'] space-y-1.5 pl-4 text-[15px] marker:font-mono">
+  <ul className="marker:text-press max-w-[44rem] list-['?_'] space-y-1.5 pl-4 text-[15px] marker:font-mono">
     {questions.map((q) => (
       <li key={q}>{q}</li>
     ))}
@@ -105,26 +199,36 @@ const OpenQuestions = ({ questions }: { questions: string[] }) => (
 const Analysis = ({ text }: { text: string }) => (
   <aside
     aria-labelledby="analysis-title"
-    className="border-press bg-muted/30 mt-8 border-l-2 px-4 py-3"
+    className="border-press bg-muted/40 mt-12 border-l-2 px-5 py-4"
   >
-    <h2 id="analysis-title" className="smallcaps text-press text-[10px]">
-      Analysis
-    </h2>
-    <p className="text-muted-foreground mb-2 text-[11px]">
-      World Ledger&apos;s realist reading: interpretation, not part of the
-      record.{" "}
-      <Link to="/method" className="underline underline-offset-2">
-        Method
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+      <h2 id="analysis-title" className="smallcaps text-press">
+        Analysis
+      </h2>
+      <Link
+        to="/method"
+        className="text-muted-foreground text-[11px] underline underline-offset-2"
+      >
+        How analysis works
       </Link>
+    </div>
+    <p className="text-muted-foreground text-xs">
+      World Ledger&apos;s realist reading: interpretation, not part of the
+      record.
     </p>
-    <p className="font-display text-[16px] leading-relaxed italic">{text}</p>
+    <FoldedText
+      text={text}
+      more="Read the analysis"
+      className="font-display mt-2 max-w-[44rem] text-[17px] leading-normal text-pretty"
+      buttonClassName="text-press"
+    />
   </aside>
 );
 
 const confidenceRank = { high: 3, medium: 2, low: 1 } as const;
 
 /** Linked events, one row per other event, in time order with this event placed among them. */
-const CONNECTIONS_SHOWN = 6;
+const CONNECTIONS_SHOWN = 4;
 
 const Connections = ({ detail }: { detail: EventDetail }) => {
   const [all, setAll] = useState(false);
@@ -175,6 +279,8 @@ const Connections = ({ detail }: { detail: EventDetail }) => {
       </p>
     </li>
   );
+  const marker =
+    "bg-muted-foreground/50 border-background absolute top-3.5 -left-[1.2rem] size-2 border";
   return (
     <>
       {rows.length > shown.length ? (
@@ -190,18 +296,25 @@ const Connections = ({ detail }: { detail: EventDetail }) => {
       <ol className="border-border relative border-l pl-4">
         {shown.flatMap(({ link, outgoing, other }, index) => {
           const item = (
-            <li key={link.id} className="relative py-3">
-              <span
-                aria-hidden="true"
-                className="bg-muted-foreground/50 border-background absolute top-4 -left-[1.2rem] size-2 border"
-              />
-              <p className="smallcaps text-muted-foreground mb-1 text-[10px]">
-                {linkPhrase[link.type][outgoing ? "outgoing" : "incoming"]}
+            <li key={link.id} className="relative py-2">
+              <span aria-hidden="true" className={marker} />
+              <p className="text-muted-foreground flex flex-wrap items-baseline gap-x-1.5 text-[11px]">
+                <span className="smallcaps text-[10px]">
+                  {linkPhrase[link.type][outgoing ? "outgoing" : "incoming"]}
+                </span>
+                <span aria-hidden="true">·</span>
+                <time dateTime={other.timeStart.toISOString()}>
+                  {formatEventTime(other.timeStart, other.timePrecision)}
+                </time>
               </p>
-              <EventCard event={other} size="compact" />
-              <p className="text-muted-foreground mt-1 text-xs">
-                {link.rationale}
-              </p>
+              <Link
+                to="/events/$id"
+                params={{ id: other.id }}
+                title={link.rationale}
+                className="font-display text-[15px] leading-snug underline-offset-[3px] hover:underline"
+              >
+                {other.title}
+              </Link>
             </li>
           );
           return index === position ? [thisEvent, item] : [item];
@@ -212,7 +325,29 @@ const Connections = ({ detail }: { detail: EventDetail }) => {
   );
 };
 
-const History = ({ updates }: { updates: EventDetail["updates"] }) => (
+const HISTORY_SHOWN = 4;
+
+const History = ({ updates }: { updates: EventDetail["updates"] }) => {
+  const [all, setAll] = useState(false);
+  const shown = all ? updates : updates.slice(0, HISTORY_SHOWN);
+  return (
+    <>
+      <HistoryList updates={shown} />
+      {updates.length > shown.length ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-2 -ml-2"
+          onClick={() => setAll(true)}
+        >
+          Show {plural(updates.length - shown.length, "earlier update")}
+        </Button>
+      ) : null}
+    </>
+  );
+};
+
+const HistoryList = ({ updates }: { updates: EventDetail["updates"] }) => (
   <ol className="border-border relative space-y-3 border-l pl-4">
     {updates.map((update) => (
       <li key={update.id} className="relative">
@@ -261,26 +396,26 @@ const AtAGlance = ({
     return n > 0 ? [{ standing, n }] : [];
   });
   const updatedAt = event.lastMaterialAt ?? event.updatedAt;
-  const cell = "space-y-1.5 px-0 py-3 sm:px-4 first:sm:pl-0";
+  const cell = "space-y-1.5 px-2.5 py-3 first:pl-0 sm:px-4";
   const label = "smallcaps text-muted-foreground text-[10px]";
   return (
-    <dl className="mt-6 grid divide-y border-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+    <dl className="mt-6 grid grid-cols-3 divide-x border-y text-[13px] sm:text-sm">
       <div className={cell}>
         <dt className={label}>Reported by</dt>
-        <dd className="space-y-1 text-sm">
+        <dd className="space-y-1">
           <BlocMap blocs={blocs} />
           <p>
             {plural(event.originGroupCount, "independent source")} in{" "}
             {plural(blocs.length, "bloc")}
           </p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-muted-foreground hidden text-xs sm:block">
             {sortBlocs(blocs).map(blocName).join(", ")}
           </p>
         </dd>
       </div>
       <div className={cell}>
         <dt className={label}>Claims</dt>
-        <dd className="space-y-1 text-sm">
+        <dd className="space-y-1">
           <ClaimBar summary={event.trustSummary} className="w-full max-w-40" />
           <ul>
             {counts.map(({ standing, n }) => (
@@ -296,7 +431,7 @@ const AtAGlance = ({
       </div>
       <div className={cell}>
         <dt className={label}>Updated</dt>
-        <dd className="space-y-1 text-sm">
+        <dd className="space-y-1">
           <time dateTime={updatedAt.toISOString()}>
             {formatRelative(updatedAt)}
           </time>
@@ -602,21 +737,25 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
       />
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
-          <p className="font-display text-muted-foreground text-lg leading-relaxed text-pretty sm:text-xl">
+          <p className="font-display text-foreground/85 max-w-[44rem] text-[17px] leading-normal text-pretty sm:text-[1.2rem] sm:leading-relaxed">
             {event.summary}
           </p>
           <AtAGlance detail={detail} ordered={ordered} />
-          <Section title="What we know">
+          <Section title="What we know" description={<StandingKey />}>
             <Understanding
               detail={detail}
               numbers={numbers}
+              assertions={assertions}
               onRef={(claimId) => setExpanded((s) => new Set(s).add(claimId))}
             />
           </Section>
           {detail.relations.some(
             (r) => r.kind === "competes" || r.kind === "contradicts"
           ) ? (
-            <Section title="Where accounts differ">
+            <Section
+              title="Where accounts differ"
+              description="Competing accounts side by side, each with who makes it."
+            >
               <CompetingPairs
                 claims={detail.claims}
                 assertions={assertions}
@@ -637,7 +776,11 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
           {understanding?.analysis ? (
             <Analysis text={understanding.analysis} />
           ) : null}
-          <Section title={`Claims · ${detail.claims.length}`} id="claims">
+          <Section
+            title={`All claims · ${detail.claims.length}`}
+            description="Each claim with who makes it and how far it holds up. Open one for its quotes."
+            id="claims"
+          >
             {splitting ? (
               <SplitPanel
                 eventId={event.id}

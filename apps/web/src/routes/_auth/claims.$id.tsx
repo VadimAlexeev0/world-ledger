@@ -7,6 +7,7 @@ import AssessmentHistory from "@/components/assessment-history";
 import { ClaimParties, HighImpactFlag } from "@/components/claim-list";
 import EmptyState, { ErrorState } from "@/components/empty-state";
 import EventCard from "@/components/event-card";
+import FoldedText from "@/components/folded-text";
 import LabelOverride from "@/components/label-override";
 import MarkerNotices from "@/components/marker-notice";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
@@ -72,9 +73,11 @@ const Standing = ({ detail }: { detail: ClaimDetail }) => {
           <h3 className="smallcaps text-muted-foreground mb-1 text-[10px]">
             The assessor&apos;s reasoning
           </h3>
-          <p className="font-display text-[15px] leading-relaxed">
-            {judged.rationale}
-          </p>
+          <FoldedText
+            text={judged.rationale}
+            more="Read the reasoning"
+            className="font-display text-[15px] leading-relaxed"
+          />
         </div>
       ) : null}
       <p className="text-muted-foreground mt-3 text-xs">

@@ -2,6 +2,7 @@ import { cn } from "@world-ledger/ui/lib/utils";
 
 import type { TrustLabel } from "@/lib/api-types";
 import { trustLabelNames, trustLabelOrder } from "@/lib/labels";
+import type { Standing } from "@/lib/labels";
 
 // Full class names so Tailwind sees them; one hue per label, used everywhere.
 const tone: Record<TrustLabel, { text: string; bg: string; dot: string }> = {
@@ -194,4 +195,29 @@ export const ClaimBalance = ({
     <ClaimBar summary={summary} />
     <TrustSummary summary={summary} />
   </span>
+);
+
+const standingMark: Record<Standing, string> = {
+  established: "bg-trust-corroborated rounded-full",
+  disputed: "bg-trust-contested rotate-45 scale-90",
+  single: "border-trust-unverified rounded-full border-[1.5px]",
+  doubtful: "bg-trust-doubtful",
+};
+
+/** A standing's mark in the margin, its shape echoing the label dots so colour is never the only signal. */
+export const StandingMark = ({
+  standing,
+  className,
+}: {
+  standing: Standing;
+  className?: string;
+}) => (
+  <span
+    aria-hidden="true"
+    className={cn(
+      "inline-block size-2 shrink-0",
+      standingMark[standing],
+      className
+    )}
+  />
 );

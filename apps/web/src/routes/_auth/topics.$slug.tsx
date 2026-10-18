@@ -127,9 +127,9 @@ const TopicView = ({ detail }: { detail: TopicDetail }) => {
           {latest.length > 0 ? (
             <Section title="Latest developments" className="mt-0">
               <ul className="divide-y">
-                {latest.map((event) => (
+                {latest.map((event, index) => (
                   <li key={event.id} className="py-4 first:pt-0">
-                    <EventCard event={event} showSummary />
+                    <EventCard event={event} showSummary={index === 0} />
                   </li>
                 ))}
               </ul>
@@ -194,7 +194,7 @@ const TopicView = ({ detail }: { detail: TopicDetail }) => {
                     <p className="text-trust-contested mt-0.5 text-xs">
                       {plural(
                         event.trustSummary?.contested ?? 0,
-                        "contested claim"
+                        "disputed claim"
                       )}
                     </p>
                   </li>

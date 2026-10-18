@@ -55,30 +55,41 @@ export const PageHeader = ({
   </header>
 );
 
-/** A ruled section: small caps heading on a hairline, newspaper-section style. */
+/** A section opened by a serif heading on a hairline, so a long page reads as a few clear parts. */
 export const Section = ({
   title,
+  description,
   children,
   actions,
   className,
   id,
 }: {
   title: ReactNode;
+  /** One line under the heading saying what the section holds. */
+  description?: ReactNode;
   children: ReactNode;
   actions?: ReactNode;
   className?: string;
   id?: string;
 }) => (
   <section
-    className={cn("mt-8", className)}
+    className={cn("mt-12", className)}
     aria-labelledby={id ? `${id}-title` : undefined}
     id={id}
   >
-    <div className="border-rule mb-3 flex items-baseline justify-between gap-3 border-b pb-1">
-      <h2 id={id ? `${id}-title` : undefined} className="smallcaps">
-        {title}
-      </h2>
-      {actions}
+    <div className="border-foreground/15 mb-4 border-t pt-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2
+          id={id ? `${id}-title` : undefined}
+          className="font-display text-xl leading-tight font-semibold"
+        >
+          {title}
+        </h2>
+        {actions}
+      </div>
+      {description ? (
+        <p className="text-muted-foreground mt-1 text-sm">{description}</p>
+      ) : null}
     </div>
     {children}
   </section>

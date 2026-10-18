@@ -3,11 +3,11 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import type { EventCardData } from "@/lib/api-types";
-import { countryName, formatEventTime } from "@/lib/format";
+import { countryName, formatEventTime, plural } from "@/lib/format";
 import { useFamilyName } from "@/lib/use-meta";
 
 import { CoverageLine } from "./coverage";
-import { ClaimBalance } from "./trust-badge";
+import { TrustDot } from "./trust-badge";
 
 const filterLink = "underline-offset-2 hover:text-foreground hover:underline";
 
@@ -82,13 +82,31 @@ export const EventKicker = ({
   );
 };
 
+/** Disputes are what a reader most needs to know before trusting a headline; the rest waits for the page. */
+const DisputeNote = ({
+  summary,
+}: {
+  summary: EventCardData["trustSummary"];
+}) => {
+  const contested = summary?.contested ?? 0;
+  if (contested === 0) {
+    return null;
+  }
+  return (
+    <span className="text-trust-contested inline-flex items-center gap-1.5 text-xs">
+      <TrustDot label="contested" />
+      {plural(contested, "disputed claim")}
+    </span>
+  );
+};
+
 const titleSize = {
   lead: "text-2xl sm:text-[1.75rem] leading-tight",
   default: "text-lg leading-snug",
   compact: "text-base leading-snug",
 } as const;
 
-/** An event as it appears in lists: what, where and when, then how widely and how firmly it is reported. */
+/** An event as it appears in lists: what, where and when, then how widely it is reported and whether it is disputed. */
 const EventCard = ({
   event,
   className,
@@ -136,10 +154,9 @@ const EventCard = ({
           blocs={event.blocs}
           documentCount={event.documentCount}
           originGroupCount={event.originGroupCount}
+          full={size === "lead"}
         />
-        {size === "compact" ? null : (
-          <ClaimBalance summary={event.trustSummary} />
-        )}
+        <DisputeNote summary={event.trustSummary} />
         {extra}
       </div>
     </article>

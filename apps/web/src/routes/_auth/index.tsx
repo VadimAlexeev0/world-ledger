@@ -54,8 +54,8 @@ const searchSchema = z.object({
 
 type StreamSearch = z.infer<typeof searchSchema>;
 
-const MAX_DEVELOPMENTS = 3;
-const MAX_LABEL_CHANGES = 2;
+const MAX_DEVELOPMENTS = 2;
+const MAX_LABEL_CHANGES = 1;
 
 const LabelChange = ({ headline }: { headline: string }) => {
   const { label, text } = parseLabelChange(headline);
@@ -94,10 +94,8 @@ const entryKind = (entry: StreamEntry): string => {
 
 const StreamEntryItem = ({ entry }: { entry: StreamEntry }) => {
   const kind = entryKind(entry);
-  // A new event's founding update repeats its own summary; later developments say what changed.
-  const developments = entry.developments.filter(
-    (d) => d.kind !== "created" || entry.developments.length === 1
-  );
+  // A new event's founding update restates its headline; only later developments say what changed.
+  const developments = entry.developments.filter((d) => d.kind !== "created");
   return (
     <li className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 py-5 sm:grid-cols-[4rem_minmax(0,1fr)]">
       <div className="pt-0.5">
@@ -138,10 +136,6 @@ const StreamEntryItem = ({ entry }: { entry: StreamEntry }) => {
             {entry.labelChanges.slice(0, MAX_LABEL_CHANGES).map((c) => (
               <LabelChange key={c.id} headline={c.headline} />
             ))}
-            <More
-              count={entry.labelChanges.length - MAX_LABEL_CHANGES}
-              noun="label change"
-            />
           </ul>
         ) : null}
       </EventCard>
@@ -223,6 +217,8 @@ const Briefing = () => {
     return null;
   }
   const [lead, ...rest] = data;
+  const leadLatest =
+    lead?.latest && lead.latest.kind !== "created" ? lead.latest : null;
   return (
     <section aria-labelledby="briefing-title" className="mb-8">
       <h2
@@ -236,17 +232,18 @@ const Briefing = () => {
           event={lead.event}
           headingLevel="h3"
           size="lead"
-          showSummary
+          // The latest development says what is new; the summary only when there is none.
+          showSummary={!leadLatest}
           className="border-b pb-5"
         >
-          {lead.latest && lead.latest.kind !== "created" ? (
+          {leadLatest ? (
             <p className="border-press mt-2 border-l-2 pl-2.5 text-[15px] leading-snug">
               <span className="smallcaps text-press mr-1.5 text-[10px]">
                 Latest
               </span>
-              {lead.latest.kind === "assessment"
-                ? parseLabelChange(lead.latest.headline).text
-                : lead.latest.headline}
+              {leadLatest.kind === "assessment"
+                ? parseLabelChange(leadLatest.headline).text
+                : leadLatest.headline}
             </p>
           ) : null}
         </EventCard>

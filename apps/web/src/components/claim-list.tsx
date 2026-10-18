@@ -18,20 +18,16 @@ export const HighImpactFlag = ({ kind }: { kind: string }) => (
   </span>
 );
 
-export const ClaimMeta = ({
+/** What a claim is and how widely it is asserted, beside its label. */
+const ClaimMeta = ({
   claim,
 }: {
   claim: Pick<
     ClaimRow,
-    | "trustLabel"
-    | "modality"
-    | "highImpact"
-    | "assertionCount"
-    | "originGroupCount"
+    "modality" | "highImpact" | "assertionCount" | "originGroupCount"
   >;
 }) => (
   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-    <TrustBadge label={claim.trustLabel} />
     {claim.modality === "fact" ? null : (
       <span className="smallcaps text-muted-foreground text-[10px]">
         {modalityNames[claim.modality]}
@@ -160,7 +156,7 @@ const ClaimItem = ({
           {number}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-display text-[17px] leading-snug">
+          <p className="font-display text-[16px] leading-snug text-pretty">
             <Link
               to="/claims/$id"
               params={{ id: claim.id }}
@@ -169,8 +165,33 @@ const ClaimItem = ({
               {claim.proposition}
             </Link>
           </p>
-          <ClaimParties assertions={assertions} className="mt-1" />
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <TrustBadge label={claim.trustLabel} />
+            <ClaimParties assertions={assertions} />
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={
+            open
+              ? `Hide quotes for claim ${number}`
+              : `Show quotes for claim ${number}`
+          }
+          title={open ? "Hide quotes" : "Show quotes and sources"}
+          className="hover:border-border flex size-7 shrink-0 items-center justify-center border border-transparent"
+        >
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={cn("size-4 transition-transform", open && "rotate-180")}
+          />
+        </button>
+      </div>
+      {open ? (
+        <div id={panelId} className="mt-3 ml-9 space-y-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <ClaimMeta claim={claim} />
             {related.map((r) => (
               <a
@@ -187,32 +208,12 @@ const ClaimItem = ({
               </a>
             ))}
           </div>
+          <ol className="space-y-3">
+            {assertions.map((a) => (
+              <AssertionItem key={a.id} assertion={a} />
+            ))}
+          </ol>
         </div>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          aria-controls={panelId}
-          aria-label={
-            open
-              ? `Hide quotes for claim ${number}`
-              : `Show quotes for claim ${number}`
-          }
-          title={open ? "Hide quotes" : "Show quotes"}
-          className="hover:border-border flex size-7 shrink-0 items-center justify-center border border-transparent"
-        >
-          <ChevronDownIcon
-            aria-hidden="true"
-            className={cn("size-4 transition-transform", open && "rotate-180")}
-          />
-        </button>
-      </div>
-      {open ? (
-        <ol id={panelId} className="mt-3 ml-9 space-y-3">
-          {assertions.map((a) => (
-            <AssertionItem key={a.id} assertion={a} />
-          ))}
-        </ol>
       ) : null}
     </li>
   );
@@ -293,6 +294,32 @@ const ClaimList = ({
 
 export default ClaimList;
 
+const PairSide = ({
+  claim,
+  assertions,
+  number,
+}: {
+  claim: ClaimRow;
+  assertions: AssertionRow[];
+  number: number | undefined;
+}) => (
+  <div className="p-3">
+    <a
+      href={`#${claimAnchor(claim.id)}`}
+      className="text-muted-foreground font-mono text-[11px] hover:underline"
+    >
+      Claim {number}
+    </a>
+    <p className="font-display mt-1 text-[15px] leading-snug">
+      {claim.proposition}
+    </p>
+    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <TrustBadge label={claim.trustLabel} />
+      <ClaimParties assertions={assertions} />
+    </div>
+  </div>
+);
+
 /** Contradicting and competing claims side by side, with who makes each and the relation's rationale. */
 export const CompetingPairs = ({
   claims,
@@ -327,32 +354,19 @@ export const CompetingPairs = ({
             className="border-trust-contested/30 border"
           >
             <div className="grid sm:grid-cols-[1fr_auto_1fr]">
-              {[left, right].map((side, index) => (
-                <div
-                  key={side.id}
-                  className={cn("p-3", index === 1 && "sm:order-3")}
-                >
-                  <a
-                    href={`#${claimAnchor(side.id)}`}
-                    className="text-muted-foreground font-mono text-[11px] hover:underline"
-                  >
-                    Claim {numbers.get(side.id)}
-                  </a>
-                  <p className="font-display mt-1 text-[15px] leading-snug">
-                    {side.proposition}
-                  </p>
-                  <ClaimParties
-                    assertions={assertions.get(side.id) ?? []}
-                    className="mt-1.5"
-                  />
-                  <div className="mt-2">
-                    <TrustBadge label={side.trustLabel} />
-                  </div>
-                </div>
-              ))}
-              <div className="smallcaps border-trust-contested/30 bg-trust-contested/5 text-trust-contested flex items-center justify-center border-y px-3 py-1 text-[10px] sm:order-2 sm:border-x sm:border-y-0">
+              <PairSide
+                claim={left}
+                assertions={assertions.get(left.id) ?? []}
+                number={numbers.get(left.id)}
+              />
+              <div className="smallcaps border-trust-contested/30 bg-trust-contested/5 text-trust-contested flex items-center justify-center border-y px-3 py-1 text-[10px] sm:border-x sm:border-y-0">
                 {pair.kind === "contradicts" ? "contradicts" : "vs"}
               </div>
+              <PairSide
+                claim={right}
+                assertions={assertions.get(right.id) ?? []}
+                number={numbers.get(right.id)}
+              />
             </div>
             <p className="border-trust-contested/30 text-muted-foreground border-t px-3 py-2 text-xs">
               {pair.rationale}
