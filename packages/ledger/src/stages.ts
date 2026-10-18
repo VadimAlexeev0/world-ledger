@@ -1,6 +1,7 @@
 // Structured outputs of the smaller pipeline stages.
 import {
   claimRelationKinds,
+  eventLinkTypes,
   impacts,
   levels,
   thesisRelations,
@@ -36,21 +37,6 @@ export const resolutionSchema = z.object({
 });
 
 export type Resolution = z.infer<typeof resolutionSchema>;
-
-export const matchSchema = z.object({
-  decisions: z.array(
-    z.object({
-      occurrence: z.string(),
-      action: z.enum(["attach", "create"]),
-      event_id: z.string().nullable(),
-      confidence: z.enum(levels),
-      alternative_event_id: z.string().nullable(),
-      reason: z.string(),
-    })
-  ),
-});
-
-export type Match = z.infer<typeof matchSchema>;
 
 export const gateSchema = z.object({
   action: z.enum(["attach", "create"]),
@@ -106,6 +92,10 @@ export const thesisAssessmentSchema = z.object({
 
 export type ThesisAssessmentOutput = z.infer<typeof thesisAssessmentSchema>;
 
+const claimRelationSchema = z
+  .object({ kind: z.enum(claimRelationKinds), claim_id: z.string() })
+  .nullable();
+
 // One document's placement: keys first and constrained to the document's own, so decoding
 // cannot drift onto another occurrence or claim.
 export const placementSchema = (
@@ -121,20 +111,57 @@ export const placementSchema = (
         confidence: z.enum(levels),
         alternative_event_id: z.string().nullable(),
         reason: z.string(),
+        impact: z.enum(impacts),
         claims: z.array(
           z.object({
             key: z.enum(claimKeys),
             same_as: z.string().nullable(),
-            relation: z
-              .object({
-                kind: z.enum(claimRelationKinds),
-                claim_id: z.string(),
-              })
-              .nullable(),
+            relation: claimRelationSchema,
           })
         ),
+        // Judged after linking: whether what is new changes what a reader of the event knows.
+        material: z.boolean(),
+        headline: z.string().nullable(),
       })
     ),
   });
 
 export type Placement = z.infer<ReturnType<typeof placementSchema>>;
+
+// Relinking of claims placed in parallel: refs are the new claims' own.
+export const linkSchema = (claimRefs: [string, ...string[]]) =>
+  z.object({
+    claims: z.array(
+      z.object({
+        ref: z.enum(claimRefs),
+        same_as: z.string().nullable(),
+        relation: claimRelationSchema,
+      })
+    ),
+  });
+
+export type Link = z.infer<ReturnType<typeof linkSchema>>;
+
+export const narrationSchema = z.object({
+  title: z.string(),
+  summary: z.string(),
+  understanding: z.object({
+    statements: z.array(
+      z.object({ text: z.string(), claims: z.array(z.string()) })
+    ),
+    open_questions: z.array(z.string()),
+    analysis: z.string().nullable(),
+  }),
+  links: z.array(
+    z.object({
+      event_id: z.string(),
+      type: z.enum(eventLinkTypes),
+      rationale: z.string(),
+      confidence: z.enum(levels),
+    })
+  ),
+  topics: z.array(z.string()),
+  duplicate_of: z.array(z.object({ event_id: z.string(), reason: z.string() })),
+});
+
+export type Narration = z.infer<typeof narrationSchema>;

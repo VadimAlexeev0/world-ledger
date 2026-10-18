@@ -624,13 +624,18 @@ export interface SourceTrim {
   skipPath?: RegExp;
   // Copies credited only to news agencies, which the outlet relays rather than reports.
   skipAgencyCopies?: boolean;
+  // The notice on a premium article, whose captured body is then only a teaser.
+  paywall?: RegExp;
 }
 
-// Outlets whose feeds mix their own reporting with local pages and agency relays (2026-10-18).
+// Outlets whose feeds mix their own reporting with local pages, agency relays or premium teasers
+// (2026-10-18).
 export const sourceTrims: Record<string, SourceTrim> = {
   // State and city desks (/news/national/<state>/…, /news/cities/…) and AFP/AP/PTI copies.
   thehindu: {
     skipPath: /^\/news\/(?:cities\/|national\/[^/]+\/[^/]+\/article)/u,
     skipAgencyCopies: true,
   },
+  // Premium politics analysis shows one lead sentence; its news stories stay free.
+  standard: { paywall: /Premium Article\s+Get Full Access/u },
 };

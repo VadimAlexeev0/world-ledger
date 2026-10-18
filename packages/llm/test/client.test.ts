@@ -1,9 +1,10 @@
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { extractionSchema } from "@world-ledger/ledger/extraction";
-import { writePlanSchema } from "@world-ledger/ledger/plan";
 import {
   assessmentSchema,
-  matchSchema,
+  linkSchema,
+  narrationSchema,
+  placementSchema,
   resolutionSchema,
   thesisMatchSchema,
   triageSchema,
@@ -90,10 +91,11 @@ describe("structured output schemas", () => {
   it("convert to the structured-output JSON schema subset", () => {
     for (const s of [
       extractionSchema,
-      writePlanSchema,
       triageSchema,
       resolutionSchema,
-      matchSchema,
+      placementSchema(["o1"], ["c1"]),
+      linkSchema(["d1/c1"]),
+      narrationSchema,
       assessmentSchema,
       thesisMatchSchema,
       bundleProposalSchema,

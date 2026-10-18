@@ -1,15 +1,33 @@
 // RPC shapes of the pipeline's Durable Objects, kept free of Env so infra can type bindings without a cycle.
 import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
 
+// Placement's link of one extracted claim against the event's claims.
+export interface ClaimLink {
+  key: string;
+  sameAs: string | null;
+  relation: {
+    kind: "contradicts" | "competes" | "refines";
+    claimId: string;
+  } | null;
+}
+
 export interface PendingItem {
   eventId: string;
   documentId: string;
   occurrenceKey: string;
+  // Placement's judgement of the occurrence, not the document's triage.
   impact: "low" | "medium" | "high" | "critical";
   // Attached to its best-guess event (§5.4): the event's boundary confidence drops to low.
   lowConfidence: boolean;
   // A recap of a past happening: it waits for a long batch, since it never needs to be fast.
   background: boolean;
+  // Placement's claim links, or null when the event was not the one placement chose (a gate
+  // redirect, a merge): every claim is then compared at integration.
+  links: ClaimLink[] | null;
+  // When placement read the event's claims; claims added since are compared at integration.
+  seenAt: number;
+  material: boolean;
+  headline: string | null;
 }
 
 export interface CreateEventRequest {
@@ -22,7 +40,9 @@ export interface CreateEventRequest {
     role: "actor" | "target" | "location" | "affected" | "mentioned";
   }[];
   seenCandidateIds: string[];
-  // The matcher's low-confidence attach: kept unless an event created since fits better.
+  // When placement read its candidates: only events created since are rechecked.
+  seenAt: number;
+  // Placement's low-confidence attach: kept unless an event created since fits better.
   attachTo: string | null;
   publishedAt: string;
   impact: "low" | "medium" | "high" | "critical";

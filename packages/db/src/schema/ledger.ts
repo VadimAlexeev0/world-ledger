@@ -657,11 +657,8 @@ export interface IntegrationEffects {
   newDurableClaimIds: string[];
   newClaims: { id: string; proposition: string }[];
   material: boolean;
-  title: string;
-  summary: string;
-  reindex: boolean;
-  duplicates: { eventId: string; reason: string }[];
-  fallbackErrors: string[] | null;
+  // Claims placed in parallel could not be compared, so they stayed new; flagged for review.
+  linkErrors: string[] | null;
 }
 
 export const llmCall = sqliteTable(

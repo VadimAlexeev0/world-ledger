@@ -5,9 +5,11 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { applyEventCorrection } from "../corrections";
 import { addMarker } from "../markers";
+import { isRefusal } from "../refusal";
 import { createServices } from "../services";
 import type { Services } from "../services";
 import { integrateEvent } from "./integrate";
+import { narrateEvent } from "./narrate";
 import type { EventIntegratorRpc, PendingItem } from "./rpc";
 import { createSerializer } from "./serial";
 
@@ -23,6 +25,9 @@ const MAX_BATCH = 8;
 const MAX_FAILURES = 4;
 const RETRY_BASE_MS = 60 * SECOND_MS;
 const MESSAGE_CHARS = 500;
+// A material change is narrated once it settles, and a busy event at most once per interval (§6.6).
+const NARRATE_SETTLE_MS = 30 * SECOND_MS;
+const NARRATE_INTERVAL_MS = 10 * MINUTE_MS;
 
 const isUrgent = (impact: PendingItem["impact"]) =>
   impact === "high" || impact === "critical";
@@ -89,11 +94,7 @@ export class EventIntegrator
       pending.push(item);
       await this.ctx.storage.put("pending", pending);
     }
-    const target = Date.now() + (await this.delayFor(item));
-    const current = await this.ctx.storage.getAlarm();
-    if (current === null || target < current) {
-      await this.ctx.storage.setAlarm(target);
-    }
+    await this.due("flushAt", Date.now() + (await this.delayFor(item)));
   }
 
   correct(request: unknown): Promise<unknown> {
@@ -103,7 +104,78 @@ export class EventIntegrator
   }
 
   alarm(): Promise<void> {
-    return this.serialize(() => this.flush());
+    return this.serialize(async () => {
+      const now = Date.now();
+      const flushAt = await this.ctx.storage.get<number>("flushAt");
+      if ((flushAt ?? 0) <= now) {
+        await this.ctx.storage.delete("flushAt");
+        await this.flush();
+      }
+      const narrateAt = await this.ctx.storage.get<number>("narrateAt");
+      if (narrateAt !== undefined && narrateAt <= now) {
+        await this.ctx.storage.delete("narrateAt");
+        await this.narrate();
+      }
+      await this.arm();
+    });
+  }
+
+  // One alarm serves both kinds of work: it is set for whichever is due first.
+  private async due(key: "flushAt" | "narrateAt", at: number) {
+    const current = await this.ctx.storage.get<number>(key);
+    if (current === undefined || at < current) {
+      await this.ctx.storage.put(key, at);
+    }
+    await this.arm();
+  }
+
+  private async arm() {
+    const scheduled = await Promise.all([
+      this.ctx.storage.get<number>("flushAt"),
+      this.ctx.storage.get<number>("narrateAt"),
+    ]);
+    const times = scheduled.filter((t): t is number => t !== undefined);
+    if (times.length === 0) {
+      return;
+    }
+    const next = Math.min(...times);
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current !== next) {
+      await this.ctx.storage.setAlarm(next);
+    }
+  }
+
+  private async scheduleNarration(eventId: string) {
+    await this.ctx.storage.put("eventId", eventId);
+    const narratedAt = (await this.ctx.storage.get<number>("narratedAt")) ?? 0;
+    await this.due(
+      "narrateAt",
+      Math.max(Date.now() + NARRATE_SETTLE_MS, narratedAt + NARRATE_INTERVAL_MS)
+    );
+  }
+
+  // A failed narration leaves the previous account standing; the next material change retries.
+  private async narrate() {
+    const eventId = await this.ctx.storage.get<string>("eventId");
+    if (!eventId) {
+      return;
+    }
+    const services = createServices(this.env);
+    try {
+      await narrateEvent(services, eventId);
+      await this.ctx.storage.put("narratedAt", Date.now());
+    } catch (error) {
+      console.error("narration failed", eventId, error);
+      await addMarker(services.db, {
+        kind: isRefusal(error) ? "refusal" : "stage_failure",
+        targetType: "event",
+        targetId: eventId,
+        message: `Narration failed: ${errorText(error)}`.slice(
+          0,
+          MESSAGE_CHARS
+        ),
+      });
+    }
   }
 
   // Speed matters for the first report of a happening and for an escalation, not for the
@@ -147,17 +219,18 @@ export class EventIntegrator
       return;
     }
     try {
-      await integrateEvent(services, first.eventId, batch);
+      const result = await integrateEvent(services, first.eventId, batch);
       await this.ctx.storage.put("failures", 0);
+      if (result.narrate) {
+        await this.scheduleNarration(first.eventId);
+      }
     } catch (error) {
       console.error("integration failed", first.eventId, error);
       const failures =
         ((await this.ctx.storage.get<number>("failures")) ?? 0) + 1;
       await this.ctx.storage.put("failures", failures);
       if (failures < MAX_FAILURES) {
-        await this.ctx.storage.setAlarm(
-          Date.now() + RETRY_BASE_MS * 2 ** failures
-        );
+        await this.due("flushAt", Date.now() + RETRY_BASE_MS * 2 ** failures);
         return;
       }
       await giveUp(services, batch, error, failures);
@@ -170,7 +243,7 @@ export class EventIntegrator
     ).filter((p) => !done.has(itemKey(p)));
     await this.ctx.storage.put("pending", remaining);
     if (remaining.length > 0) {
-      await this.ctx.storage.setAlarm(Date.now() + NEXT_BATCH_DELAY_MS);
+      await this.due("flushAt", Date.now() + NEXT_BATCH_DELAY_MS);
     }
   }
 
@@ -186,9 +259,10 @@ export class EventIntegrator
     );
     const target = this.env.INTEGRATOR.getByName(into);
     for (const item of pending) {
+      // Placement linked against the merged event: every claim is compared again there.
       // oxlint-disable-next-line no-await-in-loop -- keep forwarding order
-      await target.enqueue({ ...item, eventId: into });
+      await target.enqueue({ ...item, eventId: into, links: null, seenAt: 0 });
     }
-    await this.ctx.storage.delete("pending");
+    await this.ctx.storage.delete(["pending", "flushAt", "narrateAt"]);
   }
 }

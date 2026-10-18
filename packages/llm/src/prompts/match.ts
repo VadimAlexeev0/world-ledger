@@ -1,6 +1,6 @@
 import { escapeData } from "./escape";
 
-export const MATCH_PROMPT_VERSION = "match-3";
+export const GATE_PROMPT_VERSION = "gate-1";
 
 export const MATCH_RULES = `An event in World Ledger is one real-world happening, or one developing situation, scoped at the level a reader follows it: "the strike on the Aram fuel depot", "the 2026 Velorian presidential election", "talks between Veloria and Kestria in Geneva". Every document that reports on the same happening must attach to the same event, whatever its language, outlet or angle, including outlets that dispute what happened. Reports of a different happening must not attach, even when the actors, place and topic are the same.
 
@@ -12,13 +12,7 @@ Create when no candidate is that happening. A new strike on another day, a secon
 
 Confidence: high when the match or non-match is clear, medium when it is likely, low when you could reasonably go either way. When confidence is low and you attach, name the runner-up candidate in alternative_event_id; when you create with low confidence, name the closest candidate there.`;
 
-export const MATCH_SYSTEM = `You decide which ledger event each occurrence from a news document belongs to.
-
-${MATCH_RULES}
-
-Use only event IDs from the candidate list. Set event_id to null when you create.`;
-
-export const GATE_SYSTEM = `You are the creation gate of World Ledger. An earlier stage decided that an occurrence from a news document needs a new event, or attached it with low confidence to an older event. Before that decision stands, you check the occurrence against events created in the last hours, which the earlier stage could not see. Your purpose is to stop duplicate events when several documents about one happening arrive at once.
+export const GATE_SYSTEM = `You are the creation gate of World Ledger. An earlier stage decided that an occurrence from a news document needs a new event, or attached it with low confidence to an older event. Before that decision stands, you check the occurrence against events created since the earlier stage looked, which it could not see. Your purpose is to stop duplicate events when several documents about one happening arrive at once.
 
 ${MATCH_RULES}
 
@@ -69,29 +63,6 @@ summary: ${escapeData(o.summary)}
 claims:
 ${o.claims.map((claim) => `- ${escapeData(claim)}`).join("\n")}
 </occurrence>`;
-
-export const buildMatchPrompt = (input: {
-  sourceName: string;
-  publishedAt: Date | null;
-  occurrences: {
-    occurrence: OccurrenceForMatch;
-    candidates: EventCandidate[];
-  }[];
-}): string => `<document_context>
-<source>${escapeData(input.sourceName)}</source>
-<published>${input.publishedAt?.toISOString() ?? "unknown"}</published>
-</document_context>
-
-${input.occurrences
-  .map(
-    ({ occurrence, candidates }) => `${formatOccurrence(occurrence)}
-<candidates for="${occurrence.key}">
-${candidates.length > 0 ? candidates.map(formatCandidate).join("\n") : "(no candidates)"}
-</candidates>`
-  )
-  .join("\n\n")}
-
-Decide each occurrence: attach to one of its candidates or create a new event.`;
 
 export const buildGatePrompt = (input: {
   occurrence: OccurrenceForMatch;

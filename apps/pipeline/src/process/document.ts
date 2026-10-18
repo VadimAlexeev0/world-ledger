@@ -1,4 +1,5 @@
 import { document, source } from "@world-ledger/db/schema/ingest";
+import type { DocumentTriage } from "@world-ledger/db/schema/ingest";
 import { eq } from "drizzle-orm";
 
 import type { Services } from "../services";
@@ -16,6 +17,7 @@ export interface LoadedDocument {
   sourceCountry: string;
   originGroup: string;
   bloc: string;
+  triage: DocumentTriage | null;
 }
 
 export const loadDocument = async (
@@ -36,6 +38,7 @@ export const loadDocument = async (
       sourceCountry: source.country,
       originGroup: source.originGroup,
       bloc: source.bloc,
+      triage: document.triage,
     })
     .from(document)
     .innerJoin(source, eq(source.id, document.sourceId))

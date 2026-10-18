@@ -6,62 +6,50 @@ import {
   claimRelation,
   event,
   eventDocument,
-  eventLink,
-  eventTopic,
   eventUpdate,
   extraction,
-  impacts,
   integrationReceipt,
   mention,
-  topic,
 } from "@world-ledger/db/schema/ledger";
 import type {
   IntegrationEffects,
   RelayHop,
-  Understanding,
 } from "@world-ledger/db/schema/ledger";
 import type {
   VerifiedClaim,
   VerifiedExtraction,
 } from "@world-ledger/ledger/extraction";
 import { newId } from "@world-ledger/ledger/ids";
-import { slugify } from "@world-ledger/ledger/keys";
-import {
-  PLAN_VERSION,
-  isNewRef,
-  validatePlan,
-  writePlanSchema,
-} from "@world-ledger/ledger/plan";
+import { PLAN_VERSION, isNewRef } from "@world-ledger/ledger/plan";
 import type { WritePlan } from "@world-ledger/ledger/plan";
+import { linkSchema } from "@world-ledger/ledger/stages";
+import type { Link } from "@world-ledger/ledger/stages";
 import { ANONYMOUS_ACTOR } from "@world-ledger/ledger/trust";
 import { LlmOutputError } from "@world-ledger/llm/client";
-import type { Effort } from "@world-ledger/llm/config";
 import {
-  INTEGRATE_PROMPT_VERSION,
-  INTEGRATE_SYSTEM,
-  buildIntegratePrompt,
-} from "@world-ledger/llm/prompts/integrate";
-import type {
-  IncomingDocument,
-  IntegrateInput,
-} from "@world-ledger/llm/prompts/integrate";
+  LINK_PROMPT_VERSION,
+  LINK_SYSTEM,
+  buildLinkPrompt,
+} from "@world-ledger/llm/prompts/link";
 import { LlmRefusalError } from "@world-ledger/llm/refusal-error";
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 
 import { sha256 } from "../ingest/url";
 import { addMarker } from "../markers";
 import type { Services } from "../services";
 import { ASSESS_SETTLE_SECONDS, enqueueTasks } from "../tasks/messages";
-import { dateBucket, queryVectors } from "../vectors";
 import type { PendingItem } from "./rpc";
+import { buildPlan, unlinkedClaims } from "./write-plan";
+import type { PlanInput, Relink } from "./write-plan";
 
-const RELATED_LIMIT = 10;
-const MAX_PROMPT_CLAIMS = 60;
 const VECTOR_TASK_RECORDS = 50;
-const VECTOR_RELATED = 8;
+// Claims added this long before placement looked may still have been missed by it.
+const RELINK_MARGIN_MS = 30_000;
+const RELINK_EVENT_CLAIMS = 80;
+const RELINK_NEW_CLAIMS = 120;
 
-interface IncomingContext {
+interface IncomingContext extends PlanInput {
   doc: {
     id: string;
     title: string | null;
@@ -73,19 +61,13 @@ interface IncomingContext {
     bloc: string;
   };
   occurrenceKey: string;
-  occurrenceSummary: string;
-  // The document recalls this happening to explain other news.
-  background: boolean;
-  claims: VerifiedClaim[];
-  ref: string;
 }
 
 // Only placements not yet integrated: a replayed or re-enqueued item is a no-op (single writer per event).
 const loadIncoming = async (
   { db }: Services,
   eventId: string,
-  pending: PendingItem[],
-  { includeIntegrated = false } = {}
+  pending: PendingItem[]
 ): Promise<IncomingContext[]> => {
   const documentIds = [...new Set(pending.map((i) => i.documentId))];
   const open = await db
@@ -98,7 +80,7 @@ const loadIncoming = async (
       and(
         eq(eventDocument.eventId, eventId),
         inArray(eventDocument.documentId, documentIds),
-        includeIntegrated ? undefined : isNull(eventDocument.integratedAt)
+        isNull(eventDocument.integratedAt)
       )
     );
   const openKeys = new Set(
@@ -142,245 +124,116 @@ const loadIncoming = async (
     }
     return [
       {
+        ref: `d${index + 1}`,
         doc,
+        documentId: doc.id,
+        sourceName: doc.sourceName,
         occurrenceKey: item.occurrenceKey,
         occurrenceSummary: occurrence.summary,
-        // Extractions before extract-4 carry no flag: they recorded news only.
-        background: occurrence.background === true,
+        background: item.background,
+        impact: item.impact,
+        lowConfidence: item.lowConfidence,
+        links: item.links,
+        seenAt: item.seenAt,
+        material: item.material,
+        headline: item.headline,
         claims: output.claims.filter(
           (c) => c.occurrence === item.occurrenceKey
         ),
-        ref: `d${index + 1}`,
       },
     ];
   });
 };
 
-const loadExistingClaims = async ({ db }: Services, eventId: string) => {
-  const [claims, origins] = await Promise.all([
-    db
-      .select({
-        id: claim.id,
-        proposition: claim.proposition,
-        modality: claim.modality,
-        label: claim.trustLabel,
-        assertions: claim.assertionCount,
-      })
-      .from(claim)
-      .where(and(eq(claim.eventId, eventId), isNull(claim.supersededBy))),
-    db
-      .selectDistinct({
-        claimId: assertion.claimId,
-        originGroup: assertion.originGroup,
-      })
-      .from(assertion)
-      .innerJoin(claim, eq(claim.id, assertion.claimId))
-      .where(eq(claim.eventId, eventId)),
-  ]);
-  return claims.map((c) => ({
-    ...c,
-    originGroups: origins
-      .filter((o) => o.claimId === c.id)
-      .map((o) => o.originGroup),
-  }));
-};
+const loadExistingClaims = ({ db }: Services, eventId: string) =>
+  db
+    .select({
+      id: claim.id,
+      proposition: claim.proposition,
+      createdAt: claim.createdAt,
+    })
+    .from(claim)
+    .where(and(eq(claim.eventId, eventId), isNull(claim.supersededBy)));
 
-const loadTopics = ({ db }: Services, eventIds: string[]) =>
-  eventIds.length === 0
-    ? []
-    : db
-        .select({ eventId: eventTopic.eventId, name: topic.name })
-        .from(eventTopic)
-        .innerJoin(topic, eq(topic.id, eventTopic.topicId))
-        .where(inArray(eventTopic.eventId, eventIds));
+type ExistingClaim = Awaited<ReturnType<typeof loadExistingClaims>>[number];
 
-const loadRelated = async (
+/**
+ * Placement compared each report with the event as it stood when the report was placed. Reports
+ * placed in parallel never saw each other's claims, so those alone are compared here, in one small
+ * call; without contention no call is made. Failure leaves the claims new and is flagged.
+ */
+const relinkClaims = async (
   services: Services,
-  current: { id: string; title: string; summary: string }
-) => {
-  const { db, env } = services;
-  const [linked, byVector] = await Promise.all([
-    db
-      .select({ from: eventLink.fromEventId, to: eventLink.toEventId })
-      .from(eventLink)
-      .where(
-        or(
-          eq(eventLink.fromEventId, current.id),
-          eq(eventLink.toEventId, current.id)
-        )
-      ),
-    queryVectors(
-      env.AI,
-      env.EVENT_INDEX,
-      `${current.title}\n${current.summary}`,
-      {
-        topK: VECTOR_RELATED,
-      }
-    ),
-  ]);
-  const ids = [
-    ...new Set([
-      ...linked.flatMap((l) => [l.from, l.to]),
-      ...byVector.map((v) => v.id),
-    ]),
-  ]
-    .filter((id) => id !== current.id)
-    .slice(0, RELATED_LIMIT);
-  if (ids.length === 0) {
-    return [];
+  current: typeof event.$inferSelect,
+  incoming: IncomingContext[],
+  existing: ExistingClaim[]
+): Promise<{ relinks: Map<string, Relink>; errors: string[] | null }> => {
+  const none = { relinks: new Map<string, Relink>(), errors: null };
+  const existingIds = new Set(existing.map((c) => c.id));
+  const unlinked = unlinkedClaims(incoming, existingIds).slice(
+    0,
+    RELINK_NEW_CLAIMS
+  );
+  const [first, ...rest] = unlinked.map((u) => u.ref);
+  if (!first) {
+    return none;
   }
-  const [rows, topics] = await Promise.all([
-    db
-      .select({ id: event.id, title: event.title, timeStart: event.timeStart })
-      .from(event)
-      .where(and(inArray(event.id, ids), isNull(event.mergedInto))),
-    loadTopics(services, ids),
-  ]);
-  return rows.map((r) => ({
-    ...r,
-    topics: topics.filter((t) => t.eventId === r.id).map((t) => t.name),
-  }));
-};
-
-const toPromptDocuments = (incoming: IncomingContext[]): IncomingDocument[] =>
-  incoming.map((item) => ({
-    ref: item.ref,
-    sourceName: item.doc.sourceName,
-    originGroup: item.doc.originGroup,
-    bloc: item.doc.bloc,
-    title: item.doc.title,
-    publishedAt: item.doc.publishedAt,
-    occurrenceSummary: item.occurrenceSummary,
-    background: item.background,
-    claims: item.claims.map((c) => ({
-      ref: `${item.ref}/${c.key}`,
-      proposition: c.proposition,
-      modality: c.modality,
-      highImpact: c.high_impact,
-      durable: c.durable,
-      assertions: c.assertions.map((a) => ({
-        actor: a.actor_label,
-        relayChain: a.relay_chain,
-        stance: a.stance,
-        span: a.span_english ?? a.span,
-      })),
-    })),
-  }));
-
-// Used when the model cannot produce a valid plan: every incoming claim stands alone.
-const fallbackPlan = (
-  current: { impact: WritePlan["event"]["impact"] },
-  incoming: IncomingContext[]
-): WritePlan => ({
-  event: {
-    title: null,
-    summary: null,
-    impact: current.impact,
-    boundary_confidence: "low",
-  },
-  claims: incoming.flatMap((item) =>
-    item.claims.map((c) => ({
-      ref: `new:${item.ref}-${c.key}`,
-      proposition: c.proposition,
-      modality: c.modality,
-      high_impact: c.high_impact,
-      durable: c.durable,
-      extracted: [`${item.ref}/${c.key}`],
-    }))
-  ),
-  relations: [],
-  // The previous understanding stands rather than being blanked.
-  understanding: null,
-  update: {
-    material: true,
-    kind: "claims",
-    headline: `New reporting from ${[...new Set(incoming.map((i) => i.doc.sourceName))].join(", ")}`,
-  },
-  links: [],
-  topics: [],
-  duplicate_of: [],
-});
-
-// Returns the plan, or a reason when the model refused or returned unusable output.
-const planOnce = async (
-  services: Services,
-  eventId: string,
-  prompt: string,
-  trial: { effort?: Effort; promptTag?: string } = {}
-): Promise<WritePlan | string> => {
+  const seenAt = Math.min(...unlinked.map((u) => u.input.seenAt));
+  const unseen = existing
+    .filter((c) => c.createdAt.getTime() > seenAt - RELINK_MARGIN_MS)
+    .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, RELINK_EVENT_CLAIMS);
+  const documents = new Set(unlinked.map((u) => u.input.documentId));
+  if (unseen.length === 0 && documents.size < 2) {
+    return none;
+  }
+  let output: Link;
   try {
-    return await services.llm.run({
-      stage: "integrate",
-      effort: trial.effort,
-      promptVersion: trial.promptTag
-        ? `${INTEGRATE_PROMPT_VERSION}+${trial.promptTag}`
-        : INTEGRATE_PROMPT_VERSION,
-      system: INTEGRATE_SYSTEM,
-      prompt,
-      schema: writePlanSchema,
-      refId: eventId,
+    output = await services.llm.run({
+      stage: "link",
+      promptVersion: LINK_PROMPT_VERSION,
+      system: LINK_SYSTEM,
+      prompt: buildLinkPrompt({
+        eventTitle: current.title,
+        eventClaims: unseen,
+        newClaims: unlinked.map((u) => ({
+          ref: u.ref,
+          source: u.input.sourceName,
+          proposition: u.c.proposition,
+        })),
+      }),
+      schema: linkSchema([first, ...rest]),
+      refId: current.id,
     });
   } catch (error) {
-    if (error instanceof LlmRefusalError) {
-      await addMarker(services.db, {
-        kind: "refusal",
-        targetType: "event",
-        targetId: eventId,
-        message: `Integration was refused: ${error.message}`,
-      });
-      return error.message;
-    }
-    if (error instanceof LlmOutputError) {
-      return error.message;
+    if (error instanceof LlmRefusalError || error instanceof LlmOutputError) {
+      return { relinks: new Map(), errors: [error.message] };
     }
     throw error;
   }
-};
-
-const planFor = async (
-  services: Services,
-  input: IntegrateInput,
-  incoming: IncomingContext[],
-  related: { id: string }[]
-): Promise<{ plan: WritePlan; fallback: boolean; errors: string[] }> => {
-  const context = {
-    eventId: input.event.id,
-    existingClaimIds: new Set(input.claims.map((c) => c.id)),
-    incomingClaimRefs: new Set(
-      incoming.flatMap((item) => item.claims.map((c) => `${item.ref}/${c.key}`))
-    ),
-    relatedEventIds: new Set(related.map((r) => r.id)),
-    isNew: input.claims.length === 0,
-  };
-  let prompt = buildIntegratePrompt(input);
-  let errors: string[] = [];
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    // oxlint-disable-next-line no-await-in-loop -- the second attempt depends on the first one's errors
-    const plan = await planOnce(services, input.event.id, prompt);
-    if (typeof plan === "string") {
-      // The model could not produce a plan at all; retrying the same prompt would only spend more.
-      errors = [plan];
-      break;
+  const order = new Map(unlinked.map((u, i) => [u.ref, i]));
+  const documentOf = new Map(unlinked.map((u) => [u.ref, u.input.documentId]));
+  // A new claim joins an event claim, or one listed before it from another document.
+  const joinable = (ref: string, sameAs: string) =>
+    existingIds.has(sameAs) ||
+    ((order.get(sameAs) ?? Number.POSITIVE_INFINITY) < (order.get(ref) ?? 0) &&
+      documentOf.get(sameAs) !== documentOf.get(ref));
+  const relinks = new Map<string, Relink>();
+  for (const link of output.claims) {
+    if (order.has(link.ref)) {
+      relinks.set(link.ref, {
+        sameAs:
+          link.same_as && joinable(link.ref, link.same_as)
+            ? link.same_as
+            : null,
+        relation:
+          link.relation && existingIds.has(link.relation.claim_id)
+            ? { kind: link.relation.kind, claimId: link.relation.claim_id }
+            : null,
+      });
     }
-    errors = validatePlan(plan, context);
-    if (errors.length === 0) {
-      return { plan, fallback: false, errors };
-    }
-    prompt = `${buildIntegratePrompt(input)}
-
-<previous_plan_errors>
-Your previous plan was rejected by validation for these reasons. Produce a corrected plan.
-${errors.map((e) => `- ${e}`).join("\n")}
-</previous_plan_errors>`;
   }
-  return {
-    plan: fallbackPlan(
-      { impact: input.event.impact as WritePlan["event"]["impact"] },
-      incoming
-    ),
-    fallback: true,
-    errors,
-  };
+  return { relinks, errors: null };
 };
 
 const relayChainFor = (
@@ -396,24 +249,25 @@ const relayChainFor = (
 export interface IntegrationResult {
   applied: boolean;
   material: boolean;
+  // A material change on an event in the stream: its account is due a rewrite.
+  narrate: boolean;
   touchedClaimIds: string[];
 }
 
-/** Integrates pending reporting into one event via a validated write plan applied in one D1 batch. */
 interface WriteContext {
   services: Services;
   current: typeof event.$inferSelect;
   incoming: IncomingContext[];
-  existingClaims: { id: string }[];
+  isFirst: boolean;
   plan: WritePlan;
-  fallback: boolean;
-  errors: string[];
+  linkErrors: string[] | null;
   receiptId: string;
 }
 
 interface Write {
   statements: BatchItem<"sqlite">[];
   effects: IntegrationEffects;
+  background: boolean;
 }
 
 const assertionStatement = (
@@ -461,14 +315,8 @@ const claimStatements = (
   const newDurable: string[] = [];
   for (const planClaim of plan.claims) {
     const id = idOf(planClaim.ref);
-    // Only claims that gain evidence change; mentioning an existing claim alone does not.
-    if (isNewRef(planClaim.ref) || planClaim.extracted.length > 0) {
-      touched.add(id);
-    }
+    touched.add(id);
     if (isNewRef(planClaim.ref)) {
-      const origin = planClaim.extracted
-        .map((ref) => incomingByRef.get(ref))
-        .find(Boolean);
       statements.push(
         db.insert(claim).values({
           id,
@@ -477,7 +325,7 @@ const claimStatements = (
           modality: planClaim.modality ?? "fact",
           highImpact: planClaim.high_impact,
           durable: planClaim.durable,
-          selfAttested: origin?.c.self_attested === true,
+          selfAttested: planClaim.self_attested,
         })
       );
       if (planClaim.durable) {
@@ -499,7 +347,6 @@ const claimStatements = (
   return { touched, newDurable };
 };
 
-// Turns a validated plan into one transaction; the receipt goes first so a replay rolls it all back.
 const updateKind = (
   isFirst: boolean,
   escalated: boolean,
@@ -508,29 +355,12 @@ const updateKind = (
   if (isFirst) {
     return "created";
   }
-  // New claims outrank the escalation as the headline kind; framing-only changes do not.
+  // New claims outrank the escalation as the headline kind; repeat coverage does not.
   return escalated && planned === "context" ? "materiality" : planned;
 };
 
-// A plan without understanding leaves the current one standing: the update was not material.
-const nextUnderstanding = (
-  plan: WriteContext["plan"],
-  current: Understanding | null,
-  idOf: (ref: string) => string
-): Understanding | null =>
-  plan.understanding
-    ? {
-        statements: plan.understanding.statements.map((s) => ({
-          text: s.text,
-          claimIds: s.claims.map(idOf),
-        })),
-        openQuestions: plan.understanding.open_questions,
-        analysis: plan.understanding.analysis,
-      }
-    : current;
-
 // Background recaps enrich the record quietly: an event known only from them stays out of the
-// stream until news reporting reaches it, and on a news event they count only when the plan
+// stream until news reporting reaches it, and on a news event they count only when placement
 // finds them material.
 export const streamStatus = (s: {
   wasBackground: boolean;
@@ -543,25 +373,13 @@ export const streamStatus = (s: {
   return { background, material: !background && (firstNews || s.planned) };
 };
 
+// Turns the plan into one transaction; the receipt goes first so a replay rolls it all back.
 const buildWrite = async (ctx: WriteContext): Promise<Write> => {
-  const {
-    services,
-    current,
-    incoming,
-    existingClaims,
-    plan,
-    fallback,
-    errors,
-    receiptId,
-  } = ctx;
+  const { services, current, incoming, isFirst, plan, linkErrors, receiptId } =
+    ctx;
   const { db } = services;
   const eventId = current.id;
-  const isFirst = existingClaims.length === 0;
-  // Resolve plan refs to claim IDs.
   const claimIds = new Map<string, string>();
-  for (const c of existingClaims) {
-    claimIds.set(c.id, c.id);
-  }
   for (const c of plan.claims) {
     if (isNewRef(c.ref)) {
       claimIds.set(c.ref, newId("cl"));
@@ -611,30 +429,23 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
         })
         .onConflictDoNothing()
     );
+    touched.add(idOf(relation.other));
   }
 
-  const understanding = nextUnderstanding(plan, current.understanding, idOf);
-  const title = plan.event.title ?? current.title;
-  const summary = plan.event.summary ?? current.summary;
   // An impact escalation is itself material news (§3 Event Update, kind materiality).
-  const escalated =
-    !isFirst &&
-    impacts.indexOf(plan.event.impact) > impacts.indexOf(current.impact);
+  const escalated = !isFirst && plan.event.impact !== current.impact;
   const { background, material } = streamStatus({
     wasBackground: current.background,
     isFirst,
     newsArrived: incoming.some((item) => !item.background),
-    planned: plan.update.material || escalated,
+    planned: plan.update.material,
   });
   statements.push(
     db
       .update(event)
       .set({
-        title,
-        summary,
         impact: plan.event.impact,
         boundaryConfidence: plan.event.boundary_confidence,
-        understanding,
         background,
         lastMaterialAt: material ? now : current.lastMaterialAt,
         updatedAt: now,
@@ -642,10 +453,6 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
       .where(eq(event.id, eventId))
   );
 
-  for (const relation of plan.relations) {
-    touched.add(idOf(relation.claim));
-    touched.add(idOf(relation.other));
-  }
   const touchedIds = [...touched];
   for (const id of touchedIds) {
     statements.push(
@@ -667,42 +474,12 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
       kind: updateKind(isFirst, escalated, plan.update.kind),
       material,
       headline: plan.update.headline,
-      detail: fallback ? { fallback: true, errors } : null,
+      detail: linkErrors ? { linkErrors } : null,
       claimIds: touchedIds,
       documentIds: incoming.map((i) => i.doc.id),
       createdAt: now,
     })
   );
-
-  for (const link of plan.links) {
-    statements.push(
-      db
-        .insert(eventLink)
-        .values({
-          id: newId("lk"),
-          fromEventId: eventId,
-          toEventId: link.event_id,
-          type: link.type,
-          rationale: link.rationale,
-          confidence: link.confidence,
-        })
-        .onConflictDoNothing()
-    );
-  }
-
-  for (const name of plan.topics) {
-    const slug = slugify(name);
-    if (slug) {
-      statements.push(
-        db
-          .insert(topic)
-          .values({ id: newId("tp"), slug, name })
-          .onConflictDoNothing(),
-        db.run(sql`insert or ignore into event_topic (event_id, topic_id)
-          select ${eventId}, id from topic where slug = ${slug}`)
-      );
-    }
-  }
 
   for (const item of incoming) {
     statements.push(
@@ -735,15 +512,7 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
       .filter((c) => isNewRef(c.ref))
       .map((c) => ({ id: idOf(c.ref), proposition: c.proposition ?? "" })),
     material,
-    title,
-    summary,
-    // The event's retrieval vector only changes with its text.
-    reindex: title !== current.title || summary !== current.summary,
-    duplicates: plan.duplicate_of.map((d) => ({
-      eventId: d.event_id,
-      reason: d.reason,
-    })),
-    fallbackErrors: fallback ? errors : null,
+    linkErrors,
   };
   // First: a replay conflicts here and rolls back the whole batch.
   statements.unshift(
@@ -755,7 +524,7 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
       effects,
     })
   );
-  return { statements, effects };
+  return { statements, effects, background };
 };
 
 // After the commit: downstream work, retrieval indexes, push, review flags. Every effect is
@@ -793,49 +562,23 @@ const applyEffects = async (
     text: c.proposition,
     metadata: { kind: "claim" },
   }));
-  const eventRecord = {
-    id: eventId,
-    text: `${effects.title}\n${effects.summary}`,
-    metadata: {
-      date_bucket: dateBucket(current.timeStart),
-      country: current.country ?? "",
-      family: current.family,
-    },
-  };
-  await enqueueTasks(env.TASK_QUEUE, [
-    ...(effects.reindex
-      ? [
-          {
-            kind: "index_vectors" as const,
-            index: "event" as const,
-            records: [eventRecord],
-          },
-        ]
-      : []),
-    // Queue messages are capped in size, so claim records go in small groups.
-    ...chunk(claimRecords, VECTOR_TASK_RECORDS).map((records) => ({
+  // Queue messages are capped in size, so claim records go in small groups.
+  await enqueueTasks(
+    env.TASK_QUEUE,
+    chunk(claimRecords, VECTOR_TASK_RECORDS).map((records) => ({
       kind: "index_vectors" as const,
       index: "claim" as const,
       records,
-    })),
-  ]);
-  for (const duplicate of effects.duplicates) {
-    // oxlint-disable-next-line no-await-in-loop -- rare path
-    await addMarker(db, {
-      kind: "duplicate_suspected",
-      targetType: "event",
-      targetId: eventId,
-      message: `May duplicate another event: ${duplicate.reason}`,
-      detail: { otherEventId: duplicate.eventId },
-    });
-  }
-  if (effects.fallbackErrors) {
+    }))
+  );
+  if (effects.linkErrors) {
     await addMarker(db, {
       kind: "stage_failure",
       targetType: "event",
       targetId: eventId,
-      message: "Integration fell back to one claim per extracted claim",
-      detail: { errors: effects.fallbackErrors },
+      message:
+        "Claims placed in parallel could not be compared and were kept as new claims",
+      detail: { errors: effects.linkErrors },
     });
   }
   await db
@@ -866,92 +609,18 @@ const replayUnappliedEffects = async (
   }
 };
 
-/**
- * Tuning trials only: plans an event's whole reporting set as if the event were new, under a
- * variant effort, and returns the plan with its validation errors. Nothing is written.
- */
-export const replanEvent = async (
-  services: Services,
-  eventId: string,
-  trial: { effort?: Effort; promptTag?: string }
-) => {
-  const { db } = services;
-  const [current] = await db
-    .select()
-    .from(event)
-    .where(eq(event.id, eventId))
-    .limit(1);
-  if (!current) {
-    throw new Error(`Event ${eventId} does not exist`);
-  }
-  const placements = await db
-    .select({
-      documentId: eventDocument.documentId,
-      occurrenceKey: eventDocument.occurrenceKey,
-    })
-    .from(eventDocument)
-    .where(eq(eventDocument.eventId, eventId));
-  const incoming = await loadIncoming(
-    services,
-    eventId,
-    placements.map((p) => ({
-      ...p,
-      eventId,
-      impact: current.impact,
-      lowConfidence: false,
-      background: false,
-    })),
-    { includeIntegrated: true }
-  );
-  const related = await loadRelated(services, current);
-  const input: IntegrateInput = {
-    event: {
-      id: current.id,
-      title: current.title,
-      summary: current.summary,
-      type: current.type,
-      place: current.placeName,
-      country: current.country,
-      timeStart: current.timeStart,
-      impact: current.impact,
-      understanding: [],
-      topics: [],
-    },
-    claims: [],
-    documents: toPromptDocuments(incoming),
-    related,
-  };
-  const plan = await planOnce(
-    services,
-    eventId,
-    buildIntegratePrompt(input),
-    trial
-  );
-  if (typeof plan === "string") {
-    return { documents: incoming.length, plan: null, errors: [plan] };
-  }
-  const errors = validatePlan(plan, {
-    eventId,
-    existingClaimIds: new Set<string>(),
-    incomingClaimRefs: new Set(
-      incoming.flatMap((item) => item.claims.map((c) => `${item.ref}/${c.key}`))
-    ),
-    relatedEventIds: new Set(related.map((r) => r.id)),
-    isNew: true,
-  });
-  return {
-    documents: incoming.length,
-    incomingClaims: incoming.reduce((n, i) => n + i.claims.length, 0),
-    plan,
-    errors,
-  };
-};
-
+/** Integrates pending reporting into one event via a code-built plan applied in one D1 batch. */
 export const integrateEvent = async (
   services: Services,
   eventId: string,
   items: PendingItem[]
 ): Promise<IntegrationResult> => {
+  const nothing = {
+    applied: false,
+    material: false,
+    narrate: false,
+    touchedClaimIds: [],
+  };
   const { db } = services;
   const [current] = await db
     .select()
@@ -964,67 +633,44 @@ export const integrateEvent = async (
   await replayUnappliedEffects(services, current);
   const incoming = await loadIncoming(services, eventId, items);
   if (incoming.length === 0) {
-    return { applied: false, material: false, touchedClaimIds: [] };
+    return nothing;
   }
   const keys = incoming.map((i) => `${i.doc.id}/${i.occurrenceKey}`).toSorted();
   const receiptId = await sha256(
     `${eventId}|${keys.join(",")}|${PLAN_VERSION}`
   );
 
-  const [existingClaims, topics, related] = await Promise.all([
-    loadExistingClaims(services, eventId),
-    loadTopics(services, [eventId]),
-    loadRelated(services, current),
-  ]);
-  const input: IntegrateInput = {
-    event: {
-      id: current.id,
-      title: current.title,
-      summary: current.summary,
-      type: current.type,
-      place: current.placeName,
-      country: current.country,
-      timeStart: current.timeStart,
-      impact: current.impact,
-      understanding: (current.understanding?.statements ?? []).map(
-        (s) => s.text
-      ),
-      topics: topics.map((t) => t.name),
-    },
-    // Prompt size stays bounded on long-running events: the best-attested claims are shown.
-    claims: existingClaims
-      .toSorted((x, y) => y.assertions - x.assertions)
-      .slice(0, MAX_PROMPT_CLAIMS),
-    documents: toPromptDocuments(incoming),
-    related,
-  };
-  const planned = await planFor(services, input, incoming, related);
-  const { fallback, errors } = planned;
-  const plan: WritePlan = items.some((item) => item.lowConfidence)
-    ? {
-        ...planned.plan,
-        event: { ...planned.plan.event, boundary_confidence: "low" },
-      }
-    : planned.plan;
-
-  const ctx: WriteContext = {
+  const existing = await loadExistingClaims(services, eventId);
+  const { relinks, errors } = await relinkClaims(
     services,
     current,
     incoming,
-    existingClaims,
+    existing
+  );
+  const isFirst = existing.length === 0;
+  const plan = buildPlan({
+    current,
+    isFirst,
+    existingIds: new Set(existing.map((c) => c.id)),
+    incoming,
+    relinks,
+  });
+  const { statements, effects, background } = await buildWrite({
+    services,
+    current,
+    incoming,
+    isFirst,
     plan,
-    fallback,
-    errors,
+    linkErrors: errors,
     receiptId,
-  };
-  const { statements, effects } = await buildWrite(ctx);
+  });
   try {
     await db.batch(
       statements as [BatchItem<"sqlite">, ...BatchItem<"sqlite">[]]
     );
   } catch (error) {
     if (String(error).includes("integration_receipt.id")) {
-      return { applied: false, material: false, touchedClaimIds: [] };
+      return nothing;
     }
     throw error;
   }
@@ -1033,6 +679,7 @@ export const integrateEvent = async (
   return {
     applied: true,
     material: effects.material,
+    narrate: effects.material && !background,
     touchedClaimIds: effects.touchedClaimIds,
   };
 };

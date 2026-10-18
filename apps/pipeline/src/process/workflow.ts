@@ -13,10 +13,11 @@ import { eq } from "drizzle-orm";
 import { addMarker } from "../markers";
 import { errorMessage, isFinalLlmError } from "../refusal";
 import { autoProcessing, createServices } from "../services";
+import { participantEntityIds } from "./candidates";
 import { loadBody, loadDocument } from "./document";
 import { extractDocument } from "./extract";
-import { matchOccurrences, participantEntityIds } from "./match";
-import type { OccurrenceDecision } from "./match";
+import { placeDocument } from "./place";
+import type { PlacedOccurrence } from "./place";
 import { resolveMentions } from "./resolve";
 import { isAdmitted, triageDocument } from "./triage";
 
@@ -45,7 +46,7 @@ const guard = async <T>(work: () => Promise<T>): Promise<T> => {
   }
 };
 
-/** One durable run per document (D24): triage, extract, resolve, match, hand off. */
+/** One durable run per document (D24): triage, extract, resolve, place, hand off. */
 export class ProcessDocument extends WorkflowEntrypoint<
   Env,
   ProcessDocumentParams
@@ -102,7 +103,7 @@ export class ProcessDocument extends WorkflowEntrypoint<
           .where(eq(document.id, documentId));
         const text = await loadBody(this.env, doc.bodyKey);
         const result = await triageDocument(services, doc, text);
-        return { newsworthy: isAdmitted(result), impact: result.impact };
+        return { newsworthy: isAdmitted(result) };
       })
     );
     if (!triage?.newsworthy) {
@@ -150,83 +151,103 @@ export class ProcessDocument extends WorkflowEntrypoint<
       })
     );
 
-    const decisions: OccurrenceDecision[] = await step.do(
-      "match",
-      LLM_STEP,
-      () =>
-        guard(async () => {
-          const services = createServices(this.env);
-          const doc = await loadDocument(services, documentId);
-          if (!doc) {
-            throw new NonRetryableError("Document disappeared");
-          }
-          return matchOccurrences(services, doc, extraction, resolution);
-        })
+    const placement = await step.do("place", LLM_STEP, () =>
+      guard(async () => {
+        const services = createServices(this.env);
+        const doc = await loadDocument(services, documentId);
+        if (!doc) {
+          throw new NonRetryableError("Document disappeared");
+        }
+        const { occurrences, placed, seenAt } = await placeDocument(
+          services,
+          doc,
+          extraction,
+          resolution
+        );
+        return {
+          seenAt,
+          placed: placed.map((p, i) => ({
+            ...p,
+            candidateIds: occurrences[i]?.candidates.map((c) => c.id) ?? [],
+          })),
+        };
+      })
     );
 
-    const placements: (OccurrenceDecision & { eventId: string })[] = [];
-    for (const decision of decisions) {
+    const placements: (PlacedOccurrence & {
+      eventId: string;
+      linked: boolean;
+    })[] = [];
+    for (const decision of placement.placed) {
       // A low-confidence attach may have lost a race with an event created moments ago, so it
       // goes through the gate as creations do.
       const settled =
         decision.action === "attach" && decision.confidence !== "low";
-      if (settled && decision.eventId) {
-        placements.push({ ...decision, eventId: decision.eventId });
+      if (settled && decision.event_id) {
+        placements.push({
+          ...decision,
+          eventId: decision.event_id,
+          linked: true,
+        });
       } else {
         // oxlint-disable-next-line no-await-in-loop -- each creation goes through the global gate in order
-        const created = await step.do(
-          `gate-${decision.occurrence}`,
-          LLM_STEP,
-          () =>
-            guard(async () => {
-              const services = createServices(this.env);
-              const doc = await loadDocument(services, documentId);
-              const occurrence = extraction.occurrences.find(
-                (o) => o.key === decision.occurrence
-              );
-              const result = await this.env.CREATION_GATE.getByName(
-                "global"
-              ).createEvent({
-                documentId,
+        const created = await step.do(`gate-${decision.key}`, LLM_STEP, () =>
+          guard(async () => {
+            const services = createServices(this.env);
+            const doc = await loadDocument(services, documentId);
+            const occurrence = extraction.occurrences.find(
+              (o) => o.key === decision.key
+            );
+            const result = await this.env.CREATION_GATE.getByName(
+              "global"
+            ).createEvent({
+              documentId,
+              extraction,
+              occurrenceKey: decision.key,
+              entityIds: participantEntityIds(
                 extraction,
-                occurrenceKey: decision.occurrence,
-                entityIds: participantEntityIds(
-                  extraction,
-                  decision.occurrence,
-                  resolution
-                ),
-                roles: (occurrence?.participants ?? []).flatMap((p) => {
-                  const entityId = resolution[p.mention];
-                  return entityId ? [{ entityId, role: p.role }] : [];
-                }),
-                seenCandidateIds: decision.candidateIds,
-                attachTo:
-                  decision.action === "attach" ? decision.eventId : null,
-                publishedAt: (doc?.publishedAt ?? new Date()).toISOString(),
-                impact: triage.impact,
-                confidence: decision.confidence,
-              });
-              return { eventId: result.eventId };
-            })
+                decision.key,
+                resolution
+              ),
+              roles: (occurrence?.participants ?? []).flatMap((p) => {
+                const entityId = resolution[p.mention];
+                return entityId ? [{ entityId, role: p.role }] : [];
+              }),
+              seenCandidateIds: decision.candidateIds,
+              seenAt: placement.seenAt,
+              attachTo: decision.action === "attach" ? decision.event_id : null,
+              publishedAt: (doc?.publishedAt ?? new Date()).toISOString(),
+              impact: decision.impact,
+              confidence: decision.confidence,
+            });
+            return { eventId: result.eventId };
+          })
         );
-        placements.push({ ...decision, eventId: created.eventId });
+        placements.push({
+          ...decision,
+          eventId: created.eventId,
+          // Placement's links hold only on the event it chose.
+          linked:
+            decision.action === "attach" &&
+            created.eventId === decision.event_id,
+        });
       }
     }
 
     await step.do("handoff", async () => {
       const { db } = createServices(this.env);
-      for (const placement of placements) {
+      for (const placed of placements) {
         const occurrence = extraction.occurrences.find(
-          (o) => o.key === placement.occurrence
+          (o) => o.key === placed.key
         );
         // oxlint-disable-next-line no-await-in-loop -- few rows per document
         await db
           .insert(eventDocument)
           .values({
-            eventId: placement.eventId,
+            eventId: placed.eventId,
             documentId,
-            occurrenceKey: placement.occurrence,
-            matchConfidence: placement.confidence,
+            occurrenceKey: placed.key,
+            matchConfidence: placed.confidence,
           })
           .onConflictDoNothing();
         for (const participant of occurrence?.participants ?? []) {
@@ -236,39 +257,51 @@ export class ProcessDocument extends WorkflowEntrypoint<
             await db
               .insert(eventEntity)
               .values({
-                eventId: placement.eventId,
+                eventId: placed.eventId,
                 entityId,
                 role: participant.role,
               })
               .onConflictDoNothing();
           }
         }
-        if (placement.action === "attach" && placement.confidence === "low") {
+        if (placed.action === "attach" && placed.confidence === "low") {
           // oxlint-disable-next-line no-await-in-loop -- rare path
           await addMarker(db, {
             kind: "ambiguous_event_match",
             targetType: "event",
-            targetId: placement.eventId,
-            message: `A report was attached with low confidence: ${placement.reason}`,
+            targetId: placed.eventId,
+            message: `A report was attached with low confidence: ${placed.reason}`,
             detail: {
               documentId,
-              alternativeEventId: placement.alternativeEventId,
+              alternativeEventId: placed.alternative_event_id,
             },
           });
         }
       }
       await Promise.all(
-        placements.map((placement) =>
-          this.env.INTEGRATOR.getByName(placement.eventId).enqueue({
-            eventId: placement.eventId,
+        placements.map((placed) =>
+          this.env.INTEGRATOR.getByName(placed.eventId).enqueue({
+            eventId: placed.eventId,
             documentId,
-            occurrenceKey: placement.occurrence,
-            impact: triage.impact,
+            occurrenceKey: placed.key,
+            impact: placed.impact,
             lowConfidence:
-              placement.action === "attach" && placement.confidence === "low",
+              placed.action === "attach" && placed.confidence === "low",
             background:
-              extraction.occurrences.find((o) => o.key === placement.occurrence)
+              extraction.occurrences.find((o) => o.key === placed.key)
                 ?.background === true,
+            links: placed.linked
+              ? placed.claims.map((c) => ({
+                  key: c.key,
+                  sameAs: c.same_as,
+                  relation: c.relation
+                    ? { kind: c.relation.kind, claimId: c.relation.claim_id }
+                    : null,
+                }))
+              : null,
+            seenAt: placement.seenAt,
+            material: placed.linked && placed.material,
+            headline: placed.linked ? placed.headline : null,
           })
         )
       );

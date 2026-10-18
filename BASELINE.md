@@ -33,7 +33,7 @@ It is built as a consumer product. It is operated for, and used only by, the own
 | D12 | Event links | Typed edges between events are in V1. |
 | D13 | Taxonomy | Occurrence types are adapted from CAMEO/PLOVER and extended with non-political families. |
 | D14 | Language | Multilingual in, English out. Translation into the reader's language comes later. |
-| D15 | Sources | All world news, including **state-affiliated media from every bloc**, each labelled with its origin group. Full body text is required. Telegram is deferred. A source must carry original reporting, full text without a paywall, and a distinct viewpoint; outlets that mostly relay wire copy or serve paywall teasers are removed. Regional outlets are read from their home desks. Candidates are vetted with fetch probes from Cloudflare itself (TrialRun kind `fetch`), since many origins treat Workers differently from a desktop. Wires are read where they allow it: Reuters through its news sitemap and Browser Run, dropping sitemap items in another language than the source's (translation-desk copies of the English story); AP refuses both paths and arrives only through outlets that carry it. Independent and exile outlets with their own reporting (Mada Masr, Meduza, Hong Kong Free Press) take the camp of their editorial line. The Hindu's feed is trimmed to its national and world pages, without AFP/AP/PTI copies (`sourceTrims`). Small home-desk outlets with original reporting (Notes from Poland, Balkan Insight, Taipei Times) cost little and fill viewpoint gaps. **Scope:** geopolitics and world events, domestic politics, economy and trade with public impact, science, technology and health, disasters and climate. Sport, entertainment, lifestyle, culture and opinion are out. |
+| D15 | Sources | All world news, including **state-affiliated media from every bloc**, each labelled with its origin group. Full body text is required. Telegram is deferred. A source must carry original reporting, full text without a paywall, and a distinct viewpoint; outlets that mostly relay wire copy or serve paywall teasers are removed. Regional outlets are read from their home desks. Candidates are vetted with fetch probes from Cloudflare itself (TrialRun kind `fetch`), since many origins treat Workers differently from a desktop. Wires are read where they allow it: Reuters through its news sitemap and Browser Run, dropping sitemap items in another language than the source's (translation-desk copies of the English story); AP refuses both paths and arrives only through outlets that carry it. Independent and exile outlets with their own reporting (Mada Masr, Meduza, Hong Kong Free Press) take the camp of their editorial line. The Hindu's feed is trimmed to its national and world pages, without AFP/AP/PTI copies, and The Standard's premium analysis, captured as a one-sentence teaser, ends `scrape_failed` at capture (`sourceTrims`). Small home-desk outlets with original reporting (Notes from Poland, Balkan Insight, Taipei Times) cost little and fill viewpoint gaps. **Scope:** geopolitics and world events, domestic politics, economy and trade with public impact, science, technology and health, disasters and climate. Sport, entertainment, lifestyle, culture and opinion are out. |
 | D16 | Backfill | None. The ledger starts empty at go-live. |
 | D17 | Latency | About **5–10 minutes** from fetch to feed. Updates are batched per event. |
 | D18 | Reporting | Grounded written reports and personalization are a later layer. |
@@ -51,6 +51,7 @@ It is built as a consumer product. It is operated for, and used only by, the own
 | D30 | Quality | Evaluation comes first. Claude proposes about 50 gold documents, as bundles, from the first days of ingest. An LLM drafts the labels and the owner corrects them. |
 | D31 | Priority | Quality first. Cost is measured from day one and tuned later. |
 | D32 | Rebuild | The repo is replaced by a fresh scaffold, with no git history kept. This file is carried over. |
+| D33 | Cost architecture | **LLM calls scale with documents, not with events touched.** One placement call per document attaches its occurrences, links its claims and judges materiality; code writes the ledger; narration rewrites an event's account once per settled material change; the assessor judges only claims whose label a judgement can change. Chosen by the owner over a larger budget, 2026-10-18, each part trialled against the stage it replaced. |
 
 ## 3. Domain language
 
@@ -169,11 +170,11 @@ Avoid these terms: story or article cluster (use Event), fact as a record type (
 
 ### 5.1 Assessment dimensions
 
-The LLM produces these per claim and per thesis.
+The assessor (an LLM) judges these for theses and for the claims whose label a judgement can change (§6.7); for every other claim, code fills them with neutral values and the rules still clamp corroboration from the assertions.
 
 | Dimension | Values | Meaning |
 | --- | --- | --- |
-| `self_attested` | yes / no | The claim is that the asserting party itself said, announced, decided or did something ("the ministry reported 40 cases"), as opposed to a fact about the world sourced to it ("40 cases were recorded, the ministry said"). |
+| `self_attested` | yes / no | The claim is that the asserting party itself said, announced, decided or did something ("the ministry reported 40 cases"), as opposed to a fact about the world sourced to it ("40 cases were recorded, the ministry said"). Extraction records it as the claim's form (lens-free); the assessor may correct it. |
 | `independent_corroboration` | none / single-bloc / cross-bloc | How many independent origin groups support the claim. Syndicated copies count as one. |
 | `evidence_proximity` | primary / direct-witness / official / secondary / unknown | The best assertion's closeness to the occurrence, following the relay chain. |
 | `incentive_alignment` | against-interest / neutral / self-serving | For the strongest asserting party, in realist terms. |
@@ -226,14 +227,16 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
                          1 triage    cheap model: language, newsworthiness, impact hint
                          2 extract   mid model, structured output; spans verified in code
                          3 resolve   alias → Vectorize → Wikidata → LLM picks only if ambiguous
-                         4 match     SQL + Vectorize candidates → strong model: attach / create
-                                       └─ create ─► CreationGate DO (global): recheck → create or redirect
+                         4 place     SQL + Vectorize candidates → one call per document: attach / create
+                                       each occurrence, link each claim, judge impact and materiality
+                                       └─ create ─► CreationGate DO (global): recheck events created since → create or redirect
                          5 hand-off ─► EventIntegrator DO (one per event)
-                                                                          │ ~5 min debounce; early flush on high impact
-                       EventIntegrator: strong model → write plan → zod + reference checks
+                                                                          │ ~3 min debounce; early flush on high impact
+                       EventIntegrator: code plan from placement's links (+ relink call only when reports raced)
                                         → D1 batch (one transaction) + receipt
+                                        → material news change ─► narrate (debounced): title, summary, understanding, links, topics
                                                                           │
-                       Queue:assess   ─► reasoning model → dimensions → rules → label
+                       Queue:assess   ─► rules for every claim; reasoning model only where judgement can change the label
                        Queue:thesis   ─► thesis matching (new theses via CreationGate)
                                                                           │
                        FeedHub DO ─► WebSocket "changed" pings ─► clients re-read the API
@@ -246,7 +249,7 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 | Fetch fan-out and backpressure | Queues | At-least-once delivery, batching, a dead-letter queue (DLQ), autoscaling. Messages carry IDs only, which fits the 128 KB limit. |
 | Multi-step LLM work per document | Workflows | Durable per-step retries, no wall-clock limit, and the instance ID gives idempotency. About 3k docs × 5 steps a day is roughly 450k steps a month, which the included tier covers. |
 | A single writer for creation and integration | Durable Objects | D1 has no row locks, so racing writers would produce duplicate events or lost updates. |
-| Coalesced integration | DO alarms | Several documents about one event are integrated in one call, which is cheaper and more coherent. Receipts make it idempotent. |
+| Coalesced integration | DO alarms | Several documents about one event are integrated in one batch and narrated once, which is cheaper and more coherent. Receipts make it idempotent. |
 | Live push | DO WebSocket Hibernation | Idle sockets aren't billed. This is the pattern the docs recommend. |
 | Gated pages | Browser Run (formerly Browser Rendering) quick actions | Used only as a fallback when a direct fetch fails or extracts nothing. |
 
@@ -275,7 +278,7 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 3. A small model picks a candidate ID or `new`. Code rejects any ID that isn't in the candidate list. If the pick is ambiguous and the entity is central, the system writes an uncertainty marker.
 4. Insert with `INSERT … ON CONFLICT DO NOTHING`, keyed on a unique QID, or else on a unique (type, normalized name) among entities without a QID (a partial index). Two distinct people can share a name when Wikidata tells them apart.
 
-### 6.5 Event matching
+### 6.5 Placement (one call per document)
 
 **Candidates**
 
@@ -285,17 +288,21 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
   - the occurrence-type family.
 - Plus Vectorize event neighbours, filtered by date bucket.
 - Plus events with overlapping entities.
-- At most about 10 candidates, each given as a compact summary of its current understanding.
+- At most about 10 candidates per occurrence, each with its summary and its 40 best-backed claims.
 
 **Decision**
 
-- The output is `attach(event_id, role)` or `create`, with a reason and a confidence.
+- One call places every occurrence of the document: `attach(event_id)` or `create`, with a reason, a confidence and the occurrence's own impact (a roundup's minor story is not rated by its lead). Occurrences without candidates ride along for their impact; when none has candidates no call is made and they are created at the triage impact.
+- For an attached occurrence it **links each claim** to the event's claims: `same_as` an existing claim (same checkable proposition), or new, with a `contradicts`, `competes` or `refines` relation where one applies.
+- It then judges **materiality**: whether the occurrence changes what a reader of the event knows, and if so a one-sentence headline. Repeat coverage and incidental detail are not material; a background recap is material only when it revises a figure, competes or contradicts.
+- Decisions that name an event or claim outside the prompt are corrected to create and new. A roundup is placed in several calls under an 80k-character prompt budget.
 - When confidence is low, the system attaches to its best guess and writes an uncertainty marker.
+- Trial `pl1` (61 documents) agreed with the per-occurrence matcher and integrator on 95% of placements and 88% of claim links, at a quarter of their cost; most disagreements favoured placement (a duplicate it caught, near-duplicate claims it joined).
 
 **Creating an event**
 
 - A `create` decision, and a low-confidence `attach`, go through the **global CreationGate**.
-- The gate reruns retrieval, including events created in the last few minutes that aren't yet in Vectorize, and then redirects to a fresh event that fits, or lets the decision stand (creating the event, or keeping the tentative attach).
+- The gate rechecks only events created since placement read its candidates (with a 2-minute margin for retrieval lag), ranked by shared participants within the occurrence's time window, and then redirects to one that fits, or lets the decision stand (creating the event, or keeping the tentative attach). Without such events it makes no call.
 - Confident attaches skip the gate.
 
 **Merging**
@@ -304,22 +311,20 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 
 ### 6.6 Integration (EventIntegrator, one per event)
 
-1. The object holds pending extractions for its event. A debounce alarm (3 minutes; 1 minute for a new event; 30 seconds when a high-impact report creates an event or raises an existing event's impact; 2 hours for a background recap, so recaps of one past event share a plan) loads the event graph from D1. A merged event forwards its pending work to the event it was merged into.
-2. The strong model produces a **write plan**:
-   - claim merges and new claims, and the assertions attached to them;
-   - competing-claim links;
-   - the change to Current Understanding, and whether it is material (when it is not, the plan leaves understanding, title and summary unchanged instead of rewriting them);
-   - event-link proposals, chosen from related events retrieved by the integrator;
-   - requests to link claims to theses.
-3. The plan is validated with zod, and every reference is checked to exist or to be created within the same plan. An invalid plan is retried once with the errors; a second failure applies a deterministic fallback (one claim per extracted claim) and writes a marker.
-4. The plan is applied as **one D1 batch** (a single transaction), together with a receipt keyed on (event, extraction-set hash). The receipt also stores the plan's side effects. Only reporting not yet integrated (`event_document.integrated_at` is null) enters a plan, so replays are no-ops.
-5. After the commit, the stored effects run: enqueue `assess` and `thesis`, upsert vectors, write markers, ping FeedHub. Then the receipt is stamped `effects_applied_at`. A crash between the commit and the stamp replays the effects on the next run, and every effect is idempotent.
-6. Corrections that rewrite an event (merge, split) run inside that event's integrator, serialized with integration. After 4 failed attempts a batch is given up: its documents end `failed` with markers.
+1. The object holds pending placements for its event. A debounce alarm (3 minutes; 1 minute for a new event; 30 seconds when a high-impact report creates an event or raises an existing event's impact; 2 hours for a background recap) loads the event's claims from D1. A merged event forwards its pending work to the event it was merged into, where every claim is compared again.
+2. **Code builds the write plan** from placement's links: each extracted claim joins the existing claim it was linked to, or founds a new claim with the extraction's proposition, modality, high-impact kind, durability and self-attestation; relations come from the links. Links hold only on the event placement chose, so a report the gate redirected arrives unlinked.
+3. **Relinking.** Placement compared each report with the event as it stood when the report was placed, so reports placed in parallel never saw each other's claims. When a batch holds unlinked claims and either another document's new claims or claims added since placement looked, one small call compares just those; otherwise no call is made. A failed call leaves the claims new and writes a marker.
+4. **Materiality and headline by code:** an update is material when placement judged a report material and it still adds a claim or a relation after relinking, when an unlinked report adds a high-impact claim or a relation, or when news raises the event's impact (impact only rises, from news reports). The first news on an event is always material. The headline is placement's, else the event's opening occurrence summary, else the top new claim.
+5. The plan is applied as **one D1 batch** (a single transaction), together with a receipt keyed on (event, extraction-set hash). The receipt also stores the plan's side effects. Only reporting not yet integrated (`event_document.integrated_at` is null) enters a plan, so replays are no-ops.
+6. After the commit, the stored effects run: enqueue `assess` and `thesis`, upsert claim vectors, write markers, ping FeedHub. Then the receipt is stamped `effects_applied_at`. A crash between the commit and the stamp replays the effects on the next run, and every effect is idempotent.
+7. **Narration.** A material change on a news event schedules one call that rewrites the event's title, summary and Current Understanding from its claims (the 60 best-backed plus the 20 newest, with labels and who asserts or denies them), and proposes event links, topics and suspected duplicates from related events. It runs 30 seconds after the change settles and at most every 10 minutes per event, so a burst of reports costs one rewrite. Until then a new event's title is its occurrence summary. Events known only from background are not narrated. A failed narration leaves the previous account and writes a marker.
+8. Corrections that rewrite an event (merge, split) run inside that event's integrator, serialized with integration. After 4 failed attempts a batch is given up: its documents end `failed` with markers.
 
 ### 6.7 Assessment and Theses
 
 **Assessment**
 
+- **Judgement only where it can change the label.** The assessor judges a claim that is high-impact, an allegation, denied by anyone, in a `competes` or `contradicts` relation, or not self-attested with backing that would clamp to cross-bloc (the only path to `confirmed`). Every other claim gets neutral dimensions from code (proximity unknown, incentive neutral, specificity and plausibility medium, contestation none), its extraction's `self_attested`, and the clamped corroboration, and the rules assign its label (recorded with model `rules`). On 749 claims the assessor had judged, code-only labels matched 92% exactly; with the selection rule above, about a quarter of claims go to the assessor and 98–99% of labels match what it would assign (simulation, then trial `ex10` with extraction's own `self_attested`). Owner decision 2026-10-18, on condition that trials agree.
 - Runs with adaptive thinking. **One call judges up to eight claims of one event**, so the event context and the reasoning about its parties are shared; each claim is still judged on its own evidence, and a claim the model skips gets one retry, then a marker. An owner label override (a `correction`) outranks the rules.
 - New claims are assessed as soon as they are integrated. Existing claims touched by an integration are reassessed after a 5-minute settle, and only those whose evidence key changed.
 - Inputs: the claim, every assertion with its origin group and relay chain, the competing claims, and the asserting actors' dossiers.
@@ -348,7 +353,9 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 
 ### 6.9 Cost and quality model
 
-Cost is output tokens (mostly thinking) times calls, so spend follows marginal information, not volume. The fan-out units are per document (triage, extract, resolve, match), per new occurrence (gate), per event flush (integrate), per batch of an event's changed claims (assess) and per durable claim (thesis).
+Cost is output tokens (mostly thinking) times calls, so spend follows marginal information, not volume. The fan-out units are per document (triage, extract, resolve, place), per occurrence that races a fresh event (gate), per batch whose reports raced each other (link), per settled material change on a news event (narrate), per batch of an event's claims that judgement can change (assess) and per durable claim (thesis).
+
+- **Measured, then re-architected (2026-10-18).** The first full pipeline cost $0.030 per document on a random sample of 40 (`rand40`), about $29 a day at ~1,000 admitted documents against a $10 budget. Extraction was a fifth of it; the rest was fan-out, about 14 calls per document after extraction (integrate 5, gate 4, assess 4.4), since each document touches about 4 events counting background. Per-event integration plans became per-document placement plus code, per-claim judgement became rules plus selective judgement, and narration runs only for material news (D33).
 
 - **Before any model call:** discovery drops media pages and out-of-scope sections by URL in the feeds' languages. Capture skips a same-source copy (95% of its 8-character shingles already in an article from the same outlet in the last 72 hours, found by MinHash and checked exactly) and records a body that different headlines share as boilerplate (a paywall notice, a consent pop-up). Cross-source wire copies are kept, since outlets edit wire copy too much for text matching (on canary the closest copies across outlets shared at most 87% of their text) and the speaker clamp counts them as one voice. The exception is a copy credited solely to a wire the ledger reads directly (Reuters), which is skipped at capture.
 - **Triage** (low effort) rejects what is out of scope, including opinion, and skips documents it rates low impact (local or routine): about 15% of newsworthy documents, not worth full extraction (budget decision, 2026-10-18).
@@ -424,18 +431,19 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 - Local stages can set `MOCK_LLM_URL` to a mock Messages endpoint. That runs the whole pipeline (workflow, gate, integrator, tasks, API) without spend. Deployed stages always use the AI Gateway.
 - Each stage's model is configured in `packages/llm/src/config.ts`:
 
-| Stage     | Model      | Effort                                    |
-| --------- | ---------- | ----------------------------------------- |
-| triage    | Haiku 5.5  | low                                       |
-| extract   | Haiku 5.5  | medium                                    |
-| resolve   | Haiku 5.5  | low                                       |
-| match     | Haiku 5.5  | medium, high for low-confidence decisions |
-| gate      | Haiku 5.5  | high                                      |
-| integrate | Haiku 5.5  | medium                                    |
-| assess    | Haiku 5.5  | high                                      |
-| thesis    | Haiku 5.5  | medium                                    |
-| label     | Sonnet 5.5 | high                                      |
-| bundle    | Sonnet 5.5 | high                                      |
+| Stage   | Model      | Effort |
+| ------- | ---------- | ------ |
+| triage  | Haiku 5.5  | low    |
+| extract | Haiku 5.5  | medium |
+| resolve | Haiku 5.5  | low    |
+| place   | Haiku 5.5  | medium |
+| gate    | Haiku 5.5  | high   |
+| link    | Haiku 5.5  | medium |
+| narrate | Haiku 5.5  | medium |
+| assess  | Haiku 5.5  | high   |
+| thesis  | Haiku 5.5  | medium |
+| label   | Sonnet 5.5 | high   |
+| bundle  | Sonnet 5.5 | high   |
 
 - There is no fallback model (D29). Every call is recorded in `llm_call` with effort, tokens (including cache writes), output length, cost, latency and stop reason; the admin cost page estimates each stage's thinking share from them.
 - AI Gateway metadata tags every call with its stage and reference ID.

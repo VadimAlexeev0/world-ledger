@@ -3,8 +3,8 @@ import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
 import { gateSchema } from "@world-ledger/ledger/stages";
 import { familyOf } from "@world-ledger/ledger/taxonomy";
 import {
+  GATE_PROMPT_VERSION,
   GATE_SYSTEM,
-  MATCH_PROMPT_VERSION,
   buildGatePrompt,
 } from "@world-ledger/llm/prompts/match";
 import { DurableObject } from "cloudflare:workers";
@@ -33,6 +33,8 @@ type Occurrence = VerifiedExtraction["occurrences"][number];
 
 const TITLE_CHARS = 160;
 const EVENT_ID_HASH_CHARS = 24;
+// Events created just before placement looked may not have been retrievable yet.
+const SEEN_MARGIN_MS = 120_000;
 
 // One occurrence of one document creates at most one event, however often its step is retried.
 const eventIdFor = async (request: CreateEventRequest): Promise<string> => {
@@ -93,7 +95,7 @@ const insertEvent = async (
   return id;
 };
 
-// A failed recheck must not block creation: the matcher already judged it new (D2).
+// A failed recheck must not block creation: placement already judged it new (D2).
 const recheck = async (
   services: Services,
   request: CreateEventRequest,
@@ -103,7 +105,7 @@ const recheck = async (
   try {
     return await services.llm.run({
       stage: "gate",
-      promptVersion: MATCH_PROMPT_VERSION,
+      promptVersion: GATE_PROMPT_VERSION,
       system: GATE_SYSTEM,
       prompt: buildGatePrompt({
         occurrence: occurrenceForMatch(request.extraction, o),
@@ -118,7 +120,7 @@ const recheck = async (
   }
 };
 
-/** Rechecks recent events the matcher could not see, then redirects, keeps a tentative attach, or creates. */
+/** Rechecks events created since placement looked, then redirects, keeps a tentative attach, or creates. */
 export const createOrRedirect = async (
   services: Services,
   request: CreateEventRequest
@@ -150,7 +152,8 @@ export const createOrRedirect = async (
     services,
     o,
     request.entityIds,
-    new Date(request.publishedAt)
+    new Date(request.publishedAt),
+    new Date(request.seenAt - SEEN_MARGIN_MS)
   );
   const recentIds = recentEvents.filter((eventId) => !seen.has(eventId));
   const recent = await loadEventCandidates(services, recentIds);

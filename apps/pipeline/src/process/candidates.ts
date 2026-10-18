@@ -19,10 +19,13 @@ import {
 
 import type { Services } from "../services";
 import { dateBuckets, queryVectors } from "../vectors";
+import type { MentionResolution } from "./resolve";
 
 type Occurrence = VerifiedExtraction["occurrences"][number];
 
 const DAY_MS = 86_400_000;
+// Retrieval needs the main participants only; also bounds the `in (...)` lists built from them.
+const MAX_PARTICIPANTS = 30;
 const MAX_CANDIDATES = 10;
 const SQL_CANDIDATES = 15;
 const VECTOR_CANDIDATES = 10;
@@ -50,6 +53,24 @@ export const occurrenceWindow = (o: Occurrence, fallback: Date) => {
     from: new Date(at.getTime() - days * DAY_MS),
     to: new Date(at.getTime() + days * DAY_MS),
   };
+};
+
+export const participantEntityIds = (
+  extraction: VerifiedExtraction,
+  occurrenceKey: string,
+  resolution: MentionResolution
+): string[] => {
+  const occurrence = extraction.occurrences.find(
+    (o) => o.key === occurrenceKey
+  );
+  return [
+    ...new Set(
+      (occurrence?.participants ?? []).flatMap((p) => {
+        const id = resolution[p.mention];
+        return id ? [id] : [];
+      })
+    ),
+  ].slice(0, MAX_PARTICIPANTS);
 };
 
 export const occurrenceForMatch = (
@@ -196,7 +217,8 @@ const RECENT_HOURS = 12;
 const HOUR_MS = 3_600_000;
 
 /**
- * Events created recently that may not be in Vectorize yet: what the CreationGate rechecks.
+ * Events created since placement looked, or too recently to be in Vectorize: what the
+ * CreationGate rechecks.
  * Busy hours create dozens of events a minute, so recency alone would push a duplicate out of
  * view: candidates sit in the occurrence's time window and rank by shared participants first.
  */
@@ -204,9 +226,12 @@ export const findRecentEvents = async (
   { db }: Services,
   o: Occurrence,
   entityIds: string[],
-  publishedAt: Date
+  publishedAt: Date,
+  createdAfter: Date
 ): Promise<string[]> => {
-  const since = new Date(Date.now() - RECENT_HOURS * HOUR_MS);
+  const since = new Date(
+    Math.max(Date.now() - RECENT_HOURS * HOUR_MS, createdAfter.getTime())
+  );
   const { from, to } = occurrenceWindow(o, publishedAt);
   const family = familyOf(o.type);
   const conditions = [eq(event.family, family)];

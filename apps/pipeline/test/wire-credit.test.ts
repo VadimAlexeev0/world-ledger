@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { isAgencyCopy, soleWireCredit } from "../src/ingest/capture";
+import {
+  isAgencyCopy,
+  isPaywalled,
+  soleWireCredit,
+} from "../src/ingest/capture";
 import { sourceTrims } from "../src/ingest/sources";
 
 describe("soleWireCredit", () => {
@@ -47,5 +51,17 @@ describe("The Hindu trim", () => {
     expect(skip?.test("/news/international/iran-talks/article70126.ece")).toBe(
       false
     );
+  });
+});
+
+describe("isPaywalled", () => {
+  it("recognizes The Standard's premium teaser", () => {
+    const teaser =
+      "The scramble for the position of Deputy President is gaining momentum.\nPremium Article\nGet Full Access for Ksh299/Week.\nContinue Reading →";
+    expect(isPaywalled("standard", teaser)).toBe(true);
+    expect(isPaywalled("standard", "Kenya confirms third Ebola case.")).toBe(
+      false
+    );
+    expect(isPaywalled("thehindu", teaser)).toBe(false);
   });
 });

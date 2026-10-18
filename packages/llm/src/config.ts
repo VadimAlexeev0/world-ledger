@@ -2,10 +2,10 @@ export const stages = [
   "triage",
   "extract",
   "resolve",
-  "match",
   "place",
   "gate",
-  "integrate",
+  "link",
+  "narrate",
   "assess",
   "thesis",
   "label",
@@ -50,13 +50,6 @@ export const stageConfig: Record<Stage, StageConfig> = {
     effort: "low",
     maxTokens: 8000,
   },
-  // Most placements are clear; the model's own low confidence buys a second, deeper look.
-  match: {
-    model: HAIKU,
-    effort: "medium",
-    escalatedEffort: "high",
-    maxTokens: 16_000,
-  },
   // One call per document: placement of every occurrence and linking of every claim.
   place: {
     model: HAIKU,
@@ -68,11 +61,17 @@ export const stageConfig: Record<Stage, StageConfig> = {
     effort: "high",
     maxTokens: 8000,
   },
-  // Trial in1: medium plans matched high at about 60% of the cost; low produced invalid plans.
-  integrate: {
+  // Only claims placed in parallel on one event are compared, so the call is small.
+  link: {
     model: HAIKU,
     effort: "medium",
-    maxTokens: 32_000,
+    maxTokens: 16_000,
+  },
+  // Trial in1: medium integration plans matched high at about 60% of the cost.
+  narrate: {
+    model: HAIKU,
+    effort: "medium",
+    maxTokens: 16_000,
   },
   assess: {
     model: HAIKU,

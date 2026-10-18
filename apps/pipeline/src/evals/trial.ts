@@ -21,7 +21,7 @@ import { fetchFeed } from "../ingest/discover";
 import { parseFeed } from "../ingest/feed";
 import { createRenderPage } from "../ingest/render-page";
 import { sha256 } from "../ingest/url";
-import { replanEvent } from "../ledger/integrate";
+import { narrateEvent } from "../ledger/narrate";
 import { loadBody, loadDocument } from "../process/document";
 import { runExtraction } from "../process/extract";
 import { placeDocument } from "../process/place";
@@ -99,8 +99,9 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
     if (params.kind === "fetch") {
       return this.probe(variant, id);
     }
-    if (params.kind === "integrate") {
-      return replanEvent(createServices(this.env), id, {
+    if (params.kind === "narrate") {
+      return narrateEvent(createServices(this.env), id, {
+        write: false,
         effort: variant.effort,
         promptTag: `trial-${params.name}-${variant.name}`,
       });

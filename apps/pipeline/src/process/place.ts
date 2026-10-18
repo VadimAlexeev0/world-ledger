@@ -20,9 +20,9 @@ import {
   findEventCandidates,
   loadEventCandidates,
   occurrenceForMatch,
+  participantEntityIds,
 } from "./candidates";
 import type { LoadedDocument } from "./document";
-import { participantEntityIds } from "./match";
 import type { MentionResolution } from "./resolve";
 
 // Existing claims shown per candidate event, most backed first.
@@ -98,20 +98,35 @@ const candidatesFor = async (
   };
 };
 
-const created = (o: PlaceOccurrence): PlacedOccurrence => ({
+const created = (
+  o: PlaceOccurrence,
+  impact: PlacedOccurrence["impact"],
+  reason: string
+): PlacedOccurrence => ({
   key: o.occurrence.key,
   action: "create",
   event_id: null,
   confidence: "high",
   alternative_event_id: null,
-  reason: "No candidate events",
+  reason,
+  impact,
   claims: o.claims.map((c) => ({ key: c.key, same_as: null, relation: null })),
+  material: false,
+  headline: null,
 });
+
+export interface DocumentPlacement {
+  occurrences: PlaceOccurrence[];
+  placed: PlacedOccurrence[];
+  // When candidates were read: events created after it were not seen (§6.5).
+  seenAt: number;
+}
 
 /**
  * Places every occurrence of a document and links each of its claims in as few calls as fit the
- * prompt budget (§6.4). Occurrences without candidates are new without a call. Decisions that
- * name an event or claim outside the prompt are corrected to create and new.
+ * prompt budget (§6.5). Occurrences without candidates ride along in a call for their impact, and
+ * are created at the triage impact when no call is made. Decisions that name an event or claim
+ * outside the prompt are corrected to create and new.
  */
 export const placeDocument = async (
   services: Services,
@@ -119,7 +134,9 @@ export const placeDocument = async (
   extraction: VerifiedExtraction,
   resolution: MentionResolution,
   { excludeDocument, effort, promptTag }: PlaceOptions = {}
-): Promise<{ occurrences: PlaceOccurrence[]; placed: PlacedOccurrence[] }> => {
+): Promise<DocumentPlacement> => {
+  const seenAt = Date.now();
+  const impact = doc.triage?.impact ?? "medium";
   const publishedAt = doc.publishedAt ?? new Date();
   const occurrences = await Promise.all(
     extraction.occurrences.map((o) =>
@@ -140,12 +157,22 @@ export const placeDocument = async (
       occurrences: group,
     });
   const groups: PlaceOccurrence[][] = [];
-  for (const o of occurrences.filter((x) => x.candidates.length > 0)) {
+  const add = (o: PlaceOccurrence, opensGroup: boolean) => {
     const last = groups.at(-1);
     if (last && promptFor([...last, o]).length <= PLACE_PROMPT_BUDGET) {
       last.push(o);
-    } else {
+    } else if (opensGroup) {
       groups.push([o]);
+    }
+  };
+  for (const o of occurrences) {
+    if (o.candidates.length > 0) {
+      add(o, true);
+    }
+  }
+  for (const o of occurrences) {
+    if (o.candidates.length === 0) {
+      add(o, false);
     }
   }
   const decide = async (group: PlaceOccurrence[]) => {
@@ -156,7 +183,7 @@ export const placeDocument = async (
       o.claims.map((c) => c.key)
     );
     if (!(firstOccurrence && firstClaim)) {
-      return group.map(created);
+      return [];
     }
     const output = await services.llm.run({
       stage: "place",
@@ -176,14 +203,18 @@ export const placeDocument = async (
   };
   const decidedGroups = await Promise.all(groups.map(decide));
   const decided = decidedGroups.flat();
-  const placed = occurrences.map((o) => {
+  const placed = occurrences.map((o): PlacedOccurrence => {
     const decision = decided.find((d) => d.key === o.occurrence.key);
     const event = o.candidates.find((c) => c.id === decision?.event_id);
     if (!(decision && decision.action === "attach" && event)) {
-      return {
-        ...created(o),
-        reason: decision?.reason ?? "No decision returned",
-      };
+      return created(
+        o,
+        decision?.impact ?? impact,
+        decision?.reason ??
+          (o.candidates.length > 0
+            ? "No decision returned"
+            : "No candidate events")
+      );
     }
     const claimIds = new Set(event.claims.map((c) => c.id));
     const known = (id: string | null | undefined) =>
@@ -207,7 +238,8 @@ export const placeDocument = async (
               : null,
         };
       }),
+      headline: decision.material ? decision.headline : null,
     };
   });
-  return { occurrences, placed };
+  return { occurrences, placed, seenAt };
 };

@@ -96,10 +96,18 @@ const relayReason = (
   return null;
 };
 
+/** Whether the outlet withheld the body behind its premium notice. */
+export const isPaywalled = (sourceId: string, text: string): boolean =>
+  sourceTrims[sourceId]?.paywall?.test(text) === true;
+
 const captureOutcome = (
   match: SameSourceMatch | null,
-  relay: string | null
+  relay: string | null,
+  paywalled: boolean
 ): { status: CaptureResult; reason: string | null } => {
+  if (paywalled) {
+    return { status: "scrape_failed", reason: "paywall: premium teaser only" };
+  }
   if (relay) {
     return { status: "skipped", reason: relay };
   }
@@ -184,7 +192,8 @@ export const captureDocument = async (
   // The body is kept either way, so an admin can still reprocess a document the check got wrong.
   const outcome = captureOutcome(
     match,
-    relayReason(row.sourceId, row.sourceKind, article.byline)
+    relayReason(row.sourceId, row.sourceKind, article.byline),
+    isPaywalled(row.sourceId, article.text)
   );
   await db
     .update(document)
