@@ -4,7 +4,7 @@ import { ChevronDownIcon, FlameIcon } from "lucide-react";
 
 import type { AssertionRow, ClaimRelationRow, ClaimRow } from "@/lib/api-types";
 import { humanize, plural } from "@/lib/format";
-import { modalityNames } from "@/lib/labels";
+import { modalityNames, standingOf, standings } from "@/lib/labels";
 
 import { AssertionItem } from "./assertion";
 import { TrustBadge } from "./trust-badge";
@@ -32,16 +32,82 @@ export const ClaimMeta = ({
 }) => (
   <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
     <TrustBadge label={claim.trustLabel} />
-    <span className="smallcaps text-muted-foreground text-[10px]">
-      {modalityNames[claim.modality]}
-    </span>
+    {claim.modality === "fact" ? null : (
+      <span className="smallcaps text-muted-foreground text-[10px]">
+        {modalityNames[claim.modality]}
+      </span>
+    )}
     {claim.highImpact ? <HighImpactFlag kind={claim.highImpact} /> : null}
-    <span className="text-muted-foreground font-mono text-[11px]">
-      {plural(claim.assertionCount, "assertion")} ·{" "}
-      {plural(claim.originGroupCount, "origin")}
+    <span className="text-muted-foreground text-[11px]">
+      {plural(claim.assertionCount, "report")} ·{" "}
+      {plural(claim.originGroupCount, "independent source")}
     </span>
   </div>
 );
+
+const MAX_NAMED = 3;
+
+/** "A, B and 2 others". */
+const nameList = (names: string[]): string => {
+  if (names.length <= MAX_NAMED) {
+    return names.length > 1
+      ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`
+      : (names[0] ?? "");
+  }
+  const rest = names.length - MAX_NAMED;
+  return `${names.slice(0, MAX_NAMED).join(", ")} and ${plural(rest, "other")}`;
+};
+
+/** The parties behind a claim and against it, from its assertions. */
+const LEADING_ARTICLE = /^the\s+/iu;
+
+export const claimParties = (assertions: AssertionRow[]) => {
+  // "the Saudi-led coalition" and "Saudi-led coalition" are one party.
+  const names = (stances: string[]) => [
+    ...new Map(
+      assertions
+        .filter((a) => stances.includes(a.stance))
+        .map((a) => {
+          const name = a.actorLabel.trim();
+          return [name.replace(LEADING_ARTICLE, "").toLowerCase(), name];
+        })
+    ).values(),
+  ];
+  return {
+    asserters: names(["asserts", "supports"]),
+    deniers: names(["denies"]),
+  };
+};
+
+export const ClaimParties = ({
+  assertions,
+  className,
+}: {
+  assertions: AssertionRow[];
+  className?: string;
+}) => {
+  const { asserters, deniers } = claimParties(assertions);
+  if (asserters.length === 0 && deniers.length === 0) {
+    return null;
+  }
+  return (
+    <p className={cn("text-muted-foreground text-xs", className)}>
+      {asserters.length > 0 ? (
+        <>
+          According to{" "}
+          <span className="text-foreground">{nameList(asserters)}</span>
+        </>
+      ) : null}
+      {asserters.length > 0 && deniers.length > 0 ? "; " : null}
+      {deniers.length > 0 ? (
+        <>
+          denied by{" "}
+          <span className="text-trust-doubtful">{nameList(deniers)}</span>
+        </>
+      ) : null}
+    </p>
+  );
+};
 
 interface ClaimListProps {
   claims: ClaimRow[];
@@ -103,6 +169,7 @@ const ClaimItem = ({
               {claim.proposition}
             </Link>
           </p>
+          <ClaimParties assertions={assertions} className="mt-1" />
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
             <ClaimMeta claim={claim} />
             {related.map((r) => (
@@ -128,9 +195,10 @@ const ClaimItem = ({
           aria-controls={panelId}
           aria-label={
             open
-              ? `Hide assertions for claim ${number}`
-              : `Show assertions for claim ${number}`
+              ? `Hide quotes for claim ${number}`
+              : `Show quotes for claim ${number}`
           }
+          title={open ? "Hide quotes" : "Show quotes"}
           className="hover:border-border flex size-7 shrink-0 items-center justify-center border border-transparent"
         >
           <ChevronDownIcon
@@ -150,7 +218,17 @@ const ClaimItem = ({
   );
 };
 
-/** Numbered claims; expanding one reveals its assertions with verbatim spans. */
+const standingNotes: Record<(typeof standings)[number]["id"], string> = {
+  established: "Backed by independent sources.",
+  disputed: "Disputed by a party in a position to know.",
+  single: "Resting on a single source, or not yet assessed.",
+  doubtful: "Weak or contradicted.",
+};
+
+/**
+ * Numbered claims grouped by standing (established, disputed, single-source, doubtful); expanding
+ * one reveals its quotes.
+ */
 const ClaimList = ({
   claims,
   assertions,
@@ -160,43 +238,70 @@ const ClaimList = ({
   onToggle,
   selection,
 }: ClaimListProps) => (
-  <ol className="divide-y">
-    {claims.map((claim) => {
-      const related = relations.flatMap((r) => {
-        if (r.claimId === claim.id) {
-          return [{ id: r.otherClaimId, kind: r.kind }];
-        }
-        if (r.otherClaimId === claim.id) {
-          return [{ id: r.claimId, kind: r.kind }];
-        }
-        return [];
-      });
+  <div className="space-y-6">
+    {standings.map((standing) => {
+      const group = claims.filter(
+        (c) => standingOf(c.trustLabel) === standing.id
+      );
+      if (group.length === 0) {
+        return null;
+      }
       return (
-        <ClaimItem
-          key={claim.id}
-          claim={claim}
-          number={numbers.get(claim.id) ?? 0}
-          assertions={assertions.get(claim.id) ?? []}
-          related={related}
-          numbers={numbers}
-          open={expanded.has(claim.id)}
-          onToggle={() => onToggle(claim.id)}
-          selection={selection}
-        />
+        <section key={standing.id} aria-label={standing.name}>
+          <h3 className="flex flex-wrap items-baseline gap-x-2 border-b border-dashed pb-1">
+            <span className="font-display text-base font-semibold">
+              {standing.name}
+            </span>
+            <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+              {group.length}
+            </span>
+            <span className="text-muted-foreground text-xs">
+              {standingNotes[standing.id]}
+            </span>
+          </h3>
+          <ol className="divide-y">
+            {group.map((claim) => {
+              const related = relations.flatMap((r) => {
+                if (r.claimId === claim.id) {
+                  return [{ id: r.otherClaimId, kind: r.kind }];
+                }
+                if (r.otherClaimId === claim.id) {
+                  return [{ id: r.claimId, kind: r.kind }];
+                }
+                return [];
+              });
+              return (
+                <ClaimItem
+                  key={claim.id}
+                  claim={claim}
+                  number={numbers.get(claim.id) ?? 0}
+                  assertions={assertions.get(claim.id) ?? []}
+                  related={related}
+                  numbers={numbers}
+                  open={expanded.has(claim.id)}
+                  onToggle={() => onToggle(claim.id)}
+                  selection={selection}
+                />
+              );
+            })}
+          </ol>
+        </section>
       );
     })}
-  </ol>
+  </div>
 );
 
 export default ClaimList;
 
-/** Contradicting and competing claims side by side, with the relation's rationale between them. */
+/** Contradicting and competing claims side by side, with who makes each and the relation's rationale. */
 export const CompetingPairs = ({
   claims,
+  assertions,
   relations,
   numbers,
 }: {
   claims: ClaimRow[];
+  assertions: Map<string, AssertionRow[]>;
   relations: ClaimRelationRow[];
   numbers: Map<string, number>;
 }) => {
@@ -236,6 +341,10 @@ export const CompetingPairs = ({
                   <p className="font-display mt-1 text-[15px] leading-snug">
                     {side.proposition}
                   </p>
+                  <ClaimParties
+                    assertions={assertions.get(side.id) ?? []}
+                    className="mt-1.5"
+                  />
                   <div className="mt-2">
                     <TrustBadge label={side.trustLabel} />
                   </div>

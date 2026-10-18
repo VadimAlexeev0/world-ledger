@@ -11,7 +11,15 @@ const TopicsPage = () => {
   const topics = useQuery(orpc.ledger.topics.queryOptions());
   return (
     <Page width="narrow">
-      <PageHeader title="Topics" />
+      <PageHeader
+        title="Topics"
+        meta={
+          <p className="text-muted-foreground max-w-prose text-sm">
+            Ongoing subjects, each a briefing: its latest developments, a
+            timeline, the parties involved and which blocs cover it.
+          </p>
+        }
+      />
       {topics.isPending ? <ListSkeleton /> : null}
       {topics.isError ? <EmptyState title="Topics unavailable" /> : null}
       {topics.data?.length === 0 ? <EmptyState title="No topics yet" /> : null}

@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { ChevronDownIcon } from "lucide-react";
 
 import { AssertionItem } from "@/components/assertion";
 import AssessmentHistory from "@/components/assessment-history";
-import { ClaimMeta } from "@/components/claim-list";
+import { ClaimParties, HighImpactFlag } from "@/components/claim-list";
 import EmptyState, { ErrorState } from "@/components/empty-state";
 import EventCard from "@/components/event-card";
 import LabelOverride from "@/components/label-override";
@@ -11,49 +12,132 @@ import MarkerNotices from "@/components/marker-notice";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
 import { TrustBadge } from "@/components/trust-badge";
-import type { ClaimDetail } from "@/lib/api-types";
-import { formatStamp } from "@/lib/format";
-import { stanceNames, stanceOrder, thesisRelationNames } from "@/lib/labels";
+import type { ClaimDetail, Stance } from "@/lib/api-types";
+import { formatStamp, plural } from "@/lib/format";
+import {
+  PENDING_MEANING,
+  modalityNames,
+  stanceOrder,
+  thesisRelationNames,
+  trustLabelMeanings,
+} from "@/lib/labels";
+import { labelReasons } from "@/lib/reasons";
 import { useIsAdmin } from "@/lib/use-is-admin";
 import { orpc } from "@/utils/orpc";
+
+const stanceHeadings: Record<Stance, string> = {
+  asserts: "Asserted by",
+  supports: "Supported by",
+  denies: "Denied by",
+  contextualizes: "Put in context by",
+};
+
+/** The claim's label, what it means, and why the evidence puts it there. */
+const Standing = ({ detail }: { detail: ClaimDetail }) => {
+  const { claim } = detail;
+  const [latest] = detail.assessments;
+  // A rules rederivation keeps the assessor's reasoning from its last judgement.
+  const judged = detail.assessments.find((a) => a.model !== "rules");
+  const reasons = labelReasons(latest?.dimensions);
+  return (
+    <section
+      aria-labelledby="standing-title"
+      className="bg-muted/30 border p-4 sm:p-5"
+    >
+      <h2 id="standing-title" className="sr-only">
+        Standing
+      </h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <TrustBadge label={claim.trustLabel} size="lg" />
+        <p className="text-sm">
+          {claim.trustLabel
+            ? trustLabelMeanings[claim.trustLabel]
+            : PENDING_MEANING}
+        </p>
+      </div>
+      {reasons.length > 0 ? (
+        <ul className="mt-4 space-y-1.5 text-sm">
+          {reasons.map((reason) => (
+            <li key={reason} className="flex gap-2">
+              <span aria-hidden="true" className="text-muted-foreground">
+                –
+              </span>
+              {reason}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {judged ? (
+        <div className="mt-4 border-t pt-3">
+          <h3 className="smallcaps text-muted-foreground mb-1 text-[10px]">
+            The assessor&apos;s reasoning
+          </h3>
+          <p className="font-display text-[15px] leading-relaxed">
+            {judged.rationale}
+          </p>
+        </div>
+      ) : null}
+      <p className="text-muted-foreground mt-3 text-xs">
+        Labels follow fixed rules from the evidence.{" "}
+        <Link to="/method" className="underline underline-offset-2">
+          How labels work
+        </Link>
+      </p>
+    </section>
+  );
+};
 
 const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
   const { claim } = detail;
   const isAdmin = useIsAdmin();
   const related = new Map(detail.related.map((r) => [r.id, r]));
+  const sideHeading = "smallcaps border-rule mb-2 border-b pb-1 text-[10px]";
 
   return (
     <Page width="wide">
       <PageHeader
-        kicker="Claim"
+        kicker={
+          detail.event ? (
+            <Link
+              to="/events/$id"
+              params={{ id: detail.event.id }}
+              className="hover:text-foreground"
+            >
+              Claim · {detail.event.title}
+            </Link>
+          ) : (
+            "Claim"
+          )
+        }
         title={claim.proposition}
         meta={
           <div className="space-y-2">
-            <ClaimMeta claim={claim} />
+            <ClaimParties assertions={detail.assertions} className="text-sm" />
             <MetaLine
               items={[
-                claim.durable ? "durable" : null,
+                claim.modality === "fact"
+                  ? null
+                  : modalityNames[claim.modality],
+                claim.highImpact ? (
+                  <HighImpactFlag key="h" kind={claim.highImpact} />
+                ) : null,
+                `${plural(claim.assertionCount, "report")} · ${plural(claim.originGroupCount, "independent source")}`,
+                `first reported ${formatStamp(claim.createdAt)}`,
                 claim.labelChangedAt
                   ? `label changed ${formatStamp(claim.labelChangedAt)}`
                   : null,
-                `first seen ${formatStamp(claim.createdAt)}`,
-                claim.id,
+                isAdmin ? claim.id : null,
               ]}
             />
           </div>
         }
       />
-      <MarkerNotices markers={detail.markers} />
-      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
-          {detail.event ? (
-            <div className="border-rule border-l-2 pl-3">
-              <EventCard event={detail.event} headingLevel="h2" />
-            </div>
-          ) : null}
-          <Section title={`Assertions · ${detail.assertions.length}`}>
+          <Standing detail={detail} />
+          <Section title="Who says so">
             {detail.assertions.length === 0 ? (
-              <EmptyState title="No assertions" />
+              <EmptyState title="No reports" />
             ) : (
               <div className="space-y-6">
                 {stanceOrder.map((stance) => {
@@ -66,7 +150,7 @@ const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
                   return (
                     <div key={stance}>
                       <h3 className="font-display mb-2 text-base font-semibold">
-                        {stanceNames[stance]}{" "}
+                        {stanceHeadings[stance]}{" "}
                         <span className="text-muted-foreground font-mono text-[11px]">
                           {list.length}
                         </span>
@@ -82,16 +166,37 @@ const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
               </div>
             )}
           </Section>
-          <Section title="Assessment history">
+          <details className="group mt-8">
+            <summary className="smallcaps border-rule flex cursor-pointer list-none items-center justify-between border-b pb-1">
+              Assessment record · {detail.assessments.length}
+              <ChevronDownIcon
+                aria-hidden="true"
+                className="size-4 transition-transform group-open:rotate-180"
+              />
+            </summary>
             <AssessmentHistory assessments={detail.assessments} />
-          </Section>
+          </details>
         </div>
         <aside className="space-y-8" aria-label="Claim context">
+          {detail.event ? (
+            <div>
+              <h2 className={sideHeading}>Event</h2>
+              <EventCard
+                event={detail.event}
+                headingLevel="h3"
+                size="compact"
+              />
+            </div>
+          ) : null}
+          {detail.markers.length > 0 ? (
+            <div>
+              <h2 className={sideHeading}>Caveats</h2>
+              <MarkerNotices markers={detail.markers} />
+            </div>
+          ) : null}
           {isAdmin ? (
             <div>
-              <h2 className="smallcaps border-rule mb-3 border-b pb-1 text-[10px]">
-                Override label
-              </h2>
+              <h2 className={sideHeading}>Override label</h2>
               <LabelOverride
                 targetType="claim"
                 targetId={claim.id}
@@ -100,9 +205,7 @@ const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
             </div>
           ) : null}
           <div>
-            <h2 className="smallcaps border-rule mb-2 border-b pb-1 text-[10px]">
-              Related claims
-            </h2>
+            <h2 className={sideHeading}>Related claims</h2>
             {detail.relations.length === 0 ? (
               <p className="font-display text-muted-foreground text-sm italic">
                 None
@@ -142,15 +245,9 @@ const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
               </ul>
             )}
           </div>
-          <div>
-            <h2 className="smallcaps border-rule mb-2 border-b pb-1 text-[10px]">
-              Theses
-            </h2>
-            {detail.theses.length === 0 ? (
-              <p className="font-display text-muted-foreground text-sm italic">
-                None
-              </p>
-            ) : (
+          {detail.theses.length > 0 ? (
+            <div>
+              <h2 className={sideHeading}>Theses</h2>
               <ul className="divide-y">
                 {detail.theses.map((t) => (
                   <li key={t.id} className="py-2">
@@ -170,8 +267,8 @@ const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
+            </div>
+          ) : null}
         </aside>
       </div>
     </Page>

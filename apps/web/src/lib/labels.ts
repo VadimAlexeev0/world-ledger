@@ -8,6 +8,7 @@ import type {
   EventLinkType,
   MarkerKind,
   Modality,
+  SourceKind,
   Stance,
   ThesisRelation,
   TrustLabel,
@@ -22,6 +23,100 @@ export const trustLabelNames: Record<TrustLabel, string> = {
 };
 
 export const trustLabelOrder = Object.keys(trustLabelNames) as TrustLabel[];
+
+/** What each label means, in a reader's words; native uses the same text. */
+export const trustLabelMeanings: Record<TrustLabel, string> = {
+  confirmed:
+    "Independent sources from rival blocs agree, with direct evidence, and no one able to know disputes it.",
+  corroborated: "Backed by more than one independent source.",
+  contested: "Disputed by a party in a position to know.",
+  unverified: "Rests on a single source so far.",
+  doubtful:
+    "Self-serving and implausible, or contradicted by a statement against interest.",
+};
+
+export const PENDING_MEANING = "Not yet assessed.";
+
+export const SELF_ATTESTED_NOTE =
+  "A party's own statement or act counts as at most corroborated: a government's word about itself is never confirmed by the outlets that relay it.";
+
+/** How a reader groups an event's claims: what holds, what is fought over, what rests on one voice. */
+export const standings = [
+  {
+    id: "established",
+    name: "Established",
+    labels: ["confirmed", "corroborated"],
+  },
+  { id: "disputed", name: "Disputed", labels: ["contested"] },
+  {
+    id: "single",
+    name: "Not yet corroborated",
+    labels: ["unverified", null],
+  },
+  { id: "doubtful", name: "Doubtful", labels: ["doubtful"] },
+] as const satisfies readonly {
+  id: string;
+  name: string;
+  labels: readonly (TrustLabel | null)[];
+}[];
+
+export type Standing = (typeof standings)[number]["id"];
+
+export const standingOf = (label: TrustLabel | null): Standing =>
+  standings.find((s) =>
+    (s.labels as readonly (TrustLabel | null)[]).includes(label)
+  )?.id ?? "single";
+
+export const blocNames: Record<string, string> = {
+  west: "West",
+  russia: "Russia",
+  china: "China",
+  iran: "Iran",
+  gulf: "Gulf",
+  turkey: "Turkey",
+  india: "India",
+  pakistan: "Pakistan",
+  asean: "Southeast Asia",
+  africa: "Africa",
+  latam: "Latin America",
+};
+
+export const blocOrder = Object.keys(blocNames);
+
+export const blocName = (bloc: string): string =>
+  blocNames[bloc] ?? `${bloc.charAt(0).toUpperCase()}${bloc.slice(1)}`;
+
+/** Blocs in the fixed reading order, unknown ones last. */
+export const sortBlocs = (blocs: readonly string[]): string[] =>
+  [...new Set(blocs)].toSorted((a, b) => {
+    const ai = blocOrder.indexOf(a);
+    const bi = blocOrder.indexOf(b);
+    return (
+      (ai === -1 ? blocOrder.length : ai) - (bi === -1 ? blocOrder.length : bi)
+    );
+  });
+
+export const sourceKindNames: Record<SourceKind, string> = {
+  outlet: "Outlet",
+  wire: "Wire",
+  state_media: "State media",
+  public_broadcaster: "Public broadcaster",
+  official: "Official",
+  aggregator: "Aggregator",
+};
+
+/** Uncertainty markers as a reader sees them; null kinds are shown to admins only. */
+export const markerReaderText: Record<MarkerKind, string | null> = {
+  ambiguous_event_match: "Some reporting here may belong to a different event.",
+  duplicate_suspected: "This may be the same happening as another event.",
+  high_impact_single_origin:
+    "A high-impact claim here rests on a single source.",
+  label_flapping: "A claim's label has changed repeatedly.",
+  ambiguous_entity: "A named party could not be identified with certainty.",
+  broken_provenance: "A quote could not be verified against its source.",
+  stage_failure: null,
+  refusal: null,
+};
 
 export const stanceNames: Record<Stance, string> = {
   asserts: "Asserts",
@@ -124,11 +219,11 @@ export const linkPhrase: Record<
 
 export const updateKindNames: Record<EventUpdateKind, string> = {
   created: "New event",
-  claims: "Claims",
+  claims: "Update",
   context: "Context",
-  assessment: "Assessment",
+  assessment: "Label change",
   correction: "Correction",
-  materiality: "Materiality",
+  materiality: "Escalation",
   merge: "Merge",
   split: "Split",
 };

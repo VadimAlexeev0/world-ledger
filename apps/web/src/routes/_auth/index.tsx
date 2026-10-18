@@ -3,11 +3,11 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { Button } from "@world-ledger/ui/components/button";
 import { NativeSelect } from "@world-ledger/ui/components/native-select";
 import { cn } from "@world-ledger/ui/lib/utils";
-import { ArrowUpIcon } from "lucide-react";
+import { ArrowUpIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
 
@@ -16,21 +16,19 @@ import EmptyState from "@/components/empty-state";
 import EventCard from "@/components/event-card";
 import { Page, PageHeader } from "@/components/page";
 import { ListSkeleton } from "@/components/skeletons";
-import type { StreamItem, TrustLabel } from "@/lib/api-types";
+import { TrustDot, trustLabelText } from "@/components/trust-badge";
+import type { TrustLabel } from "@/lib/api-types";
 import {
   countryName,
-  dayKey,
   formatClock,
   formatDayHeading,
   oneOf,
 } from "@/lib/format";
-import {
-  trustLabelNames,
-  trustLabelOrder,
-  updateKindNames,
-} from "@/lib/labels";
+import { trustLabelNames, trustLabelOrder } from "@/lib/labels";
+import { groupStream, parseLabelChange } from "@/lib/stream";
+import type { StreamEntry } from "@/lib/stream";
 import { onLedgerChange } from "@/lib/use-feed";
-import { useMeta } from "@/lib/use-meta";
+import { useFamilyName, useMeta } from "@/lib/use-meta";
 import { useToday } from "@/lib/use-today";
 import { orpc } from "@/utils/orpc";
 
@@ -49,49 +47,154 @@ const searchSchema = z.object({
 
 type StreamSearch = z.infer<typeof searchSchema>;
 
-const groupByDay = (items: StreamItem[]) => {
-  const groups: { key: string; date: Date; items: StreamItem[] }[] = [];
-  for (const item of items) {
-    const key = dayKey(item.update.createdAt);
-    const last = groups.at(-1);
-    if (last?.key === key) {
-      last.items.push(item);
-    } else {
-      groups.push({ key, date: item.update.createdAt, items: [item] });
-    }
-  }
-  return groups;
-};
+const MAX_DEVELOPMENTS = 3;
+const MAX_LABEL_CHANGES = 2;
 
-const StreamEntry = ({ item }: { item: StreamItem }) => (
-  <li className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 py-4 sm:grid-cols-[4rem_minmax(0,1fr)]">
-    <time
-      dateTime={item.update.createdAt.toISOString()}
-      className="text-muted-foreground pt-0.5 font-mono text-[11px] tabular-nums"
-    >
-      {formatClock(item.update.createdAt)}
-    </time>
-    <div className="min-w-0">
-      <p className="flex flex-wrap items-baseline gap-x-2">
+const LabelChange = ({ headline }: { headline: string }) => {
+  const { label, text } = parseLabelChange(headline);
+  return (
+    <li className="text-muted-foreground flex items-baseline gap-1.5 text-xs leading-snug">
+      {label ? (
         <span
           className={cn(
-            "smallcaps text-[10px]",
-            item.update.kind === "created"
-              ? "text-press"
-              : "text-muted-foreground"
+            "smallcaps inline-flex shrink-0 items-center gap-1 text-[10px]",
+            trustLabelText[label]
           )}
         >
-          {updateKindNames[item.update.kind]}
+          <TrustDot label={label} className="self-center" />
+          Now {trustLabelNames[label].toLowerCase()}
         </span>
-        <span className="text-sm text-pretty">{item.update.headline}</span>
-      </p>
-      <EventCard
-        event={item.event}
-        className="border-border mt-2 border-l pl-3"
-      />
-    </div>
-  </li>
-);
+      ) : null}
+      <span className="min-w-0">{text}</span>
+    </li>
+  );
+};
+
+const More = ({ count, noun }: { count: number; noun: string }) =>
+  count > 0 ? (
+    <li className="text-muted-foreground text-xs">
+      +{count} more {noun}
+      {count === 1 ? "" : "s"}
+    </li>
+  ) : null;
+
+const entryKind = (entry: StreamEntry): string => {
+  if (entry.created) {
+    return "New event";
+  }
+  return entry.developments.length > 0 ? "Update" : "Label change";
+};
+
+const StreamEntryItem = ({ entry }: { entry: StreamEntry }) => {
+  const kind = entryKind(entry);
+  // A new event's founding update repeats its own summary; later developments say what changed.
+  const developments = entry.developments.filter(
+    (d) => d.kind !== "created" || entry.developments.length === 1
+  );
+  return (
+    <li className="grid grid-cols-[3rem_minmax(0,1fr)] gap-x-3 py-5 sm:grid-cols-[4rem_minmax(0,1fr)]">
+      <div className="pt-0.5">
+        <time
+          dateTime={entry.latestAt.toISOString()}
+          className="text-muted-foreground block font-mono text-[11px] tabular-nums"
+        >
+          {formatClock(entry.latestAt)}
+        </time>
+        <span
+          className={cn(
+            "smallcaps mt-1 block text-[9px] leading-tight",
+            entry.created ? "text-press" : "text-muted-foreground"
+          )}
+        >
+          {kind}
+        </span>
+      </div>
+      <EventCard event={entry.event}>
+        {developments.length > 0 ? (
+          <ul className="mt-2 space-y-1">
+            {developments.slice(0, MAX_DEVELOPMENTS).map((d) => (
+              <li
+                key={d.id}
+                className="border-foreground/25 border-l-2 pl-2.5 text-[15px] leading-snug text-pretty"
+              >
+                {d.headline}
+              </li>
+            ))}
+            <More
+              count={developments.length - MAX_DEVELOPMENTS}
+              noun="development"
+            />
+          </ul>
+        ) : null}
+        {entry.labelChanges.length > 0 ? (
+          <ul className="mt-2 space-y-1">
+            {entry.labelChanges.slice(0, MAX_LABEL_CHANGES).map((c) => (
+              <LabelChange key={c.id} headline={c.headline} />
+            ))}
+            <More
+              count={entry.labelChanges.length - MAX_LABEL_CHANGES}
+              noun="label change"
+            />
+          </ul>
+        ) : null}
+      </EventCard>
+    </li>
+  );
+};
+
+/** The day's most significant developing events, ahead of the full chronology. */
+const Briefing = () => {
+  const { data } = useQuery(orpc.ledger.briefing.queryOptions());
+  if (!data || data.length === 0) {
+    return null;
+  }
+  const [lead, ...rest] = data;
+  return (
+    <section aria-labelledby="briefing-title" className="mb-8">
+      <h2
+        id="briefing-title"
+        className="smallcaps border-rule mb-4 border-b pb-1"
+      >
+        Top stories
+      </h2>
+      {lead ? (
+        <EventCard
+          event={lead.event}
+          headingLevel="h3"
+          size="lead"
+          showSummary
+          className="border-b pb-5"
+        >
+          {lead.latest && lead.latest.kind !== "created" ? (
+            <p className="border-press mt-2 border-l-2 pl-2.5 text-[15px] leading-snug">
+              <span className="smallcaps text-press mr-1.5 text-[10px]">
+                Latest
+              </span>
+              {lead.latest.kind === "assessment"
+                ? parseLabelChange(lead.latest.headline).text
+                : lead.latest.headline}
+            </p>
+          ) : null}
+        </EventCard>
+      ) : null}
+      <ul className="grid gap-x-8 sm:grid-cols-2">
+        {rest.map((item) => (
+          <li key={item.event.id} className="border-b py-4">
+            <EventCard event={item.event} size="compact">
+              {item.latest && item.latest.kind !== "created" ? (
+                <p className="text-muted-foreground mt-1 line-clamp-2 text-sm leading-snug">
+                  {item.latest.kind === "assessment"
+                    ? parseLabelChange(item.latest.headline).text
+                    : item.latest.headline}
+                </p>
+              ) : null}
+            </EventCard>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
 
 const EntityFilterName = ({ id }: { id: string }) => {
   const { data } = useQuery(orpc.ledger.entity.queryOptions({ input: { id } }));
@@ -147,8 +250,9 @@ const Filters = ({
 
   return (
     <form
+      id={id}
       aria-label="Filters"
-      className="mb-2 flex flex-wrap items-end gap-3 border-b pb-3"
+      className="bg-muted/40 mb-4 flex flex-wrap items-end gap-3 border p-3"
       onSubmit={(event) => event.preventDefault()}
     >
       <div className={field}>
@@ -222,21 +326,94 @@ const Filters = ({
           onChange={(country) => onChange({ country })}
         />
       </div>
-      {search.entity ? (
-        <ActiveFilter
-          label="Entity"
-          value={<EntityFilterName id={search.entity} />}
-          onRemove={() => onChange({ entity: undefined })}
-        />
-      ) : null}
-      {search.country ? (
-        <ActiveFilter
-          label="Country"
-          value={countryName(search.country)}
-          onRemove={() => onChange({ country: undefined })}
-        />
-      ) : null}
     </form>
+  );
+};
+
+/** Active filters as removable chips, and the toggle that opens the full set. */
+const FilterBar = ({
+  search,
+  onChange,
+}: {
+  search: StreamSearch;
+  onChange: (next: Partial<StreamSearch>) => void;
+}) => {
+  const active = Object.values(search).some(Boolean);
+  const [open, setOpen] = useState(false);
+  const { data: topics } = useQuery(orpc.ledger.topics.queryOptions());
+  const family = useFamilyName(search.family ?? "");
+  const topicName = topics?.find((t) => t.id === search.topic)?.name;
+  return (
+    <div className="mb-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          variant={open ? "secondary" : "outline"}
+          size="sm"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <SlidersHorizontalIcon aria-hidden="true" />
+          Filter
+        </Button>
+        {search.family ? (
+          <ActiveFilter
+            label="Family"
+            value={family}
+            onRemove={() => onChange({ family: undefined })}
+          />
+        ) : null}
+        {search.label ? (
+          <ActiveFilter
+            label="Trust"
+            value={trustLabelNames[search.label]}
+            onRemove={() => onChange({ label: undefined })}
+          />
+        ) : null}
+        {search.topic ? (
+          <ActiveFilter
+            label="Topic"
+            value={topicName ?? "…"}
+            onRemove={() => onChange({ topic: undefined })}
+          />
+        ) : null}
+        {search.country ? (
+          <ActiveFilter
+            label="Country"
+            value={countryName(search.country)}
+            onRemove={() => onChange({ country: undefined })}
+          />
+        ) : null}
+        {search.entity ? (
+          <ActiveFilter
+            label="Entity"
+            value={<EntityFilterName id={search.entity} />}
+            onRemove={() => onChange({ entity: undefined })}
+          />
+        ) : null}
+        {active ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              onChange({
+                family: undefined,
+                label: undefined,
+                topic: undefined,
+                country: undefined,
+                entity: undefined,
+              })
+            }
+          >
+            Clear
+          </Button>
+        ) : null}
+      </div>
+      {open ? (
+        <div className="mt-3">
+          <Filters search={search} onChange={onChange} />
+        </div>
+      ) : null}
+    </div>
   );
 };
 
@@ -301,12 +478,25 @@ const StreamPage = () => {
   };
 
   const items = stream.data?.pages.flatMap((page) => page.items) ?? [];
-  const groups = groupByDay(items);
+  const days = groupStream(items);
+  const filtered = Object.values(search).some(Boolean);
 
   return (
     <Page width="narrow">
-      <PageHeader kicker={formatDayHeading(today)} title="Stream" />
-      <Filters
+      <PageHeader
+        kicker={formatDayHeading(today)}
+        title="Stream"
+        actions={
+          <Link
+            to="/method"
+            className="text-muted-foreground hover:text-foreground text-xs underline-offset-2 hover:underline"
+          >
+            How to read World Ledger
+          </Link>
+        }
+      />
+      {filtered ? null : <Briefing />}
+      <FilterBar
         search={search}
         onChange={(next) =>
           navigate({ search: (prev) => ({ ...prev, ...next }), replace: true })
@@ -329,18 +519,21 @@ const StreamPage = () => {
       {stream.isSuccess && items.length === 0 ? (
         <EmptyState title="No updates" />
       ) : null}
-      {groups.map((group) => (
+      {days.map((day) => (
         <section
-          key={group.key}
-          aria-label={formatDayHeading(group.date)}
+          key={day.key}
+          aria-label={formatDayHeading(day.date)}
           className="mt-4"
         >
           <h2 className="smallcaps border-rule bg-background/95 sticky top-[3.25rem] z-10 border-b py-1.5 text-[10px]">
-            {formatDayHeading(group.date)}
+            {formatDayHeading(day.date)}
           </h2>
           <ol className="divide-y">
-            {group.items.map((item) => (
-              <StreamEntry key={item.update.id} item={item} />
+            {day.entries.map((entry) => (
+              <StreamEntryItem
+                key={`${day.key}-${entry.event.id}`}
+                entry={entry}
+              />
             ))}
           </ol>
         </section>

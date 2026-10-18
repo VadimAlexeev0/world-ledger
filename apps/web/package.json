@@ -7,7 +7,8 @@
     "serve": "vite preview",
     "check-types": "tsc -b ../../packages/api && vite build && tsc --noEmit",
     "dev:bare": "vite dev",
-    "env:generate": "varlock codegen"
+    "env:generate": "varlock codegen",
+    "test": "vitest run"
   },
   "dependencies": {
     "@orpc/client": "catalog:",
@@ -43,6 +44,7 @@
     "jsdom": "^30.1.2",
     "typescript": "^6.0.3",
     "vite": "^8.3.4",
+    "vitest": "^4.1.12",
     "web-vitals": "^6.2.3"
   }
 }

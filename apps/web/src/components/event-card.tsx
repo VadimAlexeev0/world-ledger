@@ -3,23 +3,24 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import type { ReactNode } from "react";
 
 import type { EventCardData } from "@/lib/api-types";
-import { countryName, formatEventTime, plural } from "@/lib/format";
+import { countryName, formatEventTime } from "@/lib/format";
 import { useFamilyName } from "@/lib/use-meta";
 
-import { TrustSummary } from "./trust-badge";
+import { CoverageLine } from "./coverage";
+import { ClaimBalance } from "./trust-badge";
 
 const filterLink = "underline-offset-2 hover:text-foreground hover:underline";
 
-export const ImpactMark = ({ impact }: { impact: EventCardData["impact"] }) => (
-  <span
-    className={cn(
-      "uppercase",
-      (impact === "high" || impact === "critical") && "text-press font-medium"
-    )}
-  >
-    {impact} impact
-  </span>
-);
+export const ImpactMark = ({ impact }: { impact: EventCardData["impact"] }) => {
+  if (impact !== "high" && impact !== "critical") {
+    return null;
+  }
+  return (
+    <span className="text-press font-medium">
+      {impact === "critical" ? "Critical" : "High impact"}
+    </span>
+  );
+};
 
 const FamilyLink = ({ family }: { family: string }) => {
   const name = useFamilyName(family);
@@ -30,25 +31,92 @@ const FamilyLink = ({ family }: { family: string }) => {
   );
 };
 
-/** An event as it appears in lists: a ruled block with serif title and mono metadata. */
+/** Family · place · time · impact, the line above an event's title. */
+export const EventKicker = ({
+  event,
+  className,
+}: {
+  event: EventCardData;
+  className?: string;
+}) => {
+  const place = [event.placeName, countryName(event.country)]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <p
+      className={cn(
+        "text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px]",
+        className
+      )}
+    >
+      <span className="smallcaps text-[10px]">
+        <FamilyLink family={event.family} />
+      </span>
+      {place ? (
+        <>
+          <span aria-hidden="true">·</span>
+          {event.country ? (
+            <Link
+              to="/"
+              search={{ country: event.country }}
+              className={filterLink}
+            >
+              {place}
+            </Link>
+          ) : (
+            <span>{place}</span>
+          )}
+        </>
+      ) : null}
+      <span aria-hidden="true">·</span>
+      <time dateTime={event.timeStart.toISOString()}>
+        {formatEventTime(event.timeStart, event.timePrecision)}
+      </time>
+      {event.impact === "high" || event.impact === "critical" ? (
+        <>
+          <span aria-hidden="true">·</span>
+          <ImpactMark impact={event.impact} />
+        </>
+      ) : null}
+    </p>
+  );
+};
+
+const titleSize = {
+  lead: "text-2xl sm:text-[1.75rem] leading-tight",
+  default: "text-lg leading-snug",
+  compact: "text-base leading-snug",
+} as const;
+
+/** An event as it appears in lists: what, where and when, then how widely and how firmly it is reported. */
 const EventCard = ({
   event,
   className,
   headingLevel = "h3",
+  size = "default",
+  showSummary = false,
+  children,
   extra,
 }: {
   event: EventCardData;
   className?: string;
   headingLevel?: "h2" | "h3";
+  size?: keyof typeof titleSize;
+  showSummary?: boolean;
+  /** Shown between the title and the evidence line, e.g. the latest developments. */
+  children?: ReactNode;
   extra?: ReactNode;
 }) => {
   const Heading = headingLevel;
-  const place = [event.placeName, countryName(event.country)]
-    .filter(Boolean)
-    .join(", ");
   return (
     <article className={cn("group/event", className)}>
-      <Heading className="font-display text-lg leading-snug font-semibold text-pretty">
+      <EventKicker event={event} />
+      <Heading
+        className={cn(
+          "font-display mt-1 font-semibold text-pretty",
+          titleSize[size]
+        )}
+      >
         <Link
           to="/events/$id"
           params={{ id: event.id }}
@@ -57,37 +125,21 @@ const EventCard = ({
           {event.title}
         </Link>
       </Heading>
-      <div className="text-muted-foreground mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px]">
-        <time dateTime={event.timeStart.toISOString()}>
-          {formatEventTime(event.timeStart, event.timePrecision)}
-        </time>
-        {place ? (
-          <>
-            <span aria-hidden="true">·</span>
-            {event.country ? (
-              <Link
-                to="/"
-                search={{ country: event.country }}
-                className={filterLink}
-              >
-                {place}
-              </Link>
-            ) : (
-              <span>{place}</span>
-            )}
-          </>
-        ) : null}
-        <span aria-hidden="true">·</span>
-        <FamilyLink family={event.family} />
-        <span aria-hidden="true">·</span>
-        <ImpactMark impact={event.impact} />
-      </div>
+      {showSummary ? (
+        <p className="text-muted-foreground mt-1.5 line-clamp-3 text-sm leading-relaxed text-pretty">
+          {event.summary}
+        </p>
+      ) : null}
+      {children}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-        <TrustSummary summary={event.trustSummary} />
-        <span className="text-muted-foreground font-mono text-[11px]">
-          {plural(event.documentCount, "doc")} ·{" "}
-          {plural(event.originGroupCount, "origin")}
-        </span>
+        <CoverageLine
+          blocs={event.blocs}
+          documentCount={event.documentCount}
+          originGroupCount={event.originGroupCount}
+        />
+        {size === "compact" ? null : (
+          <ClaimBalance summary={event.trustSummary} />
+        )}
         {extra}
       </div>
     </article>

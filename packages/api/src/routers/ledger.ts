@@ -717,6 +717,24 @@ export const ledgerRouter = {
       return { topic: row, events, entities };
     }),
 
+  // The outlets the ledger reads, for readers weighing who reports what.
+  sources: protectedProcedure.handler(({ context: { db } }) =>
+    db
+      .select({
+        id: source.id,
+        name: source.name,
+        homepage: source.homepage,
+        kind: source.kind,
+        bloc: source.bloc,
+        originGroup: source.originGroup,
+        country: source.country,
+        language: source.language,
+      })
+      .from(source)
+      .where(eq(source.active, true))
+      .orderBy(source.name)
+  ),
+
   search: protectedProcedure
     .input(z.object({ q: z.string().min(2).max(100) }))
     .handler(async ({ context: { db }, input }) => {

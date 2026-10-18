@@ -16,6 +16,9 @@ export type AssessmentRow = ClaimDetail["assessments"][number];
 export type ThesisDetail = Outputs["ledger"]["thesis"];
 export type EntityDetail = Outputs["ledger"]["entity"];
 export type SearchResults = Outputs["ledger"]["search"];
+export type BriefingItem = Outputs["ledger"]["briefing"][number];
+export type ReportRow = EventDetail["reports"][number];
+export type TopicDetail = Outputs["ledger"]["topic"];
 
 export type TrustLabel = NonNullable<ClaimRow["trustLabel"]>;
 export type Stance = AssertionRow["stance"];
@@ -41,3 +44,4 @@ export type EventUpdateKind = StreamItem["update"]["kind"];
 export type CorrectionKind =
   Outputs["admin"]["corrections"]["list"][number]["kind"];
 export type EntityType = EntityDetail["entity"]["type"];
+export type SourceKind = ReportRow["kind"];

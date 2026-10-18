@@ -4,8 +4,8 @@ import { ArrowUpRightIcon } from "lucide-react";
 import { Fragment } from "react";
 
 import type { AssertionRow, Stance } from "@/lib/api-types";
-import { formatDate, humanize } from "@/lib/format";
-import { stanceNames } from "@/lib/labels";
+import { formatDate } from "@/lib/format";
+import { blocName, sourceKindNames, stanceNames } from "@/lib/labels";
 
 const stanceTone: Record<Stance, string> = {
   asserts: "text-foreground",
@@ -68,6 +68,10 @@ export const RelayChain = ({
 export const AssertionItem = ({ assertion }: { assertion: AssertionRow }) => {
   const showEnglish =
     assertion.spanEnglish && assertion.spanEnglish !== assertion.span;
+  // The relay chain usually opens with the speaker; it is then named once.
+  const speakerInChain =
+    assertion.relayChain[0]?.label.trim().toLowerCase() ===
+    assertion.actorLabel.trim().toLowerCase();
   return (
     <li className="border-border border-l-2 py-1 pl-3">
       <blockquote>
@@ -92,30 +96,32 @@ export const AssertionItem = ({ assertion }: { assertion: AssertionRow }) => {
         <span aria-hidden="true" className="text-muted-foreground">
           ·
         </span>
-        <span className="font-medium">
-          {assertion.actorEntityId ? (
-            <Link
-              to="/entities/$id"
-              params={{ id: assertion.actorEntityId }}
-              className="underline-offset-2 hover:underline"
-            >
-              {assertion.actorLabel}
-            </Link>
-          ) : (
-            assertion.actorLabel
-          )}
-        </span>
-        <span aria-hidden="true" className="text-muted-foreground">
-          ·
-        </span>
+        {speakerInChain ? null : (
+          <>
+            <span className="font-medium">
+              {assertion.actorEntityId ? (
+                <Link
+                  to="/entities/$id"
+                  params={{ id: assertion.actorEntityId }}
+                  className="underline-offset-2 hover:underline"
+                >
+                  {assertion.actorLabel}
+                </Link>
+              ) : (
+                assertion.actorLabel
+              )}
+            </span>
+            <span aria-hidden="true" className="text-muted-foreground">
+              ·
+            </span>
+          </>
+        )}
         <RelayChain hops={assertion.relayChain} outlet={assertion.sourceName} />
       </div>
       <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-[10px]">
-        <span>{humanize(assertion.sourceKind)}</span>
+        <span>{sourceKindNames[assertion.sourceKind]}</span>
         <span aria-hidden="true">·</span>
-        <span>
-          {assertion.originGroup} / {assertion.bloc}
-        </span>
+        <span>{blocName(assertion.bloc)}</span>
         {assertion.publishedAt ? (
           <>
             <span aria-hidden="true">·</span>

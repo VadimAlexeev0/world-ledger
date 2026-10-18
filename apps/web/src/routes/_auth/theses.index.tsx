@@ -21,7 +21,16 @@ const ThesesPage = () => {
 
   return (
     <Page width="narrow">
-      <PageHeader title="Theses" />
+      <PageHeader
+        title="Theses"
+        meta={
+          <p className="text-muted-foreground max-w-prose text-sm">
+            Lasting propositions about the world that span events. Each gathers
+            the claims that support or challenge it over time, and carries its
+            own label.
+          </p>
+        }
+      />
       {theses.isPending ? <ListSkeleton /> : null}
       {theses.isError ? <EmptyState title="Theses unavailable" /> : null}
       {theses.isSuccess && items.length === 0 ? (

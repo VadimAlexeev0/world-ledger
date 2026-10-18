@@ -32,6 +32,14 @@ const tone: Record<TrustLabel, { text: string; bg: string; dot: string }> = {
   },
 };
 
+export const trustLabelText: Record<TrustLabel, string> = {
+  confirmed: tone.confirmed.text,
+  corroborated: tone.corroborated.text,
+  contested: tone.contested.text,
+  unverified: tone.unverified.text,
+  doubtful: tone.doubtful.text,
+};
+
 // Shape varies with the label too, so colour is never the only signal.
 const dotShape: Record<TrustLabel, string> = {
   confirmed: "rounded-full",
@@ -134,3 +142,56 @@ export const TrustSummary = ({
     </ul>
   );
 };
+
+/** A thin bar of an event's claims by label, so the balance of evidence reads before the numbers. */
+export const ClaimBar = ({
+  summary,
+  className,
+}: {
+  summary: Partial<Record<TrustLabel, number>> | null | undefined;
+  className?: string;
+}) => {
+  const entries = trustLabelOrder.filter(
+    (label) => (summary?.[label] ?? 0) > 0
+  );
+  let total = 0;
+  for (const label of entries) {
+    total += summary?.[label] ?? 0;
+  }
+  if (total === 0) {
+    return null;
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("bg-muted flex h-1 w-16 overflow-hidden", className)}
+    >
+      {entries.map((label) => (
+        <span
+          key={label}
+          className={tone[label].dot}
+          style={{ width: `${((summary?.[label] ?? 0) / total) * 100}%` }}
+        />
+      ))}
+    </span>
+  );
+};
+
+/** Bar and counts together. */
+export const ClaimBalance = ({
+  summary,
+  className,
+}: {
+  summary: Partial<Record<TrustLabel, number>> | null | undefined;
+  className?: string;
+}) => (
+  <span
+    className={cn(
+      "inline-flex flex-wrap items-center gap-x-2.5 gap-y-1",
+      className
+    )}
+  >
+    <ClaimBar summary={summary} />
+    <TrustSummary summary={summary} />
+  </span>
+);

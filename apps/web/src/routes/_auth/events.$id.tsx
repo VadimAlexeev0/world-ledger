@@ -19,24 +19,33 @@ import ClaimList, {
   CompetingPairs,
   claimAnchor,
 } from "@/components/claim-list";
+import { BlocMap, WhoIsReporting } from "@/components/coverage";
 import EmptyState, { ErrorState } from "@/components/empty-state";
 import EventCard, { ImpactMark } from "@/components/event-card";
 import Field from "@/components/field";
 import MarkerNotices from "@/components/marker-notice";
-import { MetaLine, Mono, Page, PageHeader, Section } from "@/components/page";
+import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
-import type { AssertionRow, EventDetail } from "@/lib/api-types";
+import { ClaimBar, TrustDot } from "@/components/trust-badge";
+import type { AssertionRow, ClaimRow, EventDetail } from "@/lib/api-types";
 import {
   countryName,
   formatEventTime,
+  formatRelative,
   formatStamp,
   humanize,
   isRecord,
+  plural,
 } from "@/lib/format";
 import {
+  blocName,
   linkPhrase,
   roleNames,
   roleOrder,
+  sortBlocs,
+  standingOf,
+  standings,
+  trustLabelNames,
   updateKindNames,
 } from "@/lib/labels";
 import { useIsAdmin } from "@/lib/use-is-admin";
@@ -53,82 +62,153 @@ const Understanding = ({
   onRef: (claimId: string) => void;
 }) => {
   const { understanding } = detail.event;
+  const labels = new Map(detail.claims.map((c) => [c.id, c.trustLabel]));
   if (!understanding || understanding.statements.length === 0) {
-    return <EmptyState title="No understanding yet" />;
+    return <EmptyState title="No account yet" />;
   }
   return (
-    <div className="space-y-6">
-      <div className="font-display space-y-3 text-[17px] leading-relaxed">
-        {understanding.statements.map((statement) => (
-          <p key={statement.text}>
-            {statement.text}
-            {statement.claimIds.map((claimId) => (
-              <sup key={claimId} className="ml-0.5 font-mono text-[10px]">
+    <div className="font-display space-y-3 text-[17px] leading-relaxed">
+      {understanding.statements.map((statement) => (
+        <p key={statement.text}>
+          {statement.text}
+          {statement.claimIds.map((claimId) => {
+            const label = labels.get(claimId);
+            return (
+              <sup key={claimId} className="ml-0.5 font-sans text-[10px]">
                 <a
                   href={`#${claimAnchor(claimId)}`}
                   onClick={() => onRef(claimId)}
-                  className="text-press underline-offset-2 hover:underline"
-                  aria-label={`Claim ${numbers.get(claimId) ?? ""}`}
+                  className="hover:bg-muted inline-flex items-center gap-0.5 px-0.5 tabular-nums"
+                  title={label ? trustLabelNames[label] : "Not yet assessed"}
+                  aria-label={`Claim ${numbers.get(claimId) ?? ""}, ${label ? trustLabelNames[label] : "not yet assessed"}`}
                 >
-                  [{numbers.get(claimId) ?? "?"}]
+                  {label ? <TrustDot label={label} /> : null}
+                  {numbers.get(claimId) ?? "?"}
                 </a>
               </sup>
-            ))}
-          </p>
-        ))}
-      </div>
-      {understanding.openQuestions.length > 0 ? (
-        <div>
-          <h3 className="smallcaps text-muted-foreground mb-2 text-[10px]">
-            Open questions
-          </h3>
-          <ul className="marker:text-press list-['?_'] space-y-1 pl-4 text-sm marker:font-mono">
-            {understanding.openQuestions.map((q) => (
-              <li key={q}>{q}</li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {understanding.analysis ? (
-        <div className="border-press border-l-2 pl-4">
-          <h3 className="smallcaps text-press mb-1 text-[10px]">Analysis</h3>
-          <p className="font-display text-[15px] leading-relaxed italic">
-            {understanding.analysis}
-          </p>
-        </div>
-      ) : null}
+            );
+          })}
+        </p>
+      ))}
     </div>
   );
 };
 
-const LinkedEvents = ({ detail }: { detail: EventDetail }) => {
+const OpenQuestions = ({ questions }: { questions: string[] }) => (
+  <ul className="marker:text-press list-['?_'] space-y-1.5 pl-4 text-[15px] marker:font-mono">
+    {questions.map((q) => (
+      <li key={q}>{q}</li>
+    ))}
+  </ul>
+);
+
+const Analysis = ({ text }: { text: string }) => (
+  <aside
+    aria-labelledby="analysis-title"
+    className="border-press bg-muted/30 mt-8 border-l-2 px-4 py-3"
+  >
+    <h2 id="analysis-title" className="smallcaps text-press text-[10px]">
+      Analysis
+    </h2>
+    <p className="text-muted-foreground mb-2 text-[11px]">
+      World Ledger&apos;s realist reading: interpretation, not part of the
+      record.{" "}
+      <Link to="/method" className="underline underline-offset-2">
+        Method
+      </Link>
+    </p>
+    <p className="font-display text-[16px] leading-relaxed italic">{text}</p>
+  </aside>
+);
+
+const confidenceRank = { high: 3, medium: 2, low: 1 } as const;
+
+/** Linked events, one row per other event, in time order with this event placed among them. */
+const CONNECTIONS_SHOWN = 6;
+
+const Connections = ({ detail }: { detail: EventDetail }) => {
+  const [all, setAll] = useState(false);
   const own = new Set([detail.event.id, ...detail.merged.map((m) => m.id)]);
   const cards = new Map(detail.linkedEvents.map((e) => [e.id, e]));
-  const rows = detail.links.flatMap((link) => {
+  const best = new Map<
+    string,
+    { link: EventDetail["links"][number]; outgoing: boolean }
+  >();
+  for (const link of detail.links) {
     const outgoing = own.has(link.fromEventId);
-    const other = cards.get(outgoing ? link.toEventId : link.fromEventId);
-    return other ? [{ link, outgoing, other }] : [];
-  });
-  if (rows.length === 0) {
-    return <EmptyState title="No linked events" />;
+    const otherId = outgoing ? link.toEventId : link.fromEventId;
+    const current = best.get(otherId);
+    if (
+      cards.has(otherId) &&
+      (!current ||
+        confidenceRank[link.confidence] >
+          confidenceRank[current.link.confidence])
+    ) {
+      best.set(otherId, { link, outgoing });
+    }
   }
+  const rows = [...best.entries()]
+    .flatMap(([otherId, row]) => {
+      const other = cards.get(otherId);
+      return other ? [{ ...row, other }] : [];
+    })
+    .toSorted(
+      (a, b) => a.other.timeStart.getTime() - b.other.timeStart.getTime()
+    );
+  if (rows.length === 0) {
+    return <EmptyState title="No connected events yet" />;
+  }
+  const shown = all ? rows : rows.slice(-CONNECTIONS_SHOWN);
+  const here = shown.findIndex(
+    (r) => r.other.timeStart.getTime() > detail.event.timeStart.getTime()
+  );
+  const position = here === -1 ? shown.length : here;
+  const thisEvent = (
+    <li key="this" className="relative py-2">
+      <span
+        aria-hidden="true"
+        className="bg-press border-background absolute top-3.5 -left-[1.3rem] size-2.5 border"
+      />
+      <p className="smallcaps text-press text-[10px]">This event</p>
+      <p className="font-display text-[15px] leading-snug font-semibold">
+        {detail.event.title}
+      </p>
+    </li>
+  );
   return (
-    <ul className="divide-y">
-      {rows.map(({ link, outgoing, other }) => (
-        <li key={link.id} className="py-3">
-          <p className="mb-1 flex flex-wrap items-baseline gap-x-2">
-            <span className="smallcaps text-[10px]">
-              {linkPhrase[link.type][outgoing ? "outgoing" : "incoming"]}
-            </span>
-            <Mono>{link.confidence} confidence</Mono>
-          </p>
-          <EventCard event={other} />
-          <p className="text-muted-foreground mt-1.5 text-xs">
-            {link.rationale}
-          </p>
-        </li>
-      ))}
-    </ul>
+    <>
+      {rows.length > shown.length ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mb-2"
+          onClick={() => setAll(true)}
+        >
+          Show {plural(rows.length - shown.length, "earlier connection")}
+        </Button>
+      ) : null}
+      <ol className="border-border relative border-l pl-4">
+        {shown.flatMap(({ link, outgoing, other }, index) => {
+          const item = (
+            <li key={link.id} className="relative py-3">
+              <span
+                aria-hidden="true"
+                className="bg-muted-foreground/50 border-background absolute top-4 -left-[1.2rem] size-2 border"
+              />
+              <p className="smallcaps text-muted-foreground mb-1 text-[10px]">
+                {linkPhrase[link.type][outgoing ? "outgoing" : "incoming"]}
+              </p>
+              <EventCard event={other} size="compact" />
+              <p className="text-muted-foreground mt-1 text-xs">
+                {link.rationale}
+              </p>
+            </li>
+          );
+          return index === position ? [thisEvent, item] : [item];
+        })}
+        {position === shown.length ? thisEvent : null}
+      </ol>
+    </>
   );
 };
 
@@ -163,6 +243,74 @@ const History = ({ updates }: { updates: EventDetail["updates"] }) => (
     ))}
   </ol>
 );
+
+/** Who reports, how firmly the claims stand, and how recent: the event before its detail. */
+const AtAGlance = ({
+  detail,
+  ordered,
+}: {
+  detail: EventDetail;
+  ordered: ClaimRow[];
+}) => {
+  const { event } = detail;
+  const blocs = [...new Set(detail.reports.map((r) => r.bloc))];
+  const counts = standings.flatMap((standing) => {
+    const n = ordered.filter(
+      (c) => standingOf(c.trustLabel) === standing.id
+    ).length;
+    return n > 0 ? [{ standing, n }] : [];
+  });
+  const updatedAt = event.lastMaterialAt ?? event.updatedAt;
+  const cell = "space-y-1.5 px-0 py-3 sm:px-4 first:sm:pl-0";
+  const label = "smallcaps text-muted-foreground text-[10px]";
+  return (
+    <dl className="mt-6 grid divide-y border-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <div className={cell}>
+        <dt className={label}>Reported by</dt>
+        <dd className="space-y-1 text-sm">
+          <BlocMap blocs={blocs} />
+          <p>
+            {plural(event.originGroupCount, "independent source")} in{" "}
+            {plural(blocs.length, "bloc")}
+          </p>
+          <p className="text-muted-foreground text-xs">
+            {sortBlocs(blocs).map(blocName).join(", ")}
+          </p>
+        </dd>
+      </div>
+      <div className={cell}>
+        <dt className={label}>Claims</dt>
+        <dd className="space-y-1 text-sm">
+          <ClaimBar summary={event.trustSummary} className="w-full max-w-40" />
+          <ul>
+            {counts.map(({ standing, n }) => (
+              <li key={standing.id}>
+                <span className="tabular-nums">{n}</span>{" "}
+                <span className="text-muted-foreground">
+                  {standing.name.toLowerCase()}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </dd>
+      </div>
+      <div className={cell}>
+        <dt className={label}>Updated</dt>
+        <dd className="space-y-1 text-sm">
+          <time dateTime={updatedAt.toISOString()}>
+            {formatRelative(updatedAt)}
+          </time>
+          <p className="text-muted-foreground text-xs">
+            {plural(
+              detail.updates.filter((u) => u.material).length,
+              "material update"
+            )}
+          </p>
+        </dd>
+      </div>
+    </dl>
+  );
+};
 
 const FactRow = ({
   label,
@@ -276,6 +424,115 @@ const toggle = (set: Set<string>, id: string) => {
   return next;
 };
 
+/** Sources, context and the record's history, beside the account. */
+const EventAside = ({
+  detail,
+  numbers,
+}: {
+  detail: EventDetail;
+  numbers: Map<string, number>;
+}) => {
+  const { event } = detail;
+  const isAdmin = useIsAdmin();
+  const sideHeading = "smallcaps border-rule mb-3 border-b pb-1 text-[10px]";
+  return (
+    <aside
+      className="space-y-8 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:self-start lg:overflow-y-auto lg:pr-1"
+      aria-label="Event sources and context"
+    >
+      <div className="hidden lg:block">
+        <h2 className={sideHeading}>Who&apos;s reporting</h2>
+        <WhoIsReporting reports={detail.reports} />
+      </div>
+      {detail.topics.length > 0 ? (
+        <div>
+          <h2 className={sideHeading}>Topics</h2>
+          <div className="flex flex-wrap gap-1.5">
+            {detail.topics.map((t) => (
+              <TopicChip key={t.id} slug={t.slug} name={t.name} />
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {detail.entities.length > 0 ? (
+        <div>
+          <h2 className={sideHeading}>People, groups and places</h2>
+          <dl className="space-y-2">
+            {roleOrder.map((role) => {
+              // Merged-in events can name the same entity in the same role.
+              const list = [
+                ...new Map(
+                  detail.entities
+                    .filter((e) => e.role === role)
+                    .map((e) => [e.id, e])
+                ).values(),
+              ];
+              if (list.length === 0) {
+                return null;
+              }
+              return (
+                <Fragment key={role}>
+                  <dt className="text-muted-foreground text-[11px]">
+                    {roleNames[role]}
+                  </dt>
+                  <dd className="flex flex-wrap gap-1.5">
+                    {list.map((e) => (
+                      <EntityChip key={e.id} id={e.id} name={e.name} />
+                    ))}
+                  </dd>
+                </Fragment>
+              );
+            })}
+          </dl>
+        </div>
+      ) : null}
+      {detail.markers.length > 0 ? (
+        <div>
+          <h2 className={sideHeading}>Caveats</h2>
+          <MarkerNotices markers={detail.markers} claimNumbers={numbers} />
+        </div>
+      ) : null}
+      {detail.merged.length > 0 ? (
+        <div>
+          <h2 className={sideHeading}>Merged in</h2>
+          <ul className="text-muted-foreground space-y-1 text-xs">
+            {detail.merged.map((m) => (
+              <li key={m.id}>{m.title}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <div>
+        <h2 className={sideHeading}>History</h2>
+        <History updates={detail.updates} />
+      </div>
+      {isAdmin ? (
+        <div>
+          <h2 className={sideHeading}>Record</h2>
+          <dl>
+            <FactRow label="Precision">{event.timePrecision}</FactRow>
+            {event.timeEnd ? (
+              <FactRow label="Until">
+                {formatEventTime(event.timeEnd, event.timePrecision)}
+              </FactRow>
+            ) : null}
+            {event.region ? (
+              <FactRow label="Region">{event.region}</FactRow>
+            ) : null}
+            <FactRow label="Impact">{event.impact}</FactRow>
+            <FactRow label="Boundary">
+              {event.boundaryConfidence} confidence
+            </FactRow>
+            <FactRow label="Documents">{event.documentCount}</FactRow>
+            <FactRow label="Origins">{event.originGroupCount}</FactRow>
+            <FactRow label="ID">{event.id}</FactRow>
+          </dl>
+        </div>
+      ) : null}
+    </aside>
+  );
+};
+
 const EventView = ({ detail }: { detail: EventDetail }) => {
   const { event } = detail;
   const isAdmin = useIsAdmin();
@@ -284,7 +541,11 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
   const [splitting, setSplitting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
 
-  const numbers = new Map(detail.claims.map((c, index) => [c.id, index + 1]));
+  // Numbered in reading order: by standing, then by how widely each claim is asserted.
+  const ordered = standings.flatMap((standing) =>
+    detail.claims.filter((c) => standingOf(c.trustLabel) === standing.id)
+  );
+  const numbers = new Map(ordered.map((c, index) => [c.id, index + 1]));
   const assertions = new Map<string, AssertionRow[]>();
   for (const a of detail.assertions) {
     assertions.set(a.claimId, [...(assertions.get(a.claimId) ?? []), a]);
@@ -292,6 +553,7 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
   const place = [event.placeName, countryName(event.country)]
     .filter(Boolean)
     .join(", ");
+  const { understanding } = event;
 
   return (
     <Page width="wide">
@@ -338,27 +600,42 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
           />
         }
       />
-      <MarkerNotices markers={detail.markers} claimNumbers={numbers} />
-      <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
-          <p className="font-display text-muted-foreground text-xl leading-relaxed text-pretty">
+          <p className="font-display text-muted-foreground text-lg leading-relaxed text-pretty sm:text-xl">
             {event.summary}
           </p>
-          <Section title="Current understanding">
+          <AtAGlance detail={detail} ordered={ordered} />
+          <Section title="What we know">
             <Understanding
               detail={detail}
               numbers={numbers}
               onRef={(claimId) => setExpanded((s) => new Set(s).add(claimId))}
             />
           </Section>
-          {detail.relations.some((r) => r.kind !== "refines") ? (
-            <Section title="Competing claims">
+          {detail.relations.some(
+            (r) => r.kind === "competes" || r.kind === "contradicts"
+          ) ? (
+            <Section title="Where accounts differ">
               <CompetingPairs
                 claims={detail.claims}
+                assertions={assertions}
                 relations={detail.relations}
                 numbers={numbers}
               />
             </Section>
+          ) : null}
+          {/* On narrow screens the sources come before the detail, not after it. */}
+          <Section title="Who's reporting" className="lg:hidden">
+            <WhoIsReporting reports={detail.reports} />
+          </Section>
+          {understanding && understanding.openQuestions.length > 0 ? (
+            <Section title="Open questions">
+              <OpenQuestions questions={understanding.openQuestions} />
+            </Section>
+          ) : null}
+          {understanding?.analysis ? (
+            <Analysis text={understanding.analysis} />
           ) : null}
           <Section title={`Claims · ${detail.claims.length}`} id="claims">
             {splitting ? (
@@ -376,7 +653,7 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
               <EmptyState title="No claims yet" />
             ) : (
               <ClaimList
-                claims={detail.claims}
+                claims={ordered}
                 assertions={assertions}
                 relations={detail.relations}
                 numbers={numbers}
@@ -393,101 +670,11 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
               />
             )}
           </Section>
-          <Section title="Linked events">
-            <LinkedEvents detail={detail} />
+          <Section title="How this connects">
+            <Connections detail={detail} />
           </Section>
         </div>
-        <aside
-          className="space-y-8 lg:sticky lg:top-20 lg:self-start"
-          aria-label="Event facts"
-        >
-          <dl>
-            <FactRow label="Time">
-              {formatEventTime(event.timeStart, event.timePrecision)}
-            </FactRow>
-            {event.timeEnd ? (
-              <FactRow label="Until">
-                {formatEventTime(event.timeEnd, event.timePrecision)}
-              </FactRow>
-            ) : null}
-            <FactRow label="Precision">{event.timePrecision}</FactRow>
-            {place ? <FactRow label="Place">{place}</FactRow> : null}
-            {event.region ? (
-              <FactRow label="Region">{event.region}</FactRow>
-            ) : null}
-            <FactRow label="Impact">{event.impact}</FactRow>
-            <FactRow label="Boundary">
-              {event.boundaryConfidence} confidence
-            </FactRow>
-            <FactRow label="Documents">{event.documentCount}</FactRow>
-            <FactRow label="Origins">{event.originGroupCount}</FactRow>
-            <FactRow label="ID">{event.id}</FactRow>
-          </dl>
-          {detail.topics.length > 0 ? (
-            <div>
-              <h2 className="smallcaps border-rule mb-2 border-b pb-1 text-[10px]">
-                Topics
-              </h2>
-              <div className="flex flex-wrap gap-1.5">
-                {detail.topics.map((t) => (
-                  <TopicChip key={t.id} slug={t.slug} name={t.name} />
-                ))}
-              </div>
-            </div>
-          ) : null}
-          {detail.entities.length > 0 ? (
-            <div>
-              <h2 className="smallcaps border-rule mb-2 border-b pb-1 text-[10px]">
-                Entities
-              </h2>
-              <dl className="space-y-2">
-                {roleOrder.map((role) => {
-                  // Merged-in events can name the same entity in the same role.
-                  const list = [
-                    ...new Map(
-                      detail.entities
-                        .filter((e) => e.role === role)
-                        .map((e) => [e.id, e])
-                    ).values(),
-                  ];
-                  if (list.length === 0) {
-                    return null;
-                  }
-                  return (
-                    <Fragment key={role}>
-                      <dt className="text-muted-foreground font-mono text-[10px]">
-                        {roleNames[role]}
-                      </dt>
-                      <dd className="flex flex-wrap gap-1.5">
-                        {list.map((e) => (
-                          <EntityChip key={e.id} id={e.id} name={e.name} />
-                        ))}
-                      </dd>
-                    </Fragment>
-                  );
-                })}
-              </dl>
-            </div>
-          ) : null}
-          {detail.merged.length > 0 ? (
-            <div>
-              <h2 className="smallcaps border-rule mb-2 border-b pb-1 text-[10px]">
-                Merged in
-              </h2>
-              <ul className="text-muted-foreground space-y-1 text-xs">
-                {detail.merged.map((m) => (
-                  <li key={m.id}>{m.title}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          <div>
-            <h2 className="smallcaps border-rule mb-3 border-b pb-1 text-[10px]">
-              History
-            </h2>
-            <History updates={detail.updates} />
-          </div>
-        </aside>
+        <EventAside detail={detail} numbers={numbers} />
       </div>
     </Page>
   );
