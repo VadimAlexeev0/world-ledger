@@ -125,6 +125,18 @@ export const parseFeed = (xml: string): FeedItem[] => {
   });
 };
 
+// A latest-news page read for its links, for a site without a feed (listingPages).
+export interface ListingPage {
+  // Article links' path, with the query when the site puts the article there (MEA's "?dtl/…").
+  articlePath: RegExp;
+  // Where the page lists its articles, when navigation links share their pattern.
+  links?: string;
+  // The page builds its list with scripts, so it is read through the browser.
+  render?: boolean;
+}
+
+const SPACES = /\s+/gu;
+
 /**
  * Article links on a latest-news page, for outlets without a feed (WAFA). The page gives no dates;
  * discovery every few minutes stands in for them.
@@ -132,16 +144,22 @@ export const parseFeed = (xml: string): FeedItem[] => {
 export const parseListing = (
   html: string,
   pageUrl: string,
-  articlePath: RegExp
+  { articlePath, links = "a[href]" }: ListingPage
 ): FeedItem[] => {
   const { document } = parseHTML(html);
+  // Links to the site's other editions can share the pattern (Taiwan's president in Chinese).
+  const { hostname } = new URL(pageUrl);
   const items = new Map<string, FeedItem>();
-  for (const anchor of document.querySelectorAll("a[href]")) {
+  for (const anchor of document.querySelectorAll(links)) {
     const href = anchor.getAttribute("href") ?? "";
     const url = URL.canParse(href, pageUrl) ? new URL(href, pageUrl) : null;
     // A page links one article from a headline and an image; keep the headline.
-    const title = anchor.textContent?.trim() || null;
-    if (url && articlePath.test(url.pathname) && !items.get(url.href)?.title) {
+    const title = anchor.textContent?.replaceAll(SPACES, " ").trim() || null;
+    if (
+      url?.hostname === hostname &&
+      articlePath.test(`${url.pathname}${url.search}`) &&
+      !items.get(url.href)?.title
+    ) {
       items.set(url.href, { url: url.href, title, publishedAt: null });
     }
   }

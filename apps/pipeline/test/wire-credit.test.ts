@@ -80,6 +80,31 @@ describe("desk trims", () => {
     expect(credit?.test("By Moki Kindzeka\nYaoundé, Cameroon")).toBe(false);
   });
 
+  it("keeps the UN's Secretary-General and Security Council pages", () => {
+    const skip = sourceTrims.un?.skipPath;
+    expect(skip?.test("/en/2026/sgsm23334.doc.htm")).toBe(false);
+    expect(skip?.test("/en/2026/sc16481.doc.htm")).toBe(false);
+    expect(skip?.test("/en/2026/gadis3771.doc.htm")).toBe(true);
+    expect(skip?.test("/en/2026/sc16481")).toBe(true);
+  });
+
+  it("reads the Commission's press corner from its API", () => {
+    const api = sourceTrims.eucommission?.articleApi;
+    expect(
+      api?.url(
+        new URL(
+          "https://ec.europa.eu/commission/presscorner/detail/en/statement_26_2194"
+        )
+      )
+    ).toBe(
+      "https://ec.europa.eu/commission/presscorner/api/documents?reference=STATEMENT/26/2194&language=en"
+    );
+    expect(
+      api?.page({ docuLanguageResource: { htmlContent: "<p>We condemn</p>" } })
+    ).toContain("<article><p>We condemn</p></article>");
+    expect(api?.page({ docuLanguageResource: null })).toBeNull();
+  });
+
   it("drops Yonhap's flashes and digests", () => {
     const skip = sourceTrims.yonhap?.skipTitle;
     expect(

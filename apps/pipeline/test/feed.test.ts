@@ -65,11 +65,9 @@ describe("parseListing", () => {
       <a href="https://english.wafa.ps/Pages/Details/176019">Vice President commends Egypt</a>
       <a href="/Pages/Details/176019/print">Print</a></body></html>`;
     expect(
-      parseListing(
-        html,
-        "https://english.wafa.ps/Pages/LastNews",
-        /^\/Pages\/Details\/\d+$/u
-      )
+      parseListing(html, "https://english.wafa.ps/Pages/LastNews", {
+        articlePath: /^\/Pages\/Details\/\d+$/u,
+      })
     ).toEqual([
       {
         url: "https://english.wafa.ps/Pages/Details/176018",
@@ -81,6 +79,34 @@ describe("parseListing", () => {
         title: "Vice President commends Egypt",
         publishedAt: null,
       },
+    ]);
+  });
+
+  it("matches query-string articles on the page's own host, within the scope given", () => {
+    const html = `<html><body><nav><h3><a href="/eeas/contact_en">Contact</a></h3></nav>
+      <h3 class="card-title"><a href="/eeas/statement-spokesperson-west-bank_en">
+        Statement by the
+        Spokesperson</a></h3>
+      <h3 class="card-title"><a href="https://zh.example.eu/eeas/statement-zh_en">Chinese edition</a></h3>
+      <a href="/press-releases?dtl/41886/Ambassador_to_Yemen">Ambassador to Yemen</a></body></html>`;
+    expect(
+      parseListing(html, "https://www.example.eu/eeas/press-material_en", {
+        articlePath: /^\/eeas\/[a-z-]+_en$/u,
+        links: "h3.card-title a",
+      })
+    ).toEqual([
+      {
+        url: "https://www.example.eu/eeas/statement-spokesperson-west-bank_en",
+        title: "Statement by the Spokesperson",
+        publishedAt: null,
+      },
+    ]);
+    expect(
+      parseListing(html, "https://www.example.eu/FetchListing?page=1", {
+        articlePath: /^\/press-releases\?dtl\/\d+\//u,
+      }).map((item) => item.url)
+    ).toEqual([
+      "https://www.example.eu/press-releases?dtl/41886/Ambassador_to_Yemen",
     ]);
   });
 });

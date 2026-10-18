@@ -12,6 +12,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   lt,
   notExists,
   notInArray,
@@ -26,7 +27,8 @@ import { MAX_FETCH_ATTEMPTS } from "./ingest/fetch-queue";
 import type { FetchMessage } from "./ingest/fetch-queue";
 import { pruneSketches } from "./ingest/near-duplicate";
 import { createRenderPage } from "./ingest/render-page";
-import { sources } from "./ingest/sources";
+import { listingPages, sources } from "./ingest/sources";
+import type { SourceDefinition } from "./ingest/sources";
 import { findStrandedDocuments, settleStuckDocuments } from "./ingest/sweep";
 import { addMarker } from "./markers";
 import { errorMessage, isFinalLlmError, isRefusal } from "./refusal";
@@ -176,12 +178,29 @@ const processChosen = async (env: Env, ids: unknown[]) => {
   return { started: rows.length, reason: null };
 };
 
-const runIngest = async (env: Env) => {
+// A listing built in the browser costs a render each read, so the cron reads it twice an hour
+// rather than every five minutes; a manual run reads every source.
+const INGEST_MINUTES = 5;
+const RENDERED_LISTING_MINUTES = 30;
+
+const isDue = (definition: SourceDefinition, scheduledTime?: number) =>
+  scheduledTime === undefined ||
+  listingPages[definition.id]?.render !== true ||
+  new Date(scheduledTime).getUTCMinutes() % RENDERED_LISTING_MINUTES <
+    INGEST_MINUTES;
+
+const runIngest = async (env: Env, scheduledTime?: number) => {
   await syncSources(env);
   const db = createDb(env);
-  const active = sources.filter((definition) => definition.active !== false);
+  const renderPage = createRenderPage(env.BROWSER);
+  const due = sources.filter(
+    (definition) =>
+      definition.active !== false && isDue(definition, scheduledTime)
+  );
   const [discovered, stranded] = await Promise.all([
-    Promise.all(active.map((definition) => discoverSource(db, definition))),
+    Promise.all(
+      due.map((definition) => discoverSource(db, renderPage, definition))
+    ),
     findStrandedDocuments(db),
     pruneSketches(db),
   ]);
@@ -343,6 +362,8 @@ const handleInternal = async (
         and(
           eq(document.id, body.documentId),
           inArray(document.status, ["failed", "skipped"]),
+          // A link recorded on a listing's first read was never captured.
+          isNotNull(document.bodyKey),
           notExists(
             db
               .select({ id: eventDocument.eventId })
@@ -423,7 +444,7 @@ export default {
       }
       return;
     }
-    await runIngest(env);
+    await runIngest(env, controller.scheduledTime);
   },
 
   async queue(batch, env) {

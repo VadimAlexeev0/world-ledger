@@ -1,6 +1,8 @@
 import type { Database } from "@world-ledger/db";
 import { document, ingestRun } from "@world-ledger/db/schema/ingest";
+import { eq } from "drizzle-orm";
 
+import type { RenderPage } from "./capture";
 import { parseFeed, parseListing } from "./feed";
 import type { FeedItem } from "./feed";
 import { FetchFailureError, USER_AGENT } from "./fetch-page";
@@ -10,8 +12,9 @@ import { canonicalizeUrl, isSkippedPage, sha256 } from "./url";
 
 // The ledger starts at go-live: older feed items are history, not news.
 const MAX_ITEM_AGE_MS = 48 * 60 * 60 * 1000;
-// D1 allows 100 bound parameters per statement; a document insert binds 9 per row.
-const INSERT_CHUNK = 10;
+// D1 allows 100 bound parameters per statement; a document insert binds 9 per row, 11 with a
+// baseline's status and reason.
+const INSERT_CHUNK = 8;
 
 export const fetchFeed = async (url: string): Promise<string> => {
   const response = await fetch(url, {
@@ -64,16 +67,33 @@ const withHostFix = (url: string, src: SourceDefinition) => {
 const inSourceLanguage = (item: FeedItem, src: SourceDefinition) =>
   !item.language || item.language.startsWith(src.language);
 
+// A listing gives no dates, so on its first read every link on it looks new, though some are weeks
+// old. Those links are recorded as already listed rather than captured: the source starts from
+// the next one it lists.
+const BASELINE_REASON = "Listed before the source was first read";
+
+const isFirstRead = async (db: Database, sourceId: string) => {
+  const [seen] = await db
+    .select({ id: document.id })
+    .from(document)
+    .where(eq(document.sourceId, sourceId))
+    .limit(1);
+  return seen === undefined;
+};
+
 // One feed's candidate rows; a malformed item is skipped, never fatal for the feed.
 const readFeed = async (
   src: SourceDefinition,
   feedUrl: string,
-  now: Date
+  now: Date,
+  renderPage: RenderPage
 ): Promise<{ items: number; rows: (typeof document.$inferInsert)[] }> => {
-  const body = await fetchFeed(feedUrl);
-  const articlePath = listingPages[src.id];
-  const items = articlePath
-    ? parseListing(body, feedUrl, articlePath)
+  const listing = listingPages[src.id];
+  const body = listing?.render
+    ? await renderPage(feedUrl)
+    : await fetchFeed(feedUrl);
+  const items = listing
+    ? parseListing(body, feedUrl, listing)
     : parseFeed(body);
   const fresh = items.flatMap((item) => {
     const url = canonicalOrNull(withHostFix(item.url, src));
@@ -102,6 +122,7 @@ const readFeed = async (
 /** Reads a source's feeds and records unseen articles. Returns the IDs of new documents. */
 export const discoverSource = async (
   db: Database,
+  renderPage: RenderPage,
   src: SourceDefinition
 ): Promise<string[]> => {
   const startedAt = new Date();
@@ -113,7 +134,12 @@ export const discoverSource = async (
   for (const feedUrl of src.feeds) {
     try {
       // oxlint-disable-next-line no-await-in-loop -- fetch a source's feeds one at a time to stay polite to its origin
-      const { items, rows } = await readFeed(src, feedUrl, startedAt);
+      const { items, rows } = await readFeed(
+        src,
+        feedUrl,
+        startedAt,
+        renderPage
+      );
       feedItems += items;
       for (const row of rows) {
         candidates.set(row.fingerprint, row);
@@ -128,7 +154,15 @@ export const discoverSource = async (
   }
   const failure = failures.length > 0 ? failures.join("; ") : null;
 
-  const rows = [...candidates.values()];
+  const baseline =
+    listingPages[src.id] !== undefined &&
+    candidates.size > 0 &&
+    (await isFirstRead(db, src.id));
+  const rows = [...candidates.values()].map((row) =>
+    baseline
+      ? { ...row, status: "skipped" as const, failureReason: BASELINE_REASON }
+      : row
+  );
   const created: string[] = [];
   for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
     // oxlint-disable-next-line no-await-in-loop -- sequential chunked inserts keep each D1 statement under the bound-parameter limit
@@ -146,9 +180,9 @@ export const discoverSource = async (
     startedAt,
     finishedAt: new Date(),
     feedItems,
-    discovered: created.length,
+    discovered: baseline ? 0 : created.length,
     error: failure,
   });
 
-  return created;
+  return baseline ? [] : created;
 };

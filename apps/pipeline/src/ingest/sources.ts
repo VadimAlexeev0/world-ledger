@@ -1,6 +1,7 @@
 import type { source } from "@world-ledger/db/schema/ingest";
 
 import type { PageFurniture } from "./extract";
+import type { ListingPage } from "./feed";
 
 export type SourceDefinition = Omit<
   typeof source.$inferInsert,
@@ -161,6 +162,22 @@ export const sources: SourceDefinition[] = [
       "https://en.yna.co.kr/RSS/national.xml",
     ],
   },
+  // Pyongyang's own voice: the party's and the foreign ministry's statements and the leader's acts.
+  {
+    id: "kcna",
+    name: "KCNA",
+    homepage: "http://www.kcna.kp/en",
+    kind: "state_media",
+    originGroup: "kp-state",
+    bloc: "dprk",
+    country: "KP",
+    language: "en",
+    // Top news and documents (statements); home and social news are domestic propaganda.
+    feeds: [
+      "http://www.kcna.kp/en/article/list/6a47505ba5268fd7749c0fe11e4b24b4",
+      "http://www.kcna.kp/en/article/list/1afa96195f9b303902490a126ab7285f",
+    ],
+  },
   {
     id: "japantimes",
     name: "The Japan Times",
@@ -194,6 +211,17 @@ export const sources: SourceDefinition[] = [
     country: "RU",
     language: "en",
     feeds: ["http://en.kremlin.ru/events/president/news/feed"],
+  },
+  {
+    id: "rt",
+    name: "RT",
+    homepage: "https://www.rt.com",
+    kind: "state_media",
+    originGroup: "ru-state",
+    bloc: "russia",
+    country: "RU",
+    language: "en",
+    feeds: ["https://www.rt.com/rss/news/", "https://www.rt.com/rss/russia/"],
   },
   // Pro-war, privately owned: front-line detail the state wire leaves out.
   {
@@ -231,6 +259,22 @@ export const sources: SourceDefinition[] = [
     feeds: ["https://www.globaltimes.cn/sitemap.xml"],
   },
   {
+    id: "xinhua",
+    name: "Xinhua",
+    homepage: "https://english.news.cn",
+    kind: "state_media",
+    originGroup: "cn-state",
+    bloc: "china",
+    country: "CN",
+    language: "en",
+    // Its politics, foreign-relations and Hong Kong, Macao and Taiwan desks; the world desk relays.
+    feeds: [
+      "https://english.news.cn/list/china-politics.htm",
+      "https://english.news.cn/list/china-chinaworld.htm",
+      "https://english.news.cn/list/china-HKMacaoTaiwan.htm",
+    ],
+  },
+  {
     id: "scmp",
     name: "South China Morning Post",
     homepage: "https://www.scmp.com",
@@ -254,6 +298,18 @@ export const sources: SourceDefinition[] = [
     country: "IR",
     language: "en",
     feeds: ["https://www.tehrantimes.com/rss"],
+  },
+  // Close to the Revolutionary Guards.
+  {
+    id: "tasnim",
+    name: "Tasnim News Agency",
+    homepage: "https://www.tasnimnews.ir/en",
+    kind: "state_media",
+    originGroup: "ir-state",
+    bloc: "iran",
+    country: "IR",
+    language: "en",
+    feeds: ["https://www.tasnimnews.ir/en/rss/feed/0/0/8/1/TopStories"],
   },
   // The Houthi movement's channel, which takes the camp of its Iranian allies. Saba, the agency
   // the Houthis run in Sanaa, refuses Cloudflare subrequests and Browser Run with 403.
@@ -403,6 +459,19 @@ export const sources: SourceDefinition[] = [
     country: "SA",
     language: "en",
     feeds: ["https://saudigazette.com.sa/rssFeed/74"],
+  },
+  // Its pages are built by scripts, so they are read through the browser.
+  {
+    id: "spa",
+    name: "Saudi Press Agency",
+    homepage: "https://www.spa.gov.sa/en",
+    kind: "state_media",
+    originGroup: "sa-state",
+    bloc: "gulf",
+    country: "SA",
+    language: "en",
+    feeds: ["https://www.spa.gov.sa/en"],
+    fetchMode: "browser",
   },
   {
     id: "thenational",
@@ -725,7 +794,311 @@ export const sources: SourceDefinition[] = [
     feeds: ["https://www.science.org/rss/news_current.xml"],
     fetchMode: "browser",
   },
+  // Governments and multilateral bodies in their own words: statements, readouts, briefings and
+  // transcripts (owner picks, 2026-10-18). Each joins its state's origin group, so a ministry and
+  // the state's media never corroborate each other.
+  {
+    id: "whitehouse",
+    name: "The White House",
+    homepage: "https://www.whitehouse.gov",
+    kind: "official",
+    originGroup: "us-gov",
+    bloc: "west",
+    country: "US",
+    language: "en",
+    feeds: ["https://www.whitehouse.gov/news/feed/"],
+  },
+  {
+    id: "statedept",
+    name: "U.S. Department of State",
+    homepage: "https://www.state.gov",
+    kind: "official",
+    originGroup: "us-gov",
+    bloc: "west",
+    country: "US",
+    language: "en",
+    feeds: ["https://www.state.gov/rss-feed/press-releases/feed/"],
+  },
+  // Releases and transcripts; its pages refuse Worker subrequests (403) but serve Browser Run.
+  {
+    id: "wardept",
+    name: "U.S. Department of War",
+    homepage: "https://www.war.gov",
+    kind: "official",
+    originGroup: "us-gov",
+    bloc: "west",
+    country: "US",
+    language: "en",
+    feeds: [
+      "https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=9&Site=945&max=20",
+      "https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=13&Site=945&max=20",
+    ],
+    fetchMode: "browser",
+  },
+  {
+    id: "number10",
+    name: "Prime Minister's Office, 10 Downing Street",
+    homepage:
+      "https://www.gov.uk/government/organisations/prime-ministers-office-10-downing-street",
+    kind: "official",
+    originGroup: "uk-gov",
+    bloc: "west",
+    country: "GB",
+    language: "en",
+    feeds: [
+      "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=prime-ministers-office-10-downing-street",
+    ],
+  },
+  {
+    id: "fcdo",
+    name: "Foreign, Commonwealth & Development Office",
+    homepage:
+      "https://www.gov.uk/government/organisations/foreign-commonwealth-development-office",
+    kind: "official",
+    originGroup: "uk-gov",
+    bloc: "west",
+    country: "GB",
+    language: "en",
+    feeds: [
+      "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=foreign-commonwealth-development-office",
+    ],
+  },
+  {
+    id: "ukmod",
+    name: "UK Ministry of Defence",
+    homepage: "https://www.gov.uk/government/organisations/ministry-of-defence",
+    kind: "official",
+    originGroup: "uk-gov",
+    bloc: "west",
+    country: "GB",
+    language: "en",
+    feeds: [
+      "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=ministry-of-defence",
+    ],
+  },
+  {
+    id: "elysee",
+    name: "Élysée",
+    homepage: "https://www.elysee.fr/en",
+    kind: "official",
+    originGroup: "fr-state",
+    bloc: "west",
+    country: "FR",
+    language: "en",
+    feeds: ["https://www.elysee.fr/en/emmanuel-macron"],
+  },
+  {
+    id: "francediplomacy",
+    name: "France Diplomacy",
+    homepage: "https://www.diplomatie.gouv.fr/en",
+    kind: "official",
+    originGroup: "fr-state",
+    bloc: "west",
+    country: "FR",
+    language: "en",
+    feeds: ["https://www.diplomatie.gouv.fr/en/press/news"],
+  },
+  {
+    id: "germanyfo",
+    name: "German Federal Foreign Office",
+    homepage: "https://www.auswaertiges-amt.de/en",
+    kind: "official",
+    originGroup: "de-gov",
+    bloc: "west",
+    country: "DE",
+    language: "en",
+    feeds: ["https://www.auswaertiges-amt.de/en/newsroom/news"],
+  },
+  // The Secretary-General's statements and the Security Council's meetings; the feed also carries
+  // the General Assembly's committees.
+  {
+    id: "un",
+    name: "United Nations",
+    homepage: "https://press.un.org/en",
+    kind: "official",
+    originGroup: "un",
+    bloc: "un",
+    country: "US",
+    language: "en",
+    feeds: ["https://press.un.org/en/rss.xml"],
+  },
+  // The press corner's pages are built by scripts from its API, which capture reads instead.
+  {
+    id: "eucommission",
+    name: "European Commission",
+    homepage: "https://ec.europa.eu/commission/presscorner",
+    kind: "official",
+    originGroup: "eu",
+    bloc: "west",
+    country: "BE",
+    language: "en",
+    feeds: ["https://ec.europa.eu/commission/presscorner/api/rss?language=en"],
+  },
+  {
+    id: "eeas",
+    name: "EU External Action Service",
+    homepage: "https://www.eeas.europa.eu",
+    kind: "official",
+    originGroup: "eu",
+    bloc: "west",
+    country: "BE",
+    language: "en",
+    feeds: ["https://www.eeas.europa.eu/eeas/press-material_en"],
+  },
+  {
+    id: "nato",
+    name: "NATO",
+    homepage: "https://www.nato.int",
+    kind: "official",
+    originGroup: "nato",
+    bloc: "west",
+    country: "BE",
+    language: "en",
+    feeds: [
+      "https://www.nato.int/en/news-and-events/articles/news",
+      "https://www.nato.int/en/news-and-events/events/transcripts",
+    ],
+  },
+  // The spokesperson's daily briefings and remarks.
+  {
+    id: "chinamfa",
+    name: "Ministry of Foreign Affairs of China",
+    homepage: "https://www.fmprc.gov.cn/eng",
+    kind: "official",
+    originGroup: "cn-state",
+    bloc: "china",
+    country: "CN",
+    language: "en",
+    feeds: ["https://www.fmprc.gov.cn/eng/xw/fyrbt/"],
+  },
+  // The spokesperson's page; its top news relays Xinhua.
+  {
+    id: "chinamod",
+    name: "Ministry of National Defense of China",
+    homepage: "http://eng.mod.gov.cn",
+    kind: "official",
+    originGroup: "cn-state",
+    bloc: "china",
+    country: "CN",
+    language: "en",
+    feeds: ["http://eng.mod.gov.cn/2025xb/P/index.html"],
+  },
+  {
+    id: "kantei",
+    name: "Prime Minister of Japan",
+    homepage: "https://japan.kantei.go.jp",
+    kind: "official",
+    originGroup: "jp-gov",
+    bloc: "west",
+    country: "JP",
+    language: "en",
+    feeds: ["https://japan.kantei.go.jp/index-e2.rdf"],
+  },
+  // Press releases; the minister's press conferences are listed days before their English text.
+  // The site refuses Worker subrequests (403) but serves Browser Run.
+  {
+    id: "japanmofa",
+    name: "Ministry of Foreign Affairs of Japan",
+    homepage: "https://www.mofa.go.jp",
+    kind: "official",
+    originGroup: "jp-gov",
+    bloc: "west",
+    country: "JP",
+    language: "en",
+    feeds: ["https://www.mofa.go.jp/press/release/index.html"],
+    fetchMode: "browser",
+  },
+  {
+    id: "taiwanpresident",
+    name: "Office of the President of Taiwan",
+    homepage: "https://english.president.gov.tw",
+    kind: "official",
+    originGroup: "tw-gov",
+    bloc: "west",
+    country: "TW",
+    language: "en",
+    feeds: ["https://english.president.gov.tw/Page/35"],
+  },
+  {
+    id: "taiwanmofa",
+    name: "Ministry of Foreign Affairs of Taiwan",
+    homepage: "https://en.mofa.gov.tw",
+    kind: "official",
+    originGroup: "tw-gov",
+    bloc: "west",
+    country: "TW",
+    language: "en",
+    feeds: ["https://en.mofa.gov.tw/News.aspx?n=1328&sms=273"],
+  },
+  // Press releases and the spokesperson's briefings, from the fragments its pages load; the
+  // article pages are built by scripts, so they are read through the browser.
+  {
+    id: "indiamea",
+    name: "Ministry of External Affairs of India",
+    homepage: "https://www.mea.gov.in",
+    kind: "official",
+    originGroup: "in-gov",
+    bloc: "india",
+    country: "IN",
+    language: "en",
+    feeds: [
+      "https://www.mea.gov.in/FrontEnd/FetchPublicationListingData?publicationId=51&page=1&PageSize=20&PLngId=1",
+      "https://www.mea.gov.in/FrontEnd/FetchPublicationListingData?publicationId=49&page=1&PageSize=20&PLngId=1",
+    ],
+    fetchMode: "browser",
+  },
+  // Its pages refuse Worker subrequests (Cloudflare 530) but serve Browser Run.
+  {
+    id: "iranmfa",
+    name: "Ministry of Foreign Affairs of Iran",
+    homepage: "https://en.mfa.ir",
+    kind: "official",
+    originGroup: "ir-state",
+    bloc: "iran",
+    country: "IR",
+    language: "en",
+    feeds: ["https://en.mfa.ir/portal/newsarchive/699"],
+    fetchMode: "browser",
+  },
 ];
+
+// A site whose article pages are built by scripts from an API: where the API serves an article,
+// and the page made from its answer for extraction.
+export interface ArticleApi {
+  url: (page: URL) => string | null;
+  page: (body: unknown) => string | null;
+}
+
+const PRESS_CORNER_REFERENCE =
+  /\/detail\/en\/(?<type>[a-z]+)_(?<year>\d+)_(?<number>\d+)$/u;
+
+const htmlContent = (body: unknown): string | null => {
+  if (typeof body !== "object" || body === null) {
+    return null;
+  }
+  const resource: unknown = Reflect.get(body, "docuLanguageResource");
+  if (typeof resource !== "object" || resource === null) {
+    return null;
+  }
+  const content: unknown = Reflect.get(resource, "htmlContent");
+  return typeof content === "string" ? content : null;
+};
+
+// ".../detail/en/statement_26_2194" is STATEMENT/26/2194 in the press corner's API.
+const pressCorner: ArticleApi = {
+  url: (page) => {
+    const reference = PRESS_CORNER_REFERENCE.exec(page.pathname)?.groups;
+    return reference
+      ? `https://ec.europa.eu/commission/presscorner/api/documents?reference=${reference.type?.toUpperCase()}/${reference.year}/${reference.number}&language=en`
+      : null;
+  },
+  page: (body) => {
+    const content = htmlContent(body);
+    return content
+      ? `<html lang="en"><body><article>${content}</article></body></html>`
+      : null;
+  },
+};
 
 // Page furniture (strip, dropLines) is what the site prints around and inside its articles beyond
 // what extraction removes everywhere: promo blocks, author bios, timestamps (audit 2026-10-18).
@@ -744,6 +1117,8 @@ export interface SourceTrim extends PageFurniture {
   ownSiteOnly?: boolean;
   // A feed naming a host that does not resolve, and the host that serves its articles.
   hostFix?: { from: string; to: string };
+  // Articles read from the site's API rather than its script-built pages.
+  articleApi?: ArticleApi;
 }
 
 // Outlets whose feeds mix their own reporting with local pages, agency relays, flashes or premium
@@ -842,9 +1217,69 @@ export const sourceTrims: Record<string, SourceTrim> = {
   newscientist: {
     dropLines: /^(?:\d{1,2} \p{L}+ \d{4}|[\p{L} ]+(?: \/ [\p{L} ]+)+)$/u,
   },
+  // Its feeds name rt-english.com, which redirects readers to www.rt.com.
+  rt: { hostFix: { from: "rt-english.com", to: "www.rt.com" } },
+  xinhua: { skipTitle: /^Urgent:/u },
+  // The Secretary-General's statements and the Security Council's meetings; the Assembly's
+  // committees and other bodies are left out.
+  un: {
+    skipPath: /^\/en\/\d{4}\/(?!(?:sc|sgsm)\d+\.doc\.htm$)/u,
+    dropLines: /^For information media\. Not an official record\.$/u,
+  },
+  eucommission: { articleApi: pressCorner },
+  statedept: { strip: ".header_banner_container, #breadcrumb__wrapper" },
+  wardept: { dropLines: /^Immediate Release$/u },
+  francediplomacy: {
+    strip:
+      ".block-related-content-block, .diplomatie--hdp-date, .diplomatie--text-color-grey",
+    dropLines: /^Contenus qui pourraient vous intéresser$/u,
+  },
+  japanmofa: { dropLines: /^(?:Top > .+|Press Releases)$/u },
+  chinamod: { dropLines: /^loading\.\.\.$/u },
+  // Its sign-off: the credit, the time and a serial number.
+  spa: { dropLines: /^(?:-- SPA|\d\d:\d\d Local Time \d\d:\d\d GMT|\d{4})$/u },
 };
 
-// Outlets without a feed: the feed URL is their latest-news page, read for links to articles.
-export const listingPages: Record<string, RegExp> = {
-  wafa: /^\/Pages\/Details\/\d+$/u,
+// Sources without a feed: the feed URL is their latest-news page, read for links to articles.
+export const listingPages: Record<string, ListingPage> = {
+  wafa: { articlePath: /^\/Pages\/Details\/\d+$/u },
+  kcna: { articlePath: /^\/en\/article\/detail\/[\da-f]{32}$/u },
+  xinhua: { articlePath: /^\/\d{8}\/[\da-f]{32}\/c\.html$/u },
+  spa: { articlePath: /^\/en\/N\d+$/u, render: true },
+  elysee: {
+    articlePath: /^\/en\/emmanuel-macron\/\d{4}\/\d\d\/\d\d\/[\da-z-]+$/u,
+  },
+  francediplomacy: {
+    articlePath:
+      /^\/en\/presse-et-ressources\/decouvrir-et-informer\/actualites\/[^/]+$/u,
+  },
+  // Shorter IDs are overview pages.
+  germanyfo: { articlePath: /^\/en\/newsroom\/news\/\d{7}-\d{7}$/u },
+  // Its navigation links share the pattern; the press material sits in cards.
+  eeas: {
+    articlePath: /^\/(?:eeas|delegations\/[\da-z-]+)\/[\da-z-]+_en$/u,
+    links: "h3.card-title a",
+    render: true,
+  },
+  nato: {
+    articlePath:
+      /^\/en\/news-and-events\/(?:articles\/news|events\/transcripts)\/\d{4}\/\d\d\/\d\d\/[\da-z-]+(?:\?selectedLocale=)?$/u,
+    links: "a.result-card-link",
+    render: true,
+  },
+  chinamfa: {
+    articlePath:
+      /^\/eng\/xw\/fyrbt\/(?:lxjzh|fyrbt)\/\d{6}\/t\d{8}_\d+\.html$/u,
+  },
+  chinamod: { articlePath: /^\/2025xb\/P\/\d+\.html$/u, render: true },
+  japanmofa: {
+    articlePath: /^\/press\/release\/pressite_\d+_\d+\.html$/u,
+    render: true,
+  },
+  taiwanpresident: { articlePath: /^\/NEWS\/\d+$/u },
+  taiwanmofa: { articlePath: /^\/News_Content\.aspx\?n=1328&s=\d+$/u },
+  indiamea: {
+    articlePath: /^\/(?:press-releases|media-briefings)\?dtl\/\d+\//u,
+  },
+  iranmfa: { articlePath: /^\/portal\/newsview\/\d+$/u, render: true },
 };

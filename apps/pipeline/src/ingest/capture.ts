@@ -3,11 +3,12 @@ import { document, source } from "@world-ledger/db/schema/ingest";
 import { eq } from "drizzle-orm";
 
 import { extractArticle } from "./extract";
-import type { ExtractedArticle, PageFurniture } from "./extract";
-import { FetchFailureError, fetchDirect } from "./fetch-page";
+import type { ExtractedArticle } from "./extract";
+import { FetchFailureError, fetchDirect, fetchJson } from "./fetch-page";
 import { findSameSourceMatch } from "./near-duplicate";
 import type { SameSourceMatch } from "./near-duplicate";
 import { sourceTrims, sources } from "./sources";
+import type { ArticleApi, SourceTrim } from "./sources";
 import { sha256 } from "./url";
 
 export type RenderPage = (url: string) => Promise<string>;
@@ -23,16 +24,37 @@ export type CaptureResult = "fetched" | "scrape_failed" | "skipped";
 export const bodyKey = (documentId: string): string =>
   `documents/${documentId}.txt`;
 
+// The article as the site's API serves it, set in a page for extraction.
+const fetchFromApi = async (
+  url: string,
+  api: ArticleApi,
+  trim: SourceTrim
+): Promise<ExtractedArticle> => {
+  const apiUrl = api.url(new URL(url));
+  if (!apiUrl) {
+    throw new FetchFailureError("api: no article reference in url", false);
+  }
+  const page = api.page(await fetchJson(apiUrl));
+  const article = page ? extractArticle(page, trim) : null;
+  if (!article) {
+    throw new FetchFailureError("no_body", false);
+  }
+  return article;
+};
+
 export const fetchArticle = async (
   url: string,
   mode: "direct" | "browser",
   renderPage: RenderPage,
-  furniture: PageFurniture = {}
+  trim: SourceTrim = {}
 ): Promise<ExtractedArticle> => {
+  if (trim.articleApi) {
+    return await fetchFromApi(url, trim.articleApi, trim);
+  }
   let directFailure: unknown = null;
   if (mode === "direct") {
     try {
-      const article = extractArticle(await fetchDirect(url), furniture);
+      const article = extractArticle(await fetchDirect(url), trim);
       if (article) {
         return article;
       }
@@ -42,7 +64,7 @@ export const fetchArticle = async (
   }
   // Some origins refuse Worker subrequests (e.g. Cloudflare 52x) but serve a real browser.
   try {
-    const article = extractArticle(await renderPage(url), furniture);
+    const article = extractArticle(await renderPage(url), trim);
     if (!article) {
       throw new FetchFailureError("no_body", false);
     }

@@ -71,6 +71,7 @@ export const blocNames: Record<string, string> = {
   west: "West",
   russia: "Russia",
   china: "China",
+  dprk: "North Korea",
   iran: "Iran",
   gulf: "Gulf",
   palestine: "Palestine",
@@ -80,6 +81,7 @@ export const blocNames: Record<string, string> = {
   asean: "Southeast Asia",
   africa: "Africa",
   latam: "Latin America",
+  un: "United Nations",
 };
 
 export const blocOrder = Object.keys(blocNames);

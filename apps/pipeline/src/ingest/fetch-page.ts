@@ -48,8 +48,13 @@ const requestWithFallback = async (url: string): Promise<Response> => {
   }
 };
 
-/** Fetches a page's HTML directly over HTTP. */
-export const fetchDirect = async (url: string): Promise<string> => {
+const PAGE_TYPES = ["html", "xml"];
+const JSON_TYPES = ["json"];
+
+const fetchBody = async (
+  url: string,
+  types: readonly string[]
+): Promise<string> => {
   let response: Response;
   try {
     response = await requestWithFallback(url);
@@ -61,7 +66,7 @@ export const fetchDirect = async (url: string): Promise<string> => {
     throw new FetchFailureError(`http_${response.status}`, retryable);
   }
   const type = response.headers.get("content-type") ?? "";
-  if (!(type.includes("html") || type.includes("xml"))) {
+  if (!types.some((accepted) => type.includes(accepted))) {
     throw new FetchFailureError(`content_type: ${type}`, false);
   }
   const length = Number(response.headers.get("content-length") ?? 0);
@@ -69,4 +74,18 @@ export const fetchDirect = async (url: string): Promise<string> => {
     throw new FetchFailureError("too_large", false);
   }
   return await response.text();
+};
+
+/** Fetches a page's HTML directly over HTTP. */
+export const fetchDirect = (url: string): Promise<string> =>
+  fetchBody(url, PAGE_TYPES);
+
+/** Fetches a JSON document directly over HTTP, for sites that serve articles from an API. */
+export const fetchJson = async (url: string): Promise<unknown> => {
+  const body = await fetchBody(url, JSON_TYPES);
+  try {
+    return JSON.parse(body) as unknown;
+  } catch {
+    throw new FetchFailureError("api: malformed json", false);
+  }
 };

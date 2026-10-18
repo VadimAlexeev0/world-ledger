@@ -136,7 +136,7 @@ const stripFurniture = (document: HtmlDocument, strip?: string) => {
 
 // Furniture lines many sites print as plain text inside the body.
 const FURNITURE_LINES = [
-  /^(?:advertisement|story continues below this ad|recommended stories|(?:list of \d+ items)?end of list|continue reading|embed from getty images|listen to this article|powered by speechify|audio by vocalize|share this article|share|leave a comment|(?:read|see) also|also read|read more|related topics|on the same subject|more about)$/iu,
+  /^(?:advertisement|story continues below this ad|recommended stories|(?:list of \d+ items)?end of list|continue reading|embed from getty images|listen to this article|powered by speechify|audio by vocalize|share this article|share|leave a comment|(?:read|see) also|also read|read more|related topics|on the same subject|more about|skip to main content)$/iu,
   /^(?:image|figure) (?:source|caption), /u,
   /^video duration \d/iu,
   /^(?:add .{2,40} as (?:a )?preferred source|prefer .{2,40} on google)$/iu,

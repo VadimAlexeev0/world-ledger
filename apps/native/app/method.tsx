@@ -78,7 +78,8 @@ const Method = () => (
     <Section title="Events, claims and quotes">
       <Paragraph>
         World Ledger reads outlets across the world’s rival blocs, state media
-        from every bloc included. It records what they report as{" "}
+        from every bloc included, and what governments and international bodies
+        say in their own words. It records what they report as{" "}
         <Strong>claims</Strong>, each attributed to whoever made it, and gathers
         the claims about one happening into an <Strong>event</Strong>. Nothing
         is stated as fact on World Ledger’s own authority.
@@ -109,7 +110,8 @@ const Method = () => (
 
     <Section title="Blocs and independent sources">
       <Paragraph>
-        Outlets that share an owner or a state count once: together they are one{" "}
+        Outlets that share an owner or a state count once, and so do a state’s
+        ministries and its media: together they are one{" "}
         <Strong>independent source</Strong>. Each outlet belongs to a{" "}
         <Strong>bloc</Strong>, a coarse geopolitical camp. Agreement across
         rival blocs counts for more than agreement within one, because rivals

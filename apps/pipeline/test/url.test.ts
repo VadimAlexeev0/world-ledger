@@ -17,6 +17,16 @@ describe("canonicalizeUrl", () => {
     );
   });
 
+  it("keeps a query that is a path of its own", () => {
+    expect(
+      canonicalizeUrl(
+        "https://www.mea.gov.in/press-releases?dtl/41886/Ambassador_to_Yemen#top"
+      )
+    ).toBe(
+      "https://www.mea.gov.in/press-releases?dtl/41886/Ambassador_to_Yemen"
+    );
+  });
+
   it("strips tracking params regardless of case", () => {
     expect(
       canonicalizeUrl(
