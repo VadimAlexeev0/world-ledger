@@ -20,12 +20,17 @@ const assertionFrom = (
 const basis = (
   over: Partial<ClaimBasis["claim"]>,
   assertions: ClaimBasis["assertions"],
-  competing: ClaimBasis["competing"] = []
+  competing: ClaimBasis["competing"] = [],
+  judgedSelfAttested: boolean | null = null
 ) =>
   ({
     claim: { highImpact: null, modality: "fact", selfAttested: false, ...over },
     assertions,
     competing,
+    judged:
+      judgedSelfAttested === null
+        ? null
+        : { dimensions: { self_attested: judgedSelfAttested }, incentives: [] },
   }) as unknown as ClaimBasis;
 
 describe("needsJudgement", () => {
@@ -67,5 +72,16 @@ describe("needsJudgement", () => {
     expect(needsJudgement(basis({ selfAttested: true }, crossBloc))).toBe(
       false
     );
+  });
+
+  it("follows the assessor's earlier call on self-attestation over extraction's", () => {
+    const crossBloc = [
+      assertionFrom("ministry", "uk-bbc", "west"),
+      assertionFrom("witness", "ru-state", "russia"),
+    ];
+    expect(needsJudgement(basis({}, crossBloc, [], true))).toBe(false);
+    expect(
+      needsJudgement(basis({ selfAttested: true }, crossBloc, [], false))
+    ).toBe(true);
   });
 });

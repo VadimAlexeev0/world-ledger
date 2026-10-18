@@ -20,7 +20,7 @@ import {
   reporterKey,
   speakerKey,
 } from "@world-ledger/ledger/trust";
-import type { Dimensions } from "@world-ledger/ledger/trust";
+import type { Dimensions, JudgedDimensions } from "@world-ledger/ledger/trust";
 import { stageConfig } from "@world-ledger/llm/config";
 import type { Effort } from "@world-ledger/llm/config";
 import {
@@ -29,7 +29,7 @@ import {
   buildAssessPrompt,
 } from "@world-ledger/llm/prompts/assess";
 import type { AssessClaimInput } from "@world-ledger/llm/prompts/assess";
-import { and, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
 import { sha256 } from "../ingest/url";
 import { labelOverrideFor } from "../label-override";
@@ -37,6 +37,9 @@ import { addMarker } from "../markers";
 import type { Services } from "../services";
 import { THESIS_SETTLE_SECONDS, enqueueTasks } from "./messages";
 import type { TaskMessage } from "./messages";
+
+// Assessments written without the assessor carry this in place of a model.
+const RULES_MODEL = "rules";
 
 const DAY_MS = 86_400_000;
 const FLAP_THRESHOLD = 2;
@@ -222,6 +225,8 @@ export interface ClaimBasis {
   competing: Awaited<ReturnType<typeof loadCompeting>>;
   override: TrustLabel | null;
   basisKey: string;
+  // The assessor's latest judgement, which rules keep while the evidence needs no new one.
+  judged: { dimensions: JudgedDimensions; incentives: unknown } | null;
 }
 
 /** The claim's basis, or null when it is superseded or its evidence was already judged. */
@@ -240,22 +245,38 @@ export const loadBasis = async (
   if (!row || row.claim.supersededBy) {
     return null;
   }
-  const [[latest], assertions, competing, override] = await Promise.all([
-    db
-      .select({ version: assessment.version, basisKey: assessment.basisKey })
-      .from(assessment)
-      .where(
-        and(
-          eq(assessment.targetType, "claim"),
-          eq(assessment.targetId, claimId)
+  const [[latest], [judged], assertions, competing, override] =
+    await Promise.all([
+      db
+        .select({ version: assessment.version, basisKey: assessment.basisKey })
+        .from(assessment)
+        .where(
+          and(
+            eq(assessment.targetType, "claim"),
+            eq(assessment.targetId, claimId)
+          )
         )
-      )
-      .orderBy(desc(assessment.version))
-      .limit(1),
-    loadAssertions(services, claimId),
-    loadCompeting(services, claimId),
-    labelOverrideFor(db, "claim", claimId),
-  ]);
+        .orderBy(desc(assessment.version))
+        .limit(1),
+      db
+        .select({
+          dimensions: assessment.dimensions,
+          incentives: assessment.incentives,
+        })
+        .from(assessment)
+        .where(
+          and(
+            eq(assessment.targetType, "claim"),
+            eq(assessment.targetId, claimId),
+            ne(assessment.model, RULES_MODEL)
+          )
+        )
+        .orderBy(desc(assessment.version))
+        .limit(1),
+      loadAssertions(services, claimId),
+      loadCompeting(services, claimId),
+      labelOverrideFor(db, "claim", claimId),
+    ]);
   const basisKey = await evidenceKey({
     claim: {
       proposition: row.claim.proposition,
@@ -278,6 +299,12 @@ export const loadBasis = async (
     competing,
     override,
     basisKey,
+    judged: judged
+      ? {
+          dimensions: judged.dimensions as JudgedDimensions,
+          incentives: judged.incentives,
+        }
+      : null,
   };
 };
 
@@ -310,17 +337,24 @@ const toAssessClaim = (key: string, basis: ClaimBasis): AssessClaimInput => ({
   },
 });
 
-// The assessor's dimensions that need judgement, at their neutral values; corroboration is
-// clamped from the backing assertions afterwards, contestation comes from the ledger itself.
+// The assessor's judgement stands until evidence needs a new one; whether the proposition is the
+// party's own act is the assessor's call once made, else extraction's.
+const isSelfAttested = (basis: ClaimBasis): boolean =>
+  basis.judged?.dimensions.self_attested ?? basis.claim.selfAttested;
+
+// The dimensions that need judgement: the assessor's last values, or neutral ones for a claim it
+// never judged. Corroboration is clamped from the backing assertions afterwards, so new backing
+// counts in full.
 const ruleDimensions = (basis: ClaimBasis): AssessmentOutput["dimensions"] => ({
-  self_attested: basis.claim.selfAttested,
-  independent_corroboration: "cross_bloc",
+  self_attested: isSelfAttested(basis),
   evidence_proximity: "unknown",
   incentive_alignment: "neutral",
   contestation: "none",
   specificity: "medium",
   plausibility: "medium",
   contradicted_against_interest: false,
+  ...basis.judged?.dimensions,
+  independent_corroboration: "cross_bloc",
 });
 
 /**
@@ -344,13 +378,15 @@ export const needsJudgement = (basis: ClaimBasis): boolean => {
     (a) => a.stance === "asserts" || a.stance === "supports"
   );
   return (
-    !row.selfAttested &&
+    !isSelfAttested(basis) &&
     clampCorroboration("cross_bloc", backing, false) === "cross_bloc"
   );
 };
 
-const RULES_RATIONALE =
-  "Derived by rules from the evidence: who asserts it, from how many independent origins and blocs, and whether anyone disputes it. No assessor judgement was needed.";
+const rulesRationale = (basis: ClaimBasis) =>
+  basis.judged
+    ? "Rederived by rules from the new evidence, keeping the assessor's last judgement of the claim; nothing in the new evidence needed a fresh one."
+    : "Derived by rules from the evidence: who asserts it, from how many independent origins and blocs, and whether anyone disputes it. No assessor judgement was needed.";
 
 export interface JudgeOptions {
   effort?: Effort;
@@ -562,9 +598,10 @@ export const assessClaims = async (
     const byRules = !toJudge.includes(basis);
     const output = byRules
       ? {
-          incentives: [],
+          incentives: (basis.judged?.incentives ??
+            []) as AssessmentOutput["incentives"],
           dimensions: ruleDimensions(basis),
-          rationale: RULES_RATIONALE,
+          rationale: rulesRationale(basis),
         }
       : judged.get(basis.claim.id);
     // oxlint-disable-next-line no-await-in-loop -- each write is a small batch with per-claim follow-ups
@@ -574,7 +611,7 @@ export const assessClaims = async (
           basis,
           output,
           byRules
-            ? { model: "rules", promptVersion: TRUST_RULES_VERSION }
+            ? { model: RULES_MODEL, promptVersion: TRUST_RULES_VERSION }
             : {
                 model: stageConfig.assess.model,
                 promptVersion: ASSESS_PROMPT_VERSION,
