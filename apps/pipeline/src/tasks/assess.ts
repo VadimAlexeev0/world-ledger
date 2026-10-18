@@ -304,6 +304,7 @@ const toAssessClaim = (key: string, basis: ClaimBasis): AssessClaimInput => ({
   competing: basis.competing,
   counts: {
     speakers: new Set(basis.assertions.map((a) => a.speaker)).size,
+    reporters: new Set(basis.assertions.map((a) => a.reporter)).size,
     originGroups: new Set(basis.assertions.map((a) => a.originGroup)).size,
     blocs: new Set(basis.assertions.map((a) => a.bloc)).size,
   },
