@@ -1,4 +1,5 @@
 import { ORPCError } from "@orpc/server";
+import type { Database } from "@world-ledger/db";
 import { invite } from "@world-ledger/db/schema/app";
 import {
   evalResult,
@@ -27,7 +28,7 @@ import {
   uncertaintyMarker,
 } from "@world-ledger/db/schema/ledger";
 import { newId } from "@world-ledger/ledger/ids";
-import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, notLike, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { adminProcedure } from "../index";
@@ -38,6 +39,56 @@ const COST_DAYS = 14;
 const RECENT_RUNS = 20;
 
 const since = (days: number) => new Date(Date.now() - days * DAY_MS);
+
+// Documents with a body bound for processing; skipped copies and scrape failures are not.
+const CAPTURED_STATUSES = [
+  "fetched",
+  "processing",
+  "processed",
+  "failed",
+] as const;
+const RATE_DOCUMENTS = 200;
+const TRIAL_CALL = "%+trial-%";
+
+/**
+ * What processing a captured document costs, measured: the spend since the oldest of the latest
+ * triage calls, over the documents those calls judged (each document is triaged once, rejected
+ * ones included). Event-level work that follows a document's own calls falls in the same span.
+ * Trial calls are left out.
+ */
+const measureDocumentCost = async (db: Database) => {
+  const triaged = await db
+    .select({ at: llmCall.createdAt })
+    .from(llmCall)
+    .where(
+      and(
+        eq(llmCall.stage, "triage"),
+        notLike(llmCall.promptVersion, TRIAL_CALL)
+      )
+    )
+    .orderBy(desc(llmCall.createdAt))
+    .limit(RATE_DOCUMENTS);
+  const from = triaged.at(-1)?.at;
+  if (!from) {
+    return null;
+  }
+  const [spend] = await db
+    .select({ usd: sql<number>`coalesce(sum(${llmCall.costUsd}), 0)` })
+    .from(llmCall)
+    .where(
+      and(
+        gte(llmCall.createdAt, from),
+        notLike(llmCall.promptVersion, TRIAL_CALL)
+      )
+    );
+  const usd = spend?.usd ?? 0;
+  return {
+    documents: triaged.length,
+    usd,
+    from,
+    perDocument: usd / triaged.length,
+  };
+};
 
 const note = z.string().max(500).nullish();
 
@@ -618,6 +669,55 @@ export const adminRouter = {
       ),
     }));
   }),
+
+  // Inflow per source over a window, priced at the measured cost of processing a document: the
+  // owner's sizing of the budget before processing is switched on (2026-10-18). Documents count
+  // by publication time, so a new source's first read of its feed backlog does not inflate a day.
+  // Removed sources are left out: their last documents would count toward a rate they no longer add.
+  intake: adminProcedure
+    .input(z.object({ days: z.number().int().min(1).max(COST_DAYS) }))
+    .handler(async ({ context: { db }, input: { days } }) => {
+      const captured = inArray(document.status, [...CAPTURED_STATUSES]);
+      const [rows, cost] = await Promise.all([
+        db
+          .select({
+            sourceId: source.id,
+            name: source.name,
+            bloc: source.bloc,
+            documents: sql<number>`count(*)`,
+            captured: sql<number>`sum(case when ${captured} then 1 else 0 end)`,
+            skipped: sql<number>`sum(case when ${document.status} = 'skipped' then 1 else 0 end)`,
+            failed: sql<number>`sum(case when ${document.status} = 'scrape_failed' then 1 else 0 end)`,
+            capturedChars: sql<number>`coalesce(sum(case when ${captured} then ${document.bodyChars} end), 0)`,
+          })
+          .from(document)
+          .innerJoin(source, eq(source.id, document.sourceId))
+          .where(
+            and(
+              eq(source.active, true),
+              sql`coalesce(${document.publishedAt}, ${document.discoveredAt}) >= ${since(days).getTime()}`
+            )
+          )
+          .groupBy(source.id),
+        measureDocumentCost(db),
+      ]);
+      const total = (key: "documents" | "captured" | "skipped" | "failed") =>
+        rows.reduce((sum, row) => sum + row[key], 0);
+      const capturedPerDay = total("captured") / days;
+      return {
+        days,
+        sources: rows.toSorted((a, b) => b.captured - a.captured),
+        totals: {
+          documents: total("documents"),
+          captured: total("captured"),
+          skipped: total("skipped"),
+          failed: total("failed"),
+          capturedPerDay,
+        },
+        cost,
+        projectedUsdPerDay: cost ? capturedPerDay * cost.perDocument : null,
+      };
+    }),
 
   cost: adminProcedure.handler(async ({ context: { db } }) => {
     const [daily, recentErrors] = await Promise.all([
