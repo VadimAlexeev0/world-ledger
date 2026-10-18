@@ -5,12 +5,15 @@ export interface TrialVariant {
   effort?: "low" | "medium" | "high";
   // assess: claims per call (default 8).
   batch?: number;
+  // fetch: how the probe reaches the URL, and whether it is a feed rather than an article.
+  mode?: "direct" | "browser";
+  feed?: boolean;
 }
 
 export interface TrialParams {
   name: string;
-  kind: "extract" | "assess" | "integrate";
-  // Document IDs for extract, event IDs for assess and integrate.
+  kind: "extract" | "assess" | "integrate" | "fetch";
+  // Document IDs for extract, event IDs for assess and integrate, URLs for fetch.
   ids: string[];
   variants: TrialVariant[];
 }

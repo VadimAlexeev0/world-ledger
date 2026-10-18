@@ -267,9 +267,8 @@ export class ProcessDocument extends WorkflowEntrypoint<
             lowConfidence:
               placement.action === "attach" && placement.confidence === "low",
             background:
-              extraction.occurrences.find(
-                (o) => o.key === placement.occurrence
-              )?.background === true,
+              extraction.occurrences.find((o) => o.key === placement.occurrence)
+                ?.background === true,
           })
         )
       );

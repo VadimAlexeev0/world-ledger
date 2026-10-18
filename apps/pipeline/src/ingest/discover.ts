@@ -11,7 +11,7 @@ const MAX_ITEM_AGE_MS = 48 * 60 * 60 * 1000;
 // D1 allows 100 bound parameters per statement; a document insert binds 9 per row.
 const INSERT_CHUNK = 10;
 
-const fetchFeed = async (url: string): Promise<string> => {
+export const fetchFeed = async (url: string): Promise<string> => {
   const response = await fetch(url, {
     headers: {
       "user-agent": USER_AGENT,

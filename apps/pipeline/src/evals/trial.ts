@@ -8,6 +8,11 @@ import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import { and, eq, isNull } from "drizzle-orm";
 
+import { fetchArticle } from "../ingest/capture";
+import { fetchFeed } from "../ingest/discover";
+import { parseFeed } from "../ingest/feed";
+import { createRenderPage } from "../ingest/render-page";
+import { sha256 } from "../ingest/url";
 import { replanEvent } from "../ledger/integrate";
 import { loadBody, loadDocument } from "../process/document";
 import { runExtraction } from "../process/extract";
@@ -23,8 +28,16 @@ import type { TrialParams, TrialVariant } from "./trial-params";
 
 const DEFAULT_BATCH = 8;
 
-const trialKey = (params: TrialParams, variant: string, id: string) =>
-  `trials/${params.name}/${variant}/${id}.json`;
+const PROBE_HEAD_CHARS = 800;
+const PROBE_TAIL_CHARS = 300;
+const PROBE_SAMPLE_ITEMS = 8;
+const KEY_HASH_CHARS = 16;
+
+// URLs are hashed into keys; the output carries the URL itself.
+const trialKey = async (params: TrialParams, variant: string, id: string) => {
+  const name = params.kind === "fetch" ? await sha256(id) : id;
+  return `trials/${params.name}/${variant}/${name.slice(0, params.kind === "fetch" ? KEY_HASH_CHARS : undefined)}.json`;
+};
 
 const RETRY = {
   retries: { limit: 1, delay: "30 seconds", backoff: "constant" },
@@ -45,14 +58,14 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
           try {
             const result = await this.runOne(params, variant, id);
             await this.env.DOCUMENTS.put(
-              trialKey(params, variant.name, id),
+              await trialKey(params, variant.name, id),
               JSON.stringify(result)
             );
             return true;
           } catch (error) {
             await this.env.DOCUMENTS.put(
-              trialKey(params, variant.name, id),
-              JSON.stringify({ error: errorMessage(error) })
+              await trialKey(params, variant.name, id),
+              JSON.stringify({ url: id, error: errorMessage(error) })
             );
             return false;
           }
@@ -67,6 +80,9 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
     if (params.kind === "extract") {
       return this.extract(params, variant, id);
     }
+    if (params.kind === "fetch") {
+      return this.probe(variant, id);
+    }
     if (params.kind === "integrate") {
       return replanEvent(createServices(this.env), id, {
         effort: variant.effort,
@@ -74,6 +90,35 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
       });
     }
     return this.assess(params, variant, id);
+  }
+
+  // Source vetting: what the capture path gets from a candidate feed or article on Cloudflare.
+  private async probe(variant: TrialVariant, url: string) {
+    const mode = variant.mode ?? "direct";
+    const renderPage = createRenderPage(this.env.BROWSER);
+    if (variant.feed) {
+      const xml =
+        mode === "browser" ? await renderPage(url) : await fetchFeed(url);
+      const items = parseFeed(xml);
+      return {
+        url,
+        mode,
+        items: items.length,
+        sample: items.slice(0, PROBE_SAMPLE_ITEMS),
+        head: items.length === 0 ? xml.slice(0, PROBE_HEAD_CHARS) : null,
+      };
+    }
+    const article = await fetchArticle(url, mode, renderPage);
+    return {
+      url,
+      mode,
+      title: article.title,
+      byline: article.byline,
+      language: article.language,
+      chars: article.text.length,
+      head: article.text.slice(0, PROBE_HEAD_CHARS),
+      tail: article.text.slice(-PROBE_TAIL_CHARS),
+    };
   }
 
   private async extract(

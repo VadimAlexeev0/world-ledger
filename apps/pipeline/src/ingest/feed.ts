@@ -56,9 +56,38 @@ const atomLink = (value: unknown): string | null => {
   return null;
 };
 
-/** Parses RSS 2.0, RSS 1.0 (RDF) and Atom feeds into article links. */
+interface NewsSitemapEntry {
+  loc?: unknown;
+  lastmod?: unknown;
+  "news:news"?: {
+    "news:title"?: unknown;
+    "news:publication_date"?: unknown;
+  };
+}
+
+// Google News sitemaps: outlets without RSS (Reuters) still list their latest articles here.
+const sitemapItems = (urls: NewsSitemapEntry[]): FeedItem[] =>
+  urls.flatMap((entry) => {
+    const url = text(entry.loc);
+    if (!url?.startsWith("http")) {
+      return [];
+    }
+    const news = entry["news:news"];
+    return [
+      {
+        url,
+        title: text(news?.["news:title"]),
+        publishedAt: date(news?.["news:publication_date"] ?? entry.lastmod),
+      },
+    ];
+  });
+
+/** Parses RSS 2.0, RSS 1.0 (RDF), Atom feeds and news sitemaps into article links. */
 export const parseFeed = (xml: string): FeedItem[] => {
   const doc = parser.parse(xml);
+  if (doc.urlset) {
+    return sitemapItems(asArray(doc.urlset.url as NewsSitemapEntry[]));
+  }
   const rssItems = asArray(doc.rss?.channel?.item ?? doc["rdf:RDF"]?.item);
   if (rssItems.length > 0) {
     return rssItems.flatMap((item) => {

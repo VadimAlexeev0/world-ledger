@@ -22,7 +22,7 @@ export type CaptureResult = "fetched" | "scrape_failed" | "skipped";
 export const bodyKey = (documentId: string): string =>
   `documents/${documentId}.txt`;
 
-const fetchArticle = async (
+export const fetchArticle = async (
   url: string,
   mode: "direct" | "browser",
   renderPage: RenderPage
