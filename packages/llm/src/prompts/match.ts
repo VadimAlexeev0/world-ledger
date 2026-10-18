@@ -1,6 +1,6 @@
 import { escapeData } from "./escape";
 
-export const MATCH_PROMPT_VERSION = "match-1";
+export const MATCH_PROMPT_VERSION = "match-2";
 
 const MATCH_RULES = `An event in World Ledger is one real-world happening, or one developing situation, scoped at the level a reader follows it: "the strike on the Aram fuel depot", "the 2026 Velorian presidential election", "talks between Veloria and Kestria in Geneva". Every document that reports on the same happening must attach to the same event, whatever its language, outlet or angle, including outlets that dispute what happened. Reports of a different happening must not attach, even when the actors, place and topic are the same.
 
@@ -16,11 +16,11 @@ ${MATCH_RULES}
 
 Use only event IDs from the candidate list. Set event_id to null when you create.`;
 
-export const GATE_SYSTEM = `You are the creation gate of World Ledger. An earlier stage decided that an occurrence from a news document needs a new event. Before the event is created, you check it against events created in the last hours, which the earlier stage could not see. Your purpose is to stop duplicate events when several documents about one happening arrive at once.
+export const GATE_SYSTEM = `You are the creation gate of World Ledger. An earlier stage decided that an occurrence from a news document needs a new event, or attached it with low confidence to an older event. Before that decision stands, you check the occurrence against events created in the last hours, which the earlier stage could not see. Your purpose is to stop duplicate events when several documents about one happening arrive at once.
 
 ${MATCH_RULES}
 
-If one of the recent events is the same happening, attach to it. Otherwise create. Use only event IDs from the list.`;
+If one of the recent events is the same happening, attach to it. Otherwise create, and the earlier decision stands. Use only event IDs from the list.`;
 
 export interface EventCandidate {
   id: string;

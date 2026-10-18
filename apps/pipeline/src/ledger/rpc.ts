@@ -20,6 +20,8 @@ export interface CreateEventRequest {
     role: "actor" | "target" | "location" | "affected" | "mentioned";
   }[];
   seenCandidateIds: string[];
+  // The matcher's low-confidence attach: kept unless an event created since fits better.
+  attachTo: string | null;
   publishedAt: string;
   impact: "low" | "medium" | "high" | "critical";
   confidence: "low" | "medium" | "high";

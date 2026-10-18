@@ -43,7 +43,7 @@ It is built as a consumer product. It is operated for, and used only by, the own
 | D22 | Stack | pnpm and a fresh Better-T-Stack project. TanStack Start web, a Hono + oRPC API Worker, Expo native, a pipeline Worker. Deployed with Alchemy. |
 | D23 | Data | One D1 database as the system of record, R2 for source text, Vectorize for retrieval. Volume is about 1–3k documents a day. |
 | D24 | Pipeline | One Workflow per document, plus one integrator Durable Object per event (§6). |
-| D25 | Creation | A **single global CreationGate** Durable Object serializes creation of new events and theses. Attaching to an existing one skips the gate. |
+| D25 | Creation | A **single global CreationGate** Durable Object serializes creation of new events and theses. A confident attach skips the gate; a low-confidence attach passes through it, since it may have lost a race with a fresh event. |
 | D26 | Domain | `worldledger.co.uk` serves web and `api.worldledger.co.uk` serves the API, with cookies shared across subdomains. The `canary` stage uses `canary.` and `api-canary.` with its own cookie prefix. |
 | D27 | Push | A FeedHub Durable Object holds WebSocket (Hibernation API) connections and sends "something changed" pings. Clients re-read the API. |
 | D28 | Auth | Better Auth 1.7. Sign-up is invite-only, with admin and reader roles. |
@@ -288,9 +288,9 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 
 **Creating an event**
 
-- A `create` decision goes through the **global CreationGate**.
-- The gate reruns retrieval, including events created in the last few minutes that aren't yet in Vectorize, and then either redirects to an existing event or creates a new one.
-- Attaches skip the gate.
+- A `create` decision, and a low-confidence `attach`, go through the **global CreationGate**.
+- The gate reruns retrieval, including events created in the last few minutes that aren't yet in Vectorize, and then redirects to a fresh event that fits, or lets the decision stand (creating the event, or keeping the tentative attach).
+- Confident attaches skip the gate.
 
 **Merging**
 

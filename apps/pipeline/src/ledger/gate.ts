@@ -117,7 +117,7 @@ const recheck = async (
   }
 };
 
-/** Rechecks recent events the matcher could not see, then redirects or creates. */
+/** Rechecks recent events the matcher could not see, then redirects, keeps a tentative attach, or creates. */
 export const createOrRedirect = async (
   services: Services,
   request: CreateEventRequest
@@ -160,6 +160,9 @@ export const createOrRedirect = async (
       created: false,
       reason: decision.reason,
     };
+  }
+  if (request.attachTo) {
+    return { eventId: request.attachTo, created: false, reason: "kept" };
   }
   return {
     eventId: await insertEvent(services, request, o, id),

@@ -166,7 +166,11 @@ export class ProcessDocument extends WorkflowEntrypoint<
 
     const placements: (OccurrenceDecision & { eventId: string })[] = [];
     for (const decision of decisions) {
-      if (decision.action === "attach" && decision.eventId) {
+      // A low-confidence attach may have lost a race with an event created moments ago, so it
+      // goes through the gate as creations do.
+      const settled =
+        decision.action === "attach" && decision.confidence !== "low";
+      if (settled && decision.eventId) {
         placements.push({ ...decision, eventId: decision.eventId });
       } else {
         // oxlint-disable-next-line no-await-in-loop -- each creation goes through the global gate in order
@@ -196,6 +200,8 @@ export class ProcessDocument extends WorkflowEntrypoint<
                   return entityId ? [{ entityId, role: p.role }] : [];
                 }),
                 seenCandidateIds: decision.candidateIds,
+                attachTo:
+                  decision.action === "attach" ? decision.eventId : null,
                 publishedAt: (doc?.publishedAt ?? new Date()).toISOString(),
                 impact: triage.impact,
                 confidence: decision.confidence,
