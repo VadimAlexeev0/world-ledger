@@ -38,7 +38,7 @@ describe("extractArticle", () => {
     expect(article?.text).not.toContain("data protection law");
   });
 
-  it("reads marked paragraphs that sit in separate rows between promos", () => {
+  it("reads a body split into marked blocks between promos", () => {
     const html = `<html><body><div class="public-article-content">${row(`Lead paragraph. ${paragraph}`)}<aside>Related: other story</aside>${row(paragraph)}</div>
       <div class="private-article-content">${row(`Closing paragraph. ${paragraph}`)}</div></body></html>`;
     const text = extractArticle(html)?.text ?? "";

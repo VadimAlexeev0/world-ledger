@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { canonicalizeUrl, isSkippedPage } from "../src/ingest/url";
 
 describe("canonicalizeUrl", () => {
-  it("strips tracking params, fragments and trailing slashes", () => {
+  it("strips tracking params and fragments, keeping the path as published", () => {
     expect(
       canonicalizeUrl(
         "https://WWW.Example.com/world/story/?utm_source=rss&b=2&a=1#comments"
       )
-    ).toBe("https://www.example.com/world/story?a=1&b=2");
+    ).toBe("https://www.example.com/world/story/?a=1&b=2");
   });
 
   it("keeps content-bearing query params", () => {

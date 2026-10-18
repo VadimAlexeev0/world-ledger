@@ -22,9 +22,8 @@ export const canonicalizeUrl = (raw: string): string => {
     }
   }
   url.searchParams.sort();
-  if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
-    url.pathname = url.pathname.slice(0, -1);
-  }
+  // The path stays as published: without its trailing slash Al-Masirah answers 404 and Politico
+  // Europe serves a list of related stories.
   return url.toString();
 };
 

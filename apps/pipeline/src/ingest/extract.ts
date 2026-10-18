@@ -36,10 +36,11 @@ const blockText = (html: string): string => {
   return document.body.textContent ?? "";
 };
 
-// Overlays carry long legal or consent text that can outweigh a short article in Readability's
-// scoring (a KVKK notice won over Medyascope's columns). They are never the article.
+// Overlays carry long legal or consent text, and lists of other stories carry their titles and
+// excerpts; either can outweigh a short article in Readability's scoring (a KVKK notice won over
+// Medyascope's columns, four related cards over a Politico Europe report). Neither is the article.
 const OVERLAY_SELECTOR =
-  'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"], [data-elementor-type="popup"]';
+  'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"], [data-elementor-type="popup"], .content-listing';
 const OVERLAY_TOKEN = /^(?:popup|modal|cookie|consent|gdpr)/iu;
 const STRUCTURAL = new Set(["HTML", "BODY", "MAIN", "ARTICLE"]);
 
@@ -72,17 +73,22 @@ const parseDate = (raw: string | null): Date | null => {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
-// Layouts that set every paragraph in its own row between ads and promos, split over public and
-// subscriber sections (Politico): Readability reads the rows as rival articles and keeps one. Such
-// pages mark their paragraphs, which are then read directly.
-const MARKED_PARAGRAPHS = '[data-testid="plain-text-block"]';
-const MIN_MARKED_PARAGRAPHS = 3;
+// Layouts that split the body into blocks between ads and promos (Politico sets each paragraph in
+// its own row, Politico Europe breaks the text around in-story ads): Readability reads the blocks
+// as rival articles and keeps one. Such pages mark the blocks, which are then read together.
+const BODY_BLOCKS = ['[data-testid="plain-text-block"]', ".article__content"];
+const MIN_BODY_BLOCKS = 2;
 
-const markedText = (document: HtmlDocument): string | null => {
-  const paragraphs = [...document.querySelectorAll(MARKED_PARAGRAPHS)];
-  return paragraphs.length >= MIN_MARKED_PARAGRAPHS
-    ? paragraphs.map((p) => p.textContent ?? "").join("\n")
-    : null;
+const splitBodyText = (document: HtmlDocument): string | null => {
+  for (const selector of BODY_BLOCKS) {
+    const blocks = [...document.querySelectorAll(selector)].filter(
+      (block) => !block.parentElement?.closest(selector)
+    );
+    if (blocks.length >= MIN_BODY_BLOCKS) {
+      return blocks.map((block) => blockText(block.innerHTML)).join("\n");
+    }
+  }
+  return null;
 };
 
 /** Extracts the readable article body from a page's HTML. Returns null when no body is found. */
@@ -95,10 +101,10 @@ export const extractArticle = (html: string): ExtractedArticle | null => {
       metaContent(document, 'meta[name="date"]')
   );
   stripOverlays(document);
-  const marked = markedText(document);
+  const split = splitBodyText(document);
   const article = new Readability(document as never).parse();
   const text = normalizeText(
-    marked ?? (article?.content ? blockText(article.content) : "")
+    split ?? (article?.content ? blockText(article.content) : "")
   );
   if (text.length < MIN_BODY_CHARS) {
     return null;
