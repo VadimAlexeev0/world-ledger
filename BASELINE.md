@@ -33,7 +33,7 @@ It is built as a consumer product. It is operated for, and used only by, the own
 | D12 | Event links | Typed edges between events are in V1. |
 | D13 | Taxonomy | Occurrence types are adapted from CAMEO/PLOVER and extended with non-political families. |
 | D14 | Language | Multilingual in, English out. Translation into the reader's language comes later. |
-| D15 | Sources | All world news, including **state-affiliated media from every bloc**, each labelled with its origin group. Full body text is required. Telegram is deferred. |
+| D15 | Sources | All world news, including **state-affiliated media from every bloc**, each labelled with its origin group. Full body text is required. Telegram is deferred. A source must carry original reporting, full text without a paywall, and a distinct viewpoint; outlets that mostly relay wire copy or serve paywall teasers are removed. Regional outlets are read from their home desks. **Scope:** geopolitics and world events, domestic politics, economy and trade with public impact, science, technology and health, disasters and climate. Sport, entertainment, lifestyle, culture and opinion are out. |
 | D16 | Backfill | None. The ledger starts empty at go-live. |
 | D17 | Latency | About **5–10 minutes** from fetch to feed. Updates are batched per event. |
 | D18 | Reporting | Grounded written reports and personalization are a later layer. |
@@ -47,7 +47,7 @@ It is built as a consumer product. It is operated for, and used only by, the own
 | D26 | Domain | `worldledger.co.uk` serves web and `api.worldledger.co.uk` serves the API, with cookies shared across subdomains. The `canary` stage uses `canary.` and `api-canary.` with its own cookie prefix. |
 | D27 | Push | A FeedHub Durable Object holds WebSocket (Hibernation API) connections and sends "something changed" pings. Clients re-read the API. |
 | D28 | Auth | Better Auth 1.7. Sign-up is invite-only, with admin and reader roles. |
-| D29 | Models | All calls go through Cloudflare AI Gateway with the owner's own Anthropic key. Claude Haiku 5.5 is the default for every pipeline stage; Sonnet 5.5 drafts gold labels and proposes bundles. Each stage's model is revisited from evaluation results. |
+| D29 | Models | All calls go through Cloudflare AI Gateway with the owner's own Anthropic key. **Claude Haiku 5.5 runs every pipeline stage, with no fallback model**; Sonnet 5.5 drafts gold labels and proposes bundles. Effort per stage is tuned from real output (§6.9). |
 | D30 | Quality | Evaluation comes first. Claude proposes about 50 gold documents, as bundles, from the first days of ingest. An LLM drafts the labels and the owner corrects them. |
 | D31 | Priority | Quality first. Cost is measured from day one and tuned later. |
 | D32 | Rebuild | The repo is replaced by a fresh scaffold, with no git history kept. This file is carried over. |
@@ -193,7 +193,7 @@ A pure, versioned function in `packages/ledger`. The thresholds are calibrated i
 - `unverified`: a single origin with no other signal.
 - `corroborated`: anything else with independent support.
 
-Independent corroboration is clamped from the backing assertions (`asserts` or `supports`) before the rules run (`rules-2`): one origin group means `none`, and one bloc caps it at `single_bloc`. The model can only lower it. Each assessment records its basis (the claim's `updated_at`), and a rerun is skipped when the basis has not changed.
+Independent corroboration is clamped from the backing assertions (`asserts` or `supports`) before the rules run (`rules-3`): one **original speaker** or one origin group means `none`, and one bloc caps it at `single_bloc`. The model can only lower it. A speaker is the resolved actor entity, else the actor's name; an anonymous label ("officials") is tied to the first outlet that carried it, so the same unnamed officials relayed by ten outlets are one speaker. Each assessment records an **evidence key**: a hash of the claim, each assertion's stance, speaker and provenance, the backing blocs, the competing claims, any override and the rules version. A rerun is skipped when the key has not changed, so repeat coverage of a speaker already counted costs nothing.
 
 ### 5.3 Event level
 
@@ -256,6 +256,8 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
   - assertions: actor mention, relay chain, stance, and the **verbatim reporting span**;
   - mentions.
 - Returning nothing is allowed.
+- Occurrences are what the document reports as news; an earlier happening it only recalls as background is not one. Claims are what belongs in a record of the occurrence, without incidental detail. `durable` marks only lasting propositions about the state of the world, which are what thesis matching considers.
+- Propositions use neutral terms for disputed labels and sovereignty ("the Ukrainian government", "people killed"); the source's own wording stays in the span.
 - **Span check:** after Unicode and whitespace normalization, each span must be an exact substring of the R2 text. Its offsets are recorded. Spans that fail are dropped and logged.
 - Non-English spans are stored in the original language, plus an English translation labelled as a translation.
 - Each call records the model, prompt version, schema version, input hash, tokens and cost.
@@ -296,11 +298,11 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 
 ### 6.6 Integration (EventIntegrator, one per event)
 
-1. The object holds pending extractions for its event. A debounce alarm (3 minutes; 1 minute for a new event; 30 seconds for high-impact hints) loads the event graph from D1. A merged event forwards its pending work to the event it was merged into.
+1. The object holds pending extractions for its event. A debounce alarm (3 minutes; 1 minute for a new event; 30 seconds when a high-impact report creates an event or raises an existing event's impact) loads the event graph from D1. A merged event forwards its pending work to the event it was merged into.
 2. The strong model produces a **write plan**:
    - claim merges and new claims, and the assertions attached to them;
    - competing-claim links;
-   - the change to Current Understanding, and whether it is material;
+   - the change to Current Understanding, and whether it is material (when it is not, the plan leaves understanding, title and summary unchanged instead of rewriting them);
    - event-link proposals, chosen from related events retrieved by the integrator;
    - requests to link claims to theses.
 3. The plan is validated with zod, and every reference is checked to exist or to be created within the same plan. An invalid plan is retried once with the errors; a second failure applies a deterministic fallback (one claim per extracted claim) and writes a marker.
@@ -312,7 +314,8 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 
 **Assessment**
 
-- Runs with adaptive thinking, for each changed claim or thesis. An owner label override (a `correction`) outranks the rules.
+- Runs with adaptive thinking. **One call judges up to eight claims of one event**, so the event context and the reasoning about its parties are shared; each claim is still judged on its own evidence, and a claim the model skips gets one retry, then a marker. An owner label override (a `correction`) outranks the rules.
+- New claims are assessed as soon as they are integrated. Existing claims touched by an integration are reassessed after a 5-minute settle, and only those whose evidence key changed.
 - Inputs: the claim, every assertion with its origin group and relay chain, the competing claims, and the asserting actors' dossiers.
 - Outputs: the §5.1 dimensions, an incentive analysis and a rationale. The rules then assign the label.
 - Thesis reassessment is queued with a 10-minute delay, so a burst of new links or label changes costs one assessment: each later run finds its basis (`basis_updated_at`) already current. Identical messages in one queue batch run once.
@@ -329,13 +332,22 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
 - Each queue has a DLQ. A dead-lettered item writes an uncertainty marker.
 - No document is silently dropped. Each one ends `processed`, `skipped` (with the triage reason) or `failed` (with a marker).
 - A daily budget (`DAILY_BUDGET_USD`, measured from `llm_call`) pauses optional stages, such as thesis matching, at 80% of the budget, and new document processing at 100%. Discovery and fetching never pause. Paused documents are picked up when spend allows, if they are under 24 hours old.
-- A model refusal is retried once on the fallback model; a second refusal fails the step and writes a `refusal` marker. A refused task is acknowledged, not retried. A budget-paused task is requeued with a delay and spends no retry attempt.
-- A cron sweep settles stuck work. A document `processing` for 12 hours ends `failed` with a marker. A `fetched` document older than 24 hours is `skipped` as backlog, but only while a model key exists, so captured samples survive a keyless period. A `discovered` document past its fetch attempts ends `scrape_failed`.
+- A refusal or unusable output is final: the step fails and writes a `refusal` or `stage_failure` marker, because a resend would usually fail the same way and pay again. An answer cut off by the output limit is retried once at the next lower effort. A refused task is acknowledged, not retried. Prompts over 150k characters are refused before the call. A budget-paused task is requeued with a delay and spends no retry attempt.
+- A cron sweep settles stuck work. A document `processing` for 12 hours ends `failed` with a marker. A `fetched` document older than 24 hours is `skipped` as backlog, but only while automatic processing is on, so captured samples survive a period with processing off. A `discovered` document past its fetch attempts ends `scrape_failed`.
 - Event IDs derive from (document, occurrence), so a retried creation step never creates a second event.
 - Vector writes after integration go through an `index_vectors` task, retried on the queue, because Vectorize rate-limits writes. A committed integration never fails on a vector write.
 - A direct fetch that fails falls back to browser rendering (some origins refuse Worker subrequests). A bare domain that fails at the network level is retried on `www.`.
 - Reprocessing is allowed only for `failed` or `skipped` documents that never reached an event.
 - Prompt inputs escape `<`, `>` and `&` in source text, so article text cannot close or open the prompt's XML tags. Extraction input is not escaped, because spans must stay verbatim.
+
+### 6.9 Cost and quality model
+
+Cost is output tokens (mostly thinking) times calls, so spend follows marginal information, not volume. The fan-out units are per document (triage, extract, resolve, match), per new occurrence (gate), per event flush (integrate), per batch of an event's changed claims (assess) and per durable claim (thesis).
+
+- **Before any model call:** discovery drops media pages and out-of-scope sections by URL in the feeds' languages. Capture skips a same-source copy (95% of its 8-character shingles already in an article from the same outlet in the last 72 hours, found by MinHash and checked exactly) and records a body that different headlines share as boilerplate (a paywall notice, a consent pop-up). Cross-source wire copies are kept: the speaker clamp counts them as one voice.
+- **Triage** (low effort) rejects what is out of scope, including opinion.
+- **Trials, not guesses:** effort and prompts are tuned with the `TrialRun` workflow, which runs a stage's variants on chosen inputs and keeps their outputs in R2 without touching the ledger. On the first canary trial, extract-2 cut occurrences by a third and durable claims by half against extract-1. Low effort halved extraction cost again but missed high-impact figures and adopted loaded terms, so extraction stays at medium.
+- **Switch:** `LLM_PROCESSING` (default `off`) holds automatic processing even with a key configured. Admin-chosen documents, evals, corrections and trials still run, within the daily budget.
 
 ## 7. Platform
 
@@ -411,7 +423,7 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 | triage    | Haiku 5.5  | low    |
 | extract   | Haiku 5.5  | medium |
 | resolve   | Haiku 5.5  | low    |
-| match     | Haiku 5.5  | high   |
+| match     | Haiku 5.5  | medium, high for low-confidence decisions |
 | gate      | Haiku 5.5  | high   |
 | integrate | Haiku 5.5  | high   |
 | assess    | Haiku 5.5  | high   |
@@ -419,7 +431,7 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 | label     | Sonnet 5.5 | high   |
 | bundle    | Sonnet 5.5 | high   |
 
-- Every Haiku stage falls back to Sonnet 5.5 on refusal. Every call is recorded in `llm_call` with tokens, cost, latency and stop reason.
+- There is no fallback model (D29). Every call is recorded in `llm_call` with effort, tokens (including cache writes), output length, cost, latency and stop reason; the admin cost page estimates each stage's thinking share from them.
 - AI Gateway metadata tags every call with its stage and reference ID.
 - The daily marker digest (07:00 UTC) is sent through Cloudflare Email Sending to `OWNER_EMAIL`.
 
