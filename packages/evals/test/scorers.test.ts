@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   scoreExtraction,
+  scoreAssessment,
   scoreIntegration,
   scoreMatching,
   scoreSymmetry,
@@ -122,5 +123,20 @@ describe("scoreSymmetry", () => {
     expect(score.pairs).toBe(2);
     expect(score.meanGap).toBe(0.5);
     expect(score.worst).toEqual({ bundleId: "c", mirrorId: "d", gap: 1 });
+  });
+});
+
+describe("scoreAssessment", () => {
+  it("scores agreement over assessed claims and flags overconfidence", () => {
+    const score = scoreAssessment([
+      { expected: "corroborated", actual: "corroborated" },
+      { expected: "unverified", actual: "confirmed" },
+      { expected: "contested", actual: "doubtful" },
+      { expected: "confirmed", actual: null },
+    ]);
+    expect(score.labelled).toBe(4);
+    expect(score.assessed).toBe(3);
+    expect(score.agreement).toBeCloseTo(1 / 3);
+    expect(score.overconfidenceRate).toBeCloseTo(1 / 3);
   });
 });

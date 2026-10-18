@@ -79,6 +79,7 @@ export const evalStages = [
   "resolution",
   "matching",
   "integration",
+  "assessment",
   "symmetry",
 ] as const;
 

@@ -17,6 +17,8 @@ import {
 } from "@world-ledger/db/schema/ledger";
 import {
   meanOf,
+  rangeOverlap,
+  scoreAssessment,
   scoreExtraction,
   scoreIntegration,
   scoreMatching,
@@ -38,11 +40,14 @@ import { and, desc, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
 
 import { loadBody, loadDocument } from "../process/document";
 import { runExtraction } from "../process/extract";
+import { isRefusal } from "../refusal";
 import { createServices } from "../services";
 import type { Services } from "../services";
 
 const DAY_MS = 86_400_000;
 const CANDIDATE_DAYS = 4;
+// A ledger assertion stands for a gold one when it covers half of the shorter span.
+const ASSERTION_MATCH = 0.5;
 const MAX_CANDIDATES = 400;
 
 export type GoldMention = VerifiedExtraction["mentions"][number] & {
@@ -50,8 +55,13 @@ export type GoldMention = VerifiedExtraction["mentions"][number] & {
 };
 
 // Gold labels are verified extractions whose mentions may carry an owner-supplied QID.
-export type GoldExtraction = Omit<VerifiedExtraction, "mentions"> & {
+// Gold labels are verified extractions whose mentions may carry an owner-supplied QID and
+// whose claims may carry the trust label the owner expects the ledger to reach.
+export type GoldExtraction = Omit<VerifiedExtraction, "mentions" | "claims"> & {
   mentions: GoldMention[];
+  claims: (VerifiedExtraction["claims"][number] & {
+    trust_label?: string | null;
+  })[];
 };
 
 /** Proposes gold bundles from recent ingest (D30); drafting labels is a separate run. */
@@ -158,6 +168,20 @@ const draftLabel = async (services: Services, documentId: string) => {
     claims: report.extraction.claims.length,
     dropped: report.spansDropped,
   };
+};
+
+// A refused document is counted, not retried: the model would refuse again (D14).
+const refusalAsSkip = async <T>(
+  work: Promise<T>
+): Promise<T | { refused: true }> => {
+  try {
+    return await work;
+  } catch (error) {
+    if (isRefusal(error)) {
+      return { refused: true };
+    }
+    throw error;
+  }
 };
 
 const scoreDocumentExtraction = async (
@@ -385,6 +409,68 @@ const scoreLedgerSymmetry = async ({ db }: Services) => {
   );
 };
 
+// Each owner-expected label is compared with the ledger claim whose assertion in the same
+// document covers the gold assertion's span best.
+const scoreLedgerAssessment = async ({ db }: Services) => {
+  const labels = await db
+    .select({
+      documentId: goldLabel.documentId,
+      corrected: goldLabel.corrected,
+    })
+    .from(goldLabel)
+    .where(isNotNull(goldLabel.corrected));
+  const expected = labels.flatMap((l) =>
+    (l.corrected as GoldExtraction).claims.flatMap((c) =>
+      c.trust_label
+        ? [{ documentId: l.documentId, claim: c, label: c.trust_label }]
+        : []
+    )
+  );
+  const documentIds = [...new Set(expected.map((e) => e.documentId))];
+  const parts = await Promise.all(
+    chunk(documentIds).map((part) =>
+      db
+        .select({
+          documentId: assertion.documentId,
+          start: assertion.spanStart,
+          end: assertion.spanEnd,
+          label: claim.trustLabel,
+        })
+        .from(assertion)
+        .innerJoin(claim, eq(claim.id, assertion.claimId))
+        .where(
+          and(inArray(assertion.documentId, part), isNull(claim.supersededBy))
+        )
+    )
+  );
+  const rows = parts.flat();
+  return scoreAssessment(
+    expected.map((e) => {
+      let best: { score: number; label: string | null } = {
+        score: 0,
+        label: null,
+      };
+      for (const row of rows) {
+        if (row.documentId === e.documentId) {
+          for (const a of e.claim.assertions) {
+            const score = rangeOverlap(
+              { start: a.span_start, end: a.span_end },
+              row
+            );
+            if (score > best.score) {
+              best = { score, label: row.label };
+            }
+          }
+        }
+      }
+      return {
+        expected: e.label,
+        actual: best.score >= ASSERTION_MATCH ? best.label : null,
+      };
+    })
+  );
+};
+
 /** Runs one evaluation (or label drafting) durably, one step per gold document. */
 export class EvalRun extends WorkflowEntrypoint<Env, { runId: string }> {
   async run(
@@ -428,6 +514,14 @@ export class EvalRun extends WorkflowEntrypoint<Env, { runId: string }> {
         );
         return;
       }
+      if (mode === "assessment") {
+        await finish(
+          await step.do("score", () =>
+            scoreLedgerAssessment(createServices(this.env))
+          )
+        );
+        return;
+      }
       if (mode === "symmetry") {
         await finish(
           await step.do("score", () =>
@@ -448,14 +542,17 @@ export class EvalRun extends WorkflowEntrypoint<Env, { runId: string }> {
         goldDocumentIds(createServices(this.env))
       );
       const scores: ExtractionScore[] = [];
+      let refused = 0;
       for (const documentId of ids) {
         if (mode === "draft_labels") {
           // oxlint-disable-next-line no-await-in-loop -- one durable step per document
-          await step.do(
+          const drafted = await step.do(
             `draft-${documentId}`,
             { retries: { limit: 2, delay: "30 seconds" } },
-            () => draftLabel(createServices(this.env), documentId)
+            () =>
+              refusalAsSkip(draftLabel(createServices(this.env), documentId))
           );
+          refused += "refused" in drafted ? 1 : 0;
         } else {
           // oxlint-disable-next-line no-await-in-loop -- one durable step per document
           const metrics = await step.do(
@@ -463,12 +560,11 @@ export class EvalRun extends WorkflowEntrypoint<Env, { runId: string }> {
             { retries: { limit: 2, delay: "30 seconds" } },
             async () => {
               const services = createServices(this.env);
-              const result = await scoreDocumentExtraction(
-                services,
-                documentId
+              const result = await refusalAsSkip(
+                scoreDocumentExtraction(services, documentId)
               );
-              if (!result) {
-                return null;
+              if (!result || "refused" in result) {
+                return result;
               }
               await services.db
                 .insert(evalResult)
@@ -482,16 +578,19 @@ export class EvalRun extends WorkflowEntrypoint<Env, { runId: string }> {
               return result.metrics;
             }
           );
-          if (metrics) {
+          if (metrics && "refused" in metrics) {
+            refused += 1;
+          } else if (metrics) {
             scores.push(metrics);
           }
         }
       }
       await finish(
         mode === "draft_labels"
-          ? { drafted: ids.length }
+          ? { drafted: ids.length - refused, refused }
           : {
               documents: scores.length,
+              refused,
               claimRecall: meanOf(scores, "claimRecall"),
               claimPrecision: meanOf(scores, "claimPrecision"),
               spanValidity: meanOf(scores, "spanValidity"),

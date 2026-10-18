@@ -76,6 +76,7 @@ export const evalStageNames: Record<EvalStage, string> = {
   resolution: "Resolution",
   matching: "Matching",
   integration: "Integration",
+  assessment: "Assessment",
   symmetry: "Symmetry",
 };
 

@@ -30,6 +30,8 @@ import {
   modalityOrder,
   stanceNames,
   stanceOrder,
+  trustLabelNames,
+  trustLabelOrder,
 } from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
 
@@ -216,6 +218,29 @@ const ClaimEditor = ({
           />
           Durable
         </label>
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-expected`} className={small}>
+            Expected label
+          </label>
+          <NativeSelect
+            id={`${id}-expected`}
+            value={claim.trust_label ?? ""}
+            onChange={(e) =>
+              onChange({
+                ...claim,
+                trust_label: oneOf(trustLabelOrder, e.target.value) ?? null,
+              })
+            }
+            className="w-36"
+          >
+            <option value="">–</option>
+            {trustLabelOrder.map((label) => (
+              <option key={label} value={label}>
+                {trustLabelNames[label]}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
       </div>
       <ol className="space-y-4">
         {claim.assertions.map((assertion, index) => (

@@ -1,4 +1,4 @@
-import type { Modality, Stance } from "./api-types";
+import type { Modality, Stance, TrustLabel } from "./api-types";
 import { isRecord } from "./format";
 
 // The API returns extraction output and gold labels as untyped JSON; these mirror the
@@ -44,6 +44,8 @@ export interface LabelClaim {
   high_impact: string | null;
   durable: boolean;
   assertions: LabelAssertion[];
+  // Gold only: the trust label the owner expects the ledger to reach.
+  trust_label?: TrustLabel | null;
 }
 
 export interface Extraction {

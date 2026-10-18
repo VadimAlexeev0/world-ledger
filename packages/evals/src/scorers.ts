@@ -4,18 +4,24 @@ import { nameKey } from "@world-ledger/ledger/keys";
 type Claim = VerifiedExtraction["claims"][number];
 type Assertion = Claim["assertions"][number];
 
+/** Overlap of two character ranges as a share of the shorter one. */
+export const rangeOverlap = (
+  a: { start: number; end: number },
+  b: { start: number; end: number }
+): number => {
+  const shared = Math.min(a.end, b.end) - Math.max(a.start, b.start);
+  const shorter = Math.min(a.end - a.start, b.end - b.start);
+  return shared > 0 && shorter > 0 ? shared / shorter : 0;
+};
+
 // Two spans refer to the same reporting when they overlap by half of the shorter one.
 const MIN_OVERLAP = 0.5;
 
-const overlap = (a: Assertion, b: Assertion): number => {
-  const shared =
-    Math.min(a.span_end, b.span_end) - Math.max(a.span_start, b.span_start);
-  const shorter = Math.min(
-    a.span_end - a.span_start,
-    b.span_end - b.span_start
+const overlap = (a: Assertion, b: Assertion): number =>
+  rangeOverlap(
+    { start: a.span_start, end: a.span_end },
+    { start: b.span_start, end: b.span_end }
   );
-  return shared > 0 && shorter > 0 ? shared / shorter : 0;
-};
 
 const claimOverlap = (a: Claim, b: Claim): number =>
   Math.max(
@@ -265,6 +271,50 @@ export const scoreSymmetry = (pairs: SymmetryPair[]): SymmetryScore => {
       scored.length
     ),
     worst,
+  };
+};
+
+export interface LabelPair {
+  expected: string;
+  // The ledger claim's label, or null when the claim was not found or not yet assessed.
+  actual: string | null;
+}
+
+export interface AssessmentScore {
+  labelled: number;
+  assessed: number;
+  agreement: number | null;
+  // The costly error: a label stronger than the evidence warrants.
+  overconfidenceRate: number | null;
+}
+
+// How strongly each label vouches for a claim; contested and unverified vouch equally little.
+const labelStrength: Record<string, number> = {
+  doubtful: 0,
+  unverified: 1,
+  contested: 1,
+  corroborated: 2,
+  confirmed: 3,
+};
+
+/** Agreement between owner-expected trust labels and the labels the ledger assigned (§8). */
+export const scoreAssessment = (pairs: LabelPair[]): AssessmentScore => {
+  const assessed = pairs.filter(
+    (p): p is { expected: string; actual: string } => p.actual !== null
+  );
+  return {
+    labelled: pairs.length,
+    assessed: assessed.length,
+    agreement: ratio(
+      assessed.filter((p) => p.actual === p.expected).length,
+      assessed.length
+    ),
+    overconfidenceRate: ratio(
+      assessed.filter(
+        (p) => (labelStrength[p.actual] ?? 0) > (labelStrength[p.expected] ?? 0)
+      ).length,
+      assessed.length
+    ),
   };
 };
 

@@ -434,7 +434,7 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 - follow-ups that should update an existing event or thesis;
 - mirrored symmetry cases.
 
-**Labelling.** A strong model drafts the labels and the owner corrects them in the admin labelling view.
+**Labelling.** A strong model drafts the labels and the owner corrects them in the admin labelling view, optionally giving each claim the trust label the ledger should reach. A refused document is counted and skipped, never retried or allowed to fail the run.
 
 **Scorers.**
 
@@ -444,7 +444,7 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 | Resolution | accuracy, QID accuracy |
 | Matching | attach/create accuracy, duplicate rate |
 | Integration | consolidation (distinct ledger claims per gold claim across a group's documents), competing-claim preservation in adversarial and symmetry bundles |
-| Assessment | label agreement, symmetry (total variation distance between mirrored bundles' label distributions; 0 is symmetric) |
+| Assessment | label agreement and overconfidence rate against the owner's expected label on gold claims (matched to ledger claims by assertion span), symmetry (total variation distance between mirrored bundles' label distributions; 0 is symmetric) |
 
 **Rule.** Every prompt or model change runs the suite, and results are compared against the previous run. Each run records a flat configuration snapshot (model and effort per stage, prompt versions, plan and rules versions); the run page shows metric deltas and changed configuration keys against the last finished run of the same stage.
 
