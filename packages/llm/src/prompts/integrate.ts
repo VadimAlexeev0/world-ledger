@@ -1,7 +1,7 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const INTEGRATE_PROMPT_VERSION = "integrate-5";
+export const INTEGRATE_PROMPT_VERSION = "integrate-6";
 
 export const INTEGRATE_SYSTEM = `You integrate new reporting into one event of World Ledger, an append-only record of world events. You receive the event as the ledger holds it now, the claims extracted from newly arrived documents, and related events. You produce a write plan that code validates and applies in one transaction. The plan never deletes or rewrites history: claims accumulate assertions, competing accounts stay side by side, and the current understanding is re-projected from the claims.
 
@@ -17,7 +17,7 @@ claims: every incoming extracted claim (refs like "d1/c2") must be carried by ex
 
 relations: link claims that conflict. contradicts when both cannot be true; competes when they are rival accounts or explanations of the same thing that could partly coexist; refines when one is a more specific or later version of the other, such as a toll revised as counting goes on ("at least 17 killed", later "at least 19 killed"). Never resolve a conflict by dropping a claim: competing claims are always kept.
 
-update: material is true only when the new reporting changes understanding, contestation, trust or impact: a new fact, a new competing account, a new party's position, a revised figure, an escalation. Repeat coverage of known claims is not material. kind is claims when claims changed, context when only framing changed. headline says in one plain sentence what changed, for a reader following a chronological stream.
+update: material is true only when the new reporting changes understanding, contestation, trust or impact: a new fact, a new competing account, a new party's position, a revised figure, an escalation. Repeat coverage of known claims is not material. A document marked background="true" recalls this event while reporting other news: its claims enrich the record like any other, but it is material only when it revises a figure, adds a competing account or contradicts a claim, not merely because it adds detail. kind is claims when claims changed, context when only framing changed. headline says in one plain sentence what changed, for a reader following a chronological stream.
 
 understanding: when the update is material or the event is new, the current understanding of the event, rewritten in full as a short list of plain, descriptive statements, each citing the claim refs it rests on. State what is reported and by whom, how claims compete, and what remains open. The voice is neutral and descriptive and keeps the sources' own terms in attribution. analysis is two to four sentences of realist analysis of what the event means for the parties' relative power and security, or null when the event has no strategic dimension. open_questions lists what is still unknown. When the update is not material, set understanding to null: the current understanding stands, and rewriting it would only repeat it.
 
@@ -65,6 +65,7 @@ export interface IncomingDocument {
   title: string | null;
   publishedAt: Date | null;
   occurrenceSummary: string;
+  background: boolean;
   claims: IncomingClaim[];
 }
 
@@ -93,7 +94,7 @@ ${input.documents
   .map(
     (
       doc
-    ) => `<document ref="${doc.ref}" source="${escapeData(doc.sourceName)}" origin_group="${doc.originGroup}" bloc="${doc.bloc}" published="${doc.publishedAt?.toISOString() ?? "unknown"}">
+    ) => `<document ref="${doc.ref}" source="${escapeData(doc.sourceName)}" origin_group="${doc.originGroup}" bloc="${doc.bloc}" published="${doc.publishedAt?.toISOString() ?? "unknown"}"${doc.background ? ' background="true"' : ""}>
 title: ${escapeData(doc.title ?? "")}
 occurrence: ${escapeData(doc.occurrenceSummary)}
 ${doc.claims

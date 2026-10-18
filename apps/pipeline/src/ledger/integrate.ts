@@ -74,6 +74,8 @@ interface IncomingContext {
   };
   occurrenceKey: string;
   occurrenceSummary: string;
+  // The document recalls this happening to explain other news.
+  background: boolean;
   claims: VerifiedClaim[];
   ref: string;
 }
@@ -143,6 +145,8 @@ const loadIncoming = async (
         doc,
         occurrenceKey: item.occurrenceKey,
         occurrenceSummary: occurrence.summary,
+        // Extractions before extract-4 carry no flag: they recorded news only.
+        background: occurrence.background === true,
         claims: output.claims.filter(
           (c) => c.occurrence === item.occurrenceKey
         ),
@@ -247,6 +251,7 @@ const toPromptDocuments = (incoming: IncomingContext[]): IncomingDocument[] =>
     title: item.doc.title,
     publishedAt: item.doc.publishedAt,
     occurrenceSummary: item.occurrenceSummary,
+    background: item.background,
     claims: item.claims.map((c) => ({
       ref: `${item.ref}/${c.key}`,
       proposition: c.proposition,
@@ -520,6 +525,20 @@ const nextUnderstanding = (
       }
     : current;
 
+// Background recaps enrich the record quietly: an event known only from them stays out of the
+// stream until news reporting reaches it, and on a news event they count only when the plan
+// finds them material.
+export const streamStatus = (s: {
+  wasBackground: boolean;
+  isFirst: boolean;
+  newsArrived: boolean;
+  planned: boolean;
+}) => {
+  const background = s.wasBackground && !s.newsArrived;
+  const firstNews = s.newsArrived && (s.isFirst || s.wasBackground);
+  return { background, material: !background && (firstNews || s.planned) };
+};
+
 const buildWrite = async (ctx: WriteContext): Promise<Write> => {
   const {
     services,
@@ -597,7 +616,12 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
   const escalated =
     !isFirst &&
     impacts.indexOf(plan.event.impact) > impacts.indexOf(current.impact);
-  const material = isFirst || plan.update.material || escalated;
+  const { background, material } = streamStatus({
+    wasBackground: current.background,
+    isFirst,
+    newsArrived: incoming.some((item) => !item.background),
+    planned: plan.update.material || escalated,
+  });
   statements.push(
     db
       .update(event)
@@ -607,6 +631,7 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
         impact: plan.event.impact,
         boundaryConfidence: plan.event.boundary_confidence,
         understanding,
+        background,
         lastMaterialAt: material ? now : current.lastMaterialAt,
         updatedAt: now,
       })

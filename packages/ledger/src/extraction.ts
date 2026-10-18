@@ -37,6 +37,8 @@ export const extractionSchema = z.object({
       time_start: z.string(),
       time_end: z.string().nullable(),
       time_precision: z.enum(timePrecisions),
+      // Recalled to explain the news rather than reported as news.
+      background: z.boolean(),
       participants: z.array(
         z.object({ mention: z.string(), role: z.enum(eventEntityRoles) })
       ),

@@ -66,6 +66,7 @@ const ExtractionView = ({ extraction }: { extraction: Extraction }) => (
                 o.type,
                 [o.place, o.country].filter(Boolean).join(", "),
                 `${o.time_start} (${o.time_precision})`,
+                o.background ? "background" : "news",
               ]}
             />
             {o.participants.length > 0 ? (

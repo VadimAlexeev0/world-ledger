@@ -22,6 +22,8 @@ export interface LabelOccurrence {
   time_start: string;
   time_end: string | null;
   time_precision: string;
+  // Absent on extractions before extract-4, which recorded news only.
+  background?: boolean;
   participants: { mention: string; role: string }[];
 }
 

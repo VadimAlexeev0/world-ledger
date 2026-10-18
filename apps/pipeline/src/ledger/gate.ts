@@ -69,6 +69,7 @@ const insertEvent = async (
       timePrecision: o.time_precision,
       impact: request.impact,
       boundaryConfidence: request.confidence,
+      background: o.background === true,
     })
     .onConflictDoNothing();
   for (const { entityId, role } of request.roles) {

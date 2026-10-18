@@ -171,6 +171,10 @@ export const event = sqliteTable(
     originGroupCount: integer("origin_group_count").notNull().default(0),
     mergedInto: text("merged_into"),
     lastMaterialAt: integer("last_material_at", { mode: "timestamp_ms" }),
+    // Known only from later documents recalling it; cleared when news reporting attaches.
+    background: integer("background", { mode: "boolean" })
+      .notNull()
+      .default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

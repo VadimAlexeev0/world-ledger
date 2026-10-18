@@ -259,7 +259,10 @@ cron ─► discover (per source) ─► Queue:fetch ─► fetch + extract body
   - assertions: actor mention, relay chain, stance, and the **verbatim reporting span**;
   - mentions.
 - Returning nothing is allowed.
-- Occurrences are what the document reports as news; an earlier happening it only recalls as background is not one. Claims are what belongs in a record of the occurrence, without incidental detail. `durable` marks only lasting propositions about the state of the world, which are what thesis matching considers.
+- Extraction is **full**: every proposition the document reports, with its detail and context and the outlet's own framing, and no claim cap. Only restatements within the document are left out.
+- Occurrences are the news the document reports and every earlier or ongoing happening it recalls with any detail, marked `background`. A background occurrence attaches to the past event it recalls, or creates that event dated in the past and marked as known only from background reporting. Recaps count as assertions like any other; the speaker clamp collapses repetition of earlier reports.
+- Background enriches the record quietly: an event known only from background stays out of the stream until news reporting reaches it, and background on a news event enters the stream only when it is material (a revised figure, a competing account, a contradiction).
+- `durable` marks only lasting propositions about the state of the world, which are what thesis matching considers.
 - Propositions keep the source's own words: a loaded or disputed term is never swapped for a neutral one, and a speaker's term goes in quotation marks so it reads as theirs. Quoted speech stays verbatim. Rewriting sources into neutral terms was tried in extract-2 and dropped as whitewashing.
 - **Span check:** after Unicode and whitespace normalization, each span must be an exact substring of the R2 text. Its offsets are recorded. Spans that fail are dropped and logged.
 - Non-English spans are stored in the original language, plus an English translation labelled as a translation.

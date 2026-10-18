@@ -65,6 +65,7 @@ export const occurrenceForMatch = (
     country: o.country,
     timeStart: o.time_start,
     timePrecision: o.time_precision,
+    background: o.background === true,
     participants: o.participants.map(
       (p) => `${names.get(p.mention) ?? p.mention} (${p.role})`
     ),

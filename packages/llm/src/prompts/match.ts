@@ -1,10 +1,12 @@
 import { escapeData } from "./escape";
 
-export const MATCH_PROMPT_VERSION = "match-2";
+export const MATCH_PROMPT_VERSION = "match-3";
 
 const MATCH_RULES = `An event in World Ledger is one real-world happening, or one developing situation, scoped at the level a reader follows it: "the strike on the Aram fuel depot", "the 2026 Velorian presidential election", "talks between Veloria and Kestria in Geneva". Every document that reports on the same happening must attach to the same event, whatever its language, outlet or angle, including outlets that dispute what happened. Reports of a different happening must not attach, even when the actors, place and topic are the same.
 
 Attach when the occurrence is the same happening as a candidate event: same core action, compatible time and place, overlapping participants. A follow-up that adds information, a casualty update, a denial, a reaction or an official statement about the happening attaches to it.
+
+An occurrence marked background is an earlier or ongoing happening the document recalls while reporting other news. It attaches to the event for that happening when a candidate is it, even when the recalled date is vaguer than the event's; otherwise it creates the past event.
 
 Create when no candidate is that happening. A new strike on another day, a second round of talks, a retaliation, or a response that is itself a distinct happening (a sanctions package announced in response to an attack) is a new event, even though it is related; later stages link related events.
 
@@ -42,6 +44,7 @@ export interface OccurrenceForMatch {
   country: string | null;
   timeStart: string;
   timePrecision: string;
+  background: boolean;
   participants: string[];
   claims: string[];
 }
@@ -57,7 +60,7 @@ understanding: ${escapeData(c.summary)}
 
 export const formatOccurrence = (
   o: OccurrenceForMatch
-): string => `<occurrence key="${o.key}">
+): string => `<occurrence key="${o.key}"${o.background ? ' background="true"' : ""}>
 type: ${o.type}
 when: ${o.timeStart} (${o.timePrecision})
 where: ${escapeData([o.place, o.country].filter(Boolean).join(", ") || "unknown")}
