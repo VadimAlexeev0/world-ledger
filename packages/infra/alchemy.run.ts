@@ -125,6 +125,10 @@ export const pipeline = Cloudflare.Worker(
         DAILY_BUDGET_USD: Config.String("DAILY_BUDGET_USD").pipe(
           Config.withDefault("10")
         ),
+        // Unattended model spend is opt-in per stage: "on" lets the pipeline process what it fetches.
+        LLM_PROCESSING: Config.String("LLM_PROCESSING").pipe(
+          Config.withDefault("off")
+        ),
       },
       dev: { port: 3002 },
     };

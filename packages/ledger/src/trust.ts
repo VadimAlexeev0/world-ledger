@@ -1,7 +1,9 @@
 import type { TrustLabel } from "@world-ledger/db/schema/ledger";
 import { z } from "zod";
 
-export const TRUST_RULES_VERSION = "rules-2";
+import { nameKey } from "./keys";
+
+export const TRUST_RULES_VERSION = "rules-3";
 
 export const corroborationValues = [
   "none",
@@ -54,18 +56,54 @@ const CORROBORATION_RANK: Record<Corroboration, number> = {
   cross_bloc: 2,
 };
 
+// Labels that name no one in particular: two outlets' "officials" are only the same people
+// when they came through the same reporter.
+export const ANONYMOUS_ACTOR =
+  /\b(?:sources?|officials?|reports?|residents?|witnesses?|people)\b/iu;
+
+export interface SpeakerAssertion {
+  actorEntityId: string | null;
+  // The relay chain as stored: the actor first, the publishing outlet last.
+  relayChain: { label: string }[];
+}
+
 /**
- * The model may judge corroboration lower than the sources allow (ten outlets quoting one
- * ministry is none), never higher: one origin group is none, one bloc is at most single_bloc.
+ * Who originally said it, for counting independent sources. A resolved actor is itself; a named
+ * but unresolved one is its name; an anonymous one is tied to the first reporter that carried it,
+ * so wire copy republished by many outlets is still one speaker.
+ */
+export const speakerKey = (a: SpeakerAssertion): string => {
+  if (a.actorEntityId) {
+    return a.actorEntityId;
+  }
+  const [actor, ...carriers] = a.relayChain;
+  const label = nameKey(actor?.label ?? "");
+  if (!ANONYMOUS_ACTOR.test(label)) {
+    return label;
+  }
+  return `${label}|${nameKey(carriers[0]?.label ?? "")}`;
+};
+
+export interface BackingAssertion {
+  speaker: string;
+  originGroup: string;
+  bloc: string;
+}
+
+/**
+ * The model may judge corroboration lower than the sources allow, never higher. Independence
+ * needs two original speakers carried by two origin groups: ten outlets quoting one ministry,
+ * or one outlet quoting two people, is none. One bloc is at most single_bloc.
  */
 export const clampCorroboration = (
   judged: Corroboration,
-  backing: { originGroup: string; bloc: string }[]
+  backing: BackingAssertion[]
 ): Corroboration => {
+  const speakers = new Set(backing.map((b) => b.speaker)).size;
   const origins = new Set(backing.map((b) => b.originGroup)).size;
   const blocs = new Set(backing.map((b) => b.bloc)).size;
   let ceiling: Corroboration = "cross_bloc";
-  if (origins <= 1) {
+  if (speakers <= 1 || origins <= 1) {
     ceiling = "none";
   } else if (blocs <= 1) {
     ceiling = "single_bloc";

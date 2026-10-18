@@ -23,11 +23,7 @@ const sse = (events: { event: string; data: unknown }[]): Response =>
     { headers: { "content-type": "text/event-stream" } }
   );
 
-const message = (
-  text: string,
-  stopReason: string,
-  model = "claude-haiku-5-5"
-) =>
+const message = (text: string, stopReason: string) =>
   sse([
     {
       event: "message_start",
@@ -37,7 +33,7 @@ const message = (
           id: "msg_1",
           type: "message",
           role: "assistant",
-          model,
+          model: "claude-haiku-5-5",
           content: [],
           stop_reason: null,
           stop_sequence: null,
@@ -134,13 +130,30 @@ describe("createLlm", () => {
     vi.unstubAllGlobals();
   });
 
-  it("falls back to another model once on refusal", async () => {
+  it("retries a truncated answer once at lower effort", async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(message("", "refusal"))
-      .mockResolvedValueOnce(
-        message('{"answer":"ok"}', "end_turn", "claude-sonnet-5-5")
-      );
+      .mockResolvedValueOnce(message("", "max_tokens"))
+      .mockResolvedValueOnce(message('{"answer":"ok"}', "end_turn"));
+    vi.stubGlobal("fetch", fetchMock);
+    const llm = createLlm({ apiKey: "test" });
+    await expect(
+      llm.run({
+        stage: "extract",
+        promptVersion: "t",
+        system: "s",
+        prompt: "p",
+        schema,
+        effort: "medium",
+      })
+    ).resolves.toEqual({ answer: "ok" });
+    const second = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
+    expect(second.output_config.effort).toBe("low");
+    vi.unstubAllGlobals();
+  });
+
+  it("surfaces refusals without a second call", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(message("", "refusal")));
     vi.stubGlobal("fetch", fetchMock);
     const llm = createLlm({ apiKey: "test" });
     await expect(
@@ -151,27 +164,8 @@ describe("createLlm", () => {
         prompt: "p",
         schema,
       })
-    ).resolves.toEqual({ answer: "ok" });
-    const second = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
-    expect(second.model).toBe("claude-sonnet-5-5");
-    vi.unstubAllGlobals();
-  });
-
-  it("surfaces refusals when no fallback remains", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => Promise.resolve(message("", "refusal")))
-    );
-    const llm = createLlm({ apiKey: "test" });
-    await expect(
-      llm.run({
-        stage: "label",
-        promptVersion: "t",
-        system: "s",
-        prompt: "p",
-        schema,
-      })
     ).rejects.toBeInstanceOf(LlmRefusalError);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
   });
 });

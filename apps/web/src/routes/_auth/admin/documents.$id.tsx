@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@world-ledger/ui/components/table";
-import { ArrowUpRightIcon, RotateCcwIcon } from "lucide-react";
+import { ArrowUpRightIcon, PlayIcon, RotateCcwIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import AdminTitle from "@/components/admin-title";
@@ -140,6 +140,20 @@ const DocumentPage = () => {
     })
   );
 
+  const processDoc = useMutation(
+    orpc.admin.documents.process.mutationOptions({
+      onSuccess: ({ started, reason }) => {
+        if (started > 0) {
+          toast.success("Processing");
+        } else {
+          toast.error(reason ?? "Not started");
+        }
+        queryClient.invalidateQueries({ queryKey: orpc.admin.documents.key() });
+      },
+      onError: (error) => toast.error(error.message),
+    })
+  );
+
   if (query.isPending) {
     return <ArticleSkeleton width="wide" />;
   }
@@ -172,6 +186,17 @@ const DocumentPage = () => {
               Original
               <ArrowUpRightIcon aria-hidden="true" />
             </a>
+            {doc.status === "fetched" ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => processDoc.mutate({ documentIds: [doc.id] })}
+                disabled={processDoc.isPending}
+              >
+                <PlayIcon aria-hidden="true" />
+                Process
+              </Button>
+            ) : null}
             <Button
               size="sm"
               onClick={() => reprocess.mutate({ documentId: doc.id })}

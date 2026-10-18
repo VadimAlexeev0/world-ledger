@@ -16,6 +16,7 @@ import {
   TRUST_RULES_VERSION,
   clampCorroboration,
   deriveTrustLabel,
+  speakerKey,
 } from "@world-ledger/ledger/trust";
 import type { Dimensions } from "@world-ledger/ledger/trust";
 import { stageConfig } from "@world-ledger/llm/config";
@@ -26,6 +27,7 @@ import {
 } from "@world-ledger/llm/prompts/assess";
 import { and, desc, eq, gte, inArray, isNull, or, sql } from "drizzle-orm";
 
+import { sha256 } from "../ingest/url";
 import { labelOverrideFor } from "../label-override";
 import { addMarker } from "../markers";
 import type { Services } from "../services";
@@ -46,6 +48,43 @@ const provenanceHealth = (
   }
   return states.every((s) => s === "complete") ? "complete" : "partial";
 };
+
+interface EvidenceBasis {
+  claim: { proposition: string; modality: string; highImpact: string | null };
+  assertions: {
+    stance: string;
+    speaker: string;
+    provenance: string;
+    bloc: string;
+  }[];
+  competing: { id: string; kind: string }[];
+  override: string | null;
+}
+
+const sortedUnique = (values: string[]) => [...new Set(values)].toSorted();
+
+/**
+ * Everything the assessment depends on, reduced to what can change a judgement: who says what
+ * with which stance, from which blocs, against which competing claims. Another outlet repeating
+ * a speaker already counted leaves it unchanged, so repeat coverage costs no reassessment (D5).
+ */
+const evidenceKey = (basis: EvidenceBasis): Promise<string> =>
+  sha256(
+    JSON.stringify({
+      claim: basis.claim,
+      assertions: sortedUnique(
+        basis.assertions.map((a) => `${a.stance}|${a.speaker}|${a.provenance}`)
+      ),
+      blocs: sortedUnique(
+        basis.assertions
+          .filter((a) => a.stance === "asserts" || a.stance === "supports")
+          .map((a) => a.bloc)
+      ),
+      competing: sortedUnique(basis.competing.map((c) => `${c.id}|${c.kind}`)),
+      override: basis.override,
+      rules: TRUST_RULES_VERSION,
+    })
+  );
 
 const loadCompeting = async ({ db }: Services, claimId: string) => {
   const relations = await db
@@ -76,7 +115,14 @@ const loadCompeting = async ({ db }: Services, claimId: string) => {
       (o) => o.id === (r.claimId === claimId ? r.otherClaimId : r.claimId)
     );
     return other
-      ? [{ proposition: other.proposition, kind: r.kind, label: other.label }]
+      ? [
+          {
+            id: other.id,
+            proposition: other.proposition,
+            kind: r.kind,
+            label: other.label,
+          },
+        ]
       : [];
   });
 };
@@ -151,21 +197,18 @@ export const assessClaim = async (
     return;
   }
   const [latest] = await db
-    .select({ version: assessment.version, basis: assessment.basisUpdatedAt })
+    .select({ version: assessment.version, basisKey: assessment.basisKey })
     .from(assessment)
     .where(
       and(eq(assessment.targetType, "claim"), eq(assessment.targetId, claimId))
     )
     .orderBy(desc(assessment.version))
     .limit(1);
-  // Idempotent: the latest assessment already saw this version of the claim's evidence.
-  if (latest && latest.basis >= row.claim.updatedAt) {
-    return;
-  }
 
-  const assertions = await db
+  const rows = await db
     .select({
       stance: assertion.stance,
+      actorEntityId: assertion.actorEntityId,
       actor: assertion.actorLabel,
       actorType: entity.type,
       actorCountry: entity.country,
@@ -182,7 +225,25 @@ export const assessClaim = async (
     .innerJoin(source, eq(source.id, assertion.sourceId))
     .leftJoin(entity, eq(entity.id, assertion.actorEntityId))
     .where(eq(assertion.claimId, claimId));
-  const competing = await loadCompeting(services, claimId);
+  const assertions = rows.map((a) => ({ ...a, speaker: speakerKey(a) }));
+  const [competing, override] = await Promise.all([
+    loadCompeting(services, claimId),
+    labelOverrideFor(db, "claim", claimId),
+  ]);
+  const basisKey = await evidenceKey({
+    claim: {
+      proposition: row.claim.proposition,
+      modality: row.claim.modality,
+      highImpact: row.claim.highImpact,
+    },
+    assertions,
+    competing,
+    override,
+  });
+  // The latest assessment already judged this evidence: nothing it depends on has changed.
+  if (latest?.basisKey === basisKey) {
+    return;
+  }
 
   const output = await llm.run({
     stage: "assess",
@@ -213,6 +274,7 @@ export const assessClaim = async (
       })),
       competing,
       counts: {
+        speakers: new Set(assertions.map((a) => a.speaker)).size,
         originGroups: new Set(assertions.map((a) => a.originGroup)).size,
         blocs: new Set(assertions.map((a) => a.bloc)).size,
       },
@@ -232,9 +294,7 @@ export const assessClaim = async (
     ),
     provenance_health: provenanceHealth(assertions.map((a) => a.provenance)),
   };
-  const label =
-    (await labelOverrideFor(db, "claim", claimId)) ??
-    deriveTrustLabel(dimensions);
+  const label = override ?? deriveTrustLabel(dimensions);
   const previous = row.claim.trustLabel;
   const now = new Date();
   await db.batch([
@@ -251,6 +311,7 @@ export const assessClaim = async (
       model: stageConfig.assess.model,
       promptVersion: ASSESS_PROMPT_VERSION,
       basisUpdatedAt: row.claim.updatedAt,
+      basisKey,
     }),
     // Raw SQL: the label is derived state and must not bump updated_at, which tracks evidence.
     db.run(sql`update claim set trust_label = ${label},

@@ -1,5 +1,5 @@
 import { document } from "@world-ledger/db/schema/ingest";
-import { claim, event } from "@world-ledger/db/schema/ledger";
+import { event, impacts } from "@world-ledger/db/schema/ledger";
 import { DurableObject } from "cloudflare:workers";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
@@ -21,6 +21,9 @@ const MAX_BATCH = 8;
 const MAX_FAILURES = 4;
 const RETRY_BASE_MS = 60 * SECOND_MS;
 const MESSAGE_CHARS = 500;
+
+const isUrgent = (impact: PendingItem["impact"]) =>
+  impact === "high" || impact === "critical";
 
 const itemKey = (item: PendingItem) =>
   `${item.documentId}/${item.occurrenceKey}`;
@@ -101,17 +104,22 @@ export class EventIntegrator
     return this.serialize(() => this.flush());
   }
 
+  // Speed matters for the first report of a happening and for an escalation, not for the
+  // fortieth report on a busy event: those wait for the normal batch, which costs one plan.
   private async delayFor(item: PendingItem): Promise<number> {
-    if (item.impact === "high" || item.impact === "critical") {
-      return URGENT_DELAY_MS;
-    }
     const { db } = createServices(this.env);
-    const [existing] = await db
-      .select({ id: claim.id })
-      .from(claim)
-      .where(eq(claim.eventId, item.eventId))
+    const [current] = await db
+      .select({ impact: event.impact, documents: event.documentCount })
+      .from(event)
+      .where(eq(event.id, item.eventId))
       .limit(1);
-    return existing ? DEBOUNCE_MS : NEW_EVENT_DELAY_MS;
+    // Document counts are written by integration, so zero means nothing has been integrated yet.
+    if (!current || current.documents === 0) {
+      return isUrgent(item.impact) ? URGENT_DELAY_MS : NEW_EVENT_DELAY_MS;
+    }
+    const escalates =
+      impacts.indexOf(item.impact) > impacts.indexOf(current.impact);
+    return escalates && isUrgent(item.impact) ? URGENT_DELAY_MS : DEBOUNCE_MS;
   }
 
   private async flush(): Promise<void> {

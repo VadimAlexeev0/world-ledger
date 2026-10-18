@@ -13,15 +13,20 @@ export const stages = [
 
 export type Stage = (typeof stages)[number];
 
-export type Effort = "low" | "medium" | "high" | "xhigh" | "max";
+export const efforts = ["low", "medium", "high", "xhigh", "max"] as const;
+
+export type Effort = (typeof efforts)[number];
+
+export const lowerEffort = (effort: Effort): Effort | null =>
+  efforts[efforts.indexOf(effort) - 1] ?? null;
 
 export interface StageConfig {
   model: string;
   effort: Effort;
   // Thinking counts toward max_tokens, so budgets leave room for it.
   maxTokens: number;
-  // Used once when the primary model refuses.
-  fallbackModel: string | null;
+  // A decision the model marks as low confidence is rerun once at this effort.
+  escalatedEffort?: Effort;
 }
 
 export const HAIKU = "claude-haiku-5-5";
@@ -33,61 +38,53 @@ export const stageConfig: Record<Stage, StageConfig> = {
     model: HAIKU,
     effort: "low",
     maxTokens: 4000,
-    fallbackModel: SONNET,
   },
   extract: {
     model: HAIKU,
     effort: "medium",
     maxTokens: 32_000,
-    fallbackModel: SONNET,
   },
   resolve: {
     model: HAIKU,
     effort: "low",
     maxTokens: 8000,
-    fallbackModel: SONNET,
   },
+  // Most placements are clear; the model's own low confidence buys a second, deeper look.
   match: {
     model: HAIKU,
-    effort: "high",
+    effort: "medium",
+    escalatedEffort: "high",
     maxTokens: 16_000,
-    fallbackModel: SONNET,
   },
   gate: {
     model: HAIKU,
     effort: "high",
     maxTokens: 8000,
-    fallbackModel: SONNET,
   },
   integrate: {
     model: HAIKU,
     effort: "high",
     maxTokens: 32_000,
-    fallbackModel: SONNET,
   },
   assess: {
     model: HAIKU,
     effort: "high",
     maxTokens: 24_000,
-    fallbackModel: SONNET,
   },
   thesis: {
     model: HAIKU,
     effort: "medium",
     maxTokens: 8000,
-    fallbackModel: SONNET,
   },
   label: {
     model: SONNET,
     effort: "high",
     maxTokens: 32_000,
-    fallbackModel: null,
   },
   bundle: {
     model: SONNET,
     effort: "high",
     maxTokens: 16_000,
-    fallbackModel: null,
   },
 };
 
@@ -101,7 +98,7 @@ interface Price {
 // USD per million tokens, short-prompt tier (prompts stay under 100k tokens).
 const prices: Record<string, Price> = {
   [HAIKU]: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
-  [SONNET]: { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
+  [SONNET]: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
 };
 
 const PER_MILLION = 1_000_000;

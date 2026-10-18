@@ -538,6 +538,8 @@ export const assessment = sqliteTable(
     basisUpdatedAt: integer("basis_updated_at", {
       mode: "timestamp_ms",
     }).notNull(),
+    // Hash of the evidence a claim assessment judged; the same key means nothing to reassess.
+    basisKey: text("basis_key"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -649,6 +651,7 @@ export interface IntegrationEffects {
   material: boolean;
   title: string;
   summary: string;
+  reindex: boolean;
   duplicates: { eventId: string; reason: string }[];
   fallbackErrors: string[] | null;
 }
@@ -665,6 +668,10 @@ export const llmCall = sqliteTable(
     inputTokens: integer("input_tokens").notNull(),
     outputTokens: integer("output_tokens").notNull(),
     cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+    effort: text("effort"),
+    // Visible output length; output tokens beyond it went to thinking.
+    outputChars: integer("output_chars").notNull().default(0),
     costUsd: real("cost_usd").notNull(),
     latencyMs: integer("latency_ms").notNull(),
     stopReason: text("stop_reason"),

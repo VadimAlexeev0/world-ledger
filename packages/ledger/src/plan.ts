@@ -8,14 +8,16 @@ import {
 } from "@world-ledger/db/schema/ledger";
 import { z } from "zod";
 
-export const PLAN_VERSION = "plan-1";
+export const PLAN_VERSION = "plan-2";
 
 const NEW_PREFIX = "new:";
 
 export const writePlanSchema = z.object({
+  // Title, summary and understanding are null when the update changes nothing a reader sees:
+  // repeat coverage then costs no rewrite, and the event keeps its current text.
   event: z.object({
-    title: z.string(),
-    summary: z.string(),
+    title: z.string().nullable(),
+    summary: z.string().nullable(),
     impact: z.enum(impacts),
     boundary_confidence: z.enum(levels),
   }),
@@ -39,13 +41,15 @@ export const writePlanSchema = z.object({
       rationale: z.string(),
     })
   ),
-  understanding: z.object({
-    statements: z.array(
-      z.object({ text: z.string(), claims: z.array(z.string()) })
-    ),
-    open_questions: z.array(z.string()),
-    analysis: z.string().nullable(),
-  }),
+  understanding: z
+    .object({
+      statements: z.array(
+        z.object({ text: z.string(), claims: z.array(z.string()) })
+      ),
+      open_questions: z.array(z.string()),
+      analysis: z.string().nullable(),
+    })
+    .nullable(),
   update: z.object({
     material: z.boolean(),
     kind: z.enum(["claims", "context"]),
@@ -70,6 +74,8 @@ export interface PlanContext {
   incomingClaimRefs: ReadonlySet<string>;
   relatedEventIds: ReadonlySet<string>;
   eventId: string;
+  // A new event has no title, summary or understanding to keep.
+  isNew: boolean;
 }
 
 export const isNewRef = (ref: string): boolean => ref.startsWith(NEW_PREFIX);
@@ -131,7 +137,15 @@ export const validatePlan = (
       errors.push(`relation links ${relation.claim} to itself`);
     }
   }
-  for (const statement of plan.understanding.statements) {
+  const rewrites = Boolean(
+    plan.understanding && plan.event.title && plan.event.summary
+  );
+  if (context.isNew && !rewrites) {
+    errors.push("a new event needs a title, a summary and an understanding");
+  } else if (plan.update.material && !plan.understanding) {
+    errors.push("a material update needs a rewritten understanding");
+  }
+  for (const statement of plan.understanding?.statements ?? []) {
     for (const ref of statement.claims) {
       if (!knownRefs.has(ref)) {
         errors.push(`understanding references unknown claim ${ref}`);

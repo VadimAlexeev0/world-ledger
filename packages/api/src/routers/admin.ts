@@ -367,6 +367,17 @@ const documentsRouter = {
     .handler(({ context: { pipeline }, input }) =>
       pipeline("/internal/reprocess", input)
     ),
+
+  // Runs fetched documents through the live pipeline, also while automatic processing is off.
+  process: adminProcedure
+    .input(z.object({ documentIds: z.array(z.string()).min(1).max(100) }))
+    .handler(
+      async ({ context: { pipeline }, input }) =>
+        (await pipeline("/internal/process", input)) as {
+          started: number;
+          reason: string | null;
+        }
+    ),
 };
 
 const evalsRouter = {
@@ -519,9 +530,9 @@ const invitesRouter = {
 };
 
 export const adminRouter = {
-  overview: adminProcedure.handler(async ({ context: { db } }) => {
+  overview: adminProcedure.handler(async ({ context: { db, pipeline } }) => {
     const day = since(1);
-    const [documents, [ledger], [markers], [spend], failures, probe] =
+    const [documents, [ledger], [markers], [spend], failures, probe, status] =
       await Promise.all([
         db
           .select({ status: document.status, n: sql<number>`count(*)` })
@@ -557,6 +568,10 @@ export const adminRouter = {
           .groupBy(llmCall.stage),
         // D1 reports the database size with every result: the 6 GB archive threshold (§7.2).
         db.run(sql`select 1`),
+        pipeline("/internal/status") as Promise<{
+          processing: "on" | "off";
+          key: boolean;
+        }>,
       ]);
     return {
       documents,
@@ -565,6 +580,7 @@ export const adminRouter = {
       spend: spend ?? { usd: 0, calls: 0 },
       failures,
       databaseBytes: probe.meta.size_after,
+      processing: status,
     };
   }),
 
@@ -610,16 +626,19 @@ export const adminRouter = {
           day: sql<string>`date(${llmCall.createdAt} / 1000, 'unixepoch')`,
           stage: llmCall.stage,
           model: llmCall.model,
+          effort: llmCall.effort,
           calls: sql<number>`count(*)`,
           usd: sql<number>`sum(${llmCall.costUsd})`,
           inputTokens: sql<number>`sum(${llmCall.inputTokens})`,
           outputTokens: sql<number>`sum(${llmCall.outputTokens})`,
           cacheReadTokens: sql<number>`sum(${llmCall.cacheReadTokens})`,
+          cacheWriteTokens: sql<number>`sum(${llmCall.cacheWriteTokens})`,
+          outputChars: sql<number>`sum(${llmCall.outputChars})`,
           latencyMs: sql<number>`avg(${llmCall.latencyMs})`,
         })
         .from(llmCall)
         .where(gte(llmCall.createdAt, since(COST_DAYS)))
-        .groupBy(sql`1`, llmCall.stage, llmCall.model)
+        .groupBy(sql`1`, llmCall.stage, llmCall.model, llmCall.effort)
         .orderBy(desc(sql`1`)),
       db
         .select()

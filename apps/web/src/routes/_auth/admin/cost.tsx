@@ -23,6 +23,20 @@ import {
 } from "@/lib/format";
 import { orpc } from "@/utils/orpc";
 
+// Rough chars per output token for JSON answers; the rest of the output tokens are thinking.
+const CHARS_PER_TOKEN = 3.5;
+
+const thinkingShare = (
+  outputTokens: number | null,
+  outputChars: number | null
+) => {
+  if (!(outputTokens && outputChars)) {
+    return "–";
+  }
+  const visible = outputChars / CHARS_PER_TOKEN;
+  return `${Math.round(Math.max(0, 1 - visible / outputTokens) * 100)}%`;
+};
+
 const CostPage = () => {
   const cost = useQuery(orpc.admin.cost.queryOptions());
   if (cost.isPending) {
@@ -86,23 +100,31 @@ const CostPage = () => {
                   <TableHead>Day</TableHead>
                   <TableHead>Stage</TableHead>
                   <TableHead>Model</TableHead>
+                  <TableHead>Effort</TableHead>
                   <TableHead className="text-right">Calls</TableHead>
                   <TableHead className="text-right">In</TableHead>
                   <TableHead className="text-right">Out</TableHead>
-                  <TableHead className="text-right">Cached</TableHead>
+                  <TableHead className="text-right">Thinking</TableHead>
+                  <TableHead className="text-right">Cache read</TableHead>
+                  <TableHead className="text-right">Cache write</TableHead>
                   <TableHead className="text-right">Latency</TableHead>
                   <TableHead className="text-right">Spend</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody className="font-mono text-[11px] tabular-nums">
                 {daily.map((row) => (
-                  <TableRow key={`${row.day}-${row.stage}-${row.model}`}>
+                  <TableRow
+                    key={`${row.day}-${row.stage}-${row.model}-${row.effort}`}
+                  >
                     <TableCell className="whitespace-nowrap">
                       {row.day}
                     </TableCell>
                     <TableCell>{row.stage}</TableCell>
                     <TableCell className="text-muted-foreground">
                       {row.model}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {row.effort ?? "–"}
                     </TableCell>
                     <TableCell className="text-right">
                       {formatCount(row.calls)}
@@ -114,7 +136,13 @@ const CostPage = () => {
                       {formatCompact(row.outputTokens)}
                     </TableCell>
                     <TableCell className="text-right">
+                      {thinkingShare(row.outputTokens, row.outputChars)}
+                    </TableCell>
+                    <TableCell className="text-right">
                       {formatCompact(row.cacheReadTokens)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {formatCompact(row.cacheWriteTokens)}
                     </TableCell>
                     <TableCell className="text-right">
                       {formatCount(Math.round(row.latencyMs ?? 0))} ms

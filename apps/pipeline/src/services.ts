@@ -13,6 +13,11 @@ export interface Services {
 
 export const hasLlm = (env: Env): boolean => env.ANTHROPIC_API_KEY.length > 0;
 
+// The switch for unattended spend: when off, nothing starts processing a document on its own.
+// Admin actions (processing chosen documents, evaluation runs, corrections) still call the model.
+export const autoProcessing = (env: Env): boolean =>
+  hasLlm(env) && env.LLM_PROCESSING === "on";
+
 export const createServices = (env: Env): Services => {
   const db = createDb(env);
   const llm = createLlm({

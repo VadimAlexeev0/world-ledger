@@ -4,6 +4,7 @@ import {
   clampCorroboration,
   deriveThesisLabel,
   deriveTrustLabel,
+  speakerKey,
 } from "../src/trust";
 import type { Dimensions } from "../src/trust";
 
@@ -95,13 +96,25 @@ describe("deriveThesisLabel", () => {
   });
 });
 
-const west = (originGroup: string) => ({ originGroup, bloc: "west" });
+const west = (originGroup: string, speaker = originGroup) => ({
+  originGroup,
+  bloc: "west",
+  speaker,
+});
 
 describe("clampCorroboration", () => {
   it("caps one origin group at none however many outlets relay it", () => {
-    expect(clampCorroboration("cross_bloc", [west("wire"), west("wire")])).toBe(
-      "none"
-    );
+    expect(
+      clampCorroboration("cross_bloc", [west("wire", "a"), west("wire", "b")])
+    ).toBe("none");
+  });
+
+  it("caps one speaker at none however many origin groups carry it", () => {
+    const ministry = [
+      west("a", "ent_ministry"),
+      { originGroup: "ru-state", bloc: "russia", speaker: "ent_ministry" },
+    ];
+    expect(clampCorroboration("cross_bloc", ministry)).toBe("none");
   });
 
   it("caps a single bloc at single_bloc", () => {
@@ -111,8 +124,50 @@ describe("clampCorroboration", () => {
   });
 
   it("allows cross_bloc only across blocs and keeps lower judgements", () => {
-    const backing = [west("a"), { originGroup: "ru-state", bloc: "russia" }];
+    const backing = [
+      west("a"),
+      { originGroup: "ru-state", bloc: "russia", speaker: "ent_other" },
+    ];
     expect(clampCorroboration("cross_bloc", backing)).toBe("cross_bloc");
     expect(clampCorroboration("none", backing)).toBe("none");
+  });
+});
+
+const chain = (...labels: string[]) => labels.map((label) => ({ label }));
+
+describe("speakerKey", () => {
+  it("uses the resolved actor", () => {
+    expect(
+      speakerKey({ actorEntityId: "ent_1", relayChain: chain("X", "BBC") })
+    ).toBe("ent_1");
+  });
+
+  it("ties anonymous speakers to the reporter that first carried them", () => {
+    const viaWire = (outlet: string) =>
+      speakerKey({
+        actorEntityId: null,
+        relayChain: chain("Senior officials", "Reuters", outlet),
+      });
+    expect(viaWire("Dawn")).toBe(viaWire("SCMP"));
+    expect(
+      speakerKey({
+        actorEntityId: null,
+        relayChain: chain("Senior officials", "BBC"),
+      })
+    ).not.toBe(viaWire("Dawn"));
+  });
+
+  it("matches a named unresolved actor by name across outlets", () => {
+    expect(
+      speakerKey({
+        actorEntityId: null,
+        relayChain: chain("The Velorian Defence Ministry", "TASS"),
+      })
+    ).toBe(
+      speakerKey({
+        actorEntityId: null,
+        relayChain: chain("the velorian defence ministry", "BBC"),
+      })
+    );
   });
 });

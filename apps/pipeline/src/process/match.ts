@@ -1,5 +1,7 @@
 import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
 import { matchSchema } from "@world-ledger/ledger/stages";
+import { stageConfig } from "@world-ledger/llm/config";
+import type { Effort } from "@world-ledger/llm/config";
 import {
   MATCH_PROMPT_VERSION,
   MATCH_SYSTEM,
@@ -82,21 +84,29 @@ export const matchOccurrences = async (
     }));
   }
 
-  const { decisions } = await services.llm.run({
-    stage: "match",
-    promptVersion: MATCH_PROMPT_VERSION,
-    system: MATCH_SYSTEM,
-    prompt: buildMatchPrompt({
-      sourceName: doc.sourceName,
-      publishedAt: doc.publishedAt,
-      occurrences: withCandidates.map(({ occurrence, candidates }) => ({
-        occurrence: occurrenceForMatch(extraction, occurrence),
-        candidates,
-      })),
-    }),
-    schema: matchSchema,
-    refId: doc.id,
-  });
+  const decide = (effort?: Effort) =>
+    services.llm.run({
+      stage: "match",
+      promptVersion: MATCH_PROMPT_VERSION,
+      system: MATCH_SYSTEM,
+      prompt: buildMatchPrompt({
+        sourceName: doc.sourceName,
+        publishedAt: doc.publishedAt,
+        occurrences: withCandidates.map(({ occurrence, candidates }) => ({
+          occurrence: occurrenceForMatch(extraction, occurrence),
+          candidates,
+        })),
+      }),
+      schema: matchSchema,
+      refId: doc.id,
+      effort,
+    });
+  let { decisions } = await decide();
+  // A placement the model itself finds ambiguous gets a second, deeper look (§6.9).
+  const { escalatedEffort } = stageConfig.match;
+  if (escalatedEffort && decisions.some((d) => d.confidence === "low")) {
+    ({ decisions } = await decide(escalatedEffort));
+  }
 
   return withCandidates.map(({ occurrence, candidates }) => {
     const candidateIds = candidates.map((c) => c.id);

@@ -33,6 +33,7 @@ import {
   writePlanSchema,
 } from "@world-ledger/ledger/plan";
 import type { WritePlan } from "@world-ledger/ledger/plan";
+import { ANONYMOUS_ACTOR } from "@world-ledger/ledger/trust";
 import { LlmOutputError } from "@world-ledger/llm/client";
 import {
   INTEGRATE_PROMPT_VERSION,
@@ -50,7 +51,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import { sha256 } from "../ingest/url";
 import { addMarker } from "../markers";
 import type { Services } from "../services";
-import { enqueueTasks } from "../tasks/messages";
+import { ASSESS_SETTLE_SECONDS, enqueueTasks } from "../tasks/messages";
 import { dateBucket, queryVectors } from "../vectors";
 import type { PendingItem } from "./rpc";
 
@@ -58,8 +59,6 @@ const RELATED_LIMIT = 10;
 const MAX_PROMPT_CLAIMS = 60;
 const VECTOR_TASK_RECORDS = 50;
 const VECTOR_RELATED = 8;
-const ANONYMOUS_ACTOR =
-  /\b(?:sources?|officials?|reports?|residents?|witnesses?|people)\b/iu;
 
 interface IncomingContext {
   doc: {
@@ -263,16 +262,12 @@ const toPromptDocuments = (incoming: IncomingContext[]): IncomingDocument[] =>
 
 // Used when the model cannot produce a valid plan: every incoming claim stands alone.
 const fallbackPlan = (
-  current: {
-    title: string;
-    summary: string;
-    impact: WritePlan["event"]["impact"];
-  },
+  current: { impact: WritePlan["event"]["impact"] },
   incoming: IncomingContext[]
 ): WritePlan => ({
   event: {
-    title: current.title,
-    summary: current.summary,
+    title: null,
+    summary: null,
     impact: current.impact,
     boundary_confidence: "low",
   },
@@ -287,7 +282,8 @@ const fallbackPlan = (
     }))
   ),
   relations: [],
-  understanding: { statements: [], open_questions: [], analysis: null },
+  // The previous understanding stands rather than being blanked.
+  understanding: null,
   update: {
     material: true,
     kind: "claims",
@@ -343,6 +339,7 @@ const planFor = async (
       incoming.flatMap((item) => item.claims.map((c) => `${item.ref}/${c.key}`))
     ),
     relatedEventIds: new Set(related.map((r) => r.id)),
+    isNew: input.claims.length === 0,
   };
   let prompt = buildIntegratePrompt(input);
   let errors: string[] = [];
@@ -367,11 +364,7 @@ ${errors.map((e) => `- ${e}`).join("\n")}
   }
   return {
     plan: fallbackPlan(
-      {
-        title: input.event.title,
-        summary: input.event.summary,
-        impact: input.event.impact as WritePlan["event"]["impact"],
-      },
+      { impact: input.event.impact as WritePlan["event"]["impact"] },
       incoming
     ),
     fallback: true,
@@ -504,6 +497,23 @@ const updateKind = (
   return escalated && planned === "context" ? "materiality" : planned;
 };
 
+// A plan without understanding leaves the current one standing: the update was not material.
+const nextUnderstanding = (
+  plan: WriteContext["plan"],
+  current: Understanding | null,
+  idOf: (ref: string) => string
+): Understanding | null =>
+  plan.understanding
+    ? {
+        statements: plan.understanding.statements.map((s) => ({
+          text: s.text,
+          claimIds: s.claims.map(idOf),
+        })),
+        openQuestions: plan.understanding.open_questions,
+        analysis: plan.understanding.analysis,
+      }
+    : current;
+
 const buildWrite = async (ctx: WriteContext): Promise<Write> => {
   const {
     services,
@@ -574,14 +584,9 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
     );
   }
 
-  const understanding: Understanding = {
-    statements: plan.understanding.statements.map((s) => ({
-      text: s.text,
-      claimIds: s.claims.map(idOf),
-    })),
-    openQuestions: plan.understanding.open_questions,
-    analysis: plan.understanding.analysis,
-  };
+  const understanding = nextUnderstanding(plan, current.understanding, idOf);
+  const title = plan.event.title ?? current.title;
+  const summary = plan.event.summary ?? current.summary;
   // An impact escalation is itself material news (§3 Event Update, kind materiality).
   const escalated =
     !isFirst &&
@@ -591,12 +596,11 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
     db
       .update(event)
       .set({
-        title: plan.event.title,
-        summary: plan.event.summary,
+        title,
+        summary,
         impact: plan.event.impact,
         boundaryConfidence: plan.event.boundary_confidence,
-        // A fallback plan keeps the previous understanding rather than blanking it.
-        understanding: fallback ? current.understanding : understanding,
+        understanding,
         lastMaterialAt: material ? now : current.lastMaterialAt,
         updatedAt: now,
       })
@@ -696,8 +700,10 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
       .filter((c) => isNewRef(c.ref))
       .map((c) => ({ id: idOf(c.ref), proposition: c.proposition ?? "" })),
     material,
-    title: plan.event.title,
-    summary: plan.event.summary,
+    title,
+    summary,
+    // The event's retrieval vector only changes with its text.
+    reindex: title !== current.title || summary !== current.summary,
     duplicates: plan.duplicate_of.map((d) => ({
       eventId: d.event_id,
       reason: d.reason,
@@ -727,37 +733,50 @@ const applyEffects = async (
 ) => {
   const { db, env } = services;
   const eventId = current.id;
+  const created = new Set(effects.newClaims.map((c) => c.id));
   await enqueueTasks(env.TASK_QUEUE, [
-    ...effects.touchedClaimIds.map((claimId) => ({
+    ...effects.newClaims.map((c) => ({
       kind: "assess_claim" as const,
-      claimId,
+      claimId: c.id,
     })),
     ...effects.newDurableClaimIds.map((claimId) => ({
       kind: "match_thesis" as const,
       claimId,
     })),
   ]);
+  // Existing claims are reassessed once their evidence settles: a burst of reports on a busy
+  // event costs one reassessment per claim, and the evidence key skips it when nothing changed.
+  await enqueueTasks(
+    env.TASK_QUEUE,
+    effects.touchedClaimIds
+      .filter((claimId) => !created.has(claimId))
+      .map((claimId) => ({ kind: "assess_claim" as const, claimId })),
+    { delaySeconds: ASSESS_SETTLE_SECONDS }
+  );
   const claimRecords = effects.newClaims.map((c) => ({
     id: c.id,
     text: c.proposition,
     metadata: { kind: "claim" },
   }));
-  await enqueueTasks(env.TASK_QUEUE, [
-    {
-      kind: "index_vectors",
-      index: "event",
-      records: [
-        {
-          id: eventId,
-          text: `${effects.title}\n${effects.summary}`,
-          metadata: {
-            date_bucket: dateBucket(current.timeStart),
-            country: current.country ?? "",
-            family: current.family,
-          },
-        },
-      ],
+  const eventRecord = {
+    id: eventId,
+    text: `${effects.title}\n${effects.summary}`,
+    metadata: {
+      date_bucket: dateBucket(current.timeStart),
+      country: current.country ?? "",
+      family: current.family,
     },
+  };
+  await enqueueTasks(env.TASK_QUEUE, [
+    ...(effects.reindex
+      ? [
+          {
+            kind: "index_vectors" as const,
+            index: "event" as const,
+            records: [eventRecord],
+          },
+        ]
+      : []),
     // Queue messages are capped in size, so claim records go in small groups.
     ...chunk(claimRecords, VECTOR_TASK_RECORDS).map((records) => ({
       kind: "index_vectors" as const,

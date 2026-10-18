@@ -28,8 +28,8 @@ import { createRenderPage } from "./ingest/render-page";
 import { sources } from "./ingest/sources";
 import { findStrandedDocuments, settleStuckDocuments } from "./ingest/sweep";
 import { addMarker } from "./markers";
-import { isRefusal } from "./refusal";
-import { createServices, hasLlm } from "./services";
+import { errorMessage, isFinalLlmError, isRefusal } from "./refusal";
+import { autoProcessing, createServices, hasLlm } from "./services";
 import { assessClaim } from "./tasks/assess";
 import { OPTIONAL_BUDGET_SHARE, isOverBudget } from "./tasks/budget";
 import { sendMarkerDigest } from "./tasks/digest";
@@ -116,7 +116,7 @@ const startProcessing = async (env: Env, documentId: string) => {
 // Fetched documents whose workflow never started, e.g. while no model key was configured.
 // Only recent news is worth catching up on; an older backlog would only spend budget.
 const startUnprocessed = async (env: Env) => {
-  if (!hasLlm(env) || (await isOverBudget(createServices(env)))) {
+  if (!autoProcessing(env) || (await isOverBudget(createServices(env)))) {
     return;
   }
   const db = createDb(env);
@@ -134,6 +134,33 @@ const startUnprocessed = async (env: Env) => {
   await Promise.all(rows.map((row) => startProcessing(env, row.id)));
 };
 
+const PROCESS_LIMIT = 100;
+
+// Admin-chosen documents go through the live pipeline whatever the switch says: that is how a
+// stage with automatic processing off is tested against the real model. The budget still holds.
+const processChosen = async (env: Env, ids: unknown[]) => {
+  if (!hasLlm(env)) {
+    return { started: 0, reason: "No model key is configured" };
+  }
+  if (await isOverBudget(createServices(env))) {
+    return { started: 0, reason: "The daily budget is spent" };
+  }
+  const documentIds = ids
+    .filter((id): id is string => typeof id === "string")
+    .slice(0, PROCESS_LIMIT);
+  if (documentIds.length === 0) {
+    return { started: 0, reason: null };
+  }
+  const rows = await createDb(env)
+    .select({ id: document.id })
+    .from(document)
+    .where(
+      and(inArray(document.id, documentIds), eq(document.status, "fetched"))
+    );
+  await Promise.all(rows.map((row) => startProcessing(env, row.id)));
+  return { started: rows.length, reason: null };
+};
+
 const runIngest = async (env: Env) => {
   await syncSources(env);
   const db = createDb(env);
@@ -144,7 +171,9 @@ const runIngest = async (env: Env) => {
   ]);
   await enqueueFetch(env, [...discovered.flat(), ...stranded]);
   await startUnprocessed(env);
-  const timedOut = await settleStuckDocuments(db, { canProcess: hasLlm(env) });
+  const timedOut = await settleStuckDocuments(db, {
+    canProcess: autoProcessing(env),
+  });
   for (const documentId of timedOut) {
     // oxlint-disable-next-line no-await-in-loop -- rare repair path
     await addMarker(db, {
@@ -168,7 +197,7 @@ const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
     // Over budget, the sweep starts it once spend allows.
     if (
       result === "fetched" &&
-      hasLlm(env) &&
+      autoProcessing(env) &&
       !(await isOverBudget(createServices(env)))
     ) {
       await startProcessing(env, documentId);
@@ -227,12 +256,14 @@ const handleTask = async (env: Env, message: Message<TaskMessage>) => {
     message.ack();
   } catch (error) {
     console.error("task failed", task, error);
-    if (isRefusal(error)) {
-      // The model will decline again; record it once instead of retrying into the dead-letter queue.
+    if (isFinalLlmError(error)) {
+      // A resend would fail the same way and pay again; record it once instead of retrying.
       await addMarker(services.db, {
-        kind: "refusal",
+        kind: isRefusal(error) ? "refusal" : "stage_failure",
         ...taskTarget(task),
-        message: `Task ${task.kind} was declined by the model`,
+        message: isRefusal(error)
+          ? `Task ${task.kind} was declined by the model`
+          : `Task ${task.kind} failed: ${errorMessage(error).slice(0, 200)}`,
       });
       message.ack();
       return;
@@ -313,6 +344,15 @@ const handleInternal = async (
       params: { documentId: body.documentId },
     });
     return json({ ok: true });
+  }
+  if (pathname === "/internal/status") {
+    return json({
+      processing: autoProcessing(env) ? "on" : "off",
+      key: hasLlm(env),
+    });
+  }
+  if (pathname === "/internal/process" && Array.isArray(body.documentIds)) {
+    return json(await processChosen(env, body.documentIds));
   }
   if (pathname === "/internal/corrections") {
     return json(await applyCorrection(env, body));

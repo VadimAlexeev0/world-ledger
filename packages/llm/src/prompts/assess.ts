@@ -1,7 +1,7 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const ASSESS_PROMPT_VERSION = "assess-2";
+export const ASSESS_PROMPT_VERSION = "assess-3";
 
 export const ASSESS_SYSTEM = `You assess the credibility of one claim in World Ledger. You do not decide the trust label: you judge a fixed set of dimensions, and deterministic rules derive the label from them. Your judgement must be explicit, reasoned and symmetric, because the owner audits it.
 
@@ -42,7 +42,7 @@ export interface AssessInput {
     span: string;
   }[];
   competing: { proposition: string; kind: string; label: string | null }[];
-  counts: { originGroups: number; blocs: number };
+  counts: { speakers: number; originGroups: number; blocs: number };
 }
 
 export const buildAssessPrompt = (input: AssessInput): string => `<event>
@@ -75,7 +75,7 @@ ${
 </competing_claims>
 
 <reporting_counts>
-origin groups: ${input.counts.originGroups}; blocs: ${input.counts.blocs}
+original speakers: ${input.counts.speakers}; origin groups: ${input.counts.originGroups}; blocs: ${input.counts.blocs}
 </reporting_counts>
 
 <claim modality="${input.claim.modality}"${input.claim.highImpact ? ` high_impact="${input.claim.highImpact}"` : ""}>

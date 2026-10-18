@@ -11,7 +11,7 @@ import { NonRetryableError } from "cloudflare:workflows";
 import { eq } from "drizzle-orm";
 
 import { addMarker } from "../markers";
-import { errorMessage, isRefusal } from "../refusal";
+import { errorMessage, isFinalLlmError } from "../refusal";
 import { createServices } from "../services";
 import { loadBody, loadDocument } from "./document";
 import { extractDocument } from "./extract";
@@ -31,12 +31,12 @@ const LLM_STEP: WorkflowStepConfig = {
 
 const PROCESSABLE = new Set(["fetched", "processing"]);
 
-// Refusals already fell back once; retrying the step would refuse again.
+// Refusals and unusable output are final: retrying the step would pay for the same result.
 const guard = async <T>(work: () => Promise<T>): Promise<T> => {
   try {
     return await work();
   } catch (error) {
-    if (isRefusal(error)) {
+    if (isFinalLlmError(error)) {
       throw new NonRetryableError(errorMessage(error));
     }
     throw error;

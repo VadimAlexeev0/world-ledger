@@ -1,7 +1,7 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const INTEGRATE_PROMPT_VERSION = "integrate-1";
+export const INTEGRATE_PROMPT_VERSION = "integrate-2";
 
 export const INTEGRATE_SYSTEM = `You integrate new reporting into one event of World Ledger, an append-only record of world events. You receive the event as the ledger holds it now, the claims extracted from newly arrived documents, and related events. You produce a write plan that code validates and applies in one transaction. The plan never deletes or rewrites history: claims accumulate assertions, competing accounts stay side by side, and the current understanding is re-projected from the claims.
 
@@ -14,11 +14,11 @@ claims: every incoming extracted claim (refs like "d1/c2") must be carried by ex
 
 relations: link claims that conflict. contradicts when both cannot be true; competes when they are rival accounts or explanations of the same thing that could partly coexist; refines when one is a more specific version of the other. Never resolve a conflict by dropping a claim: competing claims are always kept.
 
-understanding: the current understanding of the event, rewritten in full as a short list of plain, descriptive statements, each citing the claim refs it rests on. State what is reported and by whom, how claims compete, and what remains open. The voice is neutral and descriptive and keeps the sources' own terms in attribution. analysis is two to four sentences of realist analysis of what the event means for the parties' relative power and security, or null when the event has no strategic dimension. open_questions lists what is still unknown.
-
-event: refresh the title (a short, neutral, specific headline naming actor, action and place), the one-paragraph summary, impact, and boundary_confidence (how sure you are that the reporting attached to this event concerns one happening: lower it when incoming claims look like a different happening).
-
 update: material is true only when the new reporting changes understanding, contestation, trust or impact: a new fact, a new competing account, a new party's position, a revised figure, an escalation. Repeat coverage of known claims is not material. kind is claims when claims changed, context when only framing changed. headline says in one plain sentence what changed, for a reader following a chronological stream.
+
+understanding: when the update is material or the event is new, the current understanding of the event, rewritten in full as a short list of plain, descriptive statements, each citing the claim refs it rests on. State what is reported and by whom, how claims compete, and what remains open. The voice is neutral and descriptive and keeps the sources' own terms in attribution. analysis is two to four sentences of realist analysis of what the event means for the parties' relative power and security, or null when the event has no strategic dimension. open_questions lists what is still unknown. When the update is not material, set understanding to null: the current understanding stands, and rewriting it would only repeat it.
+
+event: impact and boundary_confidence every time (boundary_confidence is how sure you are that the reporting attached to this event concerns one happening: lower it when incoming claims look like a different happening). title (a short, neutral, specific headline naming actor, action and place) and the one-paragraph summary when the event is new or the update is material; otherwise null to keep the current ones.
 
 links: typed links from this event to related events, only from the related events listed, only when the relation is clear from the claims. duplicate_of: related events that look like the same happening as this one, with a reason; these are flagged for review, never merged automatically.
 

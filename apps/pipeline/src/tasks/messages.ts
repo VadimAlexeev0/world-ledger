@@ -30,6 +30,9 @@ const SEND_BATCH_LIMIT = 100;
 // because each queued run after the first finds its basis already current.
 export const THESIS_SETTLE_SECONDS = 600;
 
+// New claims are assessed at once; reassessing an existing claim waits this long for more reports.
+export const ASSESS_SETTLE_SECONDS = 300;
+
 export const enqueueTasks = async (
   queue: Queue<TaskMessage>,
   tasks: TaskMessage[],

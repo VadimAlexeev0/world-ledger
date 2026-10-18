@@ -1,21 +1,28 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { z } from "zod";
 
-import { costOf, stageConfig } from "./config";
-import type { Stage, TokenUsage } from "./config";
+import { costOf, lowerEffort, stageConfig } from "./config";
+import type { Effort, Stage, TokenUsage } from "./config";
 import { outputSchema } from "./output-schema";
 import { LlmRefusalError } from "./refusal-error";
 
 export class LlmOutputError extends Error {
-  constructor(message: string) {
+  // Thinking used up the output budget: a retry at lower effort can fit, the same request cannot.
+  readonly truncated: boolean;
+
+  constructor(message: string, truncated = false) {
     super(message);
     this.name = "LlmOutputError";
+    this.truncated = truncated;
   }
 }
 
 export interface LlmCallRecord extends TokenUsage {
   stage: Stage;
   model: string;
+  effort: Effort;
+  // Visible output length: set against output tokens it shows how much went to thinking.
+  outputChars: number;
   promptVersion: string;
   inputHash: string;
   refId: string | null;
@@ -39,9 +46,14 @@ export interface LlmRequest<Schema extends z.ZodType> {
   prompt: string;
   schema: Schema;
   refId?: string;
+  // Overrides the stage's effort, e.g. to escalate an ambiguous decision.
+  effort?: Effort;
 }
 
 const REQUEST_TIMEOUT_MS = 10 * 60 * 1000;
+// Haiku 5.5 bills every token of a prompt over 100k tokens at five times the rate. No stage
+// should come near; this many characters is a backstop well under that line in any script.
+const MAX_PROMPT_CHARS = 150_000;
 
 const sha256 = async (input: string): Promise<string> => {
   const digest = await crypto.subtle.digest(
@@ -70,14 +82,16 @@ export const createLlm = (options: LlmOptions) => {
 
   const attempt = async <Schema extends z.ZodType>(
     request: LlmRequest<Schema>,
-    model: string,
+    effort: Effort,
     inputHash: string
   ): Promise<z.infer<Schema>> => {
     const config = stageConfig[request.stage];
+    const { model } = config;
     const started = Date.now();
     let usage: TokenUsage = usageOf(null);
     let stopReason: string | null = null;
     let failure: string | null = null;
+    let outputChars = 0;
     try {
       const message = await client.messages
         .stream(
@@ -93,7 +107,7 @@ export const createLlm = (options: LlmOptions) => {
             ],
             messages: [{ role: "user", content: request.prompt }],
             output_config: {
-              effort: config.effort,
+              effort,
               // Plain JSON schema: parsing happens below, after refusals are handled.
               format: {
                 type: "json_schema",
@@ -116,12 +130,16 @@ export const createLlm = (options: LlmOptions) => {
       if (message.stop_reason === "refusal") {
         throw new LlmRefusalError(message.stop_details?.category ?? null);
       }
-      if (message.stop_reason === "max_tokens") {
-        throw new LlmOutputError(`${request.stage} output hit max_tokens`);
-      }
       const text = message.content
         .flatMap((block) => (block.type === "text" ? [block.text] : []))
         .join("");
+      outputChars = text.length;
+      if (message.stop_reason === "max_tokens") {
+        throw new LlmOutputError(
+          `${request.stage} output hit max_tokens`,
+          true
+        );
+      }
       let json: unknown;
       try {
         json = JSON.parse(text);
@@ -145,6 +163,8 @@ export const createLlm = (options: LlmOptions) => {
           ...usage,
           stage: request.stage,
           model,
+          effort,
+          outputChars,
           promptVersion: request.promptVersion,
           inputHash,
           refId: request.refId ?? null,
@@ -162,14 +182,19 @@ export const createLlm = (options: LlmOptions) => {
   const run = async <Schema extends z.ZodType>(
     request: LlmRequest<Schema>
   ): Promise<z.infer<Schema>> => {
-    const config = stageConfig[request.stage];
+    if (request.system.length + request.prompt.length > MAX_PROMPT_CHARS) {
+      throw new LlmOutputError(`${request.stage} prompt is too long`);
+    }
+    const effort = request.effort ?? stageConfig[request.stage].effort;
     const inputHash = await sha256(`${request.system}\n${request.prompt}`);
     try {
-      return await attempt(request, config.model, inputHash);
+      return await attempt(request, effort, inputHash);
     } catch (error) {
-      // Retrying a refusal on the same model usually refuses again.
-      if (error instanceof LlmRefusalError && config.fallbackModel) {
-        return attempt(request, config.fallbackModel, inputHash);
+      // Refusals are final (Haiku 5.5 usually refuses a resend), and so is any other output
+      // error: the same request would fail the same way. Only a truncation gets one retry.
+      const lower = lowerEffort(effort);
+      if (error instanceof LlmOutputError && error.truncated && lower) {
+        return attempt(request, lower, inputHash);
       }
       throw error;
     }

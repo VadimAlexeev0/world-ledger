@@ -57,15 +57,22 @@ const OverviewPage = () => {
     return <EmptyState title="Overview unavailable" />;
   }
 
-  const { documents, ledger, openMarkers, spend, failures, databaseBytes } =
-    overview.data;
+  const {
+    documents,
+    ledger,
+    openMarkers,
+    spend,
+    failures,
+    databaseBytes,
+    processing,
+  } = overview.data;
   const totalDocs = documents.reduce((sum, d) => sum + d.n, 0);
   const counts = new Map(documents.map((d) => [d.status, d.n]));
 
   return (
     <>
       <AdminTitle title="Overview" actions={runButton} />
-      <dl className="grid grid-cols-2 gap-y-6 border-b pb-6 sm:grid-cols-4 lg:grid-cols-7">
+      <dl className="grid grid-cols-2 gap-y-6 border-b pb-6 sm:grid-cols-4 lg:grid-cols-8">
         <Figure label="Events" value={formatCount(ledger?.events)} />
         <Figure label="Claims" value={formatCount(ledger?.claims)} />
         <Figure label="Entities" value={formatCount(ledger?.entities)} />
@@ -80,6 +87,12 @@ const OverviewPage = () => {
           label="Database"
           value={formatBytes(databaseBytes)}
           tone={databaseBytes > ARCHIVE_BYTES ? "alert" : undefined}
+        />
+        {/* Off holds automatic intake; chosen documents and evals still run (§6.9). */}
+        <Figure
+          label={processing.key ? "Processing" : "Processing · no key"}
+          value={processing.processing === "on" ? "On" : "Off"}
+          tone={processing.processing === "on" ? undefined : "alert"}
         />
       </dl>
       <div className="grid gap-x-10 lg:grid-cols-2">

@@ -23,7 +23,11 @@ const promptVersions = {
 export const llmConfigSnapshot = (): Record<string, string> => {
   const snapshot: Record<string, string> = {};
   for (const [stage, config] of Object.entries(stageConfig)) {
-    snapshot[`model.${stage}`] = `${config.model} ${config.effort}`;
+    const escalation = config.escalatedEffort
+      ? ` → ${config.escalatedEffort}`
+      : "";
+    snapshot[`model.${stage}`] =
+      `${config.model} ${config.effort}${escalation}`;
   }
   for (const [stage, version] of Object.entries(promptVersions)) {
     snapshot[`prompt.${stage}`] = version;
