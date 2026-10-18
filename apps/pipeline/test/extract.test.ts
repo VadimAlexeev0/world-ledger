@@ -5,6 +5,10 @@ import { MIN_BODY_CHARS, extractArticle } from "../src/ingest/extract";
 const paragraph =
   "Officials said the talks would resume next week after a pause. ".repeat(10);
 
+// One paragraph in its own row, as Politico sets them.
+const row = (text: string) =>
+  `<div class="article-row"><div class="w-full"><p data-testid="plain-text-block">${text}</p></div></div>`;
+
 describe("extractArticle", () => {
   it("extracts the article body and metadata", () => {
     const html = `<html lang="en-GB"><head><title>Talks resume</title>
@@ -32,6 +36,15 @@ describe("extractArticle", () => {
     const article = extractArticle(html);
     expect(article?.text).toContain("Officials said the talks");
     expect(article?.text).not.toContain("data protection law");
+  });
+
+  it("reads marked paragraphs that sit in separate rows between promos", () => {
+    const html = `<html><body><div class="public-article-content">${row(`Lead paragraph. ${paragraph}`)}<aside>Related: other story</aside>${row(paragraph)}</div>
+      <div class="private-article-content">${row(`Closing paragraph. ${paragraph}`)}</div></body></html>`;
+    const text = extractArticle(html)?.text ?? "";
+    expect(text).toContain("Lead paragraph.");
+    expect(text).toContain("Closing paragraph.");
+    expect(text).not.toContain("Related: other story");
   });
 
   it("keeps a byline's credit line without the timestamp it runs into", () => {

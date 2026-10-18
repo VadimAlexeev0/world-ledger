@@ -72,6 +72,19 @@ const parseDate = (raw: string | null): Date | null => {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 
+// Layouts that set every paragraph in its own row between ads and promos, split over public and
+// subscriber sections (Politico): Readability reads the rows as rival articles and keeps one. Such
+// pages mark their paragraphs, which are then read directly.
+const MARKED_PARAGRAPHS = '[data-testid="plain-text-block"]';
+const MIN_MARKED_PARAGRAPHS = 3;
+
+const markedText = (document: HtmlDocument): string | null => {
+  const paragraphs = [...document.querySelectorAll(MARKED_PARAGRAPHS)];
+  return paragraphs.length >= MIN_MARKED_PARAGRAPHS
+    ? paragraphs.map((p) => p.textContent ?? "").join("\n")
+    : null;
+};
+
 /** Extracts the readable article body from a page's HTML. Returns null when no body is found. */
 export const extractArticle = (html: string): ExtractedArticle | null => {
   const { document } = parseHTML(html);
@@ -82,9 +95,10 @@ export const extractArticle = (html: string): ExtractedArticle | null => {
       metaContent(document, 'meta[name="date"]')
   );
   stripOverlays(document);
+  const marked = markedText(document);
   const article = new Readability(document as never).parse();
   const text = normalizeText(
-    article?.content ? blockText(article.content) : ""
+    marked ?? (article?.content ? blockText(article.content) : "")
   );
   if (text.length < MIN_BODY_CHARS) {
     return null;
