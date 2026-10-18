@@ -16,15 +16,22 @@ import EmptyState from "@/components/empty-state";
 import EventCard from "@/components/event-card";
 import { Page, PageHeader } from "@/components/page";
 import { ListSkeleton } from "@/components/skeletons";
-import { TrustDot, trustLabelText } from "@/components/trust-badge";
+import { TrustBadge, TrustDot, trustLabelText } from "@/components/trust-badge";
 import type { TrustLabel } from "@/lib/api-types";
 import {
   countryName,
   formatClock,
   formatDayHeading,
   oneOf,
+  plural,
 } from "@/lib/format";
-import { trustLabelNames, trustLabelOrder } from "@/lib/labels";
+import {
+  blocName,
+  blocOrder,
+  trustLabelMeanings,
+  trustLabelNames,
+  trustLabelOrder,
+} from "@/lib/labels";
 import { groupStream, parseLabelChange } from "@/lib/stream";
 import type { StreamEntry } from "@/lib/stream";
 import { onLedgerChange } from "@/lib/use-feed";
@@ -139,6 +146,73 @@ const StreamEntryItem = ({ entry }: { entry: StreamEntry }) => {
         ) : null}
       </EventCard>
     </li>
+  );
+};
+
+const RAIL_TOPICS = 8;
+
+/** Orientation beside the stream: the subjects moving now, and what the labels mean. */
+const StreamRail = () => {
+  const { data: topics } = useQuery(orpc.ledger.topics.queryOptions());
+  const heading = "smallcaps border-rule mb-3 border-b pb-1 text-[10px]";
+  return (
+    <aside
+      aria-label="Orientation"
+      className="hidden space-y-8 lg:sticky lg:top-20 lg:block lg:self-start"
+    >
+      {topics && topics.length > 0 ? (
+        <div>
+          <h2 className={heading}>Topics in motion</h2>
+          <ul className="space-y-2">
+            {topics.slice(0, RAIL_TOPICS).map((topic) => (
+              <li
+                key={topic.id}
+                className="flex items-baseline justify-between gap-3 leading-snug"
+              >
+                <Link
+                  to="/topics/$slug"
+                  params={{ slug: topic.slug }}
+                  className="font-display text-[15px] hover:underline"
+                >
+                  {topic.name}
+                </Link>
+                <span
+                  className="text-muted-foreground font-mono text-[11px] tabular-nums"
+                  title={plural(topic.events, "event")}
+                >
+                  {topic.events}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link
+            to="/topics"
+            className="text-muted-foreground hover:text-foreground mt-3 inline-block text-xs underline underline-offset-2"
+          >
+            All topics
+          </Link>
+        </div>
+      ) : null}
+      <div>
+        <h2 className={heading}>Reading the labels</h2>
+        <dl className="space-y-2.5">
+          {trustLabelOrder.map((label) => (
+            <div key={label}>
+              <dt>
+                <TrustBadge label={label} />
+              </dt>
+              <dd className="text-muted-foreground mt-1 text-xs leading-snug">
+                {trustLabelMeanings[label]}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-muted-foreground mt-3 text-xs leading-snug">
+          The squares show which blocs have reported a story:{" "}
+          {blocOrder.map(blocName).join(", ")}.
+        </p>
+      </div>
+    </aside>
   );
 };
 
@@ -482,7 +556,7 @@ const StreamPage = () => {
   const filtered = Object.values(search).some(Boolean);
 
   return (
-    <Page width="narrow">
+    <Page>
       <PageHeader
         kicker={formatDayHeading(today)}
         title="Stream"
@@ -495,62 +569,70 @@ const StreamPage = () => {
           </Link>
         }
       />
-      {filtered ? null : <Briefing />}
-      <FilterBar
-        search={search}
-        onChange={(next) =>
-          navigate({ search: (prev) => ({ ...prev, ...next }), replace: true })
-        }
-      />
-      {pending ? (
-        <div className="pointer-events-none sticky top-16 z-30 flex justify-center">
-          <Button
-            size="sm"
-            onClick={showNew}
-            className="pointer-events-auto shadow-md"
-          >
-            <ArrowUpIcon aria-hidden="true" />
-            New updates
-          </Button>
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
+        <div className="min-w-0">
+          {filtered ? null : <Briefing />}
+          <FilterBar
+            search={search}
+            onChange={(next) =>
+              navigate({
+                search: (prev) => ({ ...prev, ...next }),
+                replace: true,
+              })
+            }
+          />
+          {pending ? (
+            <div className="pointer-events-none sticky top-16 z-30 flex justify-center">
+              <Button
+                size="sm"
+                onClick={showNew}
+                className="pointer-events-auto shadow-md"
+              >
+                <ArrowUpIcon aria-hidden="true" />
+                New updates
+              </Button>
+            </div>
+          ) : null}
+          {stream.isPending ? <ListSkeleton rows={6} /> : null}
+          {stream.isError ? <EmptyState title="Stream unavailable" /> : null}
+          {stream.isSuccess && items.length === 0 ? (
+            <EmptyState title="No updates" />
+          ) : null}
+          {days.map((day) => (
+            <section
+              key={day.key}
+              aria-label={formatDayHeading(day.date)}
+              className="mt-4"
+            >
+              <h2 className="smallcaps border-rule bg-background/95 sticky top-[3.25rem] z-10 border-b py-1.5 text-[10px]">
+                {formatDayHeading(day.date)}
+              </h2>
+              <ol className="divide-y">
+                {day.entries.map((entry) => (
+                  <StreamEntryItem
+                    key={`${day.key}-${entry.event.id}`}
+                    entry={entry}
+                  />
+                ))}
+              </ol>
+            </section>
+          ))}
+          <div ref={sentinel} className="h-px" />
+          {stream.hasNextPage ? (
+            <div className="mt-6 flex justify-center">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => fetchNextPage()}
+                disabled={isFetchingNextPage}
+              >
+                {isFetchingNextPage ? "Loading" : "Older updates"}
+              </Button>
+            </div>
+          ) : null}
         </div>
-      ) : null}
-      {stream.isPending ? <ListSkeleton rows={6} /> : null}
-      {stream.isError ? <EmptyState title="Stream unavailable" /> : null}
-      {stream.isSuccess && items.length === 0 ? (
-        <EmptyState title="No updates" />
-      ) : null}
-      {days.map((day) => (
-        <section
-          key={day.key}
-          aria-label={formatDayHeading(day.date)}
-          className="mt-4"
-        >
-          <h2 className="smallcaps border-rule bg-background/95 sticky top-[3.25rem] z-10 border-b py-1.5 text-[10px]">
-            {formatDayHeading(day.date)}
-          </h2>
-          <ol className="divide-y">
-            {day.entries.map((entry) => (
-              <StreamEntryItem
-                key={`${day.key}-${entry.event.id}`}
-                entry={entry}
-              />
-            ))}
-          </ol>
-        </section>
-      ))}
-      <div ref={sentinel} className="h-px" />
-      {stream.hasNextPage ? (
-        <div className="mt-6 flex justify-center">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => fetchNextPage()}
-            disabled={isFetchingNextPage}
-          >
-            {isFetchingNextPage ? "Loading" : "Older updates"}
-          </Button>
-        </div>
-      ) : null}
+        <StreamRail />
+      </div>
     </Page>
   );
 };
