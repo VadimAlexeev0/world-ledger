@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canonicalizeUrl, isMediaPage } from "../src/ingest/url";
+import { canonicalizeUrl, isSkippedPage } from "../src/ingest/url";
 
 describe("canonicalizeUrl", () => {
   it("strips tracking params, fragments and trailing slashes", () => {
@@ -26,17 +26,41 @@ describe("canonicalizeUrl", () => {
   });
 });
 
-describe("isMediaPage", () => {
+describe("isSkippedPage", () => {
   it("recognizes video and photo pages", () => {
     expect(
-      isMediaPage("https://www.france24.com/en/video/20261017-story")
+      isSkippedPage("https://www.france24.com/en/video/20261017-story")
     ).toBe(true);
-    expect(isMediaPage("https://www.tehrantimes.com/photo/531174/Rally")).toBe(
-      true
-    );
-    expect(isMediaPage("https://www.bbc.co.uk/news/videos/cm2ke1v8e4geo")).toBe(
-      true
-    );
-    expect(isMediaPage("https://www.bbc.co.uk/news/articles/c1")).toBe(false);
+    expect(
+      isSkippedPage("https://www.tehrantimes.com/photo/531174/Rally")
+    ).toBe(true);
+    expect(
+      isSkippedPage("https://www.bbc.co.uk/news/videos/cm2ke1v8e4geo")
+    ).toBe(true);
+    expect(isSkippedPage("https://www.bbc.co.uk/news/articles/c1")).toBe(false);
+  });
+
+  it("drops sections outside the ledger's scope in any feed language", () => {
+    for (const url of [
+      "https://www.theguardian.com/commentisfree/2026/oct/17/a-column",
+      "https://www.thehindu.com/sport/cricket/a-match/article1.ece",
+      "https://www.aljazeera.net/sport/2026/10/17/story",
+      "https://elpais.com/opinion/2026-10-17/tribuna.html",
+      "https://www.spiegel.de/kultur/kino/a-film-a-123",
+      "https://www1.folha.uol.com.br/esporte/2026/10/jogo.shtml",
+      "https://www.hurriyet.com.tr/kelebek/magazin/haber-433",
+    ]) {
+      expect(isSkippedPage(url)).toBe(true);
+    }
+    expect(
+      isSkippedPage(
+        "https://www.thehindu.com/sci-tech/science/a-study/article2.ece"
+      )
+    ).toBe(false);
+    expect(
+      isSkippedPage(
+        "https://www.dawn.com/news/1950000/fashion-week-protest-arrests"
+      )
+    ).toBe(false);
   });
 });

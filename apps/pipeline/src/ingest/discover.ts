@@ -4,7 +4,7 @@ import { document, ingestRun } from "@world-ledger/db/schema/ingest";
 import { parseFeed } from "./feed";
 import { FetchFailureError, USER_AGENT } from "./fetch-page";
 import type { SourceDefinition } from "./sources";
-import { canonicalizeUrl, isMediaPage, sha256 } from "./url";
+import { canonicalizeUrl, isSkippedPage, sha256 } from "./url";
 
 // The ledger starts at go-live: older feed items are history, not news.
 const MAX_ITEM_AGE_MS = 48 * 60 * 60 * 1000;
@@ -45,7 +45,7 @@ const readFeed = async (
   const items = parseFeed(await fetchFeed(feedUrl));
   const fresh = items.flatMap((item) => {
     const url = canonicalOrNull(item.url);
-    return url && isFresh(item.publishedAt, now) && !isMediaPage(url)
+    return url && isFresh(item.publishedAt, now) && !isSkippedPage(url)
       ? [{ item, url }]
       : [];
   });

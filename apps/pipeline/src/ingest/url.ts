@@ -3,7 +3,12 @@ const TRACKING_PARAMS =
 
 // Media pages carry a player and a caption, not the full body text the ledger needs (D15).
 const MEDIA_SEGMENT =
-  /^(?:videos?|photos?|gallery|galleries|podcasts?|audio|live-tv)$/iu;
+  /^(?:videos?|photos?|gallery|galleries|podcasts?|audio|live-tv|tv-shows)$/iu;
+
+// Sections outside the ledger's scope (sport, entertainment, lifestyle, culture, opinion), in
+// the feeds' languages. Dropping them at discovery is free; triage catches what slips through.
+const OFF_SCOPE_SEGMENT =
+  /^(?:sports?|football|soccer|cricket|tennis|golf|rugby|formula-?1|olympics|entertainment|celebrit(?:y|ies)|showbiz|lifestyle|life-?style|life-and-style|travel|food|recipes|fashion|style|beauty|wellness|horoscopes?|astrology|movies|film|music|books|arts|culture|games|gaming|puzzles|crosswords?|shopping|deals|opinions?|editorials?|comment|commentisfree|columns?|columnists|letters|blogs|opinionista|deportes?|cultura|estilo|gastronomia|opiniao|esportes?|ilustrada|colunas|kultur|stil|meinung|reise|spor|sporarena|kelebek|yazarlar|seyahat)$/iu;
 
 /** Normalizes an article URL so the same article from one feed always fingerprints identically. */
 export const canonicalizeUrl = (raw: string): string => {
@@ -23,10 +28,14 @@ export const canonicalizeUrl = (raw: string): string => {
   return url.toString();
 };
 
-export const isMediaPage = (url: string): boolean =>
+/** Pages discovery drops: media players and sections outside the ledger's scope. */
+export const isSkippedPage = (url: string): boolean =>
   new URL(url).pathname
     .split("/")
-    .some((segment) => MEDIA_SEGMENT.test(segment));
+    .some(
+      (segment) =>
+        MEDIA_SEGMENT.test(segment) || OFF_SCOPE_SEGMENT.test(segment)
+    );
 
 export const sha256 = async (text: string): Promise<string> => {
   const digest = await crypto.subtle.digest(

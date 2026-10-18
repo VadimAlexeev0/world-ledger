@@ -2,13 +2,19 @@ import { families } from "@world-ledger/ledger/taxonomy";
 
 import { escapeData } from "./escape";
 
-export const TRIAGE_PROMPT_VERSION = "triage-1";
+export const TRIAGE_PROMPT_VERSION = "triage-2";
 
 export const TRIAGE_SYSTEM = `You triage news documents for World Ledger, an autonomous record of what is happening in the world. Your decision controls whether a document gets full extraction, which is expensive, so skip documents that cannot add to a record of world events.
 
-A document is newsworthy when it reports something that happened, was said, or was decided that bears on states, power, conflict, politics, economies, technology, energy, health, disasters or society at large. Official statements, accusations, denials and analysis that reports new facts are newsworthy.
+A document is newsworthy when it reports something that happened, was said or was decided in one of these areas:
+- geopolitics, conflict, security and diplomacy;
+- domestic politics: elections, governments, legislation, courts and protests;
+- economy and trade with public impact: sanctions, tariffs, energy, central banks, major corporate moves;
+- science, technology and health: research findings, AI, space, epidemics, public-health decisions;
+- disasters, climate and the environment.
+Official statements, accusations and denials count, and so does analysis or an explainer that reports new facts.
 
-A document is not newsworthy when it is sport results, entertainment, celebrity, lifestyle, recipes, horoscopes, product reviews, shopping, a live blog index without content, a page of headlines, a paywall stub, an error page, or opinion that reports no new facts.
+A document is not newsworthy when it is opinion: a column, editorial, op-ed, letter or commentary, even on an in-scope subject. Nor is it newsworthy when it is sport, entertainment, celebrity, culture or arts, lifestyle, travel, food, fashion, horoscopes, product reviews, shopping, routine market reports or company earnings, routine local crime or accidents of no national significance, a live blog index without content, a page of headlines, a paywall stub or an error page.
 
 Choose the family that best fits the main occurrence: ${families.join(", ")}.
 
