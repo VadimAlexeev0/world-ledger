@@ -6,14 +6,15 @@ import type { RawExtraction } from "../src/extraction";
 const occurrence = (
   key: string,
   partOf: string | null,
-  background = false
+  background = false,
+  timeStart = "2026-10-17"
 ): RawExtraction["occurrences"][number] => ({
   key,
   type: "protest.riot",
   summary: key,
   place: null,
   country: "FR",
-  time_start: "2026-10-17",
+  time_start: timeStart,
   time_end: null,
   time_precision: "day",
   background,
@@ -80,5 +81,21 @@ describe("foldParts", () => {
     );
     expect(folded.occurrences.map((o) => o.key).toSorted()).toEqual(["a", "b"]);
     expect(folded.claims.map((c) => c.occurrence)).toEqual(["a", "b"]);
+  });
+
+  it("keeps each claim's own time when its happening folds into another", () => {
+    const folded = foldParts(
+      extraction(
+        [
+          occurrence("campaign", null, false, "2026-10-16"),
+          occurrence("strike", "campaign", false, "2026-10-18"),
+        ],
+        [claim("c1", "campaign"), claim("c2", "strike")]
+      )
+    );
+    expect(folded.claims.map((c) => [c.occurrence, c.time_start])).toEqual([
+      ["campaign", "2026-10-16"],
+      ["campaign", "2026-10-18"],
+    ]);
   });
 });

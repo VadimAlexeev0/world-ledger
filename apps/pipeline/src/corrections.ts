@@ -1,5 +1,6 @@
 import { chunk } from "@world-ledger/db/limits";
 import {
+  assertion,
   claim,
   correction,
   entity,
@@ -13,6 +14,7 @@ import { newId } from "@world-ledger/ledger/ids";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import type { EntityMergeRequest } from "./ledger/rpc";
 import { entityText } from "./process/resolve";
 import { createServices } from "./services";
 import type { Services } from "./services";
@@ -429,6 +431,16 @@ const fixEntity = async (
   if (!row) {
     throw new Error(`Entity ${request.entityId} does not exist`);
   }
+  const into = request.mergeIntoEntityId;
+  if (into) {
+    // Merges run in the entity registry, so no mention is linked to the entity as it goes.
+    return env.ENTITY_REGISTRY.getByName("ledger").merge({
+      entityId: row.id,
+      intoId: into,
+      note: request.note ?? null,
+      authorId: request.authorId,
+    });
+  }
   const id = newId("cor");
   const record = db.insert(correction).values({
     id,
@@ -439,47 +451,11 @@ const fixEntity = async (
       name: request.name,
       description: request.description,
       qid: request.qid,
-      mergeInto: request.mergeIntoEntityId,
       previous: { name: row.name, description: row.description, qid: row.qid },
     },
     note: request.note ?? null,
     authorId: request.authorId,
   });
-
-  const into = request.mergeIntoEntityId;
-  if (into) {
-    if (into === row.id) {
-      throw new Error("An entity cannot be merged into itself");
-    }
-    const [target] = await db
-      .select({ id: entity.id })
-      .from(entity)
-      .where(eq(entity.id, into));
-    if (!target) {
-      throw new Error(`Entity ${into} does not exist`);
-    }
-    await db.batch([
-      record,
-      db.run(
-        sql`update or ignore entity_alias set entity_id = ${into} where entity_id = ${row.id}`
-      ),
-      db.run(sql`delete from entity_alias where entity_id = ${row.id}`),
-      db.run(
-        sql`update mention set entity_id = ${into} where entity_id = ${row.id}`
-      ),
-      db.run(
-        sql`update or ignore event_entity set entity_id = ${into} where entity_id = ${row.id}`
-      ),
-      db.run(sql`delete from event_entity where entity_id = ${row.id}`),
-      db.run(
-        sql`update assertion set actor_entity_id = ${into} where actor_entity_id = ${row.id}`
-      ),
-      db.delete(entity).where(eq(entity.id, row.id)),
-    ]);
-    await env.ENTITY_INDEX.deleteByIds([row.id]);
-    await resolveMarkersFor(services, [row.id, into], id, ["ambiguous_entity"]);
-    return { correctionId: id };
-  }
 
   const name = request.name ?? row.name;
   const description =
@@ -503,6 +479,95 @@ const fixEntity = async (
     },
   ]);
   await resolveMarkersFor(services, [row.id], id, ["ambiguous_entity"]);
+  return { correctionId: id };
+};
+
+/**
+ * Folds one entity into another: its names, mentions, roles and assertions move to the survivor,
+ * and the claims whose speakers changed are assessed again, since independent sources are counted
+ * by speaker (§5.2). Run by the entity registry; authorId is null for the automatic dedupe.
+ */
+export const mergeEntity = async (
+  services: Services,
+  request: EntityMergeRequest
+): Promise<{ correctionId: string }> => {
+  const { db, env } = services;
+  const { entityId, intoId } = request;
+  if (entityId === intoId) {
+    throw new Error("An entity cannot be merged into itself");
+  }
+  const rows = await db
+    .select()
+    .from(entity)
+    .where(inArray(entity.id, [entityId, intoId]));
+  const row = rows.find((r) => r.id === entityId);
+  const target = rows.find((r) => r.id === intoId);
+  if (!(row && target)) {
+    throw new Error(`Entity ${entityId} or ${intoId} does not exist`);
+  }
+  const affected = await db
+    .selectDistinct({ claimId: claim.id, eventId: claim.eventId })
+    .from(assertion)
+    .innerJoin(claim, eq(claim.id, assertion.claimId))
+    .where(eq(assertion.actorEntityId, entityId));
+  const id = newId("cor");
+  await db.batch([
+    db.insert(correction).values({
+      id,
+      kind: "entity_fix",
+      targetType: "entity",
+      targetId: row.id,
+      payload: {
+        mergeInto: intoId,
+        previous: {
+          name: row.name,
+          description: row.description,
+          qid: row.qid,
+        },
+      },
+      note: request.note,
+      authorId: request.authorId,
+    }),
+    db.run(
+      sql`update or ignore entity_alias set entity_id = ${intoId} where entity_id = ${row.id}`
+    ),
+    db.run(sql`delete from entity_alias where entity_id = ${row.id}`),
+    db.run(
+      sql`update mention set entity_id = ${intoId} where entity_id = ${row.id}`
+    ),
+    db.run(
+      sql`update or ignore event_entity set entity_id = ${intoId} where entity_id = ${row.id}`
+    ),
+    db.run(sql`delete from event_entity where entity_id = ${row.id}`),
+    db.run(
+      sql`update assertion set actor_entity_id = ${intoId} where actor_entity_id = ${row.id}`
+    ),
+    // The survivor takes the merged entity's Wikidata ID when it had none.
+    ...(row.qid && !target.qid
+      ? [
+          db.update(entity).set({ qid: null }).where(eq(entity.id, row.id)),
+          db
+            .update(entity)
+            .set({ qid: row.qid, updatedAt: new Date() })
+            .where(eq(entity.id, intoId)),
+        ]
+      : []),
+    db.delete(entity).where(eq(entity.id, row.id)),
+  ]);
+  await env.ENTITY_INDEX.deleteByIds([row.id]);
+  await resolveMarkersFor(services, [row.id, intoId], id, ["ambiguous_entity"]);
+  const byEvent = new Map<string, string[]>();
+  for (const a of affected) {
+    byEvent.set(a.eventId, [...(byEvent.get(a.eventId) ?? []), a.claimId]);
+  }
+  await enqueueTasks(
+    env.TASK_QUEUE,
+    [...byEvent].map(([eventId, claimIds]) => ({
+      kind: "assess_claims" as const,
+      eventId,
+      claimIds,
+    }))
+  );
   return { correctionId: id };
 };
 

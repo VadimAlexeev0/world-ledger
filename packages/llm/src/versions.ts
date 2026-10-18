@@ -1,6 +1,7 @@
 import { stageConfig } from "./config";
 import { ASSESS_PROMPT_VERSION } from "./prompts/assess";
 import { BUNDLE_PROMPT_VERSION } from "./prompts/bundle";
+import { DEDUPE_PROMPT_VERSION } from "./prompts/dedupe";
 import { EXTRACT_PROMPT_VERSION } from "./prompts/extract";
 import { LINK_PROMPT_VERSION } from "./prompts/link";
 import { GATE_PROMPT_VERSION } from "./prompts/match";
@@ -14,6 +15,7 @@ const promptVersions = {
   triage: TRIAGE_PROMPT_VERSION,
   extract: EXTRACT_PROMPT_VERSION,
   resolve: RESOLVE_PROMPT_VERSION,
+  dedupe: DEDUPE_PROMPT_VERSION,
   place: PLACE_PROMPT_VERSION,
   gate: GATE_PROMPT_VERSION,
   link: LINK_PROMPT_VERSION,

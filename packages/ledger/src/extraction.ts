@@ -22,6 +22,8 @@ export const extractionSchema = z.object({
     z.object({
       key: z.string(),
       surface: z.string(),
+      // The known entity (§6.3) this mention is, or null.
+      entity: z.string().nullable(),
       name: z.string(),
       type: z.enum(entityTypes),
       description: z.string(),
@@ -80,7 +82,13 @@ export interface VerifiedAssertion extends Omit<RawAssertion, "span"> {
   span_end: number;
 }
 
-export interface VerifiedClaim extends Omit<RawClaim, "assertions"> {
+/** A claim with the time of the happening it is about, kept from its own occurrence. */
+export interface TimedClaim extends RawClaim {
+  time_start: string;
+  time_precision: RawExtraction["occurrences"][number]["time_precision"];
+}
+
+export interface VerifiedClaim extends Omit<TimedClaim, "assertions"> {
   assertions: VerifiedAssertion[];
 }
 
@@ -126,8 +134,16 @@ const rootOf = (
   return current;
 };
 
-/** Folds parts, reactions and follow-ups into the happening a reader follows (§6.3). */
-export const foldParts = (raw: RawExtraction): RawExtraction => {
+export interface FoldedExtraction extends Omit<RawExtraction, "claims"> {
+  claims: TimedClaim[];
+}
+
+/**
+ * Folds parts, reactions and follow-ups into the happening a reader follows (§6.3). Each claim
+ * keeps the time of the occurrence it was extracted under, so Saturday's interception and
+ * Sunday's stay apart inside one campaign.
+ */
+export const foldParts = (raw: RawExtraction): FoldedExtraction => {
   const byKey = new Map(raw.occurrences.map((o) => [o.key, o]));
   const root = new Map(raw.occurrences.map((o) => [o.key, rootOf(o, byKey)]));
   const occurrences = raw.occurrences
@@ -145,10 +161,16 @@ export const foldParts = (raw: RawExtraction): RawExtraction => {
         });
       return { ...o, part_of: null, participants };
     });
-  const claims = raw.claims.map((c) => ({
-    ...c,
-    occurrence: root.get(c.occurrence)?.key ?? c.occurrence,
-  }));
+  // A claim under an unknown occurrence is dropped at verification, which counts its spans.
+  const claims = raw.claims.map((c): TimedClaim => {
+    const own = byKey.get(c.occurrence);
+    return {
+      ...c,
+      occurrence: root.get(c.occurrence)?.key ?? c.occurrence,
+      time_start: own?.time_start ?? "",
+      time_precision: own?.time_precision ?? "day",
+    };
+  });
   return { ...raw, occurrences, claims };
 };
 

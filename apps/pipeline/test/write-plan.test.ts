@@ -16,6 +16,8 @@ const claim = (
   high_impact: null,
   self_attested: false,
   durable: false,
+  time_start: "2026-03-14",
+  time_precision: "day",
   assertions: [],
   ...extra,
 });

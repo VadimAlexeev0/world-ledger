@@ -33,6 +33,7 @@ import { errorMessage, isFinalLlmError, isRefusal } from "./refusal";
 import { autoProcessing, createServices, hasLlm } from "./services";
 import { assessClaims } from "./tasks/assess";
 import { OPTIONAL_BUDGET_SHARE, isOverBudget } from "./tasks/budget";
+import { runDedupe } from "./tasks/dedupe";
 import { sendMarkerDigest } from "./tasks/digest";
 import { taskTarget } from "./tasks/messages";
 import type { TaskMessage } from "./tasks/messages";
@@ -42,12 +43,14 @@ import { upsertVectors } from "./vectors";
 export { EvalRun } from "./evals/run";
 export { TrialRun } from "./evals/trial";
 export { CreationGate } from "./ledger/gate";
+export { EntityRegistry } from "./ledger/registry";
 export { EventIntegrator } from "./ledger/integrator";
 export { FeedHub } from "./ledger/feed-hub";
 export { ProcessDocument } from "./process/workflow";
 
 const SEND_BATCH_LIMIT = 100;
 const DIGEST_CRON = "0 7 * * *";
+const DEDUPE_CRON = "45 * * * *";
 const MINUTE_MS = 60_000;
 const UNSTARTED_AFTER_MS = 10 * MINUTE_MS;
 const START_LIMIT = 200;
@@ -367,6 +370,9 @@ const handleInternal = async (
   if (pathname === "/internal/process" && Array.isArray(body.documentIds)) {
     return json(await processChosen(env, body.documentIds));
   }
+  if (pathname === "/internal/dedupe") {
+    return json(await runDedupe(createServices(env)));
+  }
   if (pathname === "/internal/corrections") {
     return json(await applyCorrection(env, body));
   }
@@ -409,6 +415,12 @@ export default {
   async scheduled(controller, env) {
     if (controller.cron === DIGEST_CRON) {
       await sendMarkerDigest(createServices(env));
+      return;
+    }
+    if (controller.cron === DEDUPE_CRON) {
+      if (autoProcessing(env)) {
+        await runDedupe(createServices(env));
+      }
       return;
     }
     await runIngest(env);

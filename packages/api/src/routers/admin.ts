@@ -654,6 +654,11 @@ export const adminRouter = {
     pipeline("/internal/ingest")
   ),
 
+  // Judges pairs of entities that may be one thing; it runs hourly while processing is on.
+  dedupe: adminProcedure.handler(({ context: { pipeline } }) =>
+    pipeline("/internal/dedupe")
+  ),
+
   markers: markersRouter,
   corrections: correctionsRouter,
   documents: documentsRouter,

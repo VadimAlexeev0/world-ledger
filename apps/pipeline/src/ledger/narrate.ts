@@ -7,6 +7,7 @@ import {
   topic,
 } from "@world-ledger/db/schema/ledger";
 import type { Understanding } from "@world-ledger/db/schema/ledger";
+import { formatClaimTime } from "@world-ledger/ledger/claim-time";
 import { newId } from "@world-ledger/ledger/ids";
 import { slugify } from "@world-ledger/ledger/keys";
 import { narrationSchema } from "@world-ledger/ledger/stages";
@@ -99,6 +100,8 @@ const loadClaims = async (
     label: claim.trustLabel,
     assertions: claim.assertionCount,
     originGroups: claim.originGroupCount,
+    timeStart: claim.timeStart,
+    timePrecision: claim.timePrecision,
   };
   const current = and(eq(claim.eventId, eventId), isNull(claim.supersededBy));
   const [best, newest] = await Promise.all([
@@ -141,8 +144,9 @@ const loadClaims = async (
         .map((a) => a.actor)
     ),
   ];
-  return claims.map((c) => ({
+  return claims.map(({ timeStart, timePrecision, ...c }) => ({
     ...c,
+    when: formatClaimTime({ timeStart, timePrecision }),
     asserters: who(c.id, ["asserts", "supports"]).slice(0, ACTORS_PER_CLAIM),
     deniers: who(c.id, ["denies"]).slice(0, ACTORS_PER_CLAIM),
   }));

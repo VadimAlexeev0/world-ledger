@@ -15,6 +15,7 @@ import {
 
 import type { Services } from "../services";
 import type { LoadedDocument } from "./document";
+import { findKnownEntities } from "./known-entities";
 
 export interface ExtractionOptions {
   stage?: "extract" | "label";
@@ -29,6 +30,10 @@ export const runExtraction = async (
   text: string,
   { stage = "extract", effort, promptTag }: ExtractionOptions = {}
 ): Promise<VerificationReport> => {
+  const knownEntities = await findKnownEntities(
+    services,
+    `${doc.title ?? ""}\n${text}`
+  );
   const raw = await services.llm.run({
     stage,
     promptVersion: promptTag
@@ -43,6 +48,7 @@ export const runExtraction = async (
       title: doc.title,
       publishedAt: doc.publishedAt,
       text,
+      knownEntities,
     }),
     schema: extractionSchema,
     refId: doc.id,

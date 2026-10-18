@@ -2,14 +2,14 @@ import { escapeData } from "./escape";
 import { MATCH_RULES, formatOccurrence } from "./match";
 import type { EventCandidate, OccurrenceForMatch } from "./match";
 
-export const PLACE_PROMPT_VERSION = "place-3";
+export const PLACE_PROMPT_VERSION = "place-4";
 
 // Claim identity, shared by placement and by the integrator's relinking of claims placed in parallel.
-export const SAME_PROPOSITION = `Same proposition means a reader would check the same fact, even if the wording, language, precision or incidental detail differs ("the fire crossed the base fences" and "the fire crossed the base fence earlier on Saturday"; "Carney expressed condolences" and "Carney said his thoughts are with those affected").`;
+export const SAME_PROPOSITION = `Same proposition means a reader would check the same fact about the same happening at the same time, even if the wording, language, precision or incidental detail differs ("the fire crossed the base fences" and "the fire crossed the base fence earlier on Saturday", both about Saturday's fire; "Carney expressed condolences" and "Carney said his thoughts are with those affected"). Every claim shows in brackets the date of the happening it is about. Claims about different days are different propositions however alike their wording: "Veloria intercepted four drones" dated 2026-03-14 and "Veloria shot down three drones" dated 2026-03-16 are two nights of attacks, not one count told twice.`;
 
 export const DIFFERENT_PROPOSITION = `- A different figure, actor, place or time makes a different proposition ("at least 12 killed" and "8 killed" are separate claims), and so does a statement by a different speaker, an evaluation by someone else, or a denial turned into an assertion.`;
 
-export const CLAIM_RELATION = `- relation links a new claim to an existing claim it conflicts with or revises: contradicts when both cannot be true; competes when they are rival accounts or explanations of the same thing that could partly coexist; refines when the new claim is a more specific or later version of the existing one, such as a toll revised as counting goes on ("at least 17 killed", later "at least 19 killed"). Otherwise null.`;
+export const CLAIM_RELATION = `- relation links a new claim to an existing claim about the same happening at the same time that it conflicts with or revises: contradicts when both cannot be true; competes when they are rival accounts or explanations of the same happening that could partly coexist, such as one party's account against another's; refines when the new claim is a more specific or later version of the existing one, such as a toll revised as counting goes on ("at least 17 killed", later "at least 19 killed") or a party revising its own figure. A party's statements about different days, or two accounts of different happenings, are not rivals: relation is null. Otherwise null.`;
 
 // One call per document places every occurrence and links every claim, replacing a call per
 // occurrence and per event: the fixed cost of a call is paid once per document.
@@ -41,10 +41,12 @@ Every occurrence gets exactly one entry, and every claim of an attached occurren
 export interface PlaceClaim {
   key: string;
   proposition: string;
+  // When the claimed happening took place, as formatClaimTime writes it.
+  when: string;
 }
 
 export interface PlaceCandidate extends EventCandidate {
-  claims: { id: string; proposition: string }[];
+  claims: { id: string; proposition: string; when: string }[];
 }
 
 export interface PlaceOccurrence {
@@ -63,7 +65,7 @@ where: ${escapeData([c.place, c.country].filter(Boolean).join(", ") || "unknown"
 entities: ${escapeData(c.entities.join(", ") || "none")}
 understanding: ${escapeData(c.summary)}
 claims:
-${c.claims.map((x) => `${x.id}: ${escapeData(x.proposition)}`).join("\n") || "(none)"}
+${c.claims.map((x) => `${x.id} [${x.when}]: ${escapeData(x.proposition)}`).join("\n") || "(none)"}
 </event>`;
 
 export const buildPlacePrompt = (input: {
@@ -83,7 +85,7 @@ ${input.occurrences
       candidates,
     }) => `${formatOccurrence({ ...occurrence, claims: [] })}
 <claims of="${occurrence.key}">
-${claims.map((c) => `${c.key}: ${escapeData(c.proposition)}`).join("\n")}
+${claims.map((c) => `${c.key} [${c.when}]: ${escapeData(c.proposition)}`).join("\n")}
 </claims>
 <candidates for="${occurrence.key}">
 ${candidates.length > 0 ? candidates.map(formatPlaceCandidate).join("\n") : "(no candidates)"}

@@ -14,7 +14,14 @@ import {
 import type {
   IntegrationEffects,
   RelayHop,
+  timePrecisions,
 } from "@world-ledger/db/schema/ledger";
+import {
+  claimTimeOf,
+  formatClaimTime,
+  timesApart,
+} from "@world-ledger/ledger/claim-time";
+import type { ClaimTime } from "@world-ledger/ledger/claim-time";
 import type {
   VerifiedClaim,
   VerifiedExtraction,
@@ -145,12 +152,18 @@ const loadIncoming = async (
   });
 };
 
+// Extractions before extract-11 carry no claim time.
+const incomingTime = (c: VerifiedClaim): ClaimTime =>
+  claimTimeOf(c.time_start || null, c.time_precision);
+
 const loadExistingClaims = ({ db }: Services, eventId: string) =>
   db
     .select({
       id: claim.id,
       proposition: claim.proposition,
       createdAt: claim.createdAt,
+      timeStart: claim.timeStart,
+      timePrecision: claim.timePrecision,
     })
     .from(claim)
     .where(and(eq(claim.eventId, eventId), isNull(claim.supersededBy)));
@@ -195,11 +208,16 @@ const relinkClaims = async (
       system: LINK_SYSTEM,
       prompt: buildLinkPrompt({
         eventTitle: current.title,
-        eventClaims: unseen,
+        eventClaims: unseen.map((c) => ({
+          id: c.id,
+          proposition: c.proposition,
+          when: formatClaimTime(c),
+        })),
         newClaims: unlinked.map((u) => ({
           ref: u.ref,
           source: u.input.sourceName,
           proposition: u.c.proposition,
+          when: formatClaimTime(incomingTime(u.c)),
         })),
       }),
       schema: linkSchema([first, ...rest]),
@@ -213,11 +231,23 @@ const relinkClaims = async (
   }
   const order = new Map(unlinked.map((u, i) => [u.ref, i]));
   const documentOf = new Map(unlinked.map((u) => [u.ref, u.input.documentId]));
+  // Code holds the line on time: claims about different days never join or rival (§6.5).
+  const timeOf = new Map<string, ClaimTime>([
+    ...existing.map((c): [string, ClaimTime] => [c.id, c]),
+    ...unlinked.map((u): [string, ClaimTime] => [u.ref, incomingTime(u.c)]),
+  ]);
+  const sameTime = (ref: string, other: string) => {
+    const a = timeOf.get(ref);
+    const b = timeOf.get(other);
+    return !(a && b && timesApart(a, b));
+  };
   // A new claim joins an event claim, or one listed before it from another document.
   const joinable = (ref: string, sameAs: string) =>
-    existingIds.has(sameAs) ||
-    ((order.get(sameAs) ?? Number.POSITIVE_INFINITY) < (order.get(ref) ?? 0) &&
-      documentOf.get(sameAs) !== documentOf.get(ref));
+    sameTime(ref, sameAs) &&
+    (existingIds.has(sameAs) ||
+      ((order.get(sameAs) ?? Number.POSITIVE_INFINITY) <
+        (order.get(ref) ?? 0) &&
+        documentOf.get(sameAs) !== documentOf.get(ref)));
   const relinks = new Map<string, Relink>();
   for (const link of output.claims) {
     if (order.has(link.ref)) {
@@ -227,7 +257,9 @@ const relinkClaims = async (
             ? link.same_as
             : null,
         relation:
-          link.relation && existingIds.has(link.relation.claim_id)
+          link.relation &&
+          existingIds.has(link.relation.claim_id) &&
+          sameTime(link.ref, link.relation.claim_id)
             ? { kind: link.relation.kind, claimId: link.relation.claim_id }
             : null,
       });
@@ -304,6 +336,11 @@ const assertionStatement = (
     .onConflictDoNothing();
 };
 
+const claimTime = (planClaim: {
+  time_start: string | null;
+  time_precision: (typeof timePrecisions)[number] | null;
+}): ClaimTime => claimTimeOf(planClaim.time_start, planClaim.time_precision);
+
 const claimStatements = (
   { services: { db }, current: { id: eventId }, plan }: WriteContext,
   idOf: (ref: string) => string,
@@ -326,6 +363,7 @@ const claimStatements = (
           highImpact: planClaim.high_impact,
           durable: planClaim.durable,
           selfAttested: planClaim.self_attested,
+          ...claimTime(planClaim),
         })
       );
       if (planClaim.durable) {

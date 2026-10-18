@@ -3,6 +3,12 @@ import {
   claim,
   eventDocument,
 } from "@world-ledger/db/schema/ledger";
+import {
+  claimTimeOf,
+  formatClaimTime,
+  timesApart,
+} from "@world-ledger/ledger/claim-time";
+import type { ClaimTime } from "@world-ledger/ledger/claim-time";
 import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
 import { placementSchema } from "@world-ledger/ledger/stages";
 import type { Placement } from "@world-ledger/ledger/stages";
@@ -32,12 +38,26 @@ const PLACE_PROMPT_BUDGET = 80_000;
 
 export type PlacedOccurrence = Placement["occurrences"][number];
 
+// Candidates keep each claim's time for the code-side check on what placement links.
+type PlaceCandidate = PlaceOccurrence["candidates"][number];
+
+type TimedCandidate = Omit<PlaceCandidate, "claims"> & {
+  claims: (PlaceCandidate["claims"][number] & { time: ClaimTime })[];
+};
+
+interface TimedPlaceOccurrence extends PlaceOccurrence {
+  candidates: TimedCandidate[];
+}
+
 export interface PlaceOptions {
   // Trials replay a placed document: what only it backs is hidden, as if it arrived now.
   excludeDocument?: string;
   effort?: Effort;
   promptTag?: string;
 }
+
+const extractedTime = (c: VerifiedExtraction["claims"][number]): ClaimTime =>
+  claimTimeOf(c.time_start || null, c.time_precision);
 
 const candidatesFor = async (
   services: Services,
@@ -46,7 +66,7 @@ const candidatesFor = async (
   resolution: MentionResolution,
   publishedAt: Date,
   exclude: string | undefined
-): Promise<PlaceOccurrence> => {
+): Promise<TimedPlaceOccurrence> => {
   const { db } = services;
   let ids = await findEventCandidates(
     services,
@@ -76,7 +96,12 @@ const candidatesFor = async (
     candidates.map(async (c) => ({
       ...c,
       claims: await db
-        .select({ id: claim.id, proposition: claim.proposition })
+        .select({
+          id: claim.id,
+          proposition: claim.proposition,
+          timeStart: claim.timeStart,
+          timePrecision: claim.timePrecision,
+        })
         .from(claim)
         .where(
           and(
@@ -93,8 +118,20 @@ const candidatesFor = async (
     occurrence: occurrenceForMatch(extraction, o),
     claims: extraction.claims
       .filter((c) => c.occurrence === o.key)
-      .map((c) => ({ key: c.key, proposition: c.proposition })),
-    candidates: withClaims,
+      .map((c) => ({
+        key: c.key,
+        proposition: c.proposition,
+        when: formatClaimTime(extractedTime(c)),
+      })),
+    candidates: withClaims.map((c) => ({
+      ...c,
+      claims: c.claims.map((x) => ({
+        id: x.id,
+        proposition: x.proposition,
+        when: formatClaimTime(x),
+        time: { timeStart: x.timeStart, timePrecision: x.timePrecision },
+      })),
+    })),
   };
 };
 
@@ -216,9 +253,16 @@ export const placeDocument = async (
             : "No candidate events")
       );
     }
-    const claimIds = new Set(event.claims.map((c) => c.id));
-    const known = (id: string | null | undefined) =>
-      id && claimIds.has(id) ? id : null;
+    const timeOf = new Map(event.claims.map((c) => [c.id, c.time]));
+    // Code holds the line on time: claims about different days never join or rival (§6.5).
+    const known = (key: string, id: string | null | undefined) => {
+      const existing = id ? timeOf.get(id) : undefined;
+      const incoming = extraction.claims.find((c) => c.key === key);
+      if (!(id && existing && incoming)) {
+        return null;
+      }
+      return timesApart(existing, extractedTime(incoming)) ? null : id;
+    };
     return {
       ...decision,
       alternative_event_id: o.candidates.some(
@@ -228,10 +272,10 @@ export const placeDocument = async (
         : null,
       claims: o.claims.map((c) => {
         const link = decision.claims.find((x) => x.key === c.key);
-        const relatedId = known(link?.relation?.claim_id);
+        const relatedId = known(c.key, link?.relation?.claim_id);
         return {
           key: c.key,
-          same_as: known(link?.same_as),
+          same_as: known(c.key, link?.same_as),
           relation:
             link?.relation && relatedId
               ? { kind: link.relation.kind, claim_id: relatedId }

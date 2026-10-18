@@ -74,6 +74,37 @@ export const entityAlias = sqliteTable(
   ]
 );
 
+export const entityPairVerdicts = [
+  "pending",
+  "same",
+  "different",
+  "unsure",
+] as const;
+
+// Two entities that may be one thing, and what the dedupe sweep decided, so no pair is judged
+// twice (§6.4). The IDs are in sorted order; a merged entity takes its pairs with it.
+export const entityPair = sqliteTable(
+  "entity_pair",
+  {
+    entityA: text("entity_a")
+      .notNull()
+      .references(() => entity.id, { onDelete: "cascade" }),
+    entityB: text("entity_b")
+      .notNull()
+      .references(() => entity.id, { onDelete: "cascade" }),
+    verdict: text("verdict", { enum: entityPairVerdicts })
+      .notNull()
+      .default("pending"),
+    reason: text("reason"),
+    createdAt: createdAt(),
+    judgedAt: integer("judged_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.entityA, table.entityB] }),
+    index("entity_pair_verdict_idx").on(table.verdict, table.createdAt),
+  ]
+);
+
 export const mention = sqliteTable(
   "mention",
   {
@@ -386,6 +417,10 @@ export const claim = sqliteTable(
     selfAttested: integer("self_attested", { mode: "boolean" })
       .notNull()
       .default(false),
+    // When the claimed happening took place: claims of one event about different days are
+    // different propositions and never rival accounts (§6.5). Null before claims carried time.
+    timeStart: integer("time_start", { mode: "timestamp_ms" }),
+    timePrecision: text("time_precision", { enum: timePrecisions }),
     trustLabel: text("trust_label", { enum: trustLabels }),
     labelChangedAt: integer("label_changed_at", { mode: "timestamp_ms" }),
     assertionCount: integer("assertion_count").notNull().default(0),

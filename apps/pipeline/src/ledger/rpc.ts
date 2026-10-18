@@ -73,6 +73,40 @@ export interface CreationGateRpc extends Rpc.DurableObjectBranded {
   ) => Promise<{ thesisId: string; created: boolean }>;
 }
 
+// A mention the resolver found no existing entity for: the registry finds or creates it.
+export interface EnsureEntityRequest {
+  name: string;
+  type:
+    | "person"
+    | "organization"
+    | "state"
+    | "armed_group"
+    | "place"
+    | "instrument";
+  description: string | null;
+  qid: string | null;
+  // Other names for the same thing from the same mention ("Ansar Allah"), checked and stored too.
+  aka: string[];
+}
+
+export interface EnsureEntityResult {
+  id: string;
+  created: boolean;
+}
+
+// One entity folded into another, by an editor or by the dedupe sweep (authorId null).
+export interface EntityMergeRequest {
+  entityId: string;
+  intoId: string;
+  note: string | null;
+  authorId: string | null;
+}
+
+export interface EntityRegistryRpc extends Rpc.DurableObjectBranded {
+  ensure: (request: EnsureEntityRequest) => Promise<EnsureEntityResult>;
+  merge: (request: EntityMergeRequest) => Promise<{ correctionId: string }>;
+}
+
 export interface FeedHubRpc extends Rpc.DurableObjectBranded {
   fetch: (request: Request) => Response | Promise<Response>;
   ping: () => void;

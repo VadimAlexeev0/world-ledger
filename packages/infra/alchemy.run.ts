@@ -10,6 +10,7 @@ import "varlock/auto-load";
 import type { TrialParams } from "../../apps/pipeline/src/evals/trial-params";
 import type {
   CreationGateRpc,
+  EntityRegistryRpc,
   EventIntegratorRpc,
   FeedHubRpc,
 } from "../../apps/pipeline/src/ledger/rpc";
@@ -85,7 +86,7 @@ export const pipeline = Cloudflare.Worker(
       main: "../../apps/pipeline/src/index.ts",
       // Reached only through the server's service binding once deployed.
       workersDev: !domains,
-      crons: ["*/5 * * * *", "0 7 * * *"],
+      crons: ["*/5 * * * *", "45 * * * *", "0 7 * * *"],
       env: {
         DB: db,
         DOCUMENTS: documents,
@@ -112,6 +113,8 @@ export const pipeline = Cloudflare.Worker(
           Cloudflare.DurableObject<EventIntegratorRpc>("EventIntegrator"),
         CREATION_GATE:
           Cloudflare.DurableObject<CreationGateRpc>("CreationGate"),
+        ENTITY_REGISTRY:
+          Cloudflare.DurableObject<EntityRegistryRpc>("EntityRegistry"),
         FEED_HUB: Cloudflare.DurableObject<FeedHubRpc>("FeedHub"),
         EMAIL: Cloudflare.Email.SendEmail("digest-email", {
           allowedSenderAddresses: [DIGEST_SENDER],

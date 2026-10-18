@@ -212,8 +212,10 @@ export const buildPlan = ({
       modality: founder?.modality ?? null,
       high_impact: founder?.high_impact ?? null,
       durable: founder?.durable ?? false,
-      // Extractions before extract-9 carry no flag.
+      // Extractions before extract-9 carry no flag, and before extract-11 no claim time.
       self_attested: founder?.self_attested === true,
+      time_start: founder?.time_start || null,
+      time_precision: founder?.time_start ? founder.time_precision : null,
       extracted,
     };
   });

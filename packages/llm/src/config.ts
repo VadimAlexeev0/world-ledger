@@ -2,6 +2,7 @@ export const stages = [
   "triage",
   "extract",
   "resolve",
+  "dedupe",
   "place",
   "gate",
   "link",
@@ -49,6 +50,12 @@ export const stageConfig: Record<Stage, StageConfig> = {
     model: HAIKU,
     effort: "low",
     maxTokens: 8000,
+  },
+  // Pairs of entities that share a name, judged in batches by the hourly sweep.
+  dedupe: {
+    model: HAIKU,
+    effort: "medium",
+    maxTokens: 16_000,
   },
   // One call per document: placement of every occurrence and linking of every claim.
   place: {

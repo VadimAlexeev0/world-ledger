@@ -1,8 +1,13 @@
 import { chunk } from "@world-ledger/db/limits";
 import { entity, entityAlias, mention } from "@world-ledger/db/schema/ledger";
 import type { EntityType } from "@world-ledger/db/schema/ledger";
+import {
+  familyTypes,
+  isProperSurface,
+  sameFamily,
+  splitName,
+} from "@world-ledger/ledger/entity-names";
 import type { VerifiedExtraction } from "@world-ledger/ledger/extraction";
-import { newId } from "@world-ledger/ledger/ids";
 import { nameKey } from "@world-ledger/ledger/keys";
 import { resolutionSchema } from "@world-ledger/ledger/stages";
 import {
@@ -14,10 +19,11 @@ import type {
   ResolveCandidate,
   ResolveMention,
 } from "@world-ledger/llm/prompts/resolve";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 import { addMarker } from "../markers";
 import type { Services } from "../services";
+import { suspectPair } from "../tasks/dedupe";
 import { queryVectors, upsertVectors } from "../vectors";
 import type { LoadedDocument } from "./document";
 import { searchWikidata } from "./wikidata";
@@ -26,7 +32,16 @@ import type { WikidataItem } from "./wikidata";
 const VECTOR_CANDIDATES = 5;
 const CENTRAL_ROLES = new Set(["actor", "target"]);
 
-type Mention = VerifiedExtraction["mentions"][number];
+// A mention's name as the ledger files it, with any other name it gave in parentheses.
+type Mention = VerifiedExtraction["mentions"][number] & { aka: string | null };
+
+const withCleanName = (m: VerifiedExtraction["mentions"][number]): Mention => {
+  const { name, aka } = splitName(m.name);
+  return { ...m, name, aka };
+};
+
+const nameKeys = (m: Mention) =>
+  [m.name, m.aka].filter((n): n is string => Boolean(n)).map(nameKey);
 
 export type MentionResolution = Record<string, string>;
 
@@ -49,7 +64,7 @@ const findByAliases = async (
   mentions: Mention[]
 ): Promise<Map<string, ExistingEntity[]>> => {
   const keys = [
-    ...new Set(mentions.flatMap((m) => [nameKey(m.name), nameKey(m.surface)])),
+    ...new Set(mentions.flatMap((m) => [...nameKeys(m), nameKey(m.surface)])),
   ].filter(Boolean);
   const byKey = new Map<string, ExistingEntity[]>();
   if (keys.length === 0) {
@@ -78,20 +93,54 @@ const findByAliases = async (
   return byKey;
 };
 
-const exactMatches = (
-  m: Mention,
+// Code checks every ID the extractor gave: it must exist, and be of the mention's family.
+const findLinked = async (
+  { db }: Services,
+  mentions: Mention[]
+): Promise<Map<string, ExistingEntity>> => {
+  const ids = [
+    ...new Set(mentions.map((m) => m.entity).filter((id) => id !== null)),
+  ];
+  const batches = await Promise.all(
+    chunk(ids).map((part) =>
+      db
+        .select({
+          id: entity.id,
+          name: entity.name,
+          type: entity.type,
+          description: entity.description,
+          qid: entity.qid,
+        })
+        .from(entity)
+        .where(inArray(entity.id, part))
+    )
+  );
+  return new Map(batches.flat().map((e) => [e.id, e]));
+};
+
+const aliasMatches = (
+  keys: string[],
+  type: ExistingEntity["type"],
   byKey: Map<string, ExistingEntity[]>
 ): ExistingEntity[] => {
   const found = new Map<string, ExistingEntity>();
-  for (const key of [nameKey(m.name), nameKey(m.surface)]) {
+  for (const key of keys) {
     for (const candidate of byKey.get(key) ?? []) {
-      if (candidate.type === m.type) {
+      if (sameFamily(candidate.type, type)) {
         found.set(candidate.id, candidate);
       }
     }
   }
   return [...found.values()];
 };
+
+// Only the mention's own name identifies it outright. A surface form ("Khan", "Moscow") can be
+// another entity's name, so it only puts candidates before the model.
+const exactMatches = (m: Mention, byKey: Map<string, ExistingEntity[]>) =>
+  aliasMatches(nameKeys(m), m.type, byKey);
+
+const surfaceMatches = (m: Mention, byKey: Map<string, ExistingEntity[]>) =>
+  aliasMatches([nameKey(m.surface)], m.type, byKey);
 
 const gatherCandidates = async (
   services: Services,
@@ -109,7 +158,7 @@ const gatherCandidates = async (
       entityText(m.name, m.type, m.description),
       {
         topK: VECTOR_CANDIDATES,
-        filter: { kind: m.type },
+        filter: { kind: { $in: familyTypes(m.type) } },
       }
     ),
     searchWikidata(db, m.name),
@@ -154,58 +203,21 @@ const gatherCandidates = async (
   };
 };
 
-const createEntity = async (
-  services: Services,
+// Every new entity goes through the one registry, which rechecks names and Wikidata IDs (§6.4).
+const createEntity = (
+  { env }: Services,
   m: Mention,
   item: WikidataItem | null
-): Promise<{ id: string; created: boolean }> => {
-  const { db } = services;
-  if (item) {
-    const [byQid] = await db
-      .select({ id: entity.id })
-      .from(entity)
-      .where(eq(entity.qid, item.id))
-      .limit(1);
-    if (byQid) {
-      return { id: byQid.id, created: false };
-    }
-  }
-  const key = nameKey(m.name);
-  const id = newId("ent");
-  const inserted = await db
-    .insert(entity)
-    .values({
-      id,
-      type: m.type,
-      name: m.name,
-      nameKey: key,
-      qid: item?.id ?? null,
-      description: item?.description ?? m.description,
-    })
-    .onConflictDoNothing()
-    .returning({ id: entity.id });
-  if (inserted.length > 0) {
-    return { id, created: true };
-  }
-  // Identity is enforced by unique keys: another writer created it first.
-  const [existing] = await db
-    .select({ id: entity.id })
-    .from(entity)
-    .where(
-      item
-        ? eq(entity.qid, item.id)
-        : and(
-            eq(entity.type, m.type),
-            eq(entity.nameKey, key),
-            isNull(entity.qid)
-          )
-    )
-    .limit(1);
-  if (!existing) {
-    throw new Error(`Entity ${m.name} could not be created or found`);
-  }
-  return { id: existing.id, created: false };
-};
+) =>
+  env.ENTITY_REGISTRY.getByName("ledger").ensure({
+    name: m.name,
+    type: m.type,
+    description: item?.description ?? m.description,
+    qid: item?.id ?? null,
+    aka: [m.aka, item?.label].filter(
+      (n): n is string => Boolean(n) && nameKey(n ?? "") !== nameKey(m.name)
+    ),
+  });
 
 const centralMentionKeys = (extraction: VerifiedExtraction): Set<string> =>
   new Set(
@@ -252,28 +264,79 @@ const decideMentions = async (
   return output.decisions;
 };
 
+/**
+ * The names a resolved mention adds to its entity. Its own name always; a surface form only when
+ * it names something ("the government" does not) and no other entity goes by it: "Moscow" for the
+ * Russian government stays the city's name, and one name never comes to point at two entities.
+ */
+const aliasesOf = (
+  m: Mention,
+  entityId: string,
+  byKey: Map<string, ExistingEntity[]>,
+  language: string | null
+) => {
+  const surfaceKey = nameKey(m.surface);
+  const surfaceTaken = (byKey.get(surfaceKey) ?? []).some(
+    (e) => e.id !== entityId
+  );
+  const names = [m.name, m.aka].filter((n): n is string => Boolean(n));
+  return [
+    ...names.map((alias) => ({ alias, language: "en" })),
+    ...(isProperSurface(m.surface) && !surfaceTaken
+      ? [{ alias: m.surface, language }]
+      : []),
+  ].map(({ alias, language: lang }) => ({
+    entityId,
+    alias,
+    aliasKey: nameKey(alias),
+    language: lang,
+  }));
+};
+
+// A mention whose own name another entity of its family goes by may be that entity: the
+// dedupe sweep judges the pair instead of the name pointing to both.
+const suspectedPairs = (
+  m: Mention,
+  entityId: string,
+  byKey: Map<string, ExistingEntity[]>
+) =>
+  [m.surface, m.name, m.aka]
+    .filter((n): n is string => Boolean(n) && isProperSurface(n ?? ""))
+    .flatMap((n) => byKey.get(nameKey(n)) ?? [])
+    .filter((e) => e.id !== entityId && sameFamily(e.type, m.type))
+    .map((e) => e.id);
+
 const persistMentions = async (
-  { db }: Services,
+  services: Services,
   doc: LoadedDocument,
   mentions: Mention[],
   resolution: MentionResolution,
-  confidence: Record<string, "low" | "medium" | "high">
+  confidence: Record<string, "low" | "medium" | "high">,
+  byKey: Map<string, ExistingEntity[]>
 ) => {
+  const { db } = services;
   const aliasRows = mentions.flatMap((m) => {
     const entityId = resolution[m.key];
-    if (!entityId) {
-      return [];
-    }
-    return [m.name, m.surface].map((alias) => ({
-      entityId,
-      alias,
-      aliasKey: nameKey(alias),
-      language: alias === m.surface ? doc.language : "en",
-    }));
+    return entityId ? aliasesOf(m, entityId, byKey, doc.language) : [];
   });
   for (const row of aliasRows.filter((r) => r.aliasKey)) {
     // oxlint-disable-next-line no-await-in-loop -- D1 caps bound parameters per statement
     await db.insert(entityAlias).values(row).onConflictDoNothing();
+  }
+  const pairs = new Set(
+    mentions.flatMap((m) => {
+      const entityId = resolution[m.key];
+      return entityId
+        ? suspectedPairs(m, entityId, byKey).map(
+            (other) => `${entityId} ${other}`
+          )
+        : [];
+    })
+  );
+  for (const pair of pairs) {
+    const [x = "", y = ""] = pair.split(" ");
+    // oxlint-disable-next-line no-await-in-loop -- rare: most names point to one entity
+    await suspectPair(services, x, y);
   }
   for (const m of mentions) {
     // oxlint-disable-next-line no-await-in-loop -- D1 caps bound parameters per statement
@@ -297,6 +360,42 @@ const persistMentions = async (
   }
 };
 
+const directMatch = (
+  m: Mention,
+  byKey: Map<string, ExistingEntity[]>,
+  linked: Map<string, ExistingEntity>
+): ExistingEntity | undefined => {
+  // The extractor read the whole report when it filed the mention under a known entity.
+  const known = m.entity ? linked.get(m.entity) : undefined;
+  if (known && sameFamily(known.type, m.type)) {
+    return known;
+  }
+  const exact = exactMatches(m, byKey);
+  return exact.length === 1 ? exact[0] : undefined;
+};
+
+// Mentions the extractor filed under a known entity, or whose name only one entity goes by,
+// resolve without the model; the rest are pending.
+const resolveDirectly = (
+  mentions: Mention[],
+  byKey: Map<string, ExistingEntity[]>,
+  linked: Map<string, ExistingEntity>,
+  resolution: MentionResolution,
+  confidence: Record<string, "low" | "medium" | "high">
+): PendingMention[] => {
+  const pending: PendingMention[] = [];
+  for (const m of mentions) {
+    const direct = directMatch(m, byKey, linked);
+    if (direct) {
+      resolution[m.key] = direct.id;
+      confidence[m.key] = "high";
+    } else {
+      pending.push({ mention: m, candidates: [], wikidata: new Map() });
+    }
+  }
+  return pending;
+};
+
 /** Links each mention to a canonical entity: aliases first, then Vectorize and Wikidata via the model. */
 export const resolveMentions = async (
   services: Services,
@@ -306,31 +405,33 @@ export const resolveMentions = async (
   const { db, env } = services;
   const resolution: MentionResolution = {};
   const confidence: Record<string, "low" | "medium" | "high"> = {};
-  const { mentions } = extraction;
+  const mentions = extraction.mentions.map(withCleanName);
   if (mentions.length === 0) {
     return resolution;
   }
 
-  const byKey = await findByAliases(services, mentions);
-  const pending: PendingMention[] = [];
-  for (const m of mentions) {
-    const exact = exactMatches(m, byKey);
-    const [only] = exact;
-    if (exact.length === 1 && only) {
-      resolution[m.key] = only.id;
-      confidence[m.key] = "high";
-    } else {
-      pending.push({ mention: m, candidates: [], wikidata: new Map() });
-    }
-  }
+  const [byKey, linked] = await Promise.all([
+    findByAliases(services, mentions),
+    findLinked(services, mentions),
+  ]);
+  const pending = resolveDirectly(
+    mentions,
+    byKey,
+    linked,
+    resolution,
+    confidence
+  );
 
   await Promise.all(
     pending.map(async (entry) => {
-      const gathered = await gatherCandidates(
-        services,
-        entry.mention,
-        exactMatches(entry.mention, byKey)
-      );
+      const gathered = await gatherCandidates(services, entry.mention, [
+        ...new Map(
+          [
+            ...exactMatches(entry.mention, byKey),
+            ...surfaceMatches(entry.mention, byKey),
+          ].map((e) => [e.id, e])
+        ).values(),
+      ]);
       entry.candidates = gathered.candidates;
       entry.wikidata = gathered.wikidata;
     })
@@ -385,7 +486,7 @@ export const resolveMentions = async (
     }
   }
 
-  await persistMentions(services, doc, mentions, resolution, confidence);
+  await persistMentions(services, doc, mentions, resolution, confidence, byKey);
 
   await upsertVectors(
     env.AI,

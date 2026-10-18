@@ -4,6 +4,7 @@ import type {
   highImpactKinds,
   Impact,
   levels,
+  timePrecisions,
 } from "@world-ledger/db/schema/ledger";
 
 export const PLAN_VERSION = "plan-3";
@@ -27,6 +28,9 @@ export interface WritePlan {
     high_impact: (typeof highImpactKinds)[number] | null;
     durable: boolean;
     self_attested: boolean;
+    // When the claimed happening took place (ISO 8601), from the founding extraction.
+    time_start: string | null;
+    time_precision: (typeof timePrecisions)[number] | null;
     // Incoming extracted claims ("<document>/<claim key>") carried by this claim.
     extracted: string[];
   }[];

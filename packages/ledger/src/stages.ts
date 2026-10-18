@@ -38,6 +38,25 @@ export const resolutionSchema = z.object({
 
 export type Resolution = z.infer<typeof resolutionSchema>;
 
+export const nameOwners = ["a", "b", "both", "neither"] as const;
+
+export const dedupeSchema = z.object({
+  decisions: z.array(
+    z.object({
+      pair: z.string(),
+      reason: z.string(),
+      same: z.boolean(),
+      confidence: z.enum(levels),
+      // For two different things: whom each shared name belongs to.
+      names: z.array(
+        z.object({ name: z.string(), belongs_to: z.enum(nameOwners) })
+      ),
+    })
+  ),
+});
+
+export type DedupeDecision = z.infer<typeof dedupeSchema>["decisions"][number];
+
 export const gateSchema = z.object({
   action: z.enum(["attach", "create"]),
   event_id: z.string().nullable(),
