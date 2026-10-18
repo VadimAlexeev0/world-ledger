@@ -566,7 +566,11 @@ export const sources: SourceDefinition[] = [
     bloc: "africa",
     country: "KE",
     language: "en",
-    feeds: ["https://www.standardmedia.co.ke/rss/headlines.php"],
+    // The headlines feed lags by days; the politics and business desks are current.
+    feeds: [
+      "https://www.standardmedia.co.ke/rss/politics.php",
+      "https://www.standardmedia.co.ke/rss/business.php",
+    ],
   },
   {
     id: "africanews",
