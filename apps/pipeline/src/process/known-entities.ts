@@ -11,6 +11,7 @@ const MAX_KNOWN = 40;
 // The document's most frequent names are looked up, in a handful of statements.
 const MAX_KEYS = 360;
 const MAX_SPAN_WORDS = 5;
+const MIN_TAIL_CHARS = 4;
 const DESCRIPTION_CHARS = 100;
 
 const WORD_SPLIT = /[^\p{L}\p{N}'’.-]+/u;
@@ -68,7 +69,30 @@ export const nameSpans = (text: string): Map<string, number> => {
     .map((word) => word.replace(POSSESSIVE, ""))
     .filter(Boolean);
   let run: string[] = [];
-  const flush = () => {
+  const count = (span: string[]) => {
+    const key = identityKey(span.join(" "));
+    if (key && !(span.length === 1 && STARTERS.has(key))) {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  };
+  // A name can end in a lowercase word ("the Saudi-led coalition", "Egypt's parliament").
+  const flush = (next?: string) => {
+    const tail = next?.toLowerCase() ?? "";
+    if (
+      run.length > 0 &&
+      tail.length >= MIN_TAIL_CHARS &&
+      !STARTERS.has(tail)
+    ) {
+      for (
+        let start = Math.max(0, run.length - MAX_SPAN_WORDS + 1);
+        start < run.length;
+        start += 1
+      ) {
+        if (!CONNECTORS.has(run[start]?.toLowerCase() ?? "")) {
+          count([...run.slice(start), next ?? ""]);
+        }
+      }
+    }
     for (let start = 0; start < run.length; start += 1) {
       for (
         let end = start + 1;
@@ -77,12 +101,8 @@ export const nameSpans = (text: string): Map<string, number> => {
       ) {
         const span = run.slice(start, end);
         const edges = [span[0], span.at(-1)].map((w) => w?.toLowerCase() ?? "");
-        if (edges.some((w) => CONNECTORS.has(w))) {
-          continue;
-        }
-        const key = identityKey(span.join(" "));
-        if (key && !(span.length === 1 && STARTERS.has(key))) {
-          counts.set(key, (counts.get(key) ?? 0) + 1);
+        if (!edges.some((w) => CONNECTORS.has(w))) {
+          count(span);
         }
       }
     }
@@ -93,7 +113,7 @@ export const nameSpans = (text: string): Map<string, number> => {
     if (isNameWord(word) || joins) {
       run.push(word);
     } else {
-      flush();
+      flush(word);
     }
   }
   flush();

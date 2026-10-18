@@ -20,4 +20,12 @@ describe("nameSpans", () => {
     expect(spans.has("in")).toBe(false);
     expect(spans.get("aram")).toBe(1);
   });
+
+  it("lets a name end in a lowercase word", () => {
+    const spans = nameSpans(
+      "The Velorian-led coalition said Egypt's parliament met."
+    );
+    expect(spans.has(identityKey("Velorian-led coalition"))).toBe(true);
+    expect(spans.has(identityKey("Egypt parliament"))).toBe(true);
+  });
 });

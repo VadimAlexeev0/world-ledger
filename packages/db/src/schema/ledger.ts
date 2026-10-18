@@ -55,6 +55,8 @@ export const entity = sqliteTable(
     uniqueIndex("entity_type_name_key")
       .on(table.type, table.nameKey)
       .where(sql`${table.qid} is null`),
+    // The registry compares a new entity with those created moments ago.
+    index("entity_created_idx").on(table.createdAt),
   ]
 );
 

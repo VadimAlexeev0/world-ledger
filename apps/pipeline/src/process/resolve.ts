@@ -167,6 +167,31 @@ const exactMatches = (m: Mention, byKey: Map<string, ExistingEntity[]>) =>
 const surfaceMatches = (m: Mention, byKey: Map<string, ExistingEntity[]>) =>
   aliasMatches([identityKey(m.surface), ...tokenKeys(m)], m.type, byKey);
 
+const OTHER_NAMES_SHOWN = 5;
+
+// How reports have already named each candidate, so the model sees its spellings.
+const namesOf = async (
+  { db }: Services,
+  ids: string[]
+): Promise<Map<string, string[]>> => {
+  const names = new Map<string, string[]>();
+  if (ids.length === 0) {
+    return names;
+  }
+  const rows = await db
+    .select({ entityId: entityAlias.entityId, alias: entityAlias.alias })
+    .from(entityAlias)
+    .where(inArray(entityAlias.entityId, ids));
+  for (const { entityId, alias } of rows) {
+    const list = names.get(entityId) ?? [];
+    if (list.length <= OTHER_NAMES_SHOWN) {
+      list.push(alias);
+      names.set(entityId, list);
+    }
+  }
+  return names;
+};
+
 const gatherCandidates = async (
   services: Services,
   m: Mention,
@@ -205,6 +230,10 @@ const gatherCandidates = async (
           .where(inArray(entity.id, vectorIds))
       : [];
   const ledger = [...exact, ...vectorEntities];
+  const otherNames = await namesOf(
+    services,
+    ledger.map((e) => e.id)
+  );
   const knownQids = new Set(ledger.map((e) => e.qid).filter(Boolean));
   const wikidata = new Map(
     wikidataItems.filter((w) => !knownQids.has(w.id)).map((w) => [w.id, w])
@@ -216,12 +245,14 @@ const gatherCandidates = async (
         name: e.name,
         type: e.type,
         description: e.description,
+        otherNames: (otherNames.get(e.id) ?? []).filter((n) => n !== e.name),
       })),
       ...[...wikidata.values()].map((w) => ({
         id: w.id,
         name: w.label,
         type: null,
         description: w.description,
+        otherNames: [],
       })),
     ],
     wikidata,
@@ -231,6 +262,7 @@ const gatherCandidates = async (
 // Every new entity goes through the one registry, which rechecks names and Wikidata IDs (§6.4).
 const createEntity = (
   { env }: Services,
+  doc: LoadedDocument,
   m: Mention,
   item: WikidataItem | null
 ) =>
@@ -243,6 +275,12 @@ const createEntity = (
       (n): n is string =>
         Boolean(n) && identityKey(n ?? "") !== identityKey(m.name)
     ),
+    context: {
+      surface: m.surface,
+      documentId: doc.id,
+      documentTitle: doc.title,
+      sourceName: doc.sourceName,
+    },
   });
 
 const centralMentionKeys = (extraction: VerifiedExtraction): Set<string> =>
@@ -482,6 +520,7 @@ export const resolveMentions = async (
       // oxlint-disable-next-line no-await-in-loop -- sequential so one document never races itself on unique keys
       const result = await createEntity(
         services,
+        doc,
         m,
         entry.wikidata.get(choice) ?? null
       );

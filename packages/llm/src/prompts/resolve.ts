@@ -1,6 +1,6 @@
 import { escapeData } from "./escape";
 
-export const RESOLVE_PROMPT_VERSION = "resolve-1";
+export const RESOLVE_PROMPT_VERSION = "resolve-2";
 
 export const RESOLVE_SYSTEM = `You link entity mentions from a news document to canonical entities for World Ledger. Each entity in the ledger gathers every event, claim and statement about one real-world person, organization, state, armed group, place or instrument, so a wrong link merges two different things and a missed link splits one thing in two. Both damage the record.
 
@@ -8,7 +8,9 @@ For each mention you get its surface form, its English name, its type, a descrip
 
 Choose the candidate that is the same real-world entity as the mention, judged from the description and the document context. Prefer an existing ledger entity ("ent_") over a Wikidata item when both are the same thing. Answer "new" when no candidate is the same entity; a new entity is then created from the mention.
 
-Be careful with namesakes: people with the same name, cities with the same name in different countries, a ministry versus the government it belongs to, a company versus its parent. A country mentioned as a state actor is the state, and the same name used as a location is the place; follow the mention's type.
+Reports spell one name many ways. Transliterations and spellings (Badawi and Badawy, Hisham and Hesham, Sisi and Sissi, Zelensky and Zelenskyy), a title or a dropped middle name ("Speaker Hisham Badawy", "Lindsey O. Graham"), a short form and a year added to a law's name are the same name: when the role and context agree, the mention is that candidate, with high confidence. Answering "new" for such a mention files one thing twice. A candidate's other names show how reports have already named it.
+
+Be careful with namesakes: people with the same name and different roles, cities with the same name in different countries, a ministry versus the government it belongs to, a company versus its parent. A country mentioned as a state actor is the state, and the same name used as a location is the place; follow the mention's type.
 
 Confidence is high when the identity is unambiguous, medium when the context strongly suggests it, and low when you are choosing between plausible candidates. Use only IDs from the mention's own candidate list or "new".`;
 
@@ -17,6 +19,7 @@ export interface ResolveCandidate {
   name: string;
   type: string | null;
   description: string | null;
+  otherNames: string[];
 }
 
 export interface ResolveMention {
@@ -51,7 +54,7 @@ ${
     ? mention.candidates
         .map(
           (c) =>
-            `- ${c.id}: ${escapeData(c.name)}${c.type ? ` [${c.type}]` : ""}${c.description ? ` — ${escapeData(c.description)}` : ""}`
+            `- ${c.id}: ${escapeData(c.name)}${c.type ? ` [${c.type}]` : ""}${c.description ? ` — ${escapeData(c.description)}` : ""}${c.otherNames.length > 0 ? ` (also: ${c.otherNames.map(escapeData).join("; ")})` : ""}`
         )
         .join("\n")
     : "(none)"

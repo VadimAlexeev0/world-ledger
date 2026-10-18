@@ -87,6 +87,13 @@ export interface EnsureEntityRequest {
   qid: string | null;
   // Other names for the same thing from the same mention ("Ansar Allah"), checked and stored too.
   aka: string[];
+  // The report naming it, for the model when a parallel report may have just filed it.
+  context: {
+    surface: string;
+    documentId: string;
+    documentTitle: string | null;
+    sourceName: string;
+  };
 }
 
 export interface EnsureEntityResult {

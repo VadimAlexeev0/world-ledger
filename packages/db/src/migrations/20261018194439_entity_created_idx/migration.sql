@@ -1,0 +1,1 @@
+CREATE INDEX `entity_created_idx` ON `entity` (`created_at`);
