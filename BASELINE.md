@@ -88,7 +88,7 @@ It is built as a consumer product. It is operated for, and used only by, the own
 
 **Event Update**
 
-- An append-only record of how an event changed. Its kind is one of: `created`, `claims`, `context`, `assessment`, `correction`, `materiality`, `merge`, `split`.
+- An append-only record of how an event changed. Its kind is one of: `created`, `claims`, `context`, `assessment`, `correction`, `materiality`, `merge`, `split`. `materiality` marks an integration that raised the event's impact level without new claims; an escalation is always material.
 
 **Material Update**
 

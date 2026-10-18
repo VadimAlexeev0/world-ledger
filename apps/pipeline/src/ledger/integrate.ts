@@ -10,6 +10,7 @@ import {
   eventTopic,
   eventUpdate,
   extraction,
+  impacts,
   integrationReceipt,
   mention,
   topic,
@@ -491,6 +492,18 @@ const claimStatements = (
 };
 
 // Turns a validated plan into one transaction; the receipt goes first so a replay rolls it all back.
+const updateKind = (
+  isFirst: boolean,
+  escalated: boolean,
+  planned: WritePlan["update"]["kind"]
+) => {
+  if (isFirst) {
+    return "created";
+  }
+  // New claims outrank the escalation as the headline kind; framing-only changes do not.
+  return escalated && planned === "context" ? "materiality" : planned;
+};
+
 const buildWrite = async (ctx: WriteContext): Promise<Write> => {
   const {
     services,
@@ -569,7 +582,11 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
     openQuestions: plan.understanding.open_questions,
     analysis: plan.understanding.analysis,
   };
-  const material = isFirst || plan.update.material;
+  // An impact escalation is itself material news (§3 Event Update, kind materiality).
+  const escalated =
+    !isFirst &&
+    impacts.indexOf(plan.event.impact) > impacts.indexOf(current.impact);
+  const material = isFirst || plan.update.material || escalated;
   statements.push(
     db
       .update(event)
@@ -608,7 +625,7 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
     db.insert(eventUpdate).values({
       id: newId("up"),
       eventId,
-      kind: isFirst ? "created" : plan.update.kind,
+      kind: updateKind(isFirst, escalated, plan.update.kind),
       material,
       headline: plan.update.headline,
       detail: fallback ? { fallback: true, errors } : null,
