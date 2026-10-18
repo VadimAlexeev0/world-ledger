@@ -40,10 +40,24 @@ const isFresh = (publishedAt: Date | null, now: Date) =>
 
 const isTrimmed = (item: FeedItem, url: string, src: SourceDefinition) => {
   const trim = sourceTrims[src.id];
+  const { hostname, pathname } = new URL(url);
   return (
-    trim?.skipPath?.test(new URL(url).pathname) === true ||
-    trim?.skipTitle?.test(item.title ?? "") === true
+    trim?.skipPath?.test(pathname) === true ||
+    trim?.skipTitle?.test(item.title ?? "") === true ||
+    (trim?.ownSiteOnly === true && hostname !== new URL(src.homepage).hostname)
   );
+};
+
+const withHostFix = (url: string, src: SourceDefinition) => {
+  const fix = sourceTrims[src.id]?.hostFix;
+  if (!fix || !URL.canParse(url)) {
+    return url;
+  }
+  const fixed = new URL(url);
+  if (fixed.hostname === fix.from) {
+    fixed.hostname = fix.to;
+  }
+  return fixed.toString();
 };
 
 // An item in another language than its source's is a translation desk's copy (Reuters /fr/).
@@ -62,7 +76,7 @@ const readFeed = async (
     ? parseListing(body, feedUrl, articlePath)
     : parseFeed(body);
   const fresh = items.flatMap((item) => {
-    const url = canonicalOrNull(item.url);
+    const url = canonicalOrNull(withHostFix(item.url, src));
     return url &&
       isFresh(item.publishedAt, now) &&
       inSourceLanguage(item, src) &&

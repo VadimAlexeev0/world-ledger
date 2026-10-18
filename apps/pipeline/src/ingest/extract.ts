@@ -25,11 +25,17 @@ type HtmlDocument = ReturnType<typeof parseHTML>["document"];
 const BLOCK_ELEMENTS =
   "p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, figcaption, tr, div, section, article, br";
 
+// Inline ad and layout scripts can sit among the paragraphs of a split body.
+const NON_TEXT_ELEMENTS = "script, style, noscript, template";
+
 // textContent glues adjacent paragraphs ("Friday.President"); break after every block instead.
 const blockText = (html: string): string => {
   const { document } = parseHTML(
     `<!doctype html><html><body>${html}</body></html>`
   );
+  for (const element of document.querySelectorAll(NON_TEXT_ELEMENTS)) {
+    element.remove();
+  }
   for (const element of document.querySelectorAll(BLOCK_ELEMENTS)) {
     element.after(document.createTextNode("\n"));
   }

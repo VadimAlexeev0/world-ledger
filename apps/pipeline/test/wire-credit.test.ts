@@ -55,6 +55,18 @@ describe("desk trims", () => {
     expect(skip?.test("/article/emmanuel-macron-transparency/")).toBe(false);
   });
 
+  it("drops The Wire's PTI copies and Radio Dabanga's op-eds", () => {
+    expect(sourceTrims.thewire?.skipPath?.test("/ptiprnews/some-story")).toBe(
+      true
+    );
+    expect(sourceTrims.thewire?.skipPath?.test("/politics/19-dead")).toBe(
+      false
+    );
+    expect(
+      sourceTrims.dabanga?.skipTitle?.test("Op-ed: Performing refugeehood")
+    ).toBe(true);
+  });
+
   it("drops Yonhap's flashes and digests", () => {
     const skip = sourceTrims.yonhap?.skipTitle;
     expect(
@@ -76,5 +88,14 @@ describe("isPaywalled", () => {
       false
     );
     expect(isPaywalled("dawn", teaser)).toBe(false);
+  });
+
+  it("recognizes a Substack post kept to paying subscribers", () => {
+    expect(
+      isPaywalled(
+        "dropsite",
+        "The ceasefire held.\nThis post is for paid subscribers"
+      )
+    ).toBe(true);
   });
 });

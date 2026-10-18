@@ -39,12 +39,13 @@ describe("extractArticle", () => {
   });
 
   it("reads a body split into marked blocks between promos", () => {
-    const html = `<html><body><div class="public-article-content">${row(`Lead paragraph. ${paragraph}`)}<aside>Related: other story</aside>${row(paragraph)}</div>
+    const html = `<html><body><div class="public-article-content">${row(`Lead paragraph. ${paragraph}`)}<aside>Related: other story</aside>${row(`${paragraph}<script>googletag.cmd.push(() => {});</script>`)}</div>
       <div class="private-article-content">${row(`Closing paragraph. ${paragraph}`)}</div></body></html>`;
     const text = extractArticle(html)?.text ?? "";
     expect(text).toContain("Lead paragraph.");
     expect(text).toContain("Closing paragraph.");
     expect(text).not.toContain("Related: other story");
+    expect(text).not.toContain("googletag");
   });
 
   it("keeps a byline's credit line without the timestamp it runs into", () => {
