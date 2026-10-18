@@ -1,0 +1,32 @@
+import { stageConfig } from "./config";
+import { ASSESS_PROMPT_VERSION } from "./prompts/assess";
+import { BUNDLE_PROMPT_VERSION } from "./prompts/bundle";
+import { EXTRACT_PROMPT_VERSION } from "./prompts/extract";
+import { INTEGRATE_PROMPT_VERSION } from "./prompts/integrate";
+import { MATCH_PROMPT_VERSION } from "./prompts/match";
+import { RESOLVE_PROMPT_VERSION } from "./prompts/resolve";
+import { THESIS_PROMPT_VERSION } from "./prompts/thesis";
+import { TRIAGE_PROMPT_VERSION } from "./prompts/triage";
+
+const promptVersions = {
+  triage: TRIAGE_PROMPT_VERSION,
+  extract: EXTRACT_PROMPT_VERSION,
+  resolve: RESOLVE_PROMPT_VERSION,
+  match: MATCH_PROMPT_VERSION,
+  integrate: INTEGRATE_PROMPT_VERSION,
+  assess: ASSESS_PROMPT_VERSION,
+  thesis: THESIS_PROMPT_VERSION,
+  bundle: BUNDLE_PROMPT_VERSION,
+};
+
+/** What an eval run measured: a flat map so two runs' configurations diff key by key (§8). */
+export const llmConfigSnapshot = (): Record<string, string> => {
+  const snapshot: Record<string, string> = {};
+  for (const [stage, config] of Object.entries(stageConfig)) {
+    snapshot[`model.${stage}`] = `${config.model} ${config.effort}`;
+  }
+  for (const [stage, version] of Object.entries(promptVersions)) {
+    snapshot[`prompt.${stage}`] = version;
+  }
+  return snapshot;
+};

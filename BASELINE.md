@@ -446,7 +446,7 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 | Integration | consolidation (distinct ledger claims per gold claim across a group's documents), competing-claim preservation in adversarial and symmetry bundles |
 | Assessment | label agreement, symmetry (total variation distance between mirrored bundles' label distributions; 0 is symmetric) |
 
-**Rule.** Every prompt or model change runs the suite, and results are compared against the previous run.
+**Rule.** Every prompt or model change runs the suite, and results are compared against the previous run. Each run records a flat configuration snapshot (model and effort per stage, prompt versions, plan and rules versions); the run page shows metric deltas and changed configuration keys against the last finished run of the same stage.
 
 ## 9. Delivery layers
 

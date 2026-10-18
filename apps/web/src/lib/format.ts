@@ -172,10 +172,12 @@ export const humanize = (value: string): string =>
 const RATIO_KEY =
   /(?:recall|precision|validity|agreement|accuracy|rate|consolidation|preserved|gap)$/iu;
 
+export const isRatioMetric = (key: string): boolean => RATIO_KEY.test(key);
+
 /** Formats an eval metric: ratios as percentages, counts as integers. */
 export const formatMetric = (key: string, value: unknown): string => {
   if (typeof value === "number") {
-    return RATIO_KEY.test(key) ? formatPercent(value) : formatCount(value);
+    return isRatioMetric(key) ? formatPercent(value) : formatCount(value);
   }
   if (value === null || value === undefined) {
     return "–";

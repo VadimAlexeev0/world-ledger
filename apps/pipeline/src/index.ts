@@ -4,6 +4,9 @@ import type { EvalStage } from "@world-ledger/db/schema/eval";
 import { document, source } from "@world-ledger/db/schema/ingest";
 import { eventDocument } from "@world-ledger/db/schema/ledger";
 import { newId } from "@world-ledger/ledger/ids";
+import { PLAN_VERSION } from "@world-ledger/ledger/plan";
+import { TRUST_RULES_VERSION } from "@world-ledger/ledger/trust";
+import { llmConfigSnapshot } from "@world-ledger/llm/versions";
 import {
   and,
   eq,
@@ -323,9 +326,15 @@ const handleInternal = async (
   ) {
     const db = createDb(env);
     const id = newId("evr");
-    await db
-      .insert(evalRun)
-      .values({ id, stage: body.stage as EvalStage, config: {} });
+    await db.insert(evalRun).values({
+      id,
+      stage: body.stage as EvalStage,
+      config: {
+        ...llmConfigSnapshot(),
+        plan: PLAN_VERSION,
+        rules: TRUST_RULES_VERSION,
+      },
+    });
     await env.EVAL_RUN.create({ id, params: { runId: id } });
     return json({ id });
   }
