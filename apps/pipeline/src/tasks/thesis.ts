@@ -62,6 +62,27 @@ const loadCandidates = async (
   return { candidates: rows, matches };
 };
 
+const ENTITY_CANDIDATES = 4;
+
+// Theses already evidenced by events sharing this event's participants (§6.7): a vector search
+// alone misses a thesis phrased differently about the same actors.
+const entityCandidates = async ({ db }: Services, eventId: string) => {
+  const rows = await db.all<{
+    id: string;
+    proposition: string;
+    claimCount: number;
+  }>(sql`select t.id, t.proposition, t.claim_count as claimCount
+    from thesis t
+    join thesis_claim tc on tc.thesis_id = t.id
+    join claim c on c.id = tc.claim_id
+    join event_entity ee on ee.event_id = c.event_id
+    where ee.entity_id in (select entity_id from event_entity where event_id = ${eventId})
+    group by t.id
+    order by count(distinct ee.entity_id) desc, t.last_evidence_at desc
+    limit ${ENTITY_CANDIDATES}`);
+  return rows;
+};
+
 export const createOrRedirectThesis = async (
   services: Services,
   request: { proposition: string; seenThesisIds: string[] }
@@ -121,7 +142,14 @@ export const matchThesis = async (
   if (linked) {
     return;
   }
-  const { candidates } = await loadCandidates(services, row.claim.proposition);
+  const [byVector, byEntity] = await Promise.all([
+    loadCandidates(services, row.claim.proposition),
+    entityCandidates(services, row.claim.eventId),
+  ]);
+  const candidates = [
+    ...byVector.candidates,
+    ...byEntity.filter((t) => !byVector.candidates.some((c) => c.id === t.id)),
+  ];
   const decision = await llm.run({
     stage: "thesis",
     promptVersion: THESIS_PROMPT_VERSION,
