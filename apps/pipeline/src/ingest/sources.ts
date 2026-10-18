@@ -13,6 +13,22 @@ export type SourceDefinition = Omit<
 // viewpoint. Feeds are home desks where possible, because a regional outlet's world desk mostly
 // relays wire copy. Sources that fell short (paywall teasers, agency relays) were removed.
 export const sources: SourceDefinition[] = [
+  // Reuters publishes no RSS; its Google News sitemap lists the latest articles, which sit
+  // behind a bot wall that Browser Run passes for most pages. AP refuses both paths.
+  {
+    id: "reuters",
+    name: "Reuters",
+    homepage: "https://www.reuters.com",
+    kind: "wire",
+    originGroup: "thomson-reuters",
+    bloc: "west",
+    country: "GB",
+    language: "en",
+    feeds: [
+      "https://www.reuters.com/arc/outboundfeeds/news-sitemap/?outputType=xml",
+    ],
+    fetchMode: "browser",
+  },
   {
     id: "bbc",
     name: "BBC News",
@@ -485,6 +501,17 @@ export const sources: SourceDefinition[] = [
     country: "CO",
     language: "es",
     feeds: ["https://www.eltiempo.com/rss/colombia.xml"],
+  },
+  {
+    id: "nation",
+    name: "Nation",
+    homepage: "https://nation.africa",
+    kind: "outlet",
+    originGroup: "ke-nmg",
+    bloc: "africa",
+    country: "KE",
+    language: "en",
+    feeds: ["https://nation.africa/kenya/rss.xml"],
   },
   {
     id: "africanews",
