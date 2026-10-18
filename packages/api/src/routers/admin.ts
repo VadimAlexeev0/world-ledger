@@ -521,7 +521,7 @@ const invitesRouter = {
 export const adminRouter = {
   overview: adminProcedure.handler(async ({ context: { db } }) => {
     const day = since(1);
-    const [documents, [ledger], [markers], [spend], failures] =
+    const [documents, [ledger], [markers], [spend], failures, probe] =
       await Promise.all([
         db
           .select({ status: document.status, n: sql<number>`count(*)` })
@@ -555,6 +555,8 @@ export const adminRouter = {
             and(gte(llmCall.createdAt, day), sql`${llmCall.error} is not null`)
           )
           .groupBy(llmCall.stage),
+        // D1 reports the database size with every result: the 6 GB archive threshold (§7.2).
+        db.run(sql`select 1`),
       ]);
     return {
       documents,
@@ -562,6 +564,7 @@ export const adminRouter = {
       openMarkers: markers?.open ?? 0,
       spend: spend ?? { usd: 0, calls: 0 },
       failures,
+      databaseBytes: probe.meta.size_after,
     };
   }),
 

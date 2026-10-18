@@ -10,9 +10,12 @@ import AdminTitle from "@/components/admin-title";
 import EmptyState from "@/components/empty-state";
 import { Figure, Section } from "@/components/page";
 import StatusMark, { statusTone } from "@/components/status-mark";
-import { formatCount, formatUsd } from "@/lib/format";
+import { formatBytes, formatCount, formatUsd } from "@/lib/format";
 import { documentStatusOrder } from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
+
+// Past this, cold data moves to a per-year archive database (§7.2).
+const ARCHIVE_BYTES = 6e9;
 
 const OverviewPage = () => {
   const queryClient = useQueryClient();
@@ -54,14 +57,15 @@ const OverviewPage = () => {
     return <EmptyState title="Overview unavailable" />;
   }
 
-  const { documents, ledger, openMarkers, spend, failures } = overview.data;
+  const { documents, ledger, openMarkers, spend, failures, databaseBytes } =
+    overview.data;
   const totalDocs = documents.reduce((sum, d) => sum + d.n, 0);
   const counts = new Map(documents.map((d) => [d.status, d.n]));
 
   return (
     <>
       <AdminTitle title="Overview" actions={runButton} />
-      <dl className="grid grid-cols-2 gap-y-6 border-b pb-6 sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-y-6 border-b pb-6 sm:grid-cols-4 lg:grid-cols-7">
         <Figure label="Events" value={formatCount(ledger?.events)} />
         <Figure label="Claims" value={formatCount(ledger?.claims)} />
         <Figure label="Entities" value={formatCount(ledger?.entities)} />
@@ -71,6 +75,11 @@ const OverviewPage = () => {
           label="Open markers"
           value={formatCount(openMarkers)}
           tone={openMarkers > 0 ? "alert" : undefined}
+        />
+        <Figure
+          label="Database"
+          value={formatBytes(databaseBytes)}
+          tone={databaseBytes > ARCHIVE_BYTES ? "alert" : undefined}
         />
       </dl>
       <div className="grid gap-x-10 lg:grid-cols-2">

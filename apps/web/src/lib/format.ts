@@ -151,6 +151,19 @@ export const formatUsd = (value: number | null | undefined): string =>
   usdFmt.format(value ?? 0);
 export const formatUsdPrecise = (value: number | null | undefined): string =>
   preciseUsdFmt.format(value ?? 0);
+const BYTE_UNITS = ["B", "KB", "MB", "GB"] as const;
+const KILO = 1000;
+
+export const formatBytes = (value: number): string => {
+  let size = value;
+  let unit = 0;
+  while (size >= KILO && unit < BYTE_UNITS.length - 1) {
+    size /= KILO;
+    unit += 1;
+  }
+  return `${size.toFixed(unit === 0 ? 0 : 1)} ${BYTE_UNITS[unit]}`;
+};
+
 export const formatCount = (value: number | null | undefined): string =>
   countFmt.format(value ?? 0);
 
