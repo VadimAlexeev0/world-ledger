@@ -382,6 +382,10 @@ export const claim = sqliteTable(
     highImpact: text("high_impact", { enum: highImpactKinds }),
     // Durable propositions are candidates for thesis matching.
     durable: integer("durable", { mode: "boolean" }).notNull().default(false),
+    // The proposition is the asserting party's own act or statement (trust rules-4).
+    selfAttested: integer("self_attested", { mode: "boolean" })
+      .notNull()
+      .default(false),
     trustLabel: text("trust_label", { enum: trustLabels }),
     labelChangedAt: integer("label_changed_at", { mode: "timestamp_ms" }),
     assertionCount: integer("assertion_count").notNull().default(0),

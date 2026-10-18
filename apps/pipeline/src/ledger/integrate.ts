@@ -466,6 +466,9 @@ const claimStatements = (
       touched.add(id);
     }
     if (isNewRef(planClaim.ref)) {
+      const origin = planClaim.extracted
+        .map((ref) => incomingByRef.get(ref))
+        .find(Boolean);
       statements.push(
         db.insert(claim).values({
           id,
@@ -474,6 +477,7 @@ const claimStatements = (
           modality: planClaim.modality ?? "fact",
           highImpact: planClaim.high_impact,
           durable: planClaim.durable,
+          selfAttested: origin?.c.self_attested === true,
         })
       );
       if (planClaim.durable) {

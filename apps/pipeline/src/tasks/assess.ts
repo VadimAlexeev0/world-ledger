@@ -310,6 +310,48 @@ const toAssessClaim = (key: string, basis: ClaimBasis): AssessClaimInput => ({
   },
 });
 
+// The assessor's dimensions that need judgement, at their neutral values; corroboration is
+// clamped from the backing assertions afterwards, contestation comes from the ledger itself.
+const ruleDimensions = (basis: ClaimBasis): AssessmentOutput["dimensions"] => ({
+  self_attested: basis.claim.selfAttested,
+  independent_corroboration: "cross_bloc",
+  evidence_proximity: "unknown",
+  incentive_alignment: "neutral",
+  contestation: "none",
+  specificity: "medium",
+  plausibility: "medium",
+  contradicted_against_interest: false,
+});
+
+/**
+ * Whether a claim needs the assessor's judgement, or its label follows from the evidence by
+ * rules (owner's decision, 2026-10-18). Judgement changes a label when stakes are high, when a
+ * claim is disputed or accuses someone, or when it could reach confirmed; trial as-sim found
+ * rules alone matched the high-effort assessor on 90% of other claims and 98% overall.
+ */
+export const needsJudgement = (basis: ClaimBasis): boolean => {
+  const { claim: row, assertions, competing } = basis;
+  if (row.highImpact || row.modality === "allegation") {
+    return true;
+  }
+  if (
+    assertions.some((a) => a.stance === "denies") ||
+    competing.some((c) => c.kind === "competes" || c.kind === "contradicts")
+  ) {
+    return true;
+  }
+  const backing = assertions.filter(
+    (a) => a.stance === "asserts" || a.stance === "supports"
+  );
+  return (
+    !row.selfAttested &&
+    clampCorroboration("cross_bloc", backing, false) === "cross_bloc"
+  );
+};
+
+const RULES_RATIONALE =
+  "Derived by rules from the evidence: who asserts it, from how many independent origins and blocs, and whether anyone disputes it. No assessor judgement was needed.";
+
 export interface JudgeOptions {
   effort?: Effort;
   // Tags trial runs so their calls are told apart from live ones in cost records.
@@ -387,7 +429,8 @@ const judgeAll = async (
 const applyAssessment = async (
   services: Services,
   basis: ClaimBasis,
-  output: AssessmentOutput
+  output: AssessmentOutput,
+  judgedBy: { model: string; promptVersion: string }
 ) => {
   const { db, env } = services;
   const { claim: row, assertions, override, basisKey } = basis;
@@ -418,8 +461,8 @@ const applyAssessment = async (
       rationale: output.rationale,
       label,
       rulesVersion: TRUST_RULES_VERSION,
-      model: stageConfig.assess.model,
-      promptVersion: ASSESS_PROMPT_VERSION,
+      model: judgedBy.model,
+      promptVersion: judgedBy.promptVersion,
       basisUpdatedAt: row.updatedAt,
       basisKey,
     }),
@@ -513,12 +556,30 @@ export const assessClaims = async (
   if (bases.length === 0) {
     return;
   }
-  const judged = await judgeAll(services, { eventId, ...current }, bases);
+  const toJudge = bases.filter(needsJudgement);
+  const judged = await judgeAll(services, { eventId, ...current }, toJudge);
   for (const basis of bases) {
-    const output = judged.get(basis.claim.id);
+    const byRules = !toJudge.includes(basis);
+    const output = byRules
+      ? {
+          incentives: [],
+          dimensions: ruleDimensions(basis),
+          rationale: RULES_RATIONALE,
+        }
+      : judged.get(basis.claim.id);
     // oxlint-disable-next-line no-await-in-loop -- each write is a small batch with per-claim follow-ups
     await (output
-      ? applyAssessment(services, basis, output)
+      ? applyAssessment(
+          services,
+          basis,
+          output,
+          byRules
+            ? { model: "rules", promptVersion: TRUST_RULES_VERSION }
+            : {
+                model: stageConfig.assess.model,
+                promptVersion: ASSESS_PROMPT_VERSION,
+              }
+        )
       : addMarker(db, {
           kind: "stage_failure",
           targetType: "claim",
