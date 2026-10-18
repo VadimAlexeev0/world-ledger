@@ -158,7 +158,10 @@ export const deriveTrustLabel = (judged: Dimensions): TrustLabel => {
   if (d.contestation === "material" || d.contestation === "high") {
     return "contested";
   }
+  // That a party said or did something is never more than corroborated: the record of its
+  // own statement is not independent confirmation (owner's call, rules-4).
   if (
+    !d.self_attested &&
     d.independent_corroboration === "cross_bloc" &&
     isStrongEvidence(d) &&
     isUndisputed(d) &&

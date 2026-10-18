@@ -32,6 +32,14 @@ describe("deriveTrustLabel", () => {
     expect(deriveTrustLabel({ ...announcement, self_attested: true })).toBe(
       "corroborated"
     );
+    const widelyReported: Dimensions = {
+      ...announcement,
+      self_attested: true,
+      independent_corroboration: "cross_bloc",
+      specificity: "high",
+      plausibility: "high",
+    };
+    expect(deriveTrustLabel(widelyReported)).toBe("corroborated");
   });
 
   it("confirms cross-bloc, primary, specific, undisputed claims", () => {
