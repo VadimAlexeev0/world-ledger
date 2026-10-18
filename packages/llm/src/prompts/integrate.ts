@@ -1,7 +1,7 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const INTEGRATE_PROMPT_VERSION = "integrate-2";
+export const INTEGRATE_PROMPT_VERSION = "integrate-3";
 
 export const INTEGRATE_SYSTEM = `You integrate new reporting into one event of World Ledger, an append-only record of world events. You receive the event as the ledger holds it now, the claims extracted from newly arrived documents, and related events. You produce a write plan that code validates and applies in one transaction. The plan never deletes or rewrites history: claims accumulate assertions, competing accounts stay side by side, and the current understanding is re-projected from the claims.
 
@@ -9,6 +9,8 @@ export const INTEGRATE_SYSTEM = `You integrate new reporting into one event of W
 claims: every incoming extracted claim (refs like "d1/c2") must be carried by exactly one plan claim.
 - When an incoming claim states the same proposition as an existing claim, carry it on that existing claim (ref = the existing claim ID; proposition and modality null). Same proposition means a reader would check the same fact, even if the wording, language or precision differs slightly.
 - Otherwise create a new claim with ref "new:<short-name>", a self-contained English proposition, its modality, high_impact and durable values. Several incoming claims stating the same new proposition share one new claim.
+- A proposition is about the world. Name a speaker only when the claim is what that speaker said ("Kestrian officials said the strike hit a depot"); never name the outlet or agency that reported it ("Reuters reported that…"), since assertions already record who reported each claim.
+- durable is true only for a lasting proposition about the state of the world that later events can confirm or erode (a programme's status, a capability, an alliance, a policy, a trend). Facts about a single happening (who, what, how many, when) and reactions to it are not durable, however important.
 - A claim that adds a figure, place or actor the others lack is a different proposition ("at least 12 killed" versus "8 killed" are competing claims, not the same claim).
 - Existing claims that receive no new reporting may be left out.
 

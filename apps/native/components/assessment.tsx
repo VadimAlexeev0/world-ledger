@@ -6,6 +6,7 @@ import { dateTime, humanize } from "@/lib/format";
 import type { Assessment } from "@/lib/types";
 
 const dimensionOrder = [
+  "self_attested",
   "independent_corroboration",
   "evidence_proximity",
   "incentive_alignment",

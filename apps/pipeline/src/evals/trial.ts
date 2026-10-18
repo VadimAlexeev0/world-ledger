@@ -157,7 +157,8 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
                 ...output.dimensions,
                 independent_corroboration: clampCorroboration(
                   output.dimensions.independent_corroboration,
-                  backing
+                  backing,
+                  output.dimensions.self_attested
                 ),
                 provenance_health: "complete",
               })

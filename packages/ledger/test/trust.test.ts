@@ -9,6 +9,7 @@ import {
 import type { Dimensions } from "../src/trust";
 
 const base: Dimensions = {
+  self_attested: false,
   independent_corroboration: "single_bloc",
   evidence_proximity: "secondary",
   incentive_alignment: "neutral",
@@ -20,6 +21,19 @@ const base: Dimensions = {
 };
 
 describe("deriveTrustLabel", () => {
+  it("treats a party's own statement as primary evidence that it was made", () => {
+    const announcement: Dimensions = {
+      ...base,
+      evidence_proximity: "official",
+      incentive_alignment: "self_serving",
+      plausibility: "low",
+    };
+    expect(deriveTrustLabel(announcement)).toBe("doubtful");
+    expect(deriveTrustLabel({ ...announcement, self_attested: true })).toBe(
+      "corroborated"
+    );
+  });
+
   it("confirms cross-bloc, primary, specific, undisputed claims", () => {
     expect(
       deriveTrustLabel({
@@ -96,10 +110,15 @@ describe("deriveThesisLabel", () => {
   });
 });
 
-const west = (originGroup: string, speaker = originGroup) => ({
+const west = (
+  originGroup: string,
+  speaker = originGroup,
+  reporter = originGroup
+) => ({
   originGroup,
   bloc: "west",
   speaker,
+  reporter,
 });
 
 describe("clampCorroboration", () => {
@@ -112,9 +131,32 @@ describe("clampCorroboration", () => {
   it("caps one speaker at none however many origin groups carry it", () => {
     const ministry = [
       west("a", "ent_ministry"),
-      { originGroup: "ru-state", bloc: "russia", speaker: "ent_ministry" },
+      {
+        originGroup: "ru-state",
+        bloc: "russia",
+        speaker: "ent_ministry",
+        reporter: "tass",
+      },
     ];
     expect(clampCorroboration("cross_bloc", ministry)).toBe("none");
+  });
+
+  it("counts independent reporters of a self-attested statement", () => {
+    const ministry = [
+      west("a", "ent_ministry"),
+      {
+        originGroup: "ru-state",
+        bloc: "russia",
+        speaker: "ent_ministry",
+        reporter: "tass",
+      },
+    ];
+    expect(clampCorroboration("cross_bloc", ministry, true)).toBe("cross_bloc");
+    const wire = [
+      west("a", "ent_ministry", "reuters"),
+      west("b", "ent_ministry", "reuters"),
+    ];
+    expect(clampCorroboration("cross_bloc", wire, true)).toBe("none");
   });
 
   it("caps a single bloc at single_bloc", () => {
@@ -126,7 +168,12 @@ describe("clampCorroboration", () => {
   it("allows cross_bloc only across blocs and keeps lower judgements", () => {
     const backing = [
       west("a"),
-      { originGroup: "ru-state", bloc: "russia", speaker: "ent_other" },
+      {
+        originGroup: "ru-state",
+        bloc: "russia",
+        speaker: "ent_other",
+        reporter: "tass",
+      },
     ];
     expect(clampCorroboration("cross_bloc", backing)).toBe("cross_bloc");
     expect(clampCorroboration("none", backing)).toBe("none");

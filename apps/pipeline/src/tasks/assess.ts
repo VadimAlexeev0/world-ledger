@@ -17,6 +17,7 @@ import {
   TRUST_RULES_VERSION,
   clampCorroboration,
   deriveTrustLabel,
+  reporterKey,
   speakerKey,
 } from "@world-ledger/ledger/trust";
 import type { Dimensions } from "@world-ledger/ledger/trust";
@@ -205,7 +206,11 @@ const loadAssertions = async ({ db }: Services, claimId: string) => {
     .innerJoin(source, eq(source.id, assertion.sourceId))
     .leftJoin(entity, eq(entity.id, assertion.actorEntityId))
     .where(eq(assertion.claimId, claimId));
-  return rows.map((a) => ({ ...a, speaker: speakerKey(a) }));
+  return rows.map((a) => ({
+    ...a,
+    speaker: speakerKey(a),
+    reporter: reporterKey(a),
+  }));
 };
 
 /** What one claim's assessment rests on, loaded once for judging and for writing. */
@@ -321,6 +326,10 @@ export const judgeClaims = async (
   options: JudgeOptions = {}
 ): Promise<Map<string, AssessmentOutput>> => {
   const keyed = bases.map((basis, i) => ({ key: `k${i + 1}`, basis }));
+  const [first, ...rest] = keyed.map(({ key }) => key);
+  if (!first) {
+    return new Map();
+  }
   const output = await llm.run({
     stage: "assess",
     promptVersion: options.promptTag
@@ -331,11 +340,11 @@ export const judgeClaims = async (
       event: { title: context.title, summary: context.summary },
       claims: keyed.map(({ key, basis }) => toAssessClaim(key, basis)),
     }),
-    schema: assessmentBatchSchema,
+    schema: assessmentBatchSchema([first, ...rest]),
     refId: context.eventId,
     effort: options.effort,
   });
-  const byKey = new Map(output.assessments.map((a) => [a.claim, a]));
+  const byKey = new Map(output.assessments.map((a) => [a.key, a]));
   const judged = new Map<string, AssessmentOutput>();
   for (const { key, basis } of keyed) {
     const item = byKey.get(key);
@@ -389,7 +398,8 @@ const applyAssessment = async (
     ...output.dimensions,
     independent_corroboration: clampCorroboration(
       output.dimensions.independent_corroboration,
-      backing
+      backing,
+      output.dimensions.self_attested
     ),
     provenance_health: provenanceHealth(assertions.map((a) => a.provenance)),
   };

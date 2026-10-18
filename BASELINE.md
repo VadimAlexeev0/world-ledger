@@ -173,6 +173,7 @@ The LLM produces these per claim and per thesis.
 
 | Dimension | Values | Meaning |
 | --- | --- | --- |
+| `self_attested` | yes / no | The claim is that the asserting party itself said, announced, decided or did something ("the ministry reported 40 cases"), as opposed to a fact about the world sourced to it ("40 cases were recorded, the ministry said"). |
 | `independent_corroboration` | none / single-bloc / cross-bloc | How many independent origin groups support the claim. Syndicated copies count as one. |
 | `evidence_proximity` | primary / direct-witness / official / secondary / unknown | The best assertion's closeness to the occurrence, following the relay chain. |
 | `incentive_alignment` | against-interest / neutral / self-serving | For the strongest asserting party, in realist terms. |
@@ -193,7 +194,9 @@ A pure, versioned function in `packages/ledger`. The thresholds are calibrated i
 - `unverified`: a single origin with no other signal.
 - `corroborated`: anything else with independent support.
 
-Independent corroboration is clamped from the backing assertions (`asserts` or `supports`) before the rules run (`rules-3`): one **original speaker** or one origin group means `none`, and one bloc caps it at `single_bloc`. The model can only lower it. A speaker is the resolved actor entity, else the actor's name; an anonymous label ("officials") is tied to the first outlet that carried it, so the same unnamed officials relayed by ten outlets are one speaker. Each assessment records an **evidence key**: a hash of the claim, each assertion's stance, speaker and provenance, the backing blocs, the competing claims, any override and the rules version. A rerun is skipped when the key has not changed, so repeat coverage of a speaker already counted costs nothing.
+Independent corroboration is clamped from the backing assertions (`asserts` or `supports`) before the rules run (`rules-4`): one **original speaker** or one origin group means `none`, and one bloc caps it at `single_bloc`. The model can only lower it. A speaker is the resolved actor entity, else the actor's name; an anonymous label ("officials") is tied to the first outlet that carried it, so the same unnamed officials relayed by ten outlets are one speaker.
+
+A **self-attested** claim asks whether a statement or act happened, not whether its content is true, so independent reporters (the outlet, or the wire it names) stand in for speakers, and the party's own statement or act counts as primary evidence with neutral incentive. Five outlets in four blocs reporting a ministry's announcement confirm the announcement; the figures in it stay a separate, sourced claim. Trial `as1` showed why: under `rules-3` every official act and announcement was `unverified`, however widely and independently it was reported. Each assessment records an **evidence key**: a hash of the claim, each assertion's stance, speaker and provenance, the backing blocs, the competing claims, any override and the rules version. A rerun is skipped when the key has not changed, so repeat coverage of a speaker already counted costs nothing.
 
 ### 5.3 Event level
 
@@ -425,7 +428,7 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 | resolve   | Haiku 5.5  | low                                       |
 | match     | Haiku 5.5  | medium, high for low-confidence decisions |
 | gate      | Haiku 5.5  | high                                      |
-| integrate | Haiku 5.5  | high                                      |
+| integrate | Haiku 5.5  | medium                                    |
 | assess    | Haiku 5.5  | high                                      |
 | thesis    | Haiku 5.5  | medium                                    |
 | label     | Sonnet 5.5 | high                                      |

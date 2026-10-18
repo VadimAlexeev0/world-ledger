@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { nameKey } from "./keys";
 
-export const TRUST_RULES_VERSION = "rules-3";
+export const TRUST_RULES_VERSION = "rules-4";
 
 export const corroborationValues = [
   "none",
@@ -33,6 +33,8 @@ export const provenanceValues = ["complete", "partial", "broken"] as const;
 
 // Dimensions the model judges; provenance health is computed by code.
 export const judgedDimensionsSchema = z.object({
+  // The claim is that the asserting party itself said, announced, decided or did something.
+  self_attested: z.boolean(),
   independent_corroboration: z.enum(corroborationValues),
   evidence_proximity: z.enum(proximityValues),
   incentive_alignment: z.enum(incentiveValues),
@@ -84,8 +86,16 @@ export const speakerKey = (a: SpeakerAssertion): string => {
   return `${label}|${nameKey(carriers[0]?.label ?? "")}`;
 };
 
+/**
+ * Who first carried it to print: the outlet, or the wire or reporter it names. Independent
+ * reporters of one statement witness that it was made.
+ */
+export const reporterKey = (a: SpeakerAssertion): string =>
+  nameKey(a.relayChain[1]?.label ?? a.relayChain[0]?.label ?? "");
+
 export interface BackingAssertion {
   speaker: string;
+  reporter: string;
   originGroup: string;
   bloc: string;
 }
@@ -93,13 +103,18 @@ export interface BackingAssertion {
 /**
  * The model may judge corroboration lower than the sources allow, never higher. Independence
  * needs two original speakers carried by two origin groups: ten outlets quoting one ministry,
- * or one outlet quoting two people, is none. One bloc is at most single_bloc.
+ * or one outlet quoting two people, is none. One bloc is at most single_bloc. For a
+ * self-attested claim the question is whether the statement or act happened, so independent
+ * reporters stand in for speakers: wire copy of the statement is still one.
  */
 export const clampCorroboration = (
   judged: Corroboration,
-  backing: BackingAssertion[]
+  backing: BackingAssertion[],
+  selfAttested = false
 ): Corroboration => {
-  const speakers = new Set(backing.map((b) => b.speaker)).size;
+  const speakers = new Set(
+    backing.map((b) => (selfAttested ? b.reporter : b.speaker))
+  ).size;
   const origins = new Set(backing.map((b) => b.originGroup)).size;
   const blocs = new Set(backing.map((b) => b.bloc)).size;
   let ceiling: Corroboration = "cross_bloc";
@@ -120,8 +135,16 @@ const isStrongEvidence = (d: Dimensions): boolean =>
 const isUndisputed = (d: Dimensions): boolean =>
   d.contestation === "none" || d.contestation === "minor";
 
-// Pure and versioned. Order matters: the most informative label wins.
-export const deriveTrustLabel = (d: Dimensions): TrustLabel => {
+// Pure and versioned. Order matters: the most informative label wins. A party's own statement
+// or act is primary evidence that it happened, whatever the party gains from it.
+export const deriveTrustLabel = (judged: Dimensions): TrustLabel => {
+  const d: Dimensions = judged.self_attested
+    ? {
+        ...judged,
+        evidence_proximity: "primary",
+        incentive_alignment: "neutral",
+      }
+    : judged;
   if (d.provenance_health === "broken") {
     return "unverified";
   }

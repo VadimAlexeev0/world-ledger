@@ -61,9 +61,10 @@ export const stageConfig: Record<Stage, StageConfig> = {
     effort: "high",
     maxTokens: 8000,
   },
+  // Trial in1: medium plans matched high at about 60% of the cost; low produced invalid plans.
   integrate: {
     model: HAIKU,
-    effort: "high",
+    effort: "medium",
     maxTokens: 32_000,
   },
   assess: {
