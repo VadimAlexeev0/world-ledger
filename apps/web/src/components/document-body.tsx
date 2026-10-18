@@ -33,6 +33,7 @@ const DocumentBody = ({
   return (
     <div
       lang={lang ?? undefined}
+      dir="auto"
       className={cn(
         "font-display text-[15px] leading-relaxed whitespace-pre-wrap",
         className

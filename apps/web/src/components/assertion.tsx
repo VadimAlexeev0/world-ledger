@@ -73,6 +73,7 @@ export const AssertionItem = ({ assertion }: { assertion: AssertionRow }) => {
       <blockquote>
         <p
           lang={assertion.spanLanguage ?? undefined}
+          dir="auto"
           className="font-display text-[15px] leading-relaxed"
         >
           “{assertion.span}”
