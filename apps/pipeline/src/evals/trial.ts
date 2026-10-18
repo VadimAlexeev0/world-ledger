@@ -16,6 +16,7 @@ import { sha256 } from "../ingest/url";
 import { replanEvent } from "../ledger/integrate";
 import { loadBody, loadDocument } from "../process/document";
 import { runExtraction } from "../process/extract";
+import { judgeTriage } from "../process/triage";
 import { errorMessage } from "../refusal";
 import { createServices } from "../services";
 import { judgeClaims, loadBasis } from "../tasks/assess";
@@ -77,6 +78,9 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
   }
 
   private runOne(params: TrialParams, variant: TrialVariant, id: string) {
+    if (params.kind === "triage") {
+      return this.triage(params, variant, id);
+    }
     if (params.kind === "extract") {
       return this.extract(params, variant, id);
     }
@@ -118,6 +122,30 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
       chars: article.text.length,
       head: article.text.slice(0, PROBE_HEAD_CHARS),
       tail: article.text.slice(-PROBE_TAIL_CHARS),
+    };
+  }
+
+  // Funnel measurement: what triage would pass among documents waiting unprocessed.
+  private async triage(
+    params: TrialParams,
+    variant: TrialVariant,
+    documentId: string
+  ) {
+    const services = createServices(this.env);
+    const doc = await loadDocument(services, documentId);
+    if (!doc?.bodyKey) {
+      throw new Error("Document has no body");
+    }
+    const text = await loadBody(this.env, doc.bodyKey);
+    return {
+      document: { id: doc.id, source: doc.sourceName, title: doc.title },
+      chars: text.length,
+      triage: await judgeTriage(
+        services,
+        doc,
+        text,
+        `trial-${params.name}-${variant.name}`
+      ),
     };
   }
 
