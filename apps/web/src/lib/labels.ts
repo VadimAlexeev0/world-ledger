@@ -187,6 +187,15 @@ export const roleNames: Record<EntityRole, string> = {
 
 export const roleOrder = Object.keys(roleNames) as EntityRole[];
 
+/** The part an entity plays in one event, as a tag beside it. */
+export const roleTags: Record<EntityRole, string> = {
+  actor: "Actor",
+  target: "Target",
+  location: "Location",
+  affected: "Affected",
+  mentioned: "Mentioned",
+};
+
 export const thesisRelationNames: Record<ThesisRelation, string> = {
   supports: "Supports",
   challenges: "Challenges",

@@ -4,6 +4,7 @@ import type { AssessmentRow } from "@/lib/api-types";
 import { formatStamp, humanize, isRecord } from "@/lib/format";
 
 import EmptyState from "./empty-state";
+import FoldedText from "./folded-text";
 import { TrustBadge } from "./trust-badge";
 
 interface Incentive {
@@ -81,9 +82,11 @@ const Assessment = ({
           </table>
         ) : null}
         <div className="min-w-0 space-y-3">
-          <p className="font-display text-[15px] leading-relaxed">
-            {assessment.rationale}
-          </p>
+          <FoldedText
+            text={assessment.rationale}
+            more="Read the reasoning"
+            className="font-display text-[15px] leading-relaxed"
+          />
           {incentives.length > 0 ? (
             <ul className="space-y-1.5" aria-label="Incentives">
               {incentives.map((incentive) => (

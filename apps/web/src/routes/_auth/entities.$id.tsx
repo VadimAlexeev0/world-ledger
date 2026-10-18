@@ -18,8 +18,8 @@ import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
 import { TrustBadge } from "@/components/trust-badge";
 import type { EntityDetail } from "@/lib/api-types";
-import { countryName, formatStamp, humanize } from "@/lib/format";
-import { roleNames, roleOrder } from "@/lib/labels";
+import { countryName, formatStamp, humanize, plural } from "@/lib/format";
+import { roleOrder, roleTags } from "@/lib/labels";
 import { useIsAdmin } from "@/lib/use-is-admin";
 import { orpc } from "@/utils/orpc";
 
@@ -121,6 +121,63 @@ const EntityFix = ({ entity }: { entity: EntityDetail["entity"] }) => {
   );
 };
 
+const EVENTS_SHOWN = 10;
+
+/** The entity's events once each, newest first, tagged with the roles it plays in them. */
+const EntityEvents = ({ events }: { events: EntityDetail["events"] }) => {
+  const [all, setAll] = useState(false);
+  const roles = new Map<string, Set<EntityDetail["events"][number]["role"]>>();
+  const unique: EntityDetail["events"] = [];
+  for (const e of events) {
+    const seen = roles.get(e.id);
+    if (seen) {
+      seen.add(e.role);
+    } else {
+      roles.set(e.id, new Set([e.role]));
+      unique.push(e);
+    }
+  }
+  if (unique.length === 0) {
+    return <EmptyState title="No events" />;
+  }
+  const sorted = unique.toSorted(
+    (a, b) => b.timeStart.getTime() - a.timeStart.getTime()
+  );
+  const shown = all ? sorted : sorted.slice(0, EVENTS_SHOWN);
+  return (
+    <>
+      <ol className="divide-y">
+        {shown.map((e) => (
+          <li key={e.id} className="py-3 first:pt-0">
+            <EventCard
+              event={e}
+              headingLevel="h3"
+              extra={
+                <span className="smallcaps text-muted-foreground text-[10px]">
+                  {roleOrder
+                    .filter((role) => roles.get(e.id)?.has(role))
+                    .map((role) => roleTags[role])
+                    .join(" · ")}
+                </span>
+              }
+            />
+          </li>
+        ))}
+      </ol>
+      {sorted.length > shown.length ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-3"
+          onClick={() => setAll(true)}
+        >
+          Show {plural(sorted.length - shown.length, "earlier event")}
+        </Button>
+      ) : null}
+    </>
+  );
+};
+
 const EntityView = ({ detail }: { detail: EntityDetail }) => {
   const { entity } = detail;
   const isAdmin = useIsAdmin();
@@ -172,35 +229,7 @@ const EntityView = ({ detail }: { detail: EntityDetail }) => {
       <div className="mt-6 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div className="min-w-0">
           <Section title="Events" className="mt-0">
-            {detail.events.length === 0 ? (
-              <EmptyState title="No events" />
-            ) : (
-              <div className="space-y-6">
-                {roleOrder.map((role) => {
-                  const list = detail.events.filter((e) => e.role === role);
-                  if (list.length === 0) {
-                    return null;
-                  }
-                  return (
-                    <div key={role}>
-                      <h3 className="font-display mb-1 text-base font-semibold">
-                        {roleNames[role]}{" "}
-                        <span className="text-muted-foreground font-mono text-[11px]">
-                          {list.length}
-                        </span>
-                      </h3>
-                      <ol className="divide-y">
-                        {list.map((e) => (
-                          <li key={`${role}-${e.id}`} className="py-3">
-                            <EventCard event={e} headingLevel="h3" />
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            <EntityEvents events={detail.events} />
           </Section>
           <Section title="Statements">
             {detail.statements.length === 0 ? (
