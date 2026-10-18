@@ -147,6 +147,16 @@ const isReporting = (input: PlanInput, adds: Added | undefined): boolean => {
   return input.material && (adds.related || adds.founded.length > 0);
 };
 
+// A stream entry states the development; one about the report ("Folha reports…", "Source
+// says…") gives way to the report's own top new claim.
+const ABOUT_THE_REPORT = /^(?:the )?(?:document|source|report|article)s?\b/iu;
+
+const statesDevelopment = (input: PlanInput, headline: string) =>
+  !(
+    ABOUT_THE_REPORT.test(headline) ||
+    headline.toLowerCase().startsWith(input.sourceName.toLowerCase())
+  );
+
 const headlineFor = (
   isFirst: boolean,
   incoming: PlanInput[],
@@ -162,10 +172,12 @@ const headlineFor = (
   );
   const topClaim = founded.find((c) => c.high_impact) ?? founded[0];
   const sources = [...new Set(incoming.map((i) => i.sourceName))].join(", ");
+  const headline =
+    lead?.headline && statesDevelopment(lead, lead.headline)
+      ? lead.headline
+      : null;
   return (
-    lead?.headline ??
-    topClaim?.proposition ??
-    `Further reporting from ${sources}`
+    headline ?? topClaim?.proposition ?? `Further reporting from ${sources}`
   );
 };
 

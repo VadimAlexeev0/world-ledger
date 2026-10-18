@@ -102,6 +102,17 @@ describe("buildPlan", () => {
     });
   });
 
+  it("prefers the report's top claim to a headline about the report", () => {
+    const result = plan([
+      input("d1", {
+        material: true,
+        headline: "Outlet d1 reports 1,800 arrests",
+        claims: [claim("c1", "Police arrested 1,800 people")],
+      }),
+    ]);
+    expect(result.update.headline).toBe("Police arrested 1,800 people");
+  });
+
   it("joins claims placed in parallel through relinking", () => {
     const incoming = [
       input("d1", { claims: [claim("c1", "X said Y")] }),
