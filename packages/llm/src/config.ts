@@ -1,3 +1,6 @@
+import { modelEfforts } from "@world-ledger/db/schema/app";
+import type { ModelEffort } from "@world-ledger/db/schema/app";
+
 export const stages = [
   "triage",
   "extract",
@@ -11,13 +14,14 @@ export const stages = [
   "thesis",
   "label",
   "bundle",
+  "probe",
 ] as const;
 
 export type Stage = (typeof stages)[number];
 
-export const efforts = ["low", "medium", "high", "xhigh", "max"] as const;
+export const efforts = modelEfforts;
 
-export type Effort = (typeof efforts)[number];
+export type Effort = ModelEffort;
 
 export const lowerEffort = (effort: Effort): Effort | null =>
   efforts[efforts.indexOf(effort) - 1] ?? null;
@@ -101,6 +105,12 @@ export const stageConfig: Record<Stage, StageConfig> = {
     model: SONNET,
     effort: "high",
     maxTokens: 16_000,
+  },
+  // A short structured request that checks a model before a version uses it.
+  probe: {
+    model: HAIKU,
+    effort: "low",
+    maxTokens: 4000,
   },
 };
 

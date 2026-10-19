@@ -194,6 +194,93 @@ describe("createLlm", () => {
     vi.unstubAllGlobals();
   });
 
+  it("runs a version's OpenRouter pick, fitted to the efforts it takes", async () => {
+    const record = vi.fn(async () => {});
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        Response.json({
+          choices: [
+            {
+              message: { content: '{"answer":"yes"}' },
+              finish_reason: "stop",
+            },
+          ],
+          usage: {
+            prompt_tokens: 1200,
+            completion_tokens: 80,
+            cost: 0,
+            prompt_tokens_details: { cached_tokens: 200 },
+          },
+        })
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const llm = createLlm({
+      apiKey: "test",
+      openRouter: { apiKey: "or", baseURL: "https://gw/openrouter" },
+      profile: () =>
+        Promise.resolve({
+          all: {
+            provider: "openrouter",
+            model: "qwen/qwen3:free",
+            effort: null,
+            efforts: ["low", "high"],
+            price: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+          },
+          stages: {
+            gate: {
+              provider: "openrouter",
+              model: "plain/model",
+              effort: null,
+              efforts: [],
+              output: "json",
+              price: null,
+            },
+          },
+        }),
+      record,
+    });
+    const request = { promptVersion: "t", system: "s", prompt: "p", schema };
+    await llm.run({ ...request, stage: "extract" });
+    await llm.run({ ...request, stage: "gate" });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe("https://gw/openrouter/v1/chat/completions");
+    const first = JSON.parse(init.body as string);
+    expect(first.model).toBe("qwen/qwen3:free");
+    // Extract asks for medium; the model takes low and high, so it gets low.
+    expect(first.reasoning).toEqual({ effort: "low" });
+    // Free models get room to think: output costs nothing, a retry costs a request.
+    expect(first.max_tokens).toBe(64_000);
+    expect(first.response_format.json_schema.strict).toBe(true);
+    const [, gateInit] = fetchMock.mock.calls[1] as unknown as [
+      string,
+      RequestInit,
+    ];
+    const gate = JSON.parse(gateInit.body as string);
+    expect(gate.model).toBe("plain/model");
+    expect(gate.reasoning).toBeUndefined();
+    // Without an enforced schema, JSON mode carries the schema in the instructions.
+    expect(gate.response_format).toEqual({ type: "json_object" });
+    expect(gate.messages[0].content).toContain('"answer"');
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stage: "extract",
+        model: "qwen/qwen3:free",
+        effort: "low",
+        inputTokens: 1000,
+        cacheReadTokens: 200,
+        costUsd: 0,
+      })
+    );
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ stage: "gate", effort: null })
+    );
+    vi.unstubAllGlobals();
+  });
+
   it("surfaces refusals without a second call", async () => {
     const fetchMock = vi.fn(() => Promise.resolve(message("", "refusal")));
     vi.stubGlobal("fetch", fetchMock);

@@ -22,7 +22,6 @@ import {
   speakerKey,
 } from "@world-ledger/ledger/trust";
 import type { Dimensions, JudgedDimensions } from "@world-ledger/ledger/trust";
-import { stageConfig } from "@world-ledger/llm/config";
 import type { Effort } from "@world-ledger/llm/config";
 import {
   ASSESS_PROMPT_VERSION,
@@ -606,6 +605,7 @@ export const assessClaims = async (
   const toJudge = bases.filter(needsJudgement);
   const judged = await judgeAll(services, { eventId, ...current }, toJudge);
   const relabels = new Set<Relabel>();
+  const judgedBy = await services.llm.modelOf("assess");
   for (const basis of bases) {
     const byRules = !toJudge.includes(basis);
     const output = byRules
@@ -625,7 +625,7 @@ export const assessClaims = async (
         byRules
           ? { model: RULES_MODEL, promptVersion: TRUST_RULES_VERSION }
           : {
-              model: stageConfig.assess.model,
+              model: judgedBy,
               promptVersion: ASSESS_PROMPT_VERSION,
             }
       );

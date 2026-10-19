@@ -12,20 +12,45 @@ import {
   TableHeader,
   TableRow,
 } from "@world-ledger/ui/components/table";
-import { useId, useState } from "react";
+import { cn } from "@world-ledger/ui/lib/utils";
+import { useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import AdminTitle from "@/components/admin-title";
+import {
+  DataTable,
+  ExpandButton,
+  dataColumns,
+  useDataTable,
+} from "@/components/data-table";
+import type { DataRow } from "@/components/data-table";
 import { ErrorState } from "@/components/empty-state";
 import Field from "@/components/field";
+import {
+  ModelPicker,
+  fitEffort,
+  formatPerMillion,
+  modelKey,
+  providerNames,
+  useModelCatalog,
+} from "@/components/model-picker";
+import type { Effort } from "@/components/model-picker";
 import { Section } from "@/components/page";
 import { TableSkeleton } from "@/components/skeletons";
-import type { VersionList, VersionRow } from "@/lib/api-types";
+import type {
+  CatalogModel,
+  ModelChoice,
+  ModelProfile,
+  VersionList,
+  VersionRow,
+} from "@/lib/api-types";
 import {
+  formatCompact,
   formatCount,
   formatDate,
   formatStamp,
   formatUsd,
+  humanize,
   oneOf,
 } from "@/lib/format";
 import { orpc } from "@/utils/orpc";
@@ -297,6 +322,291 @@ const VersionTable = ({
   </Section>
 );
 
+const EVERY_STAGE = "all";
+
+/** One line of a version's models: every stage at once, or one stage. */
+interface ModelLine {
+  key: string;
+  slot: VersionRow["slot"];
+  name: string;
+  models: ModelProfile;
+  // This line's own pick, the one its editor changes.
+  own: ModelChoice | null;
+  // What actually runs, and where that comes from.
+  runs: { model: string; provider: ModelChoice["provider"] };
+  from: "own" | "version" | "code";
+  // The effort sent; null for a model that takes none, "each" for every stage's own.
+  effort: Effort | "each" | null;
+  stageEffort: Effort | null;
+  entry: CatalogModel | null;
+}
+
+const fromNames = {
+  own: "Picked",
+  version: "Every stage's pick",
+  code: "The code's",
+} as const;
+
+const linesOf = (
+  version: VersionRow,
+  stages: VersionList["stages"],
+  catalog: Map<string, CatalogModel>
+): ModelLine[] => {
+  const { all } = version.models;
+  const entryOf = (provider: string, id: string) =>
+    catalog.get(modelKey({ provider, id })) ?? null;
+  const every: ModelLine = {
+    key: EVERY_STAGE,
+    slot: version.slot,
+    name: "Every stage",
+    models: version.models,
+    own: all ?? null,
+    runs: all
+      ? { model: all.model, provider: all.provider }
+      : { model: "Each stage's own", provider: "anthropic" },
+    from: all ? "own" : "code",
+    effort: all?.effort ?? "each",
+    stageEffort: null,
+    entry: all ? entryOf(all.provider, all.model) : null,
+  };
+  return [
+    every,
+    ...stages.map((stage): ModelLine => {
+      const own = version.models.stages?.[stage.stage] ?? null;
+      const choice = own ?? all ?? null;
+      let from: ModelLine["from"] = "code";
+      if (own) {
+        from = "own";
+      } else if (all) {
+        from = "version";
+      }
+      const asked = choice?.effort ?? stage.effort;
+      return {
+        key: stage.stage,
+        slot: version.slot,
+        name: humanize(stage.stage),
+        models: version.models,
+        own,
+        runs: choice
+          ? { model: choice.model, provider: choice.provider }
+          : { model: stage.model, provider: "anthropic" },
+        from,
+        effort: fitEffort(asked, choice?.efforts),
+        stageEffort: stage.effort,
+        entry: entryOf(
+          choice?.provider ?? "anthropic",
+          choice?.model ?? stage.model
+        ),
+      };
+    }),
+  ];
+};
+
+const lineHelper = dataColumns<ModelLine>();
+
+const lineColumns = lineHelper.columns([
+  lineHelper.display({
+    id: "open",
+    header: () => <span className="sr-only">Change</span>,
+    cell: ({ row }) => (
+      <ExpandButton row={row} label={`Change ${row.original.name}`} />
+    ),
+    meta: { className: "w-6" },
+  }),
+  lineHelper.accessor("name", {
+    header: "Stage",
+    enableSorting: false,
+    cell: ({ row }) => (
+      <span className={cn(row.original.key === EVERY_STAGE && "font-medium")}>
+        {row.original.name}
+      </span>
+    ),
+  }),
+  lineHelper.accessor((line) => line.runs.model, {
+    id: "runs",
+    header: "Runs",
+    enableSorting: false,
+    cell: ({ row }) => {
+      const { runs, entry, key } = row.original;
+      if (key === EVERY_STAGE && !row.original.own) {
+        return <span className="text-muted-foreground">{runs.model}</span>;
+      }
+      return (
+        <span className="flex flex-col">
+          <span>{entry?.name ?? runs.model}</span>
+          <span className="text-muted-foreground font-mono text-[10px]">
+            {providerNames[runs.provider]} · {runs.model}
+          </span>
+        </span>
+      );
+    },
+  }),
+  lineHelper.accessor("from", {
+    header: "From",
+    enableSorting: false,
+    cell: ({ getValue }) => (
+      <span
+        className={cn(
+          "text-[11px]",
+          getValue() === "own" ? "text-foreground" : "text-muted-foreground"
+        )}
+      >
+        {fromNames[getValue()]}
+      </span>
+    ),
+  }),
+  lineHelper.accessor((line) => line.effort ?? "", {
+    id: "effort",
+    header: "Effort",
+    enableSorting: false,
+    cell: ({ row }) => {
+      const { effort } = row.original;
+      if (effort === "each") {
+        return <span className="text-muted-foreground">Each stage’s own</span>;
+      }
+      return effort ?? <span className="text-muted-foreground">none</span>;
+    },
+  }),
+  lineHelper.accessor((line) => line.entry?.price?.input ?? -1, {
+    id: "input",
+    header: "In $/M",
+    enableSorting: false,
+    cell: ({ row }) => formatPerMillion(row.original.entry?.price?.input),
+    meta: { numeric: true, title: "USD per million input tokens" },
+  }),
+  lineHelper.accessor((line) => line.entry?.price?.output ?? -1, {
+    id: "output",
+    header: "Out $/M",
+    enableSorting: false,
+    cell: ({ row }) => formatPerMillion(row.original.entry?.price?.output),
+    meta: { numeric: true, title: "USD per million output tokens" },
+  }),
+  lineHelper.accessor((line) => line.entry?.contextLength ?? 0, {
+    id: "context",
+    header: "Context",
+    enableSorting: false,
+    cell: ({ getValue }) => (getValue() ? formatCompact(getValue()) : "–"),
+    meta: { numeric: true, title: "Input tokens the model reads at most" },
+  }),
+]);
+
+const withLine = (
+  models: ModelProfile,
+  key: string,
+  choice: ModelChoice | null
+): ModelProfile => {
+  if (key === EVERY_STAGE) {
+    const { all: _all, ...rest } = models;
+    return choice ? { ...rest, all: choice } : rest;
+  }
+  const { [key]: _old, ...stages } = models.stages ?? {};
+  return {
+    ...models,
+    stages: choice ? { ...stages, [key]: choice } : stages,
+  };
+};
+
+const LineEditor = ({ line }: { line: ModelLine }) => {
+  const queryClient = useQueryClient();
+  const save = useMutation(
+    orpc.admin.versions.setModels.mutationOptions({
+      onSuccess: async () => {
+        toast.success("Saved; the next call uses it");
+        await queryClient.invalidateQueries({
+          queryKey: orpc.admin.versions.key(),
+        });
+      },
+      onError: (error) => toast.error(error.message),
+    })
+  );
+  const fallback =
+    line.key === EVERY_STAGE
+      ? "each stage runs the code's own model"
+      : "it runs every stage's pick, or the code's own model";
+  return (
+    <ModelPicker
+      current={line.own}
+      fallback={fallback}
+      defaultEffort={line.stageEffort}
+      saving={save.isPending}
+      onSave={(choice) =>
+        save.mutate({
+          slot: line.slot,
+          models: withLine(line.models, line.key, choice),
+        })
+      }
+    />
+  );
+};
+
+const lineEditor = (row: DataRow<ModelLine>) => (
+  <LineEditor line={row.original} />
+);
+
+const ModelLines = ({ lines }: { lines: ModelLine[] }) => {
+  const table = useDataTable({
+    columns: lineColumns,
+    data: lines,
+    getRowId: (line) => `${line.slot}:${line.key}`,
+    getRowCanExpand: () => true,
+  });
+  return <DataTable table={table} renderDetail={lineEditor} />;
+};
+
+const ModelsSection = ({ list }: { list: VersionList }) => {
+  const id = useId();
+  const catalog = useModelCatalog();
+  const [slot, setSlot] = useState(list.site);
+  const version =
+    list.versions.find((v) => v.slot === slot) ?? list.versions[0];
+  const byKey = useMemo(
+    () => new Map((catalog.data?.models ?? []).map((m) => [modelKey(m), m])),
+    [catalog.data]
+  );
+  const lines = useMemo(
+    () => (version ? linesOf(version, list.stages, byKey) : []),
+    [version, list.stages, byKey]
+  );
+  if (!version) {
+    return null;
+  }
+  return (
+    <Section
+      title="Models"
+      description="What each stage of a version runs on: one pick for every stage, any stage's own, or the code's tuned models. Picked from Anthropic's and OpenRouter's live lists."
+    >
+      <div className="mb-3 flex flex-wrap items-end gap-3">
+        <Field label="Version" htmlFor={id}>
+          <NativeSelect
+            id={id}
+            value={version.slot}
+            onChange={(event) =>
+              setSlot(
+                list.versions.find((v) => v.slot === event.target.value)
+                  ?.slot ?? slot
+              )
+            }
+            className="w-64"
+          >
+            {list.versions.map((v) => (
+              <option key={v.slot} value={v.slot}>
+                {v.slot.toUpperCase()} · {v.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </Field>
+        {catalog.data ? (
+          <p className="text-muted-foreground pb-2 text-[11px]">
+            {formatCount(catalog.data.models.length)} models listed{" "}
+            {formatStamp(new Date(catalog.data.fetchedAt))}
+          </p>
+        ) : null}
+      </div>
+      <ModelLines key={version.slot} lines={lines} />
+    </Section>
+  );
+};
+
 const CreateVersion = ({ free }: { free: VersionList["free"] }) => {
   const id = useId();
   const queryClient = useQueryClient();
@@ -412,6 +722,7 @@ const VersionsPage = () => {
         <>
           <SiteSwitch list={list.data} actions={actions} />
           <VersionTable list={list.data} actions={actions} />
+          <ModelsSection list={list.data} />
           <CreateVersion free={list.data.free} />
         </>
       ) : null}

@@ -9,7 +9,6 @@ import type {
 } from "@world-ledger/ledger/extraction";
 import { createSpanVerifier } from "@world-ledger/ledger/spans";
 import type { LlmRequest } from "@world-ledger/llm/client";
-import { stageConfig } from "@world-ledger/llm/config";
 import type { Effort } from "@world-ledger/llm/config";
 import {
   EXTRACT_PROMPT_VERSION,
@@ -71,13 +70,13 @@ export const runExtraction = async (
 };
 
 export const storeExtraction = async (
-  { db }: Services,
+  { db, llm }: Services,
   documentId: string,
   report: VerificationReport
 ) => {
   const row = {
     promptVersion: EXTRACT_PROMPT_VERSION,
-    model: stageConfig.extract.model,
+    model: await llm.modelOf("extract"),
     output: report.extraction,
     spansTotal: report.spansTotal,
     spansDropped: report.spansDropped,

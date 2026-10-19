@@ -5,13 +5,18 @@ import { evalRun, evalStages } from "@world-ledger/db/schema/eval";
 import type { EvalStage } from "@world-ledger/db/schema/eval";
 import { document, source } from "@world-ledger/db/schema/ingest";
 import { eventDocument } from "@world-ledger/db/schema/ledger";
-import { isLiveProcessing, setLiveProcessing } from "@world-ledger/db/settings";
+import {
+  isLiveProcessing,
+  liveSince,
+  setLiveProcessing,
+} from "@world-ledger/db/settings";
 import { newId } from "@world-ledger/ledger/ids";
 import { PLAN_VERSION } from "@world-ledger/ledger/plan";
 import { TRUST_RULES_VERSION } from "@world-ledger/ledger/trust";
 import { llmConfigSnapshot } from "@world-ledger/llm/versions";
 import {
   and,
+  desc,
   eq,
   gte,
   inArray,
@@ -52,6 +57,7 @@ import {
   versionEnvs,
 } from "./ledger-env";
 import { addMarker } from "./markers";
+import { modelCatalog, probeModel } from "./models";
 import { openRouterKey } from "./openrouter";
 import { EUROPE } from "./placement";
 import {
@@ -71,6 +77,7 @@ import { assessClaims } from "./tasks/assess";
 import {
   OPTIONAL_BUDGET_SHARE,
   dailyBudget,
+  documentAllowance,
   isOverBudget,
   spentToday,
 } from "./tasks/budget";
@@ -161,13 +168,20 @@ const startProcessing = async (env: Env, documentId: string) => {
   }
 };
 
-// Fetched documents whose workflow never started, e.g. while no model key was configured.
-// Only recent news is worth catching up on; an older backlog would only spend budget.
+// Fetched documents whose workflow never started, e.g. past the allowance when captured. Only
+// what was captured since live processing was turned on: what came in while it was off waits for
+// an admin to choose it, and an older backlog would only spend budget.
 const startUnprocessed = async (env: Env) => {
   const services = createServices(env);
-  if (!(await autoProcessing(services)) || (await isOverBudget(services))) {
+  const since = await liveSince(services.db);
+  if (!(since && (await autoProcessing(services)))) {
     return;
   }
+  const allowance = Math.min(START_LIMIT, await documentAllowance(services));
+  if (allowance < 1) {
+    return;
+  }
+  // Newest first: when the allowance is short, the latest news is the news worth having.
   const rows = await services.db
     .select({ id: document.id })
     .from(document)
@@ -175,10 +189,14 @@ const startUnprocessed = async (env: Env) => {
       and(
         eq(document.status, "fetched"),
         lt(document.updatedAt, new Date(Date.now() - UNSTARTED_AFTER_MS)),
-        gte(document.discoveredAt, new Date(Date.now() - CATCH_UP_MS))
+        gte(
+          document.discoveredAt,
+          new Date(Math.max(Date.now() - CATCH_UP_MS, since.getTime()))
+        )
       )
     )
-    .limit(START_LIMIT);
+    .orderBy(desc(document.discoveredAt))
+    .limit(allowance);
   await Promise.all(rows.map((row) => startProcessing(env, row.id)));
 };
 
@@ -326,8 +344,8 @@ const runIngest = async (env: Env, scheduledTime?: number) => {
   await forEachVersion(env, runVersion);
 };
 
-// A captured document reaches every version at once, and each live one starts on it; over
-// budget, the version's sweep starts it once spend allows.
+// A captured document reaches every version at once, and each live one starts on it; past its
+// allowance, the version's sweep starts it once spend or the free model's quota allows.
 const startCaptured = async (env: Env, documentId: string) => {
   const versions = await versionEnvs(env);
   await replicateDocument(
@@ -338,7 +356,10 @@ const startCaptured = async (env: Env, documentId: string) => {
   await Promise.all(
     versions.map(async ({ env: versionEnv }) => {
       const services = createServices(versionEnv);
-      if ((await autoProcessing(services)) && !(await isOverBudget(services))) {
+      if (
+        (await autoProcessing(services)) &&
+        (await documentAllowance(services)) >= 1
+      ) {
         await startProcessing(versionEnv, documentId);
       }
     })
@@ -520,6 +541,8 @@ const versionRoutes: Record<
   "/internal/status": pipelineStatus,
   "/internal/openrouter": openRouterKey,
   "/internal/gateway-log": gatewayLog,
+  "/internal/models": modelCatalog,
+  "/internal/models/probe": probeModel,
   "/internal/backlog": startBacklog,
   "/internal/dedupe": (env) => runDedupe(createServices(env)),
   "/internal/corrections": applyCorrection,

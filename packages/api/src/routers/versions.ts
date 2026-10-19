@@ -6,9 +6,20 @@ import {
   setSiteSlot,
   siteSlot,
 } from "@world-ledger/db/ledgers";
-import { ledgerPipelines, ledgerSlots } from "@world-ledger/db/schema/app";
+import {
+  ledgerPipelines,
+  ledgerSlots,
+  ledgerVersion,
+} from "@world-ledger/db/schema/app";
+import type { ModelPrice, ModelProvider } from "@world-ledger/db/schema/app";
+import type { llmCall } from "@world-ledger/db/schema/ledger";
 import { isLiveProcessing } from "@world-ledger/db/settings";
-import { sql } from "drizzle-orm";
+import { stageConfig, stages } from "@world-ledger/llm/config";
+import {
+  modelChoiceSchema,
+  modelProfileSchema,
+} from "@world-ledger/llm/profile";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { adminProcedure } from "../index";
@@ -25,6 +36,48 @@ export interface VersionCounts {
   claims: number;
   usdToday: number;
 }
+
+/** One model either provider offers, as the pipeline reads it from their live lists. */
+export interface CatalogModel {
+  provider: ModelProvider;
+  id: string;
+  name: string;
+  created: string | null;
+  contextLength: number | null;
+  maxOutput: number | null;
+  price: ModelPrice | null;
+  free: boolean;
+  structuredOutputs: boolean;
+  jsonMode: boolean;
+  tools: boolean;
+  efforts: string[];
+  retiring: string | null;
+}
+
+export interface ModelCatalog {
+  models: CatalogModel[];
+  fetchedAt: string;
+  errors: string[];
+}
+
+export interface ProbeResult {
+  answer: { city: string; quote: string } | null;
+  // Whether the quote is the passage's own sentence, character for character.
+  verbatim: boolean | null;
+  error: string | null;
+  calls: CallRow[];
+}
+
+type CallRow = typeof llmCall.$inferSelect;
+
+// What each stage runs when a version picks nothing: the code's own tuned choices.
+const STAGE_DEFAULTS = stages
+  .filter((stage) => stage !== "probe")
+  .map((stage) => ({
+    stage,
+    model: stageConfig[stage].model,
+    effort: stageConfig[stage].effort,
+  }));
 
 const NO_COUNTS: VersionCounts = {
   documents: 0,
@@ -70,8 +123,48 @@ export const versionsRouter = {
       site,
       versions: rows,
       free: ledgerSlots.filter((slot) => !claimed.has(slot)),
+      stages: STAGE_DEFAULTS,
     };
   }),
+
+  // Every model Anthropic and OpenRouter offer now, read from their own lists.
+  models: adminProcedure.handler(
+    async ({ context: { pipeline } }) =>
+      (await pipeline("/internal/models")) as ModelCatalog
+  ),
+
+  // The models a version runs: one for every stage and any stage's own; empty, the code's.
+  setModels: adminProcedure
+    .input(z.object({ slot: z.enum(ledgerSlots), models: modelProfileSchema }))
+    .handler(async ({ context: { core }, input }) => {
+      const [row] = await core
+        .update(ledgerVersion)
+        .set({ models: input.models })
+        .where(eq(ledgerVersion.slot, input.slot))
+        .returning({ slot: ledgerVersion.slot, models: ledgerVersion.models });
+      if (!row) {
+        throw new ORPCError("NOT_FOUND", { message: "That slot is empty" });
+      }
+      return row;
+    }),
+
+  // One short structured request to a model, recorded as a probe call of the site version.
+  probe: adminProcedure
+    .input(modelChoiceSchema)
+    .handler(async ({ context: { pipeline }, input }): Promise<ProbeResult> => {
+      // The pipeline answers in JSON, so the record's time arrives as text.
+      const result = (await pipeline("/internal/models/probe", input)) as Omit<
+        ProbeResult,
+        "calls"
+      > & { calls: (CallRow & { createdAt: string })[] };
+      return {
+        ...result,
+        calls: result.calls.map((call) => ({
+          ...call,
+          createdAt: new Date(call.createdAt),
+        })),
+      };
+    }),
 
   create: adminProcedure
     .input(

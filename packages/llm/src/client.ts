@@ -1,9 +1,17 @@
 import Anthropic from "@anthropic-ai/sdk";
+import type { ModelChoice, ModelProfile } from "@world-ledger/db/schema/app";
 import type { LlmAttempt } from "@world-ledger/db/schema/ledger";
 import type { z } from "zod";
 
-import { BATCH_PRICE_SHARE, costOf, lowerEffort, stageConfig } from "./config";
+import {
+  BATCH_PRICE_SHARE,
+  costOf,
+  efforts,
+  lowerEffort,
+  stageConfig,
+} from "./config";
 import type { Effort, Stage, TokenUsage } from "./config";
+import { callOpenRouter } from "./openrouter";
 import { outputSchema } from "./output-schema";
 import { LlmRefusalError } from "./refusal-error";
 
@@ -21,7 +29,8 @@ export class LlmOutputError extends Error {
 export interface LlmCallRecord extends TokenUsage {
   stage: Stage;
   model: string;
-  effort: Effort;
+  // None for a model that takes no reasoning effort.
+  effort: Effort | null;
   // Visible output length: set against output tokens it shows how much went to thinking.
   outputChars: number;
   promptVersion: string;
@@ -40,6 +49,10 @@ export interface LlmOptions {
   apiKey: string;
   // AI Gateway endpoint for Anthropic; the provider default when absent.
   baseURL?: string;
+  // OpenRouter through AI Gateway, for versions that run its models.
+  openRouter?: { apiKey: string; baseURL: string };
+  // The version's model choices, read on the first call; the code's own models when absent.
+  profile?: () => Promise<ModelProfile>;
   record?: (call: LlmCallRecord) => Promise<void>;
 }
 
@@ -52,6 +65,8 @@ export interface LlmRequest<Schema extends z.ZodType> {
   refId?: string;
   // Overrides the stage's effort, e.g. to escalate an ambiguous decision.
   effort?: Effort;
+  // Overrides the version's model for this one request, e.g. to try a model.
+  choice?: ModelChoice;
 }
 
 // A request sent through the Message Batches API, matched to its result by `customId`.
@@ -64,8 +79,11 @@ export interface BatchItem<
 export interface SubmittedBatch {
   batchId: string;
   submittedAt: number;
-  // Per request: the effort sent and the input hash its cost record carries.
-  sent: Record<string, { effort: Effort; inputHash: string }>;
+  // Per request: the effort and model sent, and the input hash its cost record carries.
+  sent: Record<
+    string,
+    { effort: Effort | null; inputHash: string; choice?: ModelChoice | null }
+  >;
   // Requests left out for being too long, which would fail live the same way.
   rejected: string[];
 }
@@ -77,6 +95,7 @@ export type BatchOutcome<T> =
   | { ok: false; final: boolean; error: string };
 
 const REQUEST_TIMEOUT_MS = 10 * 60 * 1000;
+const PER_MILLION = 1_000_000;
 // Marks a call's requests so its attempts can be told apart; stripped before sending.
 const ATTEMPT_HEADER = "x-ledger-call";
 const GATEWAY_LOG_HEADER = "cf-aig-log-id";
@@ -106,11 +125,12 @@ const tooLong = (request: LlmRequest<z.ZodType>) =>
 
 const paramsOf = (
   request: LlmRequest<z.ZodType>,
-  effort: Effort
+  effort: Effort | null,
+  model: string
 ): Anthropic.MessageCreateParamsNonStreaming => {
   const config = stageConfig[request.stage];
   return {
-    model: config.model,
+    model,
     max_tokens: config.maxTokens,
     system: [
       {
@@ -121,7 +141,7 @@ const paramsOf = (
     ],
     messages: [{ role: "user", content: request.prompt }],
     output_config: {
-      effort,
+      ...(effort ? { effort } : {}),
       // Plain JSON schema: parsing happens below, after refusals are handled.
       format: {
         type: "json_schema",
@@ -136,20 +156,14 @@ const textOf = (message: Anthropic.Message): string =>
     .flatMap((block) => (block.type === "text" ? [block.text] : []))
     .join("");
 
-/** The request's output from a finished message, or why the message cannot be used. */
-const readMessage = <Schema extends z.ZodType>(
+/** The request's output from the model's text, or why the text cannot be used. */
+const parseOutput = <Schema extends z.ZodType>(
   request: Pick<LlmRequest<Schema>, "stage" | "schema">,
-  message: Anthropic.Message
+  text: string
 ): z.infer<Schema> => {
-  if (message.stop_reason === "refusal") {
-    throw new LlmRefusalError(message.stop_details?.category ?? null);
-  }
-  if (message.stop_reason === "max_tokens") {
-    throw new LlmOutputError(`${request.stage} output hit max_tokens`, true);
-  }
   let json: unknown;
   try {
-    json = JSON.parse(textOf(message));
+    json = JSON.parse(text);
   } catch {
     throw new LlmOutputError(`${request.stage} returned invalid JSON`);
   }
@@ -161,6 +175,80 @@ const readMessage = <Schema extends z.ZodType>(
   }
   return parsed.data;
 };
+
+/** The request's output from a finished message, or why the message cannot be used. */
+const readMessage = <Schema extends z.ZodType>(
+  request: Pick<LlmRequest<Schema>, "stage" | "schema">,
+  message: Anthropic.Message
+): z.infer<Schema> => {
+  if (message.stop_reason === "refusal") {
+    throw new LlmRefusalError(message.stop_details?.category ?? null);
+  }
+  if (message.stop_reason === "max_tokens") {
+    throw new LlmOutputError(`${request.stage} output hit max_tokens`, true);
+  }
+  return parseOutput(request, textOf(message));
+};
+
+/**
+ * The effort a picked model is sent: the one asked when the model takes it, else the nearest it
+ * takes below, else its lowest; none for a model that takes no effort.
+ */
+const fitEffort = (
+  effort: Effort,
+  choice: ModelChoice | null
+): Effort | null => {
+  const taken = choice?.efforts;
+  if (!taken) {
+    return effort;
+  }
+  const offered = efforts.filter((level) => taken.includes(level));
+  const asked = efforts.indexOf(effort);
+  return (
+    offered.findLast((level) => efforts.indexOf(level) <= asked) ??
+    offered[0] ??
+    null
+  );
+};
+
+/** What a call costs: the provider's own bill when it reports one, else the known or picked price. */
+const priceCall = (
+  model: string,
+  usage: TokenUsage,
+  choice: ModelChoice | null
+) => {
+  const { price } = choice ?? {};
+  if (!price) {
+    return costOf(model, usage);
+  }
+  return (
+    (usage.inputTokens * price.input +
+      usage.outputTokens * price.output +
+      usage.cacheReadTokens * price.cacheRead +
+      usage.cacheWriteTokens * price.cacheWrite) /
+    PER_MILLION
+  );
+};
+
+// A free model's output costs nothing: thinking at a high effort gets room, rather than a cut-off
+// and a retry that spends one of the day's requests.
+const FREE_OUTPUT_TOKENS = 64_000;
+
+const outputBudget = (stage: Stage, choice: ModelChoice) => {
+  const { maxTokens } = stageConfig[stage];
+  const free = choice.price?.input === 0 && choice.price.output === 0;
+  return free ? Math.max(FREE_OUTPUT_TOKENS, maxTokens) : maxTokens;
+};
+
+/** One answer from a provider, read into the request's output on demand. */
+interface Answer<Schema extends z.ZodType> {
+  usage: TokenUsage;
+  stopReason: string | null;
+  outputChars: number;
+  // What the provider billed, when it says.
+  costUsd: number | null;
+  output: () => z.infer<Schema>;
+}
 
 /**
  * A fetch that notes every request of a marked call, so the record shows the retries the client
@@ -193,13 +281,85 @@ const tracingFetch = (open: Map<string, LlmAttempt[]>) => {
 
 export const createLlm = (options: LlmOptions) => {
   const open = new Map<string, LlmAttempt[]>();
+  const traced = tracingFetch(open);
   const client = new Anthropic({
     apiKey: options.apiKey,
     baseURL: options.baseURL,
     maxRetries: 3,
     timeout: REQUEST_TIMEOUT_MS,
-    fetch: tracingFetch(open),
+    fetch: traced,
   });
+  let profile: Promise<ModelProfile> | null = null;
+
+  /** The model a stage runs on in this version: its own pick, the version's, or the code's. */
+  const choiceFor = async (
+    request: Pick<LlmRequest<z.ZodType>, "stage" | "choice">
+  ): Promise<ModelChoice | null> => {
+    if (request.choice) {
+      return request.choice;
+    }
+    profile ??= options.profile?.() ?? Promise.resolve({});
+    const models = await profile;
+    return models.stages?.[request.stage] ?? models.all ?? null;
+  };
+
+  const callAnthropic = async <Schema extends z.ZodType>(
+    request: LlmRequest<Schema>,
+    effort: Effort | null,
+    model: string,
+    headers: Record<string, string>
+  ): Promise<Answer<Schema>> => {
+    const message = await client.messages
+      .stream(paramsOf(request, effort, model), { headers })
+      .finalMessage();
+    return {
+      usage: usageOf(message.usage),
+      stopReason: message.stop_reason,
+      outputChars: textOf(message).length,
+      costUsd: null,
+      output: () => readMessage(request, message),
+    };
+  };
+
+  const callRouted = async <Schema extends z.ZodType>(
+    request: LlmRequest<Schema>,
+    effort: Effort | null,
+    choice: ModelChoice,
+    headers: Record<string, string>
+  ): Promise<Answer<Schema>> => {
+    if (!options.openRouter) {
+      throw new Error("No OpenRouter key is configured");
+    }
+    const answer = await callOpenRouter(
+      { ...options.openRouter, fetch: traced, timeoutMs: REQUEST_TIMEOUT_MS },
+      {
+        model: choice.model,
+        system: request.system,
+        prompt: request.prompt,
+        schema: outputSchema(request.schema),
+        schemaName: request.stage,
+        output: choice.output ?? "schema",
+        effort,
+        maxTokens: outputBudget(request.stage, choice),
+        headers,
+      }
+    );
+    return {
+      usage: answer.usage,
+      stopReason: answer.stopReason,
+      outputChars: answer.text.length,
+      costUsd: answer.costUsd,
+      output: () => {
+        if (answer.stopReason === "length") {
+          throw new LlmOutputError(
+            `${request.stage} output hit max_tokens`,
+            true
+          );
+        }
+        return parseOutput(request, answer.text);
+      },
+    };
+  };
 
   // A paid call's result must survive a failed cost write; the write is retried nowhere.
   const record = async (call: LlmCallRecord) => {
@@ -213,31 +373,33 @@ export const createLlm = (options: LlmOptions) => {
     effort: Effort,
     inputHash: string
   ): Promise<z.infer<Schema>> => {
-    const { model } = stageConfig[request.stage];
+    const choice = await choiceFor(request);
+    const model = choice?.model ?? stageConfig[request.stage].model;
+    const sent = fitEffort(effort, choice);
     const started = Date.now();
     let usage: TokenUsage = usageOf(null);
     let stopReason: string | null = null;
     let failure: string | null = null;
     let outputChars = 0;
+    let billed: number | null = null;
     const callId = crypto.randomUUID();
     const attempts: LlmAttempt[] = [];
     open.set(callId, attempts);
+    const headers = {
+      [ATTEMPT_HEADER]: callId,
+      "cf-aig-metadata": JSON.stringify({
+        stage: request.stage,
+        ref: request.refId ?? null,
+      }),
+    };
     try {
-      const message = await client.messages
-        .stream(paramsOf(request, effort), {
-          headers: {
-            [ATTEMPT_HEADER]: callId,
-            "cf-aig-metadata": JSON.stringify({
-              stage: request.stage,
-              ref: request.refId ?? null,
-            }),
-          },
-        })
-        .finalMessage();
-      usage = usageOf(message.usage);
-      stopReason = message.stop_reason;
-      outputChars = textOf(message).length;
-      return readMessage(request, message);
+      const answer =
+        choice?.provider === "openrouter"
+          ? await callRouted(request, sent, choice, headers)
+          : await callAnthropic(request, sent, model, headers);
+      ({ usage, stopReason, outputChars } = answer);
+      billed = answer.costUsd;
+      return answer.output();
     } catch (error) {
       failure = error instanceof Error ? error.message : String(error);
       throw error;
@@ -247,12 +409,12 @@ export const createLlm = (options: LlmOptions) => {
         ...usage,
         stage: request.stage,
         model,
-        effort,
+        effort: sent,
         outputChars,
         promptVersion: request.promptVersion,
         inputHash,
         refId: request.refId ?? null,
-        costUsd: costOf(model, usage),
+        costUsd: billed ?? priceCall(model, usage, choice),
         latencyMs: Date.now() - started,
         stopReason,
         error: failure,
@@ -268,7 +430,9 @@ export const createLlm = (options: LlmOptions) => {
     if (tooLong(request)) {
       throw new LlmOutputError(`${request.stage} prompt is too long`);
     }
-    const effort = request.effort ?? stageConfig[request.stage].effort;
+    const choice = await choiceFor(request);
+    const effort =
+      request.effort ?? choice?.effort ?? stageConfig[request.stage].effort;
     const inputHash = await sha256(`${request.system}\n${request.prompt}`);
     try {
       return await attempt(request, effort, inputHash);
@@ -291,12 +455,27 @@ export const createLlm = (options: LlmOptions) => {
     const sent: SubmittedBatch["sent"] = {};
     const requests = await Promise.all(
       accepted.map(async (item) => {
-        const effort = item.effort ?? stageConfig[item.stage].effort;
+        const choice = await choiceFor(item);
+        // Message Batches are Anthropic's; a version on another provider runs its backlog live.
+        if (choice && choice.provider !== "anthropic") {
+          throw new Error(
+            `${item.stage} runs on ${choice.provider}, which has no batch API`
+          );
+        }
+        const effort = fitEffort(
+          item.effort ?? choice?.effort ?? stageConfig[item.stage].effort,
+          choice
+        );
         sent[item.customId] = {
           effort,
           inputHash: await sha256(`${item.system}\n${item.prompt}`),
+          choice,
         };
-        return { custom_id: item.customId, params: paramsOf(item, effort) };
+        const model = choice?.model ?? stageConfig[item.stage].model;
+        return {
+          custom_id: item.customId,
+          params: paramsOf(item, effort, model),
+        };
       })
     );
     const rejected = items.filter(tooLong).map((item) => item.customId);
@@ -353,7 +532,8 @@ export const createLlm = (options: LlmOptions) => {
           error: failure,
         });
       }
-      const { model } = stageConfig[request.stage];
+      const choice = sent.choice ?? null;
+      const model = choice?.model ?? stageConfig[request.stage].model;
       // oxlint-disable-next-line no-await-in-loop -- one cost row per result, in stream order
       await record({
         ...usage,
@@ -364,7 +544,7 @@ export const createLlm = (options: LlmOptions) => {
         promptVersion: request.promptVersion,
         inputHash: sent.inputHash,
         refId: id,
-        costUsd: costOf(model, usage) * BATCH_PRICE_SHARE,
+        costUsd: priceCall(model, usage, choice) * BATCH_PRICE_SHARE,
         // From submission to collection: what a backlog document waited.
         latencyMs: Date.now() - submitted.submittedAt,
         stopReason: message.stop_reason,
@@ -385,7 +565,13 @@ export const createLlm = (options: LlmOptions) => {
     return outcomes;
   };
 
-  return { run, submitBatch, batchEnded, collectBatch };
+  /** The model a stage runs on in this version, for the provenance its records keep. */
+  const modelOf = async (stage: Stage): Promise<string> => {
+    const choice = await choiceFor({ stage });
+    return choice?.model ?? stageConfig[stage].model;
+  };
+
+  return { run, submitBatch, batchEnded, collectBatch, modelOf };
 };
 
 export type Llm = ReturnType<typeof createLlm>;

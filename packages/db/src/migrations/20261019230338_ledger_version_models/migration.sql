@@ -1,0 +1,1 @@
+ALTER TABLE `ledger_version` ADD `models` text DEFAULT '{}' NOT NULL;

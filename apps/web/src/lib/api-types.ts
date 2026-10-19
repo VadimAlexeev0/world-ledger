@@ -66,3 +66,9 @@ export type CorrectionKind =
   Outputs["admin"]["corrections"]["list"]["items"][number]["kind"];
 export type EntityType = EntityDetail["entity"]["type"];
 export type SourceKind = ReportRow["kind"];
+export type StageDefault = VersionList["stages"][number];
+export type ModelProfile = VersionRow["models"];
+export type ModelChoice = NonNullable<ModelProfile["all"]>;
+export type ModelCatalog = Outputs["admin"]["versions"]["models"];
+export type CatalogModel = ModelCatalog["models"][number];
+export type ProbeResult = Outputs["admin"]["versions"]["probe"];

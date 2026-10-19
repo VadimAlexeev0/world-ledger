@@ -16,10 +16,25 @@ export const isLiveProcessing = async (db: Database): Promise<boolean> => {
   return row?.value === "on";
 };
 
+// The time it last changed is kept: turned on, only what is captured from then on starts by itself.
 export const setLiveProcessing = async (db: Database, on: boolean) => {
   const value = on ? "on" : "off";
+  if ((await isLiveProcessing(db)) === on) {
+    return;
+  }
+  const updatedAt = new Date();
   await db
     .insert(setting)
-    .values({ key: LIVE_PROCESSING, value })
-    .onConflictDoUpdate({ target: setting.key, set: { value } });
+    .values({ key: LIVE_PROCESSING, value, updatedAt })
+    .onConflictDoUpdate({ target: setting.key, set: { value, updatedAt } });
+};
+
+/** When live processing was turned on, or null while it is off. */
+export const liveSince = async (db: Database): Promise<Date | null> => {
+  const [row] = await db
+    .select({ value: setting.value, updatedAt: setting.updatedAt })
+    .from(setting)
+    .where(eq(setting.key, LIVE_PROCESSING))
+    .limit(1);
+  return row?.value === "on" ? row.updatedAt : null;
 };

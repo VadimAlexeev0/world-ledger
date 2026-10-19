@@ -15,7 +15,6 @@ import {
   TRUST_RULES_VERSION,
   deriveThesisLabel,
 } from "@world-ledger/ledger/trust";
-import { stageConfig } from "@world-ledger/llm/config";
 import {
   THESIS_ASSESS_SYSTEM,
   THESIS_PROMPT_VERSION,
@@ -260,6 +259,7 @@ export const assessThesis = async (
   const label =
     (await labelOverrideFor(db, "thesis", thesisId)) ??
     deriveThesisLabel(evidence);
+  const model = await llm.modelOf("thesis");
   const now = new Date();
   await db.batch([
     db.insert(assessment).values({
@@ -272,7 +272,7 @@ export const assessThesis = async (
       rationale: output.rationale,
       label,
       rulesVersion: TRUST_RULES_VERSION,
-      model: stageConfig.thesis.model,
+      model,
       promptVersion: THESIS_PROMPT_VERSION,
       basisUpdatedAt: current.updatedAt,
     }),

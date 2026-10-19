@@ -32,6 +32,42 @@ export type LedgerSlot = (typeof ledgerSlots)[number];
 export const ledgerPipelines = ["classic", "agentic"] as const;
 export type LedgerPipeline = (typeof ledgerPipelines)[number];
 
+export const modelProviders = ["anthropic", "openrouter"] as const;
+export type ModelProvider = (typeof modelProviders)[number];
+// Reasoning efforts the pipeline sends, lowest first.
+export const modelEfforts = ["low", "medium", "high", "xhigh", "max"] as const;
+export type ModelEffort = (typeof modelEfforts)[number];
+
+/** USD per million tokens. */
+export interface ModelPrice {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+}
+
+/**
+ * A model picked from a provider's catalog. Its price is copied from the catalog when picked, so
+ * spend is counted for a model the code has no price for.
+ */
+export interface ModelChoice {
+  provider: ModelProvider;
+  model: string;
+  // Reasoning effort, where the model takes one; the stage's own when null.
+  effort: ModelEffort | null;
+  // The efforts the model takes, from its catalog entry: a stage's effort is fitted to them.
+  efforts?: string[];
+  // How it is held to a stage's JSON schema: by the provider, or by the prompt and validation.
+  output?: "schema" | "json";
+  price: ModelPrice | null;
+}
+
+/** The models a version runs: one for every stage, and any stage's own. Unset, the code's. */
+export interface ModelProfile {
+  all?: ModelChoice;
+  stages?: Record<string, ModelChoice>;
+}
+
 // A version of the ledger: its own processing and records over the shared sources and documents,
 // so pipelines and models can be compared on the same reporting. Slot a lives in this core
 // database; b and c each have a database and vector indexes of their own.
@@ -48,6 +84,10 @@ export const ledgerVersion = sqliteTable("ledger_version", {
   // How far replication has copied core documents, ordered by (updated_at, id).
   copiedAt: integer("copied_at").notNull().default(0),
   copiedId: text("copied_id").notNull().default(""),
+  models: text("models", { mode: "json" })
+    .$type<ModelProfile>()
+    .notNull()
+    .default({}),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .notNull(),
