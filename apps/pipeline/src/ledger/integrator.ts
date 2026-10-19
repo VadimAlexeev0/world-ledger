@@ -5,6 +5,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { applyEventCorrection } from "../corrections";
 import { addMarker } from "../markers";
+import { EUROPE } from "../placement";
 import { isRefusal } from "../refusal";
 import { createServices } from "../services";
 import type { Services } from "../services";
@@ -275,7 +276,7 @@ export class EventIntegrator
     await services.db.run(
       sql`update or ignore event_document set event_id = ${into} where event_id = ${from}`
     );
-    const target = this.env.INTEGRATOR.getByName(into);
+    const target = this.env.INTEGRATOR.getByName(into, EUROPE);
     for (const item of pending) {
       // Placement linked against the merged event: every claim is compared again there.
       // oxlint-disable-next-line no-await-in-loop -- keep forwarding order

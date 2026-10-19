@@ -20,6 +20,7 @@ import { and, asc, count, desc, eq, gt, inArray, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 
 import { addMarker } from "../markers";
+import { EUROPE } from "../placement";
 import type { Services } from "../services";
 import { isOverBudget } from "./budget";
 
@@ -187,7 +188,7 @@ const apply = async (
   if (decision.same && !distinctQids && decision.confidence === "high") {
     const [keep, fold] = survivorOf(a, b);
     // The pair row goes with the merged entity.
-    await env.ENTITY_REGISTRY.getByName("ledger").merge({
+    await env.ENTITY_REGISTRY.getByName("ledger", EUROPE).merge({
       entityId: fold.id,
       intoId: keep.id,
       note: `Dedupe: ${decision.reason}`,

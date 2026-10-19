@@ -44,6 +44,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 
 import { sha256 } from "../ingest/url";
 import { addMarker } from "../markers";
+import { EUROPE } from "../placement";
 import type { Services } from "../services";
 import { ASSESS_SETTLE_SECONDS, enqueueTasks } from "../tasks/messages";
 import { eventOriginGroups } from "./counts";
@@ -655,7 +656,7 @@ const applyEffects = async (
     .set({ effectsAppliedAt: new Date() })
     .where(eq(integrationReceipt.id, receiptId));
   if (effects.material) {
-    await env.FEED_HUB.getByName("global").ping();
+    await env.FEED_HUB.getByName("global", EUROPE).ping();
   }
 };
 

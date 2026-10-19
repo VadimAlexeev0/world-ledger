@@ -43,6 +43,13 @@ const stageDomains = Effect.map(
 const optionalSecret = (name: string) =>
   Config.Redacted(name).pipe(Config.withDefault(Redacted.make("")));
 
+// Everything stays in Western Europe. The core databases and the documents buckets already run
+// there (WEUR, served from London). They carry no location hint, because alchemy replaces a
+// database or bucket whose hint changes, and the replacement would start empty.
+// Fetch handlers run beside them. Cron, queue and Workflow invocations cannot be placed; what
+// they read and write stays in Western Europe all the same.
+const EUROPE_PLACEMENT = { region: "aws:eu-west-2" };
+
 export const db = Cloudflare.D1.Database("database", {
   migrations: "../../packages/db/src/migrations",
 });
@@ -84,6 +91,7 @@ export const pipeline = Cloudflare.Worker(
     );
     return {
       main: "../../apps/pipeline/src/index.ts",
+      placement: EUROPE_PLACEMENT,
       // Reached only through the server's service binding once deployed.
       workersDev: !domains,
       crons: ["*/5 * * * *", "45 * * * *", "0 7 * * *"],
@@ -151,6 +159,7 @@ export const server = Cloudflare.Worker(
     const domains = yield* stageDomains;
     return {
       main: "../../apps/server/src/index.ts",
+      placement: EUROPE_PLACEMENT,
       domain: domains?.api,
       env: {
         DB: db,
@@ -243,6 +252,7 @@ export default Alchemy.Stack(
 
     const webWorker = yield* Cloudflare.Website.Vite("web", {
       rootDir: "../../apps/web",
+      placement: EUROPE_PLACEMENT,
       domain: domains?.web,
       env: {
         VITE_SERVER_URL: domains

@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import { eventOriginGroups } from "./ledger/counts";
 import type { EntityMergeRequest } from "./ledger/rpc";
+import { EUROPE } from "./placement";
 import { entityText } from "./process/resolve";
 import { createServices } from "./services";
 import type { Services } from "./services";
@@ -165,7 +166,7 @@ const mergeEvents = async (
   ]);
   await refreshTrustSummary(services, into);
   await env.EVENT_INDEX.deleteByIds([from]);
-  await env.FEED_HUB.getByName("global").ping();
+  await env.FEED_HUB.getByName("global", EUROPE).ping();
   return { correctionId: id };
 };
 
@@ -294,7 +295,7 @@ const splitEvent = async (
       },
     },
   ]);
-  await env.FEED_HUB.getByName("global").ping();
+  await env.FEED_HUB.getByName("global", EUROPE).ping();
   return { correctionId: id, eventId: newEventId };
 };
 
@@ -340,7 +341,7 @@ const overrideThesisLabel = async (
   await db.run(sql`update thesis set trust_label = ${request.label},
     label_changed_at = case when trust_label is ${request.label} then label_changed_at else ${Date.now()} end
     where id = ${row.id}`);
-  await env.FEED_HUB.getByName("global").ping();
+  await env.FEED_HUB.getByName("global", EUROPE).ping();
   return { correctionId: id };
 };
 
@@ -410,7 +411,7 @@ const overrideLabel = async (
         .where(eq(event.id, row.eventId)),
     ]);
     await refreshTrustSummary(services, row.eventId);
-    await env.FEED_HUB.getByName("global").ping();
+    await env.FEED_HUB.getByName("global", EUROPE).ping();
   }
   await resolveMarkersFor(services, [row.id], id, [
     "label_flapping",
@@ -435,7 +436,7 @@ const fixEntity = async (
   const into = request.mergeIntoEntityId;
   if (into) {
     // Merges run in the entity registry, so no mention is linked to the entity as it goes.
-    return env.ENTITY_REGISTRY.getByName("ledger").merge({
+    return env.ENTITY_REGISTRY.getByName("ledger", EUROPE).merge({
       entityId: row.id,
       intoId: into,
       note: request.note ?? null,
@@ -588,10 +589,12 @@ export const applyEventCorrection = (services: Services, raw: unknown) => {
 export const applyCorrection = (env: Env, raw: unknown) => {
   const request = correctionRequestSchema.parse(raw);
   if (request.kind === "merge_events") {
-    return env.INTEGRATOR.getByName(request.fromEventId).correct(request);
+    return env.INTEGRATOR.getByName(request.fromEventId, EUROPE).correct(
+      request
+    );
   }
   if (request.kind === "split_event") {
-    return env.INTEGRATOR.getByName(request.eventId).correct(request);
+    return env.INTEGRATOR.getByName(request.eventId, EUROPE).correct(request);
   }
   const services = createServices(env);
   if (request.kind === "label_override") {

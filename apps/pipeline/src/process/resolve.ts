@@ -22,6 +22,7 @@ import type {
 import { eq, inArray } from "drizzle-orm";
 
 import { addMarker } from "../markers";
+import { EUROPE } from "../placement";
 import type { Services } from "../services";
 import { suspectPair } from "../tasks/dedupe";
 import { queryVectors, upsertVectors } from "../vectors";
@@ -266,7 +267,7 @@ const createEntity = (
   m: Mention,
   item: WikidataItem | null
 ) =>
-  env.ENTITY_REGISTRY.getByName("ledger").ensure({
+  env.ENTITY_REGISTRY.getByName("ledger", EUROPE).ensure({
     name: m.name,
     type: m.type,
     description: item?.description ?? m.description,

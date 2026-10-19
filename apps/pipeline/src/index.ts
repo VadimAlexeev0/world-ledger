@@ -32,6 +32,7 @@ import { listingPages, sources } from "./ingest/sources";
 import type { SourceDefinition } from "./ingest/sources";
 import { findStrandedDocuments, settleStuckDocuments } from "./ingest/sweep";
 import { addMarker } from "./markers";
+import { EUROPE } from "./placement";
 import {
   backlogCounts,
   handOffBacklog,
@@ -360,7 +361,7 @@ const handleInternal = async (
 ): Promise<Response> => {
   const { pathname } = new URL(request.url);
   if (pathname === "/feed") {
-    return env.FEED_HUB.getByName("global").fetch(request);
+    return env.FEED_HUB.getByName("global", EUROPE).fetch(request);
   }
   if (request.method !== "POST") {
     return json({ error: "Not found" }, 404);
