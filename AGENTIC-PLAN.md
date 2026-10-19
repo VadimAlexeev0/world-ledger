@@ -39,6 +39,7 @@ The product does not change (BASELINE §1): literal, quote-verified claims on ca
   - single writers (the Durable Objects).
 
   A rejected write returns the exact reason, for example "span not found; nearest text in the document is …", and the agent fixes it. Today a failed span is dropped and the claim is lost.
+
 - **Focused contexts.**
   - Layout: the brief first, then the material, then a short restated checklist at the end.
   - Working sets stay under about 150k tokens. Anything larger is paged through tools.
@@ -59,11 +60,24 @@ You asked for versions of the database that share sources but keep their own pro
   - a mirrored copy of the source and document rows, so the existing queries keep their joins.
 
   Wiping a version wipes only its own database.
-- **Slots.** D1 is bound at deploy time, so versions occupy pre-provisioned slots (say three: `LEDGER_A`, `LEDGER_B`, `LEDGER_C`). Creating a version in admin claims a free slot. More slots need one deploy.
+
+- **Slots.** D1 is bound at deploy time, so versions occupy pre-provisioned slots. Creating a version in admin claims a free slot. More slots need one deploy.
+
+**As built**
+
+- **Slot a is the primary** and keeps living in the core database, so nothing moved. It always exists and is never wiped from the Versions page.
+- **Slots b and c** each have their own database (`ledger-b`, `ledger-c`) and their own entity, event and claim indexes.
+- **Copying.** Every ingest round copies the core's sources into each version, and the documents changed since the version's watermark (`updated_at`, then id), up to 5,000 a round. A version only takes documents discovered from its start date.
+  - A document the primary already triaged, processed or expired reaches the version as captured.
+  - Capture state keeps flowing in until the version's own processing starts on the document.
+- **Keys.** A version's key is its slot and generation (`b1`). Slot a at generation 0 keeps the plain names it had before versions existed.
+- **Wiping** bumps the generation, so queued or running work for the old generation ends without writing.
+- **The gold set** stays in the core. An eval run in a version copies it in first.
 
 **What a version is**
 
 A version has:
+
 - a name;
 - a pipeline (`classic` = today's Haiku stages, `agentic` = §4);
 - a model per role (provider, model, reasoning effort);
@@ -87,6 +101,7 @@ Queue messages, Workflow instance IDs, Durable Object names (integrator, gate, r
   - OpenRouter, via its OpenAI-compatible API: tool calls, JSON-schema output, reasoning settings.
 
   Both go through Cloudflare AI Gateway, which has an OpenRouter endpoint, so every call is logged as today. `llm_call` gains a provider column, and free calls still record tokens and latency.
+
 - **Rate governor.** One Durable Object per model holds a token bucket per minute and per day, plus a concurrency cap, with priority lanes:
   1. live news reading;
   2. event editing;
@@ -95,6 +110,7 @@ Queue messages, Workflow instance IDs, Durable Object names (integrator, gate, r
   5. backlog and evals.
 
   Requests replace dollars as the budget for free models. Dollars still govern paid ones.
+
 - **Probe first.** Before any agent is built, a trial runs the model on our own documents and measures:
   - tool-call and JSON-schema reliability;
   - span fidelity in Arabic, Russian, Chinese and Persian;
@@ -121,6 +137,7 @@ Each agent is a Workflow, with each model turn a durable step, so a crash resume
 **Unchanged:** sources and capture, the record model and schema, the trust rules, Durable Objects as single writers, receipts, append-only history, corrections, markers and the whole UI.
 
 **Dropped for the agentic version:**
+
 - the triage stage;
 - the batch-API backlog path;
 - rules-only labels;

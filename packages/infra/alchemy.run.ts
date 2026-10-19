@@ -68,6 +68,25 @@ export const claimIndex = Cloudflare.Vectorize.Index("claims", {
   metric: "cosine",
 });
 
+// Ledger versions past the primary (slot a, in the core database) each own a database and vector
+// indexes; sources and documents are copied in from the core, so every version reads the same
+// reporting (AGENTIC-PLAN §2).
+const vectorIndex = (name: string) =>
+  Cloudflare.Vectorize.Index(name, {
+    dimensions: EMBEDDING_DIMENSIONS,
+    metric: "cosine",
+  });
+const ledgerSlot = (slot: string) => ({
+  db: Cloudflare.D1.Database(`ledger-${slot}`, {
+    migrations: "../../packages/db/src/migrations",
+  }),
+  entities: vectorIndex(`entities-${slot}`),
+  events: vectorIndex(`events-${slot}`),
+  claims: vectorIndex(`claims-${slot}`),
+});
+export const slotB = ledgerSlot("b");
+export const slotC = ledgerSlot("c");
+
 export const gateway = Cloudflare.AI.Gateway("gateway", {
   collectLogs: true,
   cacheTtl: null,
@@ -98,19 +117,31 @@ export const pipeline = Cloudflare.Worker(
         ENTITY_INDEX: entityIndex,
         EVENT_INDEX: eventIndex,
         CLAIM_INDEX: claimIndex,
+        LEDGER_B: slotB.db,
+        ENTITY_INDEX_B: slotB.entities,
+        EVENT_INDEX_B: slotB.events,
+        CLAIM_INDEX_B: slotB.claims,
+        LEDGER_C: slotC.db,
+        ENTITY_INDEX_C: slotC.entities,
+        EVENT_INDEX_C: slotC.events,
+        CLAIM_INDEX_C: slotC.claims,
+        // Every workflow's params carry the ledger version it runs for (`ledger`, absent for the
+        // primary), so one set of workflows serves every version.
         PROCESS_DOCUMENT: Cloudflare.Workflow<{
           documentId: string;
           chosen?: boolean;
           extracted?: boolean;
+          ledger?: string;
         }>("ProcessDocument", { className: "ProcessDocument" }),
         // Captured documents triaged and extracted through Message Batches (§6.9).
-        PROCESS_BACKLOG: Cloudflare.Workflow<{ documentIds: string[] }>(
-          "ProcessBacklog",
-          { className: "ProcessBacklog" }
+        PROCESS_BACKLOG: Cloudflare.Workflow<{
+          documentIds: string[];
+          ledger?: string;
+        }>("ProcessBacklog", { className: "ProcessBacklog" }),
+        EVAL_RUN: Cloudflare.Workflow<{ runId: string; ledger?: string }>(
+          "EvalRun",
+          { className: "EvalRun" }
         ),
-        EVAL_RUN: Cloudflare.Workflow<{ runId: string }>("EvalRun", {
-          className: "EvalRun",
-        }),
         // Stage variants on chosen inputs, outputs to R2, no ledger writes (tuning, §6.9).
         TRIAL_RUN: Cloudflare.Workflow<TrialParams>("TrialRun", {
           className: "TrialRun",
@@ -154,6 +185,8 @@ export const server = Cloudflare.Worker(
       domain: domains?.api,
       env: {
         DB: db,
+        LEDGER_B: slotB.db,
+        LEDGER_C: slotC.db,
         DOCUMENTS: documents,
         PIPELINE: pipeline,
         CORS_ORIGIN: domains
@@ -204,6 +237,12 @@ export default Alchemy.Stack(
       ["entities", entityIndex],
       ["events", eventIndex],
       ["claims", claimIndex],
+      ["entities-b", slotB.entities],
+      ["events-b", slotB.events],
+      ["claims-b", slotB.claims],
+      ["entities-c", slotC.entities],
+      ["events-c", slotC.events],
+      ["claims-c", slotC.claims],
     ] as const) {
       const resource = yield* index;
       // Metadata indexes must exist before the first insert to be filterable.

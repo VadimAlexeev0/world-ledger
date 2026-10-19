@@ -40,6 +40,7 @@ import { z } from "zod";
 
 import { adminProcedure } from "../index";
 import { sourceStats } from "../source-stats";
+import { versionsRouter } from "./versions";
 
 const DAY_MS = 86_400_000;
 const PAGE = 50;
@@ -547,10 +548,10 @@ const documentsRouter = {
 };
 
 const evalsRouter = {
-  bundles: adminProcedure.handler(async ({ context: { db } }) => {
+  bundles: adminProcedure.handler(async ({ context: { core } }) => {
     const [bundles, documents] = await Promise.all([
-      db.select().from(goldBundle).orderBy(desc(goldBundle.createdAt)),
-      db
+      core.select().from(goldBundle).orderBy(desc(goldBundle.createdAt)),
+      core
         .select({
           bundleId: goldDocument.bundleId,
           documentId: goldDocument.documentId,
@@ -575,15 +576,15 @@ const evalsRouter = {
 
   deleteBundle: adminProcedure
     .input(z.object({ id: z.string() }))
-    .handler(async ({ context: { db }, input }) => {
-      await db.delete(goldBundle).where(eq(goldBundle.id, input.id));
+    .handler(async ({ context: { core }, input }) => {
+      await core.delete(goldBundle).where(eq(goldBundle.id, input.id));
       return { ok: true };
     }),
 
   label: adminProcedure
     .input(z.object({ documentId: z.string() }))
-    .handler(async ({ context: { db, readBody }, input }) => {
-      const [row] = await db
+    .handler(async ({ context: { core, readBody }, input }) => {
+      const [row] = await core
         .select({ document, sourceName: source.name })
         .from(document)
         .innerJoin(source, eq(source.id, document.sourceId))
@@ -593,7 +594,7 @@ const evalsRouter = {
         throw new ORPCError("NOT_FOUND");
       }
       const [[label], body] = await Promise.all([
-        db
+        core
           .select()
           .from(goldLabel)
           .where(eq(goldLabel.documentId, input.documentId)),
@@ -617,8 +618,8 @@ const evalsRouter = {
         status: z.enum(labelStatuses),
       })
     )
-    .handler(async ({ context: { db, session }, input }) => {
-      const updated = await db
+    .handler(async ({ context: { core, session }, input }) => {
+      const updated = await core
         .update(goldLabel)
         .set({
           corrected: input.corrected,
@@ -666,14 +667,14 @@ const evalsRouter = {
 };
 
 const invitesRouter = {
-  list: adminProcedure.handler(({ context: { db } }) =>
-    db.select().from(invite).orderBy(desc(invite.createdAt))
+  list: adminProcedure.handler(({ context: { core } }) =>
+    core.select().from(invite).orderBy(desc(invite.createdAt))
   ),
 
   create: adminProcedure
     .input(z.object({ email: z.email(), role: z.enum(["reader", "admin"]) }))
-    .handler(async ({ context: { db, session }, input }) => {
-      await db
+    .handler(async ({ context: { core, session }, input }) => {
+      await core
         .insert(invite)
         .values({
           email: input.email.trim().toLowerCase(),
@@ -689,8 +690,8 @@ const invitesRouter = {
 
   remove: adminProcedure
     .input(z.object({ email: z.string() }))
-    .handler(async ({ context: { db }, input }) => {
-      await db.delete(invite).where(eq(invite.email, input.email));
+    .handler(async ({ context: { core }, input }) => {
+      await core.delete(invite).where(eq(invite.email, input.email));
       return { ok: true };
     }),
 };
@@ -767,11 +768,13 @@ export const adminRouter = {
   }),
 
   sources: {
-    list: adminProcedure.handler(({ context: { db } }) => sourceStats(db)),
+    list: adminProcedure.handler(({ context: { core, db } }) =>
+      sourceStats(core, db)
+    ),
 
     // Every source by name, removed ones included, for filters.
-    options: adminProcedure.handler(({ context: { db } }) =>
-      db
+    options: adminProcedure.handler(({ context: { core } }) =>
+      core
         .select({ id: source.id, name: source.name })
         .from(source)
         .orderBy(source.name)
@@ -781,8 +784,8 @@ export const adminRouter = {
     // is still fetched and processed.
     setPaused: adminProcedure
       .input(z.object({ sourceId: z.string(), paused: z.boolean() }))
-      .handler(async ({ context: { db }, input }) => {
-        const [row] = await db
+      .handler(async ({ context: { core }, input }) => {
+        const [row] = await core
           .update(source)
           .set({ paused: input.paused })
           .where(eq(source.id, input.sourceId))
@@ -906,9 +909,13 @@ export const adminRouter = {
       }
   ),
 
+  // The ledger version the site shows, named in the console.
+  site: adminProcedure.handler(({ context: { site } }) => site),
+
   markers: markersRouter,
   corrections: correctionsRouter,
   documents: documentsRouter,
   evals: evalsRouter,
   invites: invitesRouter,
+  versions: versionsRouter,
 };

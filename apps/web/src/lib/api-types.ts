@@ -27,6 +27,8 @@ export type PipelineStatus = NonNullable<
 export type SourceStats = Outputs["admin"]["sources"]["list"];
 export type SourceStatRow = SourceStats["sources"][number];
 export type SourceWindow = SourceStatRow["day"];
+export type VersionList = Outputs["admin"]["versions"]["list"];
+export type VersionRow = VersionList["versions"][number];
 export type SkipKind = Outputs["admin"]["overview"]["skipped"][number]["kind"];
 
 export type TrustLabel = NonNullable<ClaimRow["trustLabel"]>;

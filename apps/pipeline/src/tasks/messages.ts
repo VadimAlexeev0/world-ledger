@@ -1,16 +1,19 @@
 import type { VectorRecord } from "../vectors";
 
+// `ledger` names the version the work belongs to; untagged work is the primary's.
 export type TaskMessage =
   // An event's claims are judged together: one call shares the event's context (§6.9).
-  | { kind: "assess_claims"; eventId: string; claimIds: string[] }
-  | { kind: "match_thesis"; claimId: string }
-  | { kind: "assess_thesis"; thesisId: string }
-  // Vector writes are rate limited: they retry on the queue, off the integrator's path.
-  | {
-      kind: "index_vectors";
-      index: "event" | "claim";
-      records: VectorRecord[];
-    };
+  (
+    | { kind: "assess_claims"; eventId: string; claimIds: string[] }
+    | { kind: "match_thesis"; claimId: string }
+    | { kind: "assess_thesis"; thesisId: string }
+    // Vector writes are rate limited: they retry on the queue, off the integrator's path.
+    | {
+        kind: "index_vectors";
+        index: "event" | "claim";
+        records: VectorRecord[];
+      }
+  ) & { ledger?: string };
 
 /** The ledger record a task is about, for markers. */
 export const taskTarget = (

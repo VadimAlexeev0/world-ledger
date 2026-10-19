@@ -38,6 +38,7 @@ import { WorkflowEntrypoint } from "cloudflare:workers";
 import type { WorkflowEvent, WorkflowStep } from "cloudflare:workers";
 import { and, desc, eq, gte, inArray, isNotNull, isNull } from "drizzle-orm";
 
+import { PRIMARY_KEY, enterLedger, keyOf } from "../ledger-env";
 import { loadBody, loadDocument } from "../process/document";
 import { runExtraction } from "../process/extract";
 import { isRefusal } from "../refusal";
@@ -64,9 +65,39 @@ export type GoldExtraction = Omit<VerifiedExtraction, "mentions" | "claims"> & {
   })[];
 };
 
+/**
+ * A version past the primary scores against a copy of the core's gold set, so the scorers'
+ * joins with its ledger stay in one database. Gold documents it never copied in are left out.
+ */
+const copyGold = async ({ db, core }: Services) => {
+  const [bundles, documents, labels, present] = await Promise.all([
+    core.select().from(goldBundle),
+    core.select().from(goldDocument),
+    core.select().from(goldLabel),
+    db.select({ id: document.id }).from(document),
+  ]);
+  const have = new Set(present.map((row) => row.id));
+  await db.delete(goldLabel);
+  await db.delete(goldDocument);
+  await db.delete(goldBundle);
+  for (const bundle of bundles) {
+    // oxlint-disable-next-line no-await-in-loop -- few bundles; D1 caps bound parameters per statement
+    await db.insert(goldBundle).values(bundle);
+  }
+  for (const row of documents.filter((d) => have.has(d.documentId))) {
+    // oxlint-disable-next-line no-await-in-loop -- about fifty gold documents
+    await db.insert(goldDocument).values(row);
+  }
+  for (const row of labels.filter((l) => have.has(l.documentId))) {
+    // oxlint-disable-next-line no-await-in-loop -- each label is a large JSON row
+    await db.insert(goldLabel).values({ ...row, updatedBy: null });
+  }
+};
+
 /** Proposes gold bundles from recent ingest (D30); drafting labels is a separate run. */
 export const proposeBundles = async (services: Services): Promise<number> => {
-  const { db, llm } = services;
+  // The gold set is the owner's, shared by every version: it lives in the core.
+  const { db, core, llm } = services;
   const candidates = await db
     .select({
       id: document.id,
@@ -113,7 +144,7 @@ export const proposeBundles = async (services: Services): Promise<number> => {
     const id = ids.get(bundle.name);
     if (id && documents.length > 0) {
       // oxlint-disable-next-line no-await-in-loop -- few bundles
-      await db.insert(goldBundle).values({
+      await core.insert(goldBundle).values({
         id,
         name: bundle.name,
         kind: bundle.kind,
@@ -124,7 +155,7 @@ export const proposeBundles = async (services: Services): Promise<number> => {
         used.add(d.id);
         proposed += 1;
         // oxlint-disable-next-line no-await-in-loop -- D1 caps bound parameters per statement
-        await db.insert(goldDocument).values({
+        await core.insert(goldDocument).values({
           bundleId: id,
           documentId: d.id,
           eventGroup: d.event_group,
@@ -157,7 +188,7 @@ const draftLabel = async (services: Services, documentId: string) => {
     await loadBody(services.env, doc.bodyKey),
     { stage: "label" }
   );
-  await services.db
+  await services.core
     .insert(goldLabel)
     .values({ documentId, draft: report.extraction })
     .onConflictDoUpdate({
@@ -472,11 +503,21 @@ const scoreLedgerAssessment = async ({ db }: Services) => {
 };
 
 /** Runs one evaluation (or label drafting) durably, one step per gold document. */
-export class EvalRun extends WorkflowEntrypoint<Env, { runId: string }> {
-  async run(
-    event: Readonly<WorkflowEvent<{ runId: string }>>,
-    step: WorkflowStep
-  ) {
+interface EvalRunParams {
+  runId: string;
+  ledger?: string;
+}
+
+export class EvalRun extends WorkflowEntrypoint<Env, EvalRunParams> {
+  async run(event: Readonly<WorkflowEvent<EvalRunParams>>, step: WorkflowStep) {
+    const env = await enterLedger(this.env, event.payload.ledger);
+    if (!env) {
+      return { retired: true };
+    }
+    this.env = env;
+    if (keyOf(env) !== PRIMARY_KEY) {
+      await step.do("copy gold", () => copyGold(createServices(this.env)));
+    }
     const { runId } = event.payload;
     const finish = (metrics: unknown, error: string | null = null) =>
       step.do("finish", async () => {

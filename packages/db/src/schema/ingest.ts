@@ -99,6 +99,8 @@ export const document = sqliteTable(
   (table) => [
     index("document_source_idx").on(table.sourceId, table.discoveredAt),
     index("document_status_idx").on(table.status, table.discoveredAt),
+    // Replication into ledger versions walks changes in this order (apps/pipeline/src/ingest/replicate.ts).
+    index("document_updated_idx").on(table.updatedAt, table.id),
   ]
 );
 

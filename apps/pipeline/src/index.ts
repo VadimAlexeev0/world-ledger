@@ -1,4 +1,6 @@
 import { createDb } from "@world-ledger/db";
+import type { LedgerVersion } from "@world-ledger/db/ledgers";
+import { ledgerVersion } from "@world-ledger/db/schema/app";
 import { evalRun, evalStages } from "@world-ledger/db/schema/eval";
 import type { EvalStage } from "@world-ledger/db/schema/eval";
 import { document, source } from "@world-ledger/db/schema/ingest";
@@ -28,9 +30,26 @@ import { MAX_FETCH_ATTEMPTS } from "./ingest/fetch-queue";
 import type { FetchMessage } from "./ingest/fetch-queue";
 import { pruneSketches } from "./ingest/near-duplicate";
 import { createRenderPage } from "./ingest/render-page";
+import {
+  replicateDocument,
+  replicateDocuments,
+  replicateSources,
+} from "./ingest/replicate";
 import { listingPages, sources } from "./ingest/sources";
 import type { SourceDefinition } from "./ingest/sources";
-import { findStrandedDocuments, settleStuckDocuments } from "./ingest/sweep";
+import {
+  findStrandedDocuments,
+  settleStuckCapture,
+  settleStuckProcessing,
+} from "./ingest/sweep";
+import {
+  PRIMARY_KEY,
+  forgetVersions,
+  isCurrentKey,
+  isPrimary,
+  ledgerEnv,
+  versionEnvs,
+} from "./ledger-env";
 import { addMarker } from "./markers";
 import {
   backlogCounts,
@@ -53,6 +72,7 @@ import { taskTarget } from "./tasks/messages";
 import type { TaskMessage } from "./tasks/messages";
 import { assessThesis, matchThesis } from "./tasks/thesis";
 import { upsertVectors } from "./vectors";
+import { handleVersion } from "./versions";
 
 export { EvalRun } from "./evals/run";
 export { TrialRun } from "./evals/trial";
@@ -202,6 +222,74 @@ const isDue = (definition: SourceDefinition, scheduledTime?: number) =>
   new Date(scheduledTime).getUTCMinutes() % RENDERED_LISTING_MINUTES <
     INGEST_MINUTES;
 
+// Each version catches up on what the core captured in pages, so a backfill copies in over a few runs.
+const REPLICATE_PAGES = 5;
+const REPLICATE_PAGE = 1000;
+
+/**
+ * A version's five-minute round: copy in what the core captured (versions past the primary keep
+ * their own copy), then start, hand on and settle its own processing.
+ */
+const runVersion = async (env: Env, version: LedgerVersion) => {
+  const services = createServices(env);
+  const { db, core } = services;
+  if (!isPrimary(version)) {
+    await replicateSources(core, db);
+    let current = version;
+    for (let page = 0; page < REPLICATE_PAGES; page += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- each page moves the watermark the next one reads
+      const copied = await replicateDocuments(core, db, current);
+      if (copied < REPLICATE_PAGE) {
+        break;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- the watermark just moved
+      const [next] = await core
+        .select()
+        .from(ledgerVersion)
+        .where(eq(ledgerVersion.slot, version.slot));
+      if (!next) {
+        break;
+      }
+      current = next;
+    }
+  }
+  await startUnprocessed(env);
+  await handOffBacklog(env);
+  await releaseStaleQueued(db);
+  const timedOut = await settleStuckProcessing(db, {
+    canProcess: await autoProcessing(services),
+  });
+  for (const documentId of timedOut) {
+    // oxlint-disable-next-line no-await-in-loop -- rare repair path
+    await addMarker(db, {
+      kind: "stage_failure",
+      targetType: "document",
+      targetId: documentId,
+      message: "Processing did not finish within 12 hours",
+    });
+  }
+};
+
+// One version's failure leaves the others' rounds standing.
+const forEachVersion = async (
+  env: Env,
+  run: (env: Env, version: LedgerVersion) => Promise<unknown>
+) => {
+  const versions = await versionEnvs(env);
+  const results = await Promise.allSettled(
+    versions.map(({ env: versionEnv, version }) => run(versionEnv, version))
+  );
+  for (const [i, result] of results.entries()) {
+    if (result.status === "rejected") {
+      console.error(
+        "version round failed",
+        versions[i]?.version.slot,
+        result.reason
+      );
+    }
+  }
+};
+
 const runIngest = async (env: Env, scheduledTime?: number) => {
   await syncSources(env);
   const db = createDb(env);
@@ -226,21 +314,27 @@ const runIngest = async (env: Env, scheduledTime?: number) => {
     pruneIngestRuns(db),
   ]);
   await enqueueFetch(env, [...discovered.flat(), ...stranded]);
-  await startUnprocessed(env);
-  await handOffBacklog(env);
-  await releaseStaleQueued(db);
-  const timedOut = await settleStuckDocuments(db, {
-    canProcess: await autoProcessing(createServices(env)),
-  });
-  for (const documentId of timedOut) {
-    // oxlint-disable-next-line no-await-in-loop -- rare repair path
-    await addMarker(db, {
-      kind: "stage_failure",
-      targetType: "document",
-      targetId: documentId,
-      message: "Processing did not finish within 12 hours",
-    });
-  }
+  await settleStuckCapture(db);
+  await forEachVersion(env, runVersion);
+};
+
+// A captured document reaches every version at once, and each live one starts on it; over
+// budget, the version's sweep starts it once spend allows.
+const startCaptured = async (env: Env, documentId: string) => {
+  const versions = await versionEnvs(env);
+  await replicateDocument(
+    createDb(env),
+    versions.filter(({ version }) => !isPrimary(version)),
+    documentId
+  );
+  await Promise.all(
+    versions.map(async ({ env: versionEnv }) => {
+      const services = createServices(versionEnv);
+      if ((await autoProcessing(services)) && !(await isOverBudget(services))) {
+        await startProcessing(versionEnv, documentId);
+      }
+    })
+  );
 };
 
 const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
@@ -252,14 +346,8 @@ const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
   const { documentId } = message.body;
   try {
     const result = await captureDocument(deps, documentId);
-    // Over budget, the sweep starts it once spend allows.
-    const services = createServices(env);
-    if (
-      result === "fetched" &&
-      (await autoProcessing(services)) &&
-      !(await isOverBudget(services))
-    ) {
-      await startProcessing(env, documentId);
+    if (result === "fetched") {
+      await startCaptured(env, documentId);
     }
     message.ack();
   } catch (error) {
@@ -298,9 +386,16 @@ const runTask = (
   return assessThesis(services, task.thesisId);
 };
 
-const handleTask = async (env: Env, message: Message<TaskMessage>) => {
-  const services = createServices(env);
+const handleTask = async (baseEnv: Env, message: Message<TaskMessage>) => {
   const task = message.body;
+  const key = task.ledger ?? PRIMARY_KEY;
+  // Work queued for a version since wiped or released belongs to no ledger.
+  if (!(await isCurrentKey(baseEnv, key))) {
+    message.ack();
+    return;
+  }
+  const env = ledgerEnv(baseEnv, key);
+  const services = createServices(env);
   if (
     OPTIONAL_TASKS.has(task.kind) &&
     (await isOverBudget(services, OPTIONAL_BUDGET_SHARE))
@@ -333,11 +428,16 @@ const handleTask = async (env: Env, message: Message<TaskMessage>) => {
 
 // Dead-lettered work is never dropped silently: it becomes an uncertainty marker.
 const handleDeadLetter = async (
-  env: Env,
+  baseEnv: Env,
   message: Message<FetchMessage | TaskMessage>
 ) => {
-  const { db } = createServices(env);
   const { body } = message;
+  const key = "kind" in body ? (body.ledger ?? PRIMARY_KEY) : PRIMARY_KEY;
+  if (!(await isCurrentKey(baseEnv, key))) {
+    message.ack();
+    return;
+  }
+  const { db } = createServices(ledgerEnv(baseEnv, key));
   await addMarker(db, {
     kind: "stage_failure",
     ...("kind" in body
@@ -353,14 +453,48 @@ const handleDeadLetter = async (
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
+const reprocess = async (env: Env, documentId: string) => {
+  const db = createDb(env);
+  // Only documents that never reached the ledger: rerunning a placed one would duplicate its claims.
+  const reset = await db
+    .update(document)
+    .set({ status: "fetched", failureReason: null })
+    .where(
+      and(
+        eq(document.id, documentId),
+        inArray(document.status, ["failed", "skipped"]),
+        // A link recorded on a listing's first read was never captured.
+        isNotNull(document.bodyKey),
+        notExists(
+          db
+            .select({ id: eventDocument.eventId })
+            .from(eventDocument)
+            .where(eq(eventDocument.documentId, document.id))
+        )
+      )
+    )
+    .returning({ id: document.id });
+  if (reset.length === 0) {
+    return json({ error: "Document is not reprocessable" }, 409);
+  }
+  await env.PROCESS_DOCUMENT.create({
+    id: `${documentId}-${Date.now()}`,
+    params: { documentId, chosen: true },
+  });
+  return json({ ok: true });
+};
+
 // Internal routes: deployed stages reach this Worker only through the server's service binding.
+// The server names the version an admin action is for: the one the site shows.
+const LEDGER_HEADER = "x-ledger";
+
 const handleInternal = async (
   request: Request,
-  env: Env
+  baseEnv: Env
 ): Promise<Response> => {
   const { pathname } = new URL(request.url);
   if (pathname === "/feed") {
-    return env.FEED_HUB.getByName("global").fetch(request);
+    return baseEnv.FEED_HUB.getByName("global").fetch(request);
   }
   if (request.method !== "POST") {
     return json({ error: "Not found" }, 404);
@@ -370,41 +504,23 @@ const handleInternal = async (
     unknown
   >;
   if (pathname === "/internal/ingest") {
-    await runIngest(env);
+    await runIngest(baseEnv);
     return json({ ok: true });
   }
+  if (pathname.startsWith("/internal/versions/")) {
+    forgetVersions();
+    return json(await handleVersion(baseEnv, pathname, body, runVersion));
+  }
+  const key = request.headers.get(LEDGER_HEADER) ?? PRIMARY_KEY;
+  if (!(await isCurrentKey(baseEnv, key))) {
+    return json({ error: "That ledger version is no longer current" }, 409);
+  }
+  const env = ledgerEnv(baseEnv, key);
   if (
     pathname === "/internal/reprocess" &&
     typeof body.documentId === "string"
   ) {
-    const db = createDb(env);
-    // Only documents that never reached the ledger: rerunning a placed one would duplicate its claims.
-    const reset = await db
-      .update(document)
-      .set({ status: "fetched", failureReason: null })
-      .where(
-        and(
-          eq(document.id, body.documentId),
-          inArray(document.status, ["failed", "skipped"]),
-          // A link recorded on a listing's first read was never captured.
-          isNotNull(document.bodyKey),
-          notExists(
-            db
-              .select({ id: eventDocument.eventId })
-              .from(eventDocument)
-              .where(eq(eventDocument.documentId, document.id))
-          )
-        )
-      )
-      .returning({ id: document.id });
-    if (reset.length === 0) {
-      return json({ error: "Document is not reprocessable" }, 409);
-    }
-    await env.PROCESS_DOCUMENT.create({
-      id: `${body.documentId}-${Date.now()}`,
-      params: { documentId: body.documentId, chosen: true },
-    });
-    return json({ ok: true });
+    return reprocess(env, body.documentId);
   }
   if (pathname === "/internal/status") {
     const services = createServices(env);
@@ -474,13 +590,17 @@ export default {
 
   async scheduled(controller, env) {
     if (controller.cron === DIGEST_CRON) {
-      await sendMarkerDigest(createServices(env));
+      await forEachVersion(env, (versionEnv, version) =>
+        sendMarkerDigest(createServices(versionEnv), version)
+      );
       return;
     }
     // Pairs arise only from processing, so a quiet ledger makes no calls.
     if (controller.cron === DEDUPE_CRON) {
       if (hasLlm(env)) {
-        await runDedupe(createServices(env));
+        await forEachVersion(env, (versionEnv) =>
+          runDedupe(createServices(versionEnv))
+        );
       }
       return;
     }

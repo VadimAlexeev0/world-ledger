@@ -22,6 +22,7 @@ import { parseFeed } from "../ingest/feed";
 import { fetchDirect } from "../ingest/fetch-page";
 import { createRenderPage } from "../ingest/render-page";
 import { sha256 } from "../ingest/url";
+import { enterLedger } from "../ledger-env";
 import { narrateEvent } from "../ledger/narrate";
 import { loadBody, loadDocument } from "../process/document";
 import { runExtraction } from "../process/extract";
@@ -62,6 +63,11 @@ export class TrialRun extends WorkflowEntrypoint<Env, TrialParams> {
     workflowEvent: Readonly<WorkflowEvent<TrialParams>>,
     step: WorkflowStep
   ) {
+    const env = await enterLedger(this.env, workflowEvent.payload.ledger);
+    if (!env) {
+      return { retired: true };
+    }
+    this.env = env;
     const params = workflowEvent.payload;
     let done = 0;
     for (const [index, id] of params.ids.entries()) {

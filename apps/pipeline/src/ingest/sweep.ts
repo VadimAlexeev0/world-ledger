@@ -34,12 +34,26 @@ const PROCESSING_TIMEOUT_MS = 12 * HOUR_MS;
 const BACKLOG_AFTER_MS = 24 * HOUR_MS;
 const SETTLE_LIMIT = 100;
 
+/** Links whose fetch attempts ran out end `scrape_failed` (§6.8): capture, in the core. */
+export const settleStuckCapture = async (db: Database) => {
+  await db
+    .update(document)
+    .set({ status: "scrape_failed", failureReason: "retries_exhausted" })
+    .where(
+      and(
+        eq(document.status, "discovered"),
+        gte(document.fetchAttempts, MAX_FETCH_ATTEMPTS),
+        lt(document.updatedAt, new Date(Date.now() - STRANDED_AFTER_MS))
+      )
+    );
+};
+
 /**
- * Gives every document a terminal status eventually (§6.8): nothing waits forever. Backlog
- * expiry applies only while processing is possible, so documents captured before a model key
- * exists stay available as a sample.
+ * Gives every captured document a terminal status eventually (§6.8): nothing waits forever.
+ * Each version settles its own processing. Backlog expiry applies only while processing is
+ * possible, so documents captured before a model key exists stay available as a sample.
  */
-export const settleStuckDocuments = async (
+export const settleStuckProcessing = async (
   db: Database,
   { canProcess }: { canProcess: boolean }
 ): Promise<string[]> => {
@@ -54,16 +68,6 @@ export const settleStuckDocuments = async (
       )
     )
     .returning({ id: document.id });
-  await db
-    .update(document)
-    .set({ status: "scrape_failed", failureReason: "retries_exhausted" })
-    .where(
-      and(
-        eq(document.status, "discovered"),
-        gte(document.fetchAttempts, MAX_FETCH_ATTEMPTS),
-        lt(document.updatedAt, new Date(now - STRANDED_AFTER_MS))
-      )
-    );
   if (canProcess) {
     await db
       .update(document)

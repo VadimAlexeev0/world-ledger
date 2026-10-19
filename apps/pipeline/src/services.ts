@@ -8,7 +8,10 @@ import type { Llm } from "@world-ledger/llm/client";
 
 export interface Services {
   env: Env;
+  // The version's own database, and the core one that holds sources, the gold set and settings
+  // shared by every version (one and the same for the primary).
   db: Database;
+  core: Database;
   llm: Llm;
 }
 
@@ -22,6 +25,7 @@ export const autoProcessing = async ({ env, db }: Services): Promise<boolean> =>
 
 export const createServices = (env: Env): Services => {
   const db = createDb(env);
+  const core = env.CORE ? createDb({ DB: env.CORE }) : db;
   const llm = createLlm({
     apiKey: env.ANTHROPIC_API_KEY,
     baseURL: env.ANTHROPIC_BASE_URL,
@@ -29,5 +33,5 @@ export const createServices = (env: Env): Services => {
       await db.insert(llmCall).values({ id: newId("llm"), ...call });
     },
   });
-  return { env, db, llm };
+  return { env, db, core, llm };
 };

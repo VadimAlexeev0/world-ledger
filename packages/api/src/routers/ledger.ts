@@ -819,8 +819,8 @@ export const ledgerRouter = {
     }),
 
   // The outlets the ledger reads, for readers weighing who reports what.
-  sources: protectedProcedure.handler(({ context: { db } }) =>
-    db
+  sources: protectedProcedure.handler(({ context: { core } }) =>
+    core
       .select({
         id: source.id,
         name: source.name,

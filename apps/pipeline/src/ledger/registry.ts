@@ -12,6 +12,7 @@ import { DurableObject } from "cloudflare:workers";
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 
 import { mergeEntity } from "../corrections";
+import { keyOfObjectName, ledgerEnv } from "../ledger-env";
 import { createServices } from "../services";
 import type { Services } from "../services";
 import type {
@@ -312,6 +313,11 @@ export class EntityRegistry
   implements EntityRegistryRpc
 {
   private readonly serialize = createSerializer();
+
+  // A version's objects are named under its key, so each one works on its own version's ledger.
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, ledgerEnv(env, keyOfObjectName(ctx.id.name)));
+  }
 
   ensure(request: EnsureEntityRequest): Promise<EnsureEntityResult> {
     return this.serialize(() =>

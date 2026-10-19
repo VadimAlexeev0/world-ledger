@@ -11,6 +11,7 @@ import { DurableObject } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 
 import { sha256 } from "../ingest/url";
+import { keyOfObjectName, ledgerEnv } from "../ledger-env";
 import {
   findRecentEvents,
   loadEventCandidates,
@@ -188,6 +189,11 @@ export class CreationGate
   implements CreationGateRpc
 {
   private readonly serialize = createSerializer();
+
+  // A version's objects are named under its key, so each one works on its own version's ledger.
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, ledgerEnv(env, keyOfObjectName(ctx.id.name)));
+  }
 
   createEvent(request: CreateEventRequest): Promise<CreateEventResult> {
     return this.serialize(() =>

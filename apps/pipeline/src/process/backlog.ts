@@ -34,6 +34,7 @@ import {
 } from "drizzle-orm";
 import type { Column } from "drizzle-orm";
 
+import { enterLedger } from "../ledger-env";
 import { createServices, hasLlm } from "../services";
 import type { Services } from "../services";
 import { isOverBudget } from "../tasks/budget";
@@ -48,6 +49,7 @@ import { isAdmitted, recordTriage, triageRequest } from "./triage";
 
 export interface ProcessBacklogParams {
   documentIds: string[];
+  ledger?: string;
 }
 
 // Each run reads every body twice, so a chunk keeps a run well inside its subrequest allowance.
@@ -287,6 +289,11 @@ export class ProcessBacklog extends WorkflowEntrypoint<
     event: Readonly<WorkflowEvent<ProcessBacklogParams>>,
     step: WorkflowStep
   ) {
+    const env = await enterLedger(this.env, event.payload.ledger);
+    if (!env) {
+      return { retired: true };
+    }
+    this.env = env;
     // startBacklog claimed the chunk; a document taken back since is left alone.
     const claimed = await step.do("claim", STEP, async () => {
       const { db } = createServices(this.env);

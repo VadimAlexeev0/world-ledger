@@ -194,13 +194,20 @@ const latestRuns = (db: Database) => {
     );
 };
 
-/** Every source with its last run and what it brought in over the last day and the last week. */
-export const sourceStats = async (db: Database, now = Date.now()) => {
+/**
+ * Every source with its last run and what it brought in over the last day and the last week.
+ * Sources and their runs are the core's; documents and the ledger they fed are the version's.
+ */
+export const sourceStats = async (
+  core: Database,
+  db: Database,
+  now = Date.now()
+) => {
   const week = now - SOURCE_STAT_DAYS * DAY_MS;
   const day = now - DAY_MS;
   const [sources, runs, days, contributed, reached] = await Promise.all([
-    db.select().from(source).orderBy(source.name),
-    latestRuns(db),
+    core.select().from(source).orderBy(source.name),
+    latestRuns(core),
     dailyCounts(db, week),
     contributions(db, week, day),
     reach(db, week, day),

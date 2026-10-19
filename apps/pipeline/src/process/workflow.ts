@@ -10,6 +10,7 @@ import type {
 import { NonRetryableError } from "cloudflare:workflows";
 import { eq } from "drizzle-orm";
 
+import { enterLedger } from "../ledger-env";
 import { addMarker } from "../markers";
 import { errorMessage, isFinalLlmError } from "../refusal";
 import { autoProcessing, createServices } from "../services";
@@ -27,6 +28,8 @@ export interface ProcessDocumentParams {
   chosen?: boolean;
   // A backlog batch already triaged and extracted it (§6.9): processing resumes at resolution.
   extracted?: boolean;
+  // The ledger version it runs for; absent for the primary.
+  ledger?: string;
 }
 
 const LLM_STEP: WorkflowStepConfig = {
@@ -57,6 +60,11 @@ export class ProcessDocument extends WorkflowEntrypoint<
     event: Readonly<WorkflowEvent<ProcessDocumentParams>>,
     step: WorkflowStep
   ) {
+    const env = await enterLedger(this.env, event.payload.ledger);
+    if (!env) {
+      return { retired: true };
+    }
+    this.env = env;
     const { documentId, chosen = false, extracted = false } = event.payload;
     try {
       return await this.process(documentId, { chosen, extracted }, step);

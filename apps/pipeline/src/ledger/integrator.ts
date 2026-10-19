@@ -4,6 +4,7 @@ import { DurableObject } from "cloudflare:workers";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { applyEventCorrection } from "../corrections";
+import { keyOfObjectName, ledgerEnv } from "../ledger-env";
 import { addMarker } from "../markers";
 import { isRefusal } from "../refusal";
 import { createServices } from "../services";
@@ -88,6 +89,11 @@ export class EventIntegrator
 {
   // Alarms and corrections both rewrite the event; they never interleave.
   private readonly serialize = createSerializer();
+
+  // A version's objects are named under its key, so each one works on its own version's ledger.
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, ledgerEnv(env, keyOfObjectName(ctx.id.name)));
+  }
 
   async enqueue(item: PendingItem): Promise<void> {
     const pending =

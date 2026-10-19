@@ -18,4 +18,6 @@ export interface TrialParams {
   // Document IDs for triage, extract and place, event IDs for assess and narrate, URLs for fetch.
   ids: string[];
   variants: TrialVariant[];
+  // The ledger version whose records and models the trial uses; absent for the primary.
+  ledger?: string;
 }

@@ -1,3 +1,4 @@
+import type { LedgerVersion } from "@world-ledger/db/ledgers";
 import { uncertaintyMarker } from "@world-ledger/db/schema/ledger";
 import { and, desc, eq, gte } from "drizzle-orm";
 
@@ -6,11 +7,11 @@ import type { Services } from "../services";
 const DAY_MS = 86_400_000;
 const MAX_LISTED = 50;
 
-/** Daily email of new uncertainty markers (§5.4). */
-export const sendMarkerDigest = async ({
-  db,
-  env,
-}: Services): Promise<void> => {
+/** Daily email of new uncertainty markers (§5.4), one per ledger version that has any. */
+export const sendMarkerDigest = async (
+  { db, env }: Services,
+  version: Pick<LedgerVersion, "slot" | "name">
+): Promise<void> => {
   const markers = await db
     .select()
     .from(uncertaintyMarker)
@@ -46,7 +47,7 @@ export const sendMarkerDigest = async ({
   await env.EMAIL.send({
     from: { name: "World Ledger", email: env.DIGEST_SENDER },
     to: env.OWNER_EMAIL,
-    subject: `World Ledger: ${markers.length} uncertainty markers`,
+    subject: `World Ledger${version.slot === "a" ? "" : ` (${version.name})`}: ${markers.length} uncertainty markers`,
     text,
   });
 };
