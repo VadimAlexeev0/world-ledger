@@ -12,6 +12,7 @@ import { eq } from "drizzle-orm";
 
 import { enterLedger } from "../ledger-env";
 import { addMarker } from "../markers";
+import { EUROPE } from "../placement";
 import { errorMessage, isFinalLlmError } from "../refusal";
 import { autoProcessing, createServices } from "../services";
 import { participantEntityIds } from "./candidates";
@@ -209,7 +210,8 @@ export class ProcessDocument extends WorkflowEntrypoint<
               (o) => o.key === decision.key
             );
             const result = await this.env.CREATION_GATE.getByName(
-              "global"
+              "global",
+              EUROPE
             ).createEvent({
               documentId,
               extraction,
@@ -290,7 +292,7 @@ export class ProcessDocument extends WorkflowEntrypoint<
       }
       await Promise.all(
         placements.map((placed) =>
-          this.env.INTEGRATOR.getByName(placed.eventId).enqueue({
+          this.env.INTEGRATOR.getByName(placed.eventId, EUROPE).enqueue({
             eventId: placed.eventId,
             documentId,
             occurrenceKey: placed.key,

@@ -48,31 +48,18 @@ const slotBindings = (env: Env, slot: LedgerSlot) => {
   };
 };
 
-// An object stays where it was first created; new ones start in Western Europe, beside the D1
-// primaries. Objects created before the hint keep their place.
-const EUROPE = { locationHint: "weur" } as const;
-
 // Only getByName is used on these namespaces; anything else fails loudly rather than reaching
-// another version's objects. The primary's objects keep their plain names.
+// the primary version's objects. Callers pass the location hint (placement.ts).
 const keyedNamespace = <T extends Rpc.DurableObjectBranded | undefined>(
   namespace: DurableObjectNamespace<T>,
   key: string
 ) =>
   ({
-    getByName: (name: string) =>
-      namespace.getByName(
-        key === PRIMARY_KEY ? name : `${key}:${name}`,
-        EUROPE
-      ),
+    getByName: (
+      name: string,
+      options?: DurableObjectNamespaceGetDurableObjectOptions
+    ) => namespace.getByName(`${key}:${name}`, options),
   }) as unknown as DurableObjectNamespace<T>;
-
-const placedNamespaces = (base: Env, key: string) => ({
-  INTEGRATOR: keyedNamespace(base.INTEGRATOR, key),
-  CREATION_GATE: keyedNamespace(base.CREATION_GATE, key),
-  ENTITY_REGISTRY: keyedNamespace(base.ENTITY_REGISTRY, key),
-  // One hub for every version: a reader's live connection follows whichever the site shows.
-  FEED_HUB: keyedNamespace(base.FEED_HUB, PRIMARY_KEY),
-});
 
 const keyedWorkflow = <P extends object>(
   workflow: Workflow<P>,
@@ -117,21 +104,17 @@ export const ledgerEnv = (env: Env, key: string): Env => {
     throw new Error(`Unknown ledger version ${key}`);
   }
   if (key === PRIMARY_KEY) {
-    return {
-      ...base,
-      ...placedNamespaces(base, key),
-      BASE: base,
-      CORE: base.DB,
-      LEDGER_KEY: key,
-    } as Env;
+    return { ...base, BASE: base, CORE: base.DB, LEDGER_KEY: key } as Env;
   }
   return {
     ...base,
     ...slotBindings(base, parsed.slot),
-    ...placedNamespaces(base, key),
     BASE: base,
     CORE: base.DB,
     LEDGER_KEY: key,
+    INTEGRATOR: keyedNamespace(base.INTEGRATOR, key),
+    CREATION_GATE: keyedNamespace(base.CREATION_GATE, key),
+    ENTITY_REGISTRY: keyedNamespace(base.ENTITY_REGISTRY, key),
     PROCESS_DOCUMENT: keyedWorkflow(base.PROCESS_DOCUMENT, key),
     PROCESS_BACKLOG: keyedWorkflow(base.PROCESS_BACKLOG, key),
     EVAL_RUN: keyedWorkflow(base.EVAL_RUN, key),

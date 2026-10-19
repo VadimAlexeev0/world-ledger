@@ -51,6 +51,7 @@ import {
   versionEnvs,
 } from "./ledger-env";
 import { addMarker } from "./markers";
+import { EUROPE } from "./placement";
 import {
   backlogCounts,
   handOffBacklog,
@@ -494,9 +495,7 @@ const handleInternal = async (
 ): Promise<Response> => {
   const { pathname } = new URL(request.url);
   if (pathname === "/feed") {
-    return ledgerEnv(baseEnv, PRIMARY_KEY)
-      .FEED_HUB.getByName("global")
-      .fetch(request);
+    return baseEnv.FEED_HUB.getByName("global", EUROPE).fetch(request);
   }
   if (request.method !== "POST") {
     return json({ error: "Not found" }, 404);

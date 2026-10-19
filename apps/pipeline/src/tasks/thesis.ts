@@ -25,6 +25,7 @@ import {
 } from "@world-ledger/llm/prompts/thesis";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
+import { EUROPE } from "../placement";
 import type { Services } from "../services";
 import { queryVectors, upsertVectors } from "../vectors";
 import { THESIS_SETTLE_SECONDS, enqueueTasks } from "./messages";
@@ -174,7 +175,8 @@ export const matchThesis = async (
     thesisId = decision.thesis_id;
   } else if (decision.action === "create" && decision.proposition) {
     const { thesisId: createdId } = await env.CREATION_GATE.getByName(
-      "global"
+      "global",
+      EUROPE
     ).createThesis({
       proposition: decision.proposition,
       seenThesisIds: candidates.map((c) => c.id),

@@ -34,6 +34,7 @@ import { and, desc, eq, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
 import { sha256 } from "../ingest/url";
 import { addMarker } from "../markers";
+import { EUROPE } from "../placement";
 import type { Services } from "../services";
 import { THESIS_SETTLE_SECONDS, enqueueTasks } from "./messages";
 import type { TaskMessage } from "./messages";
@@ -527,7 +528,7 @@ const applyAssessment = async (
       .update(event)
       .set({ lastMaterialAt: now })
       .where(eq(event.id, row.eventId));
-    await env.FEED_HUB.getByName("global").ping();
+    await env.FEED_HUB.getByName("global", EUROPE).ping();
     await flagFlapping(services, claimId);
   }
   if (row.highImpact && dimensions.independent_corroboration === "none") {
@@ -645,7 +646,7 @@ export const assessClaims = async (
   // have no account.
   const labelled = relabels.has("changed") || relabels.has("first");
   if (labelled && !(current.background || current.scheduled)) {
-    await services.env.INTEGRATOR.getByName(eventId).labelled(
+    await services.env.INTEGRATOR.getByName(eventId, EUROPE).labelled(
       eventId,
       relabels.has("changed")
     );
