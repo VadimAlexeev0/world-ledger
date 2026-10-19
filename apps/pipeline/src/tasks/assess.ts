@@ -462,12 +462,15 @@ const judgeAll = async (
   return judged;
 };
 
+// Whether an assessment changed a claim's label, or gave its first.
+type Relabel = "changed" | "first" | null;
+
 const applyAssessment = async (
   services: Services,
   basis: ClaimBasis,
   output: AssessmentOutput,
   judgedBy: { model: string; promptVersion: string }
-) => {
+): Promise<Relabel> => {
   const { db, env } = services;
   const { claim: row, assertions, override, basisKey } = basis;
   const claimId = row.id;
@@ -549,15 +552,16 @@ const applyAssessment = async (
   }
 
   if (previous === label) {
-    return;
+    return null;
   }
+  const relabel: Relabel = previous ? "changed" : "first";
   // A linked thesis's evidence changed with this label: mark it stale and reassess it.
   const theses = await db
     .select({ thesisId: thesisClaim.thesisId })
     .from(thesisClaim)
     .where(eq(thesisClaim.claimId, claimId));
   if (theses.length === 0) {
-    return;
+    return relabel;
   }
   await db.run(sql`update thesis set updated_at = ${now.getTime()}
     where id in (select thesis_id from thesis_claim where claim_id = ${claimId})`);
@@ -568,6 +572,7 @@ const applyAssessment = async (
   await enqueueTasks(env.TASK_QUEUE, followUps, {
     delaySeconds: THESIS_SETTLE_SECONDS,
   });
+  return relabel;
 };
 
 /** Assesses an event's claims: the model judges dimensions, rules derive each label (D8). */
@@ -578,7 +583,12 @@ export const assessClaims = async (
 ): Promise<void> => {
   const { db } = services;
   const [current] = await db
-    .select({ title: event.title, summary: event.summary })
+    .select({
+      title: event.title,
+      summary: event.summary,
+      background: event.background,
+      scheduled: event.scheduled,
+    })
     .from(event)
     .where(eq(event.id, eventId))
     .limit(1);
@@ -594,6 +604,7 @@ export const assessClaims = async (
   }
   const toJudge = bases.filter(needsJudgement);
   const judged = await judgeAll(services, { eventId, ...current }, toJudge);
+  const relabels = new Set<Relabel>();
   for (const basis of bases) {
     const byRules = !toJudge.includes(basis);
     const output = byRules
@@ -604,25 +615,39 @@ export const assessClaims = async (
           rationale: rulesRationale(basis),
         }
       : judged.get(basis.claim.id);
-    // oxlint-disable-next-line no-await-in-loop -- each write is a small batch with per-claim follow-ups
-    await (output
-      ? applyAssessment(
-          services,
-          basis,
-          output,
-          byRules
-            ? { model: RULES_MODEL, promptVersion: TRUST_RULES_VERSION }
-            : {
-                model: stageConfig.assess.model,
-                promptVersion: ASSESS_PROMPT_VERSION,
-              }
-        )
-      : addMarker(db, {
-          kind: "stage_failure",
-          targetType: "claim",
-          targetId: basis.claim.id,
-          message: "The assessor returned no judgement for this claim",
-        }));
+    if (output) {
+      // oxlint-disable-next-line no-await-in-loop -- each write is a small batch with per-claim follow-ups
+      const changed = await applyAssessment(
+        services,
+        basis,
+        output,
+        byRules
+          ? { model: RULES_MODEL, promptVersion: TRUST_RULES_VERSION }
+          : {
+              model: stageConfig.assess.model,
+              promptVersion: ASSESS_PROMPT_VERSION,
+            }
+      );
+      relabels.add(changed);
+    } else {
+      // oxlint-disable-next-line no-await-in-loop -- rare path
+      await addMarker(db, {
+        kind: "stage_failure",
+        targetType: "claim",
+        targetId: basis.claim.id,
+        message: "The assessor returned no judgement for this claim",
+      });
+    }
   }
   await refreshTrustSummary(services, eventId);
+  // The account presents claims by how established they are, so a changed label rewrites it, and
+  // first labels release a rewrite waiting for them. Events known only from recaps or previews
+  // have no account.
+  const labelled = relabels.has("changed") || relabels.has("first");
+  if (labelled && !(current.background || current.scheduled)) {
+    await services.env.INTEGRATOR.getByName(eventId).labelled(
+      eventId,
+      relabels.has("changed")
+    );
+  }
 };

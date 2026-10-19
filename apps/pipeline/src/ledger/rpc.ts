@@ -64,6 +64,9 @@ export interface EventIntegratorRpc extends Rpc.DurableObjectBranded {
   enqueue: (item: PendingItem) => Promise<void>;
   // Merge and split rewrite the event's claims, so they run inside its single writer; validated there.
   correct: (request: unknown) => Promise<unknown>;
+  // Assessment labelled the event's claims: a changed label rewrites the account, and first labels
+  // release a rewrite waiting for them.
+  labelled: (eventId: string, changed: boolean) => Promise<void>;
 }
 
 export interface CreationGateRpc extends Rpc.DurableObjectBranded {

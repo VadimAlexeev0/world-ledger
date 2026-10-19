@@ -28,6 +28,8 @@ const MESSAGE_CHARS = 500;
 // A material change is narrated once it settles, and a busy event at most once per interval (§6.6).
 const NARRATE_SETTLE_MS = 30 * SECOND_MS;
 const NARRATE_INTERVAL_MS = 10 * MINUTE_MS;
+// New claims are narrated with their labels: the rewrite waits for assessment, or this long.
+const AWAIT_LABELS_MS = 3 * MINUTE_MS;
 
 const isUrgent = (impact: PendingItem["impact"]) =>
   impact === "high" || impact === "critical";
@@ -103,6 +105,15 @@ export class EventIntegrator
     );
   }
 
+  labelled(eventId: string, changed: boolean): Promise<void> {
+    return this.serialize(async () => {
+      const waiting = await this.ctx.storage.get<number>("narrateAt");
+      if (changed || waiting !== undefined) {
+        await this.scheduleNarration(eventId);
+      }
+    });
+  }
+
   alarm(): Promise<void> {
     return this.serialize(async () => {
       const now = Date.now();
@@ -145,12 +156,16 @@ export class EventIntegrator
     }
   }
 
-  private async scheduleNarration(eventId: string) {
+  // A pending rewrite only ever moves earlier, so labels arriving pull forward one awaiting them.
+  private async scheduleNarration(
+    eventId: string,
+    settleMs = NARRATE_SETTLE_MS
+  ) {
     await this.ctx.storage.put("eventId", eventId);
     const narratedAt = (await this.ctx.storage.get<number>("narratedAt")) ?? 0;
     await this.due(
       "narrateAt",
-      Math.max(Date.now() + NARRATE_SETTLE_MS, narratedAt + NARRATE_INTERVAL_MS)
+      Math.max(Date.now() + settleMs, narratedAt + NARRATE_INTERVAL_MS)
     );
   }
 
@@ -222,7 +237,10 @@ export class EventIntegrator
       const result = await integrateEvent(services, first.eventId, batch);
       await this.ctx.storage.put("failures", 0);
       if (result.narrate) {
-        await this.scheduleNarration(first.eventId);
+        await this.scheduleNarration(
+          first.eventId,
+          result.assessing ? AWAIT_LABELS_MS : NARRATE_SETTLE_MS
+        );
       }
     } catch (error) {
       console.error("integration failed", first.eventId, error);

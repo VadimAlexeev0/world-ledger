@@ -286,6 +286,8 @@ export interface IntegrationResult {
   material: boolean;
   // A material change on an event in the stream: its account is due a rewrite.
   narrate: boolean;
+  // New claims went to assessment: the rewrite waits for their labels.
+  assessing: boolean;
   touchedClaimIds: string[];
 }
 
@@ -304,6 +306,10 @@ interface Write {
   effects: IntegrationEffects;
   background: boolean;
 }
+
+// The outlet's own voice, named generically ("the outlet"): filed under the outlet itself.
+const OUTLET_PLACEHOLDER =
+  /^(?:the )?(?:outlet|source|report|article|document|newspaper)$/iu;
 
 const assertionStatement = (
   db: Services["db"],
@@ -326,7 +332,9 @@ const assertionStatement = (
       originGroup: doc.originGroup,
       bloc: doc.bloc,
       actorEntityId,
-      actorLabel: a.actor_label,
+      actorLabel: OUTLET_PLACEHOLDER.test(a.actor_label.trim())
+        ? doc.sourceName
+        : a.actor_label,
       relayChain: relayChainFor(a, actorEntityId, doc.sourceName),
       stance: a.stance,
       span: a.span,
@@ -679,6 +687,7 @@ export const integrateEvent = async (
     applied: false,
     material: false,
     narrate: false,
+    assessing: false,
     touchedClaimIds: [],
   };
   const { db } = services;
@@ -740,6 +749,7 @@ export const integrateEvent = async (
     applied: true,
     material: effects.material,
     narrate: effects.material && !background,
+    assessing: effects.newClaims.length > 0,
     touchedClaimIds: effects.touchedClaimIds,
   };
 };
