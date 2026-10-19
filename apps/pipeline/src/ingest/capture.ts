@@ -172,6 +172,7 @@ export const captureDocument = async (
       title: document.title,
       language: document.language,
       publishedAt: document.publishedAt,
+      discoveredAt: document.discoveredAt,
       fetchMode: source.fetchMode,
       sourceKind: source.kind,
     })
@@ -237,7 +238,9 @@ export const captureDocument = async (
       title,
       byline: article.byline,
       language: article.language ?? row.language,
-      publishedAt: row.publishedAt ?? article.publishedAt,
+      // Listing pages carry no dates and their first read is a baseline, so a link found later
+      // appeared within one read of being found: extraction still needs a date to read "on Sunday".
+      publishedAt: row.publishedAt ?? article.publishedAt ?? row.discoveredAt,
       bodyKey: key,
       bodyChars: article.text.length,
       bodyHash: await sha256(article.text),
