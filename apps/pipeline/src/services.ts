@@ -5,6 +5,8 @@ import { newId } from "@world-ledger/ledger/ids";
 import { createLlm } from "@world-ledger/llm/client";
 import type { Llm } from "@world-ledger/llm/client";
 
+import { isLiveProcessing } from "./settings";
+
 export interface Services {
   env: Env;
   db: Database;
@@ -14,9 +16,10 @@ export interface Services {
 export const hasLlm = (env: Env): boolean => env.ANTHROPIC_API_KEY.length > 0;
 
 // The switch for unattended spend: when off, nothing starts processing a document on its own.
-// Admin actions (processing chosen documents, evaluation runs, corrections) still call the model.
-export const autoProcessing = (env: Env): boolean =>
-  hasLlm(env) && env.LLM_PROCESSING === "on";
+// Admin actions (processing chosen documents or the backlog, evaluation runs, corrections) still
+// call the model.
+export const autoProcessing = async ({ env, db }: Services): Promise<boolean> =>
+  hasLlm(env) && (await isLiveProcessing(db));
 
 export const createServices = (env: Env): Services => {
   const db = createDb(env);

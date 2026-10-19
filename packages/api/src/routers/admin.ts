@@ -40,9 +40,24 @@ const RECENT_RUNS = 20;
 
 const since = (days: number) => new Date(Date.now() - days * DAY_MS);
 
+export interface PipelineStatus {
+  live: boolean;
+  key: boolean;
+  backlog: {
+    // Captured, not yet claimed; `expiring` of them would expire when live processing goes on.
+    waiting: number;
+    expiring: number;
+    // In a triage or extraction batch.
+    batching: number;
+    // Extracted, waiting to be placed.
+    ready: number;
+  };
+}
+
 // Documents with a body bound for processing; skipped copies and scrape failures are not.
 const CAPTURED_STATUSES = [
   "fetched",
+  "queued",
   "processing",
   "processed",
   "failed",
@@ -619,10 +634,7 @@ export const adminRouter = {
           .groupBy(llmCall.stage),
         // D1 reports the database size with every result: the 6 GB archive threshold (§7.2).
         db.run(sql`select 1`),
-        pipeline("/internal/status") as Promise<{
-          processing: "on" | "off";
-          key: boolean;
-        }>,
+        pipeline("/internal/status") as Promise<PipelineStatus>,
       ]);
     return {
       documents,
@@ -754,9 +766,29 @@ export const adminRouter = {
     pipeline("/internal/ingest")
   ),
 
-  // Judges pairs of entities that may be one thing; it runs hourly while processing is on.
+  // Judges pairs of entities that may be one thing; it also runs hourly.
   dedupe: adminProcedure.handler(({ context: { pipeline } }) =>
     pipeline("/internal/dedupe")
+  ),
+
+  // The switch for unattended spend (§6.9): on, the pipeline processes what it captures, and
+  // captured documents older than a day expire.
+  setLive: adminProcedure
+    .input(z.object({ on: z.boolean() }))
+    .handler(
+      async ({ context: { pipeline }, input }) =>
+        (await pipeline("/internal/live", input)) as { live: boolean }
+    ),
+
+  // Every captured document is triaged and extracted through Message Batches at half the price,
+  // then placed live, oldest first.
+  processBacklog: adminProcedure.handler(
+    async ({ context: { pipeline } }) =>
+      (await pipeline("/internal/backlog")) as {
+        started: number;
+        runs: number;
+        reason: string | null;
+      }
   ),
 
   markers: markersRouter,

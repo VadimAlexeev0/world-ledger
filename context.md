@@ -70,4 +70,4 @@ Pipeline flow:
 - Migrations: `cd packages/db && pnpm drizzle-kit generate --name <name>`. Canary holds data, so migrations are incremental. drizzle-kit misses partial-index changes and NOT NULL columns need defaults, so read the generated SQL.
 - Quality: `pnpm dlx ultracite fix`, `pnpm check-types`, and `pnpm -r test`.
 - Model key: `ANTHROPIC_API_KEY` in `packages/infra/.env`. Without it, ingest runs but no LLM processing starts.
-- Daily spend cap: `DAILY_BUDGET_USD`, default 10.
+- Daily spend cap: `DAILY_BUDGET_USD`, default 20. Live processing is an admin-console setting, not an env var.

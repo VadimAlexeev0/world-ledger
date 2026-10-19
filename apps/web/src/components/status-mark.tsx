@@ -6,6 +6,7 @@ import { documentStatusNames } from "@/lib/labels";
 const tone: Record<DocumentStatus, string> = {
   discovered: "text-muted-foreground",
   fetched: "text-trust-corroborated",
+  queued: "text-trust-unverified",
   scrape_failed: "text-trust-doubtful",
   processing: "text-trust-contested",
   processed: "text-trust-confirmed",

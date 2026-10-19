@@ -157,6 +157,7 @@ export const markerKindOrder = Object.keys(markerKindNames) as MarkerKind[];
 export const documentStatusNames: Record<DocumentStatus, string> = {
   discovered: "Discovered",
   fetched: "Fetched",
+  queued: "In backlog",
   scrape_failed: "Scrape failed",
   processing: "Processing",
   processed: "Processed",

@@ -118,6 +118,8 @@ const prices: Record<string, Price> = {
 };
 
 const PER_MILLION = 1_000_000;
+// The Message Batches API bills every token at half the standard rate.
+export const BATCH_PRICE_SHARE = 0.5;
 
 export interface TokenUsage {
   inputTokens: number;

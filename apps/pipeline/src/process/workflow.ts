@@ -14,8 +14,8 @@ import { addMarker } from "../markers";
 import { errorMessage, isFinalLlmError } from "../refusal";
 import { autoProcessing, createServices } from "../services";
 import { participantEntityIds } from "./candidates";
-import { loadBody, loadDocument } from "./document";
-import { extractDocument } from "./extract";
+import { failDocument, loadBody, loadDocument } from "./document";
+import { extractDocument, loadExtraction } from "./extract";
 import { placeDocument } from "./place";
 import type { PlacedOccurrence } from "./place";
 import { resolveMentions } from "./resolve";
@@ -25,6 +25,8 @@ export interface ProcessDocumentParams {
   documentId: string;
   // Started by an admin: runs while automatic processing is off.
   chosen?: boolean;
+  // A backlog batch already triaged and extracted it (§6.9): processing resumes at resolution.
+  extracted?: boolean;
 }
 
 const LLM_STEP: WorkflowStepConfig = {
@@ -55,31 +57,21 @@ export class ProcessDocument extends WorkflowEntrypoint<
     event: Readonly<WorkflowEvent<ProcessDocumentParams>>,
     step: WorkflowStep
   ) {
-    const { documentId, chosen = false } = event.payload;
+    const { documentId, chosen = false, extracted = false } = event.payload;
     try {
-      return await this.process(documentId, chosen, step);
+      return await this.process(documentId, { chosen, extracted }, step);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      await step.do("fail", async () => {
-        const { db } = createServices(this.env);
-        await db
-          .update(document)
-          .set({ status: "failed", failureReason: message.slice(0, 500) })
-          .where(eq(document.id, documentId));
-        await addMarker(db, {
-          kind: message.includes("declined") ? "refusal" : "stage_failure",
-          targetType: "document",
-          targetId: documentId,
-          message: `Processing failed: ${message.slice(0, 200)}`,
-        });
-      });
+      await step.do("fail", () =>
+        failDocument(createServices(this.env), documentId, message)
+      );
       return { status: "failed" };
     }
   }
 
   private async process(
     documentId: string,
-    chosen: boolean,
+    { chosen, extracted }: { chosen: boolean; extracted: boolean },
     step: WorkflowStep
   ) {
     const triage = await step.do("triage", LLM_STEP, () =>
@@ -90,7 +82,7 @@ export class ProcessDocument extends WorkflowEntrypoint<
           return null;
         }
         // The switch also holds runs started before it was turned off: back to waiting, unpaid.
-        if (!(chosen || autoProcessing(this.env))) {
+        if (!(chosen || (await autoProcessing(services)))) {
           await services.db
             .update(document)
             .set({ status: "fetched" })
@@ -101,6 +93,9 @@ export class ProcessDocument extends WorkflowEntrypoint<
           .update(document)
           .set({ status: "processing" })
           .where(eq(document.id, documentId));
+        if (extracted) {
+          return { newsworthy: true };
+        }
         const text = await loadBody(this.env, doc.bodyKey);
         const result = await triageDocument(services, doc, text);
         return { newsworthy: isAdmitted(result) };
@@ -111,11 +106,18 @@ export class ProcessDocument extends WorkflowEntrypoint<
     }
 
     const extraction: VerifiedExtraction = await step.do(
-      "extract",
+      extracted ? "stored-extraction" : "extract",
       LLM_STEP,
       () =>
         guard(async () => {
           const services = createServices(this.env);
+          if (extracted) {
+            const stored = await loadExtraction(services, documentId);
+            if (!stored) {
+              throw new NonRetryableError("Backlog extraction is missing");
+            }
+            return stored;
+          }
           const doc = await loadDocument(services, documentId);
           if (!doc?.bodyKey) {
             throw new NonRetryableError("Document has no body");

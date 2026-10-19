@@ -13,6 +13,7 @@ import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { createLlm } from "../src/client";
+import { BATCH_PRICE_SHARE, costOf } from "../src/config";
 import { bundleProposalSchema } from "../src/prompts/bundle";
 import { LlmRefusalError } from "../src/refusal-error";
 
@@ -168,6 +169,125 @@ describe("createLlm", () => {
       })
     ).rejects.toBeInstanceOf(LlmRefusalError);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+});
+
+const batchMessage = (text: string, stopReason: string) => ({
+  id: "msg_b",
+  type: "message",
+  role: "assistant",
+  model: "claude-haiku-5-5",
+  content: [{ type: "text", text }],
+  stop_reason: stopReason,
+  stop_sequence: null,
+  usage: { input_tokens: 1000, output_tokens: 200 },
+});
+
+const BATCH_URL = "https://api.anthropic.com/v1/messages/batches";
+
+const batchApi = (lines: unknown[]) =>
+  vi.fn((url: string, init?: RequestInit) => {
+    if (url === BATCH_URL && init?.method === "POST") {
+      return Promise.resolve(
+        Response.json({ id: "batch_1", processing_status: "in_progress" })
+      );
+    }
+    if (url === `${BATCH_URL}/batch_1`) {
+      return Promise.resolve(
+        Response.json({
+          id: "batch_1",
+          processing_status: "ended",
+          results_url: `${BATCH_URL}/batch_1/results`,
+        })
+      );
+    }
+    return Promise.resolve(
+      new Response(lines.map((line) => JSON.stringify(line)).join("\n"))
+    );
+  });
+
+describe("message batches", () => {
+  it("leave out prompts that are too long", async () => {
+    const fetchMock = batchApi([]);
+    vi.stubGlobal("fetch", fetchMock);
+    const llm = createLlm({ apiKey: "test" });
+    const request = {
+      stage: "triage" as const,
+      promptVersion: "t",
+      system: "s",
+      schema,
+    };
+    const submitted = await llm.submitBatch([
+      { ...request, prompt: "p", customId: "doc_a" },
+      { ...request, prompt: "x".repeat(200_000), customId: "doc_b" },
+    ]);
+    expect(submitted.batchId).toBe("batch_1");
+    expect(submitted.rejected).toEqual(["doc_b"]);
+    const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
+    expect(
+      body.requests.map((r: { custom_id: string }) => r.custom_id)
+    ).toEqual(["doc_a"]);
+    vi.unstubAllGlobals();
+  });
+
+  it("read each result and record it at the batch price", async () => {
+    vi.stubGlobal(
+      "fetch",
+      batchApi([
+        {
+          custom_id: "doc_a",
+          result: {
+            type: "succeeded",
+            message: batchMessage('{"answer":"yes"}', "end_turn"),
+          },
+        },
+        {
+          custom_id: "doc_b",
+          result: { type: "succeeded", message: batchMessage("", "refusal") },
+        },
+        {
+          custom_id: "doc_c",
+          result: {
+            type: "errored",
+            error: { type: "error", error: { type: "overloaded_error" } },
+          },
+        },
+      ])
+    );
+    const record = vi.fn(async () => {});
+    const llm = createLlm({ apiKey: "test", record });
+    const sent = { effort: "low" as const, inputHash: "h" };
+    const outcomes = await llm.collectBatch(
+      { stage: "triage", promptVersion: "t", schema },
+      {
+        batchId: "batch_1",
+        submittedAt: Date.now(),
+        sent: { doc_a: sent, doc_b: sent, doc_c: sent, doc_d: sent },
+        rejected: [],
+      }
+    );
+    expect(outcomes.get("doc_a")).toEqual({
+      ok: true,
+      data: { answer: "yes" },
+    });
+    expect(outcomes.get("doc_b")).toMatchObject({ ok: false, final: true });
+    expect(outcomes.get("doc_c")).toMatchObject({ ok: false, final: false });
+    expect(outcomes.get("doc_d")).toMatchObject({ ok: false, final: false });
+    expect(record).toHaveBeenCalledTimes(2);
+    const [first] = record.mock.calls[0] as unknown as [
+      { costUsd: number; batch: boolean },
+    ];
+    expect(first.batch).toBe(true);
+    expect(first.costUsd).toBeCloseTo(
+      costOf("claude-haiku-5-5", {
+        inputTokens: 1000,
+        outputTokens: 200,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+      }) * BATCH_PRICE_SHARE
+    );
+    expect(await llm.batchEnded("batch_1")).toBe(true);
     vi.unstubAllGlobals();
   });
 });

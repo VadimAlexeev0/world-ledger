@@ -41,6 +41,8 @@ export const source = sqliteTable("source", {
 export const documentStatuses = [
   "discovered",
   "fetched",
+  // Claimed by a backlog run: triage and extraction go through the Message Batches API.
+  "queued",
   "scrape_failed",
   "processing",
   "processed",

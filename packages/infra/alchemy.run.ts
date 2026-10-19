@@ -101,7 +101,13 @@ export const pipeline = Cloudflare.Worker(
         PROCESS_DOCUMENT: Cloudflare.Workflow<{
           documentId: string;
           chosen?: boolean;
+          extracted?: boolean;
         }>("ProcessDocument", { className: "ProcessDocument" }),
+        // Captured documents triaged and extracted through Message Batches (§6.9).
+        PROCESS_BACKLOG: Cloudflare.Workflow<{ documentIds: string[] }>(
+          "ProcessBacklog",
+          { className: "ProcessBacklog" }
+        ),
         EVAL_RUN: Cloudflare.Workflow<{ runId: string }>("EvalRun", {
           className: "EvalRun",
         }),
@@ -131,11 +137,7 @@ export const pipeline = Cloudflare.Worker(
           ? `https://${domains.web}`
           : Config.String("CORS_ORIGIN"),
         DAILY_BUDGET_USD: Config.String("DAILY_BUDGET_USD").pipe(
-          Config.withDefault("10")
-        ),
-        // Unattended model spend is opt-in per stage: "on" lets the pipeline process what it fetches.
-        LLM_PROCESSING: Config.String("LLM_PROCESSING").pipe(
-          Config.withDefault("off")
+          Config.withDefault("20")
         ),
       },
       dev: { port: 3002 },

@@ -750,6 +750,8 @@ export const llmCall = sqliteTable(
     latencyMs: integer("latency_ms").notNull(),
     stopReason: text("stop_reason"),
     error: text("error"),
+    // Sent through the Message Batches API, at half the price.
+    batch: integer("batch", { mode: "boolean" }).notNull().default(false),
     createdAt: createdAt(),
   },
   (table) => [index("llm_call_stage_idx").on(table.createdAt, table.stage)]

@@ -3,19 +3,125 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { Button } from "@world-ledger/ui/components/button";
 import { Skeleton } from "@world-ledger/ui/components/skeleton";
 import { cn } from "@world-ledger/ui/lib/utils";
-import { PlayIcon } from "lucide-react";
+import { LayersIcon, PlayIcon, PowerIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import AdminTitle from "@/components/admin-title";
 import EmptyState from "@/components/empty-state";
 import { Figure, Section } from "@/components/page";
 import StatusMark, { statusTone } from "@/components/status-mark";
+import type { PipelineStatus } from "@/lib/api-types";
 import { formatBytes, formatCount, formatUsd } from "@/lib/format";
 import { documentStatusOrder } from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
 
 // Past this, cold data moves to a per-year archive database (§7.2).
 const ARCHIVE_BYTES = 6e9;
+
+const backlogPrompt = (waiting: number) =>
+  `Triage and extract ${formatCount(waiting)} captured documents through the Message Batches API, at half the price? Batches end within a day; the extracted documents are then placed live, oldest first, within the daily budget.`;
+
+const livePrompt = (expiring: number) =>
+  expiring > 0
+    ? `${formatCount(expiring)} captured documents are older than a day and will expire unprocessed. Turn live processing on?`
+    : "Turn live processing on? The pipeline will process what it captures, within the daily budget.";
+
+// The owner's switch for unattended spend, and the backlog captured while it was off (§6.9).
+const ProcessingSection = ({ status }: { status: PipelineStatus }) => {
+  const queryClient = useQueryClient();
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: orpc.admin.key() });
+  const setLive = useMutation(
+    orpc.admin.setLive.mutationOptions({
+      onSuccess: ({ live }) => {
+        toast.success(
+          live ? "Live processing is on" : "Live processing is off"
+        );
+        refresh();
+      },
+      onError: (error) => toast.error(error.message),
+    })
+  );
+  const backlog = useMutation(
+    orpc.admin.processBacklog.mutationOptions({
+      onSuccess: ({ started, runs, reason }) => {
+        if (reason) {
+          toast.error(reason);
+        }
+        if (started > 0) {
+          toast.success(
+            `${formatCount(started)} documents sent in ${formatCount(runs)} batches`
+          );
+        }
+        refresh();
+      },
+      onError: (error) => toast.error(error.message),
+    })
+  );
+  const { live, key, backlog: counts } = status;
+  const toggleLive = () => {
+    // oxlint-disable-next-line no-alert -- spend confirmation
+    if (live || window.confirm(livePrompt(counts.expiring))) {
+      setLive.mutate({ on: !live });
+    }
+  };
+  const startBacklog = () => {
+    // oxlint-disable-next-line no-alert -- spend confirmation
+    if (window.confirm(backlogPrompt(counts.waiting))) {
+      backlog.mutate({});
+    }
+  };
+
+  return (
+    <Section
+      title="Processing"
+      description={
+        key
+          ? "Off, nothing is processed unattended: captured documents wait for the backlog or for live processing. On, captured documents older than a day expire unprocessed."
+          : "No model key is configured, so nothing can be processed."
+      }
+      actions={
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={startBacklog}
+            disabled={!key || counts.waiting === 0 || backlog.isPending}
+          >
+            <LayersIcon aria-hidden="true" />
+            {backlog.isPending ? "Sending" : "Process backlog via Batch API"}
+          </Button>
+          <Button
+            size="sm"
+            variant={live ? "outline" : "default"}
+            onClick={toggleLive}
+            disabled={!key || setLive.isPending}
+            aria-pressed={live}
+          >
+            <PowerIcon aria-hidden="true" />
+            {live ? "Turn live processing off" : "Turn live processing on"}
+          </Button>
+        </div>
+      }
+    >
+      <dl className="grid grid-cols-2 gap-y-6 sm:grid-cols-5">
+        <Figure
+          label="Live processing"
+          value={live ? "On" : "Off"}
+          tone={live ? undefined : "alert"}
+        />
+        <Figure label="Captured, waiting" value={formatCount(counts.waiting)} />
+        <Figure
+          label="Older than a day"
+          value={formatCount(counts.expiring)}
+          tone={counts.expiring > 0 && !live ? "alert" : undefined}
+        />
+        <Figure label="In a batch" value={formatCount(counts.batching)} />
+        <Figure label="Extracted, to place" value={formatCount(counts.ready)} />
+      </dl>
+    </Section>
+  );
+};
 
 const OverviewPage = () => {
   const queryClient = useQueryClient();
@@ -90,11 +196,12 @@ const OverviewPage = () => {
         />
         {/* Off holds automatic intake; chosen documents and evals still run (§6.9). */}
         <Figure
-          label={processing.key ? "Processing" : "Processing · no key"}
-          value={processing.processing === "on" ? "On" : "Off"}
-          tone={processing.processing === "on" ? undefined : "alert"}
+          label={processing.key ? "Live processing" : "Processing · no key"}
+          value={processing.live ? "On" : "Off"}
+          tone={processing.live ? undefined : "alert"}
         />
       </dl>
+      <ProcessingSection status={processing} />
       <div className="grid gap-x-10 lg:grid-cols-2">
         <Section title={`Documents 24h · ${formatCount(totalDocs)}`}>
           {totalDocs === 0 ? (

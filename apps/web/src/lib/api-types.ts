@@ -21,6 +21,7 @@ export type BriefingItem = Outputs["ledger"]["briefing"][number];
 export type ReportRow = EventDetail["reports"][number];
 export type TopicDetail = Outputs["ledger"]["topic"];
 export type TopicLink = TopicDetail["links"][number];
+export type PipelineStatus = Outputs["admin"]["overview"]["processing"];
 
 export type TrustLabel = NonNullable<ClaimRow["trustLabel"]>;
 export type Stance = AssertionRow["stance"];

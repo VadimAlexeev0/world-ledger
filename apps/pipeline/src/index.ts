@@ -31,8 +31,15 @@ import { listingPages, sources } from "./ingest/sources";
 import type { SourceDefinition } from "./ingest/sources";
 import { findStrandedDocuments, settleStuckDocuments } from "./ingest/sweep";
 import { addMarker } from "./markers";
+import {
+  backlogCounts,
+  handOffBacklog,
+  releaseStaleQueued,
+  startBacklog,
+} from "./process/backlog";
 import { errorMessage, isFinalLlmError, isRefusal } from "./refusal";
 import { autoProcessing, createServices, hasLlm } from "./services";
+import { isLiveProcessing, setLiveProcessing } from "./settings";
 import { assessClaims } from "./tasks/assess";
 import { OPTIONAL_BUDGET_SHARE, isOverBudget } from "./tasks/budget";
 import { runDedupe } from "./tasks/dedupe";
@@ -48,6 +55,7 @@ export { CreationGate } from "./ledger/gate";
 export { EntityRegistry } from "./ledger/registry";
 export { EventIntegrator } from "./ledger/integrator";
 export { FeedHub } from "./ledger/feed-hub";
+export { ProcessBacklog } from "./process/backlog";
 export { ProcessDocument } from "./process/workflow";
 
 const SEND_BATCH_LIMIT = 100;
@@ -123,11 +131,11 @@ const startProcessing = async (env: Env, documentId: string) => {
 // Fetched documents whose workflow never started, e.g. while no model key was configured.
 // Only recent news is worth catching up on; an older backlog would only spend budget.
 const startUnprocessed = async (env: Env) => {
-  if (!autoProcessing(env) || (await isOverBudget(createServices(env)))) {
+  const services = createServices(env);
+  if (!(await autoProcessing(services)) || (await isOverBudget(services))) {
     return;
   }
-  const db = createDb(env);
-  const rows = await db
+  const rows = await services.db
     .select({ id: document.id })
     .from(document)
     .where(
@@ -206,8 +214,10 @@ const runIngest = async (env: Env, scheduledTime?: number) => {
   ]);
   await enqueueFetch(env, [...discovered.flat(), ...stranded]);
   await startUnprocessed(env);
+  await handOffBacklog(env);
+  await releaseStaleQueued(db);
   const timedOut = await settleStuckDocuments(db, {
-    canProcess: autoProcessing(env),
+    canProcess: await autoProcessing(createServices(env)),
   });
   for (const documentId of timedOut) {
     // oxlint-disable-next-line no-await-in-loop -- rare repair path
@@ -230,10 +240,11 @@ const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
   try {
     const result = await captureDocument(deps, documentId);
     // Over budget, the sweep starts it once spend allows.
+    const services = createServices(env);
     if (
       result === "fetched" &&
-      autoProcessing(env) &&
-      !(await isOverBudget(createServices(env)))
+      (await autoProcessing(services)) &&
+      !(await isOverBudget(services))
     ) {
       await startProcessing(env, documentId);
     }
@@ -383,10 +394,19 @@ const handleInternal = async (
     return json({ ok: true });
   }
   if (pathname === "/internal/status") {
+    const db = createDb(env);
     return json({
-      processing: autoProcessing(env) ? "on" : "off",
+      live: await isLiveProcessing(db),
       key: hasLlm(env),
+      backlog: await backlogCounts(db),
     });
+  }
+  if (pathname === "/internal/live" && typeof body.on === "boolean") {
+    await setLiveProcessing(createDb(env), body.on);
+    return json({ live: body.on });
+  }
+  if (pathname === "/internal/backlog") {
+    return json(await startBacklog(env));
   }
   if (pathname === "/internal/process" && Array.isArray(body.documentIds)) {
     return json(await processChosen(env, body.documentIds));
@@ -438,8 +458,9 @@ export default {
       await sendMarkerDigest(createServices(env));
       return;
     }
+    // Pairs arise only from processing, so a quiet ledger makes no calls.
     if (controller.cron === DEDUPE_CRON) {
-      if (autoProcessing(env)) {
+      if (hasLlm(env)) {
         await runDedupe(createServices(env));
       }
       return;
