@@ -15,6 +15,7 @@ const tabs = [
   { to: "/admin/sources", label: "Sources" },
   { to: "/admin/intake", label: "Intake" },
   { to: "/admin/cost", label: "Cost" },
+  { to: "/admin/calls", label: "Calls" },
   { to: "/admin/corrections", label: "Corrections" },
   { to: "/admin/evals", label: "Evals" },
   { to: "/admin/versions", label: "Versions" },

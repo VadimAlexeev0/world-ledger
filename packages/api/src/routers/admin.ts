@@ -51,6 +51,7 @@ import { z } from "zod";
 
 import { adminProcedure } from "../index";
 import { sourceStats } from "../source-stats";
+import { callsRouter } from "./calls";
 import { versionsRouter } from "./versions";
 
 const DAY_MS = 86_400_000;
@@ -986,6 +987,7 @@ export const adminRouter = {
   // The ledger version the site shows, named in the console.
   site: adminProcedure.handler(({ context: { site } }) => site),
 
+  calls: callsRouter,
   markers: markersRouter,
   corrections: correctionsRouter,
   documents: documentsRouter,

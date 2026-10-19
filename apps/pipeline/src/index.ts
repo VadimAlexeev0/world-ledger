@@ -24,6 +24,7 @@ import {
 
 import { applyCorrection } from "./corrections";
 import { proposeBundles } from "./evals/run";
+import { gatewayLog } from "./gateway";
 import { captureDocument, markScrapeFailed } from "./ingest/capture";
 import { discoverSource, pruneIngestRuns } from "./ingest/discover";
 import { MAX_FETCH_ATTEMPTS } from "./ingest/fetch-queue";
@@ -518,6 +519,7 @@ const versionRoutes: Record<
 > = {
   "/internal/status": pipelineStatus,
   "/internal/openrouter": openRouterKey,
+  "/internal/gateway-log": gatewayLog,
   "/internal/backlog": startBacklog,
   "/internal/dedupe": (env) => runDedupe(createServices(env)),
   "/internal/corrections": applyCorrection,

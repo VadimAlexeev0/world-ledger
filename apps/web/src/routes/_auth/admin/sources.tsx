@@ -1,24 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import type { SortingState, Updater } from "@tanstack/react-table";
+import { functionalUpdate } from "@tanstack/react-table";
 import { Input } from "@world-ledger/ui/components/input";
 import { NativeSelect } from "@world-ledger/ui/components/native-select";
 import { Switch } from "@world-ledger/ui/components/switch";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@world-ledger/ui/components/table";
 import { cn } from "@world-ledger/ui/lib/utils";
-import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
 import AdminTitle from "@/components/admin-title";
+import { DataTable, dataColumns, useDataTable } from "@/components/data-table";
 import { ErrorState } from "@/components/empty-state";
 import Field from "@/components/field";
 import { Figure, Section } from "@/components/page";
@@ -52,9 +46,14 @@ const isPeriod = (value: string): value is Period => value in periods;
 
 const sortKeys = [
   "name",
+  "bloc",
+  "lastRun",
+  "week",
   "found",
   "captured",
+  "copies",
   "scrapeFailed",
+  "waiting",
   "processed",
   "events",
   "claims",
@@ -64,8 +63,12 @@ type SortKey = (typeof sortKeys)[number];
 const searchSchema = z.object({
   period: z.enum(["day", "week"]).optional(),
   sort: z.enum(sortKeys).optional(),
+  // Numbers sort high first, names A first; this flips it.
+  flip: z.boolean().optional(),
   bloc: z.string().optional(),
 });
+
+const FIRST_UP: ReadonlySet<SortKey> = new Set(["name", "bloc"]);
 
 const isReading = (s: SourceStatRow) => s.active && !s.paused;
 
@@ -96,12 +99,7 @@ const attentionOf = (s: SourceStatRow, now: number): string | null => {
 const sum = (rows: SourceStatRow[], period: Period, key: keyof SourceWindow) =>
   rows.reduce((total, row) => total + row[period][key], 0);
 
-const compare =
-  (key: SortKey, period: Period) => (a: SourceStatRow, b: SourceStatRow) =>
-    key === "name"
-      ? a.name.localeCompare(b.name)
-      : b[period][key] - a[period][key] || a.name.localeCompare(b.name);
-
+/** A count, faded at zero; an alert count stands out once there is one. */
 const Num = ({
   value,
   tone,
@@ -111,17 +109,16 @@ const Num = ({
   tone?: "alert" | "muted";
   title?: string;
 }) => (
-  <TableCell
+  <span
     title={title}
     className={cn(
-      "text-right font-mono tabular-nums",
       value === 0 && "text-muted-foreground/50",
       value > 0 && tone === "alert" && "text-trust-doubtful",
       value > 0 && tone === "muted" && "text-muted-foreground"
     )}
   >
     {formatCount(value)}
-  </TableCell>
+  </span>
 );
 
 const dayLabel = (now: number, daysAgo: number) =>
@@ -158,43 +155,6 @@ const Sparkline = ({ values, now }: { values: number[]; now: number }) => {
         />
       ))}
     </div>
-  );
-};
-
-const SortHead = ({
-  label,
-  sortKey,
-  active,
-  onSort,
-  className,
-}: {
-  label: string;
-  sortKey: SortKey;
-  active: SortKey;
-  onSort: (key: SortKey) => void;
-  className?: string;
-}) => {
-  const isActive = sortKey === active;
-  const Icon = sortKey === "name" ? ArrowUpIcon : ArrowDownIcon;
-  let ariaSort: "ascending" | "descending" | undefined;
-  if (isActive) {
-    ariaSort = sortKey === "name" ? "ascending" : "descending";
-  }
-  return (
-    <TableHead aria-sort={ariaSort} className={className}>
-      <button
-        type="button"
-        onClick={() => onSort(sortKey)}
-        className={cn(
-          // Buttons reset text-transform; the heading's small caps should carry through.
-          "inline-flex items-center gap-0.5 [letter-spacing:inherit] [text-transform:inherit] hover:underline",
-          isActive && "text-foreground"
-        )}
-      >
-        {label}
-        {isActive ? <Icon aria-hidden="true" className="size-3" /> : null}
-      </button>
-    </TableHead>
   );
 };
 
@@ -261,81 +221,144 @@ const Summary = ({
   );
 };
 
-/** Spread: what each bloc brings in, and the events no other bloc has reported. */
-const BlocTable = ({
-  rows,
-  stats,
-  period,
-  onBloc,
-}: {
-  rows: SourceStatRow[];
-  stats: SourceStats;
-  period: Period;
-  onBloc: (bloc: string) => void;
-}) => {
+interface BlocRow {
+  id: string;
+  name: string;
+  reading: number;
+  sources: number;
+  captured: number;
+  share: number;
+  processed: number;
+  events: number;
+  only: number;
+}
+
+const blocRows = (
+  rows: SourceStatRow[],
+  stats: SourceStats,
+  period: Period
+): BlocRow[] => {
   const listed = rows.filter((s) => s.active);
   const captured = sum(listed, period, "captured");
+  return sortBlocs(listed.map((s) => s.bloc)).map((bloc) => {
+    const members = listed.filter((s) => s.bloc === bloc);
+    const blocCaptured = sum(members, period, "captured");
+    const reach = stats.blocs[bloc]?.[period];
+    return {
+      id: bloc,
+      name: blocName(bloc),
+      reading: members.filter(isReading).length,
+      sources: members.length,
+      captured: blocCaptured,
+      share: captured > 0 ? blocCaptured / captured : 0,
+      processed: sum(members, period, "processed"),
+      events: reach?.events ?? 0,
+      only: reach?.only ?? 0,
+    };
+  });
+};
+
+const ShareBar = ({ share }: { share: number }) => (
+  <div className="flex items-center gap-2">
+    <div className="bg-muted h-1.5 flex-1">
+      <div
+        className="bg-foreground/55 h-full"
+        style={{ width: `${share * 100}%` }}
+      />
+    </div>
+    <span className="text-muted-foreground w-9 text-right font-mono text-[11px] tabular-nums">
+      {formatPercent(share)}
+    </span>
+  </div>
+);
+
+const blocHelper = dataColumns<BlocRow>();
+
+/** Narrows the source table to one bloc. */
+const BlocFilter = ({ bloc }: { bloc: BlocRow }) => {
+  const navigate = Route.useNavigate();
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Bloc</TableHead>
-          <TableHead className="text-right">Sources</TableHead>
-          <TableHead className="text-right">Captured</TableHead>
-          <TableHead className="w-40">Share</TableHead>
-          <TableHead className="text-right">Processed</TableHead>
-          <TableHead className="text-right">Events</TableHead>
-          <TableHead
-            className="text-right"
-            title="Events no outlet from another bloc has reported"
-          >
-            Only this bloc
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {sortBlocs(listed.map((s) => s.bloc)).map((bloc) => {
-          const members = listed.filter((s) => s.bloc === bloc);
-          const blocCaptured = sum(members, period, "captured");
-          const share = captured > 0 ? blocCaptured / captured : 0;
-          const reach = stats.blocs[bloc]?.[period];
-          return (
-            <TableRow key={bloc}>
-              <TableCell>
-                <button
-                  type="button"
-                  onClick={() => onBloc(bloc)}
-                  className="text-left font-medium hover:underline"
-                >
-                  {blocName(bloc)}
-                </button>
-              </TableCell>
-              <TableCell className="text-right font-mono tabular-nums">
-                {members.filter(isReading).length}/{members.length}
-              </TableCell>
-              <Num value={blocCaptured} />
-              <TableCell>
-                <div className="flex items-center gap-2">
-                  <div className="bg-muted h-1.5 flex-1">
-                    <div
-                      className="bg-foreground/55 h-full"
-                      style={{ width: `${share * 100}%` }}
-                    />
-                  </div>
-                  <span className="text-muted-foreground w-9 text-right font-mono text-[11px] tabular-nums">
-                    {formatPercent(share)}
-                  </span>
-                </div>
-              </TableCell>
-              <Num value={sum(members, period, "processed")} />
-              <Num value={reach?.events ?? 0} />
-              <Num value={reach?.only ?? 0} tone="muted" />
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+    <button
+      type="button"
+      onClick={() =>
+        navigate({
+          search: (prev) => ({ ...prev, bloc: bloc.id }),
+          replace: true,
+        })
+      }
+      className="text-left font-medium hover:underline"
+    >
+      {bloc.name}
+    </button>
   );
+};
+
+const blocColumns = blocHelper.columns([
+  blocHelper.accessor("name", {
+    header: "Bloc",
+    sortFn: "text",
+    cell: ({ row }) => <BlocFilter bloc={row.original} />,
+  }),
+  blocHelper.accessor("reading", {
+    header: "Sources",
+    sortFn: "basic",
+    cell: ({ row }) => `${row.original.reading}/${row.original.sources}`,
+    meta: { numeric: true, title: "Read of listed" },
+  }),
+  blocHelper.accessor("captured", {
+    header: "Captured",
+    sortFn: "basic",
+    cell: ({ getValue }) => <Num value={getValue()} />,
+    meta: { numeric: true },
+  }),
+  blocHelper.accessor("share", {
+    header: "Share",
+    sortFn: "basic",
+    cell: ({ getValue }) => <ShareBar share={getValue()} />,
+    meta: { headClassName: "w-40" },
+  }),
+  blocHelper.accessor("processed", {
+    header: "Processed",
+    sortFn: "basic",
+    cell: ({ getValue }) => <Num value={getValue()} />,
+    meta: { numeric: true },
+  }),
+  blocHelper.accessor("events", {
+    header: "Events",
+    sortFn: "basic",
+    cell: ({ getValue }) => <Num value={getValue()} />,
+    meta: { numeric: true },
+  }),
+  blocHelper.accessor("only", {
+    header: "Only this bloc",
+    sortFn: "basic",
+    cell: ({ getValue }) => <Num value={getValue()} tone="muted" />,
+    meta: {
+      numeric: true,
+      title: "Events no outlet from another bloc has reported",
+    },
+  }),
+]);
+
+/** Spread: what each bloc brings in, and the events no other bloc has reported. */
+const BlocTable = ({
+  stats,
+  period,
+}: {
+  stats: SourceStats;
+  period: Period;
+}) => {
+  const data = useMemo(
+    () => blocRows(stats.sources, stats, period),
+    [stats, period]
+  );
+  const table = useDataTable({
+    columns: blocColumns,
+    data,
+    getRowId: (row) => row.id,
+    initialState: { sorting: [{ id: "captured", desc: true }] },
+  });
+  return <DataTable table={table} />;
 };
 
 const SourceName = ({
@@ -375,88 +398,6 @@ const SourceName = ({
         </div>
       ) : null}
     </>
-  );
-};
-
-const SourceRow = ({
-  source,
-  period,
-  now,
-  pending,
-  onToggle,
-}: {
-  source: SourceStatRow;
-  period: Period;
-  now: number;
-  pending: boolean;
-  onToggle: (paused: boolean) => void;
-}) => {
-  const stats = source[period];
-  const run = source.lastRun;
-  const scrapeRate = stats.found > 0 ? stats.scrapeFailed / stats.found : 0;
-  return (
-    <TableRow className={cn(!isReading(source) && "text-muted-foreground")}>
-      <TableCell>
-        <Switch
-          checked={isReading(source)}
-          disabled={!source.active || pending}
-          onCheckedChange={(checked) => onToggle(!checked)}
-          aria-label={`Read ${source.name}`}
-        />
-      </TableCell>
-      <TableCell>
-        <SourceName source={source} attention={attentionOf(source, now)} />
-      </TableCell>
-      <TableCell className="whitespace-nowrap">
-        {blocName(source.bloc)}
-        <div className="text-muted-foreground font-mono text-[10px]">
-          {source.originGroup} · {humanize(source.kind)}
-        </div>
-      </TableCell>
-      <TableCell className="font-mono text-[11px] whitespace-nowrap">
-        {run ? (
-          <span title={run.finishedAt.toISOString()}>
-            {formatRelative(run.finishedAt)}
-            <div className="text-muted-foreground">
-              {run.discovered}/{run.feedItems} new
-            </div>
-          </span>
-        ) : (
-          "–"
-        )}
-      </TableCell>
-      <TableCell>
-        <Sparkline values={source.daily} now={now} />
-      </TableCell>
-      <Num value={stats.found} />
-      <Num value={stats.captured} />
-      <Num value={stats.copies} tone="muted" />
-      <Num
-        value={stats.scrapeFailed}
-        tone="alert"
-        title={
-          stats.found > 0
-            ? `${formatPercent(scrapeRate)} of what it found`
-            : undefined
-        }
-      />
-      <Num value={stats.waiting} tone="muted" />
-      <Num value={stats.processed} />
-      <TableCell className="text-right font-mono tabular-nums">
-        <span className={cn(stats.events === 0 && "text-muted-foreground/50")}>
-          {formatCount(stats.events)}
-        </span>
-        {stats.onlyHere > 0 ? (
-          <div
-            className="text-muted-foreground text-[10px]"
-            title="Events no other source has reported"
-          >
-            {formatCount(stats.onlyHere)} only here
-          </div>
-        ) : null}
-      </TableCell>
-      <Num value={stats.claims} />
-    </TableRow>
   );
 };
 
@@ -563,84 +504,204 @@ const Filters = ({
   );
 };
 
-const SourceTable = ({
-  rows,
-  period,
-  sort,
-  onSort,
-  now,
-}: {
-  rows: SourceStatRow[];
-  period: Period;
-  sort: SortKey;
-  onSort: (key: SortKey) => void;
-  now: number;
-}) => {
+/** The switch that stops or resumes reading a source, moving at once. */
+const ReadSwitch = ({ source }: { source: SourceStatRow }) => {
   const setPaused = useSetPaused();
-  const head = (label: string, key: SortKey) => (
-    <SortHead
-      label={label}
-      sortKey={key}
-      active={sort}
-      onSort={onSort}
-      className="text-right"
+  return (
+    <Switch
+      checked={isReading(source)}
+      disabled={!source.active || setPaused.isPending}
+      onCheckedChange={(checked) =>
+        setPaused.mutate({ sourceId: source.id, paused: !checked })
+      }
+      aria-label={`Read ${source.name}`}
     />
   );
+};
+
+const LastRun = ({ run }: { run: SourceStatRow["lastRun"] }) =>
+  run ? (
+    <span title={run.finishedAt.toISOString()}>
+      {formatRelative(run.finishedAt)}
+      <div className="text-muted-foreground">
+        {run.discovered}/{run.feedItems} new
+      </div>
+    </span>
+  ) : (
+    "–"
+  );
+
+const sourceHelper = dataColumns<SourceStatRow>();
+
+type CountKey = Exclude<keyof SourceWindow, "onlyHere">;
+
+/** Sums the rows shown, for the footer. */
+const shownTotal = (
+  rows: { original: SourceStatRow }[],
+  period: Period,
+  key: CountKey
+) =>
+  sum(
+    rows.map((row) => row.original),
+    period,
+    key
+  );
+
+const sourceColumns = (period: Period, now: number) => {
+  const count = (
+    key: CountKey,
+    header: string,
+    options: { tone?: "alert" | "muted"; title?: string } = {}
+  ) =>
+    sourceHelper.accessor((row) => row[period][key], {
+      id: key,
+      header,
+      sortFn: "basic",
+      cell: ({ row }) => {
+        const stats = row.original[period];
+        const scrape =
+          key === "scrapeFailed" && stats.found > 0
+            ? `${formatPercent(stats.scrapeFailed / stats.found)} of what it found`
+            : undefined;
+        return <Num value={stats[key]} tone={options.tone} title={scrape} />;
+      },
+      footer: ({ table }) => (
+        <Num
+          value={shownTotal(table.getRowModel().rows, period, key)}
+          tone={options.tone}
+        />
+      ),
+      meta: { numeric: true, title: options.title },
+    });
+  return sourceHelper.columns([
+    sourceHelper.display({
+      id: "read",
+      header: () => <span className="sr-only">Reading</span>,
+      cell: ({ row }) => <ReadSwitch source={row.original} />,
+      meta: { className: "w-10" },
+    }),
+    sourceHelper.accessor("name", {
+      header: "Source",
+      sortFn: "text",
+      cell: ({ row }) => (
+        <SourceName
+          source={row.original}
+          attention={attentionOf(row.original, now)}
+        />
+      ),
+      footer: ({ table }) =>
+        `${plural(table.getRowModel().rows.length, "source")} shown`,
+    }),
+    sourceHelper.accessor((row) => blocName(row.bloc), {
+      id: "bloc",
+      header: "Bloc",
+      sortFn: "text",
+      cell: ({ row }) => (
+        <>
+          {blocName(row.original.bloc)}
+          <div className="text-muted-foreground font-mono text-[10px]">
+            {row.original.originGroup} · {humanize(row.original.kind)}
+          </div>
+        </>
+      ),
+      meta: { className: "whitespace-nowrap" },
+    }),
+    sourceHelper.accessor((row) => row.lastRun?.finishedAt.getTime() ?? 0, {
+      id: "lastRun",
+      header: "Last run",
+      sortFn: "basic",
+      cell: ({ row }) => <LastRun run={row.original.lastRun} />,
+      meta: { className: "font-mono text-[11px] whitespace-nowrap" },
+    }),
+    sourceHelper.accessor((row) => row.daily.reduce((a, b) => a + b, 0), {
+      id: "week",
+      header: "7 days",
+      sortFn: "basic",
+      cell: ({ row }) => <Sparkline values={row.original.daily} now={now} />,
+      meta: { title: "Captured per day; sorts by the week's total" },
+    }),
+    count("found", "Found"),
+    count("captured", "Captured"),
+    count("copies", "Copies", { tone: "muted" }),
+    count("scrapeFailed", "Scrape ✕", {
+      tone: "alert",
+      title: "Found but failed to scrape",
+    }),
+    count("waiting", "Waiting", { tone: "muted" }),
+    count("processed", "Processed"),
+    sourceHelper.accessor((row) => row[period].events, {
+      id: "events",
+      header: "Events",
+      sortFn: "basic",
+      cell: ({ row }) => {
+        const stats = row.original[period];
+        return (
+          <>
+            <Num value={stats.events} />
+            {stats.onlyHere > 0 ? (
+              <div
+                className="text-muted-foreground text-[10px]"
+                title="Events no other source has reported"
+              >
+                {formatCount(stats.onlyHere)} only here
+              </div>
+            ) : null}
+          </>
+        );
+      },
+      meta: { numeric: true },
+    }),
+    count("claims", "Claims"),
+  ]);
+};
+
+interface SourceFilters {
+  name: string;
+  bloc: string | undefined;
+  attentionOnly: boolean;
+  showRemoved: boolean;
+}
+
+const SourceTable = ({
+  all,
+  filters,
+  period,
+  sorting,
+  onSorting,
+  now,
+}: {
+  all: SourceStatRow[];
+  filters: SourceFilters;
+  period: Period;
+  sorting: SortingState;
+  onSorting: (updater: Updater<SortingState>) => void;
+  now: number;
+}) => {
+  const { name, bloc, attentionOnly, showRemoved } = filters;
+  const data = useMemo(() => {
+    const needle = name.trim().toLowerCase();
+    return all
+      .filter((s) => showRemoved || s.active)
+      .filter((s) => !bloc || s.bloc === bloc)
+      .filter((s) => !attentionOnly || attentionOf(s, now) !== null)
+      .filter((s) => !needle || s.name.toLowerCase().includes(needle));
+  }, [all, name, bloc, attentionOnly, showRemoved, now]);
+  const columns = useMemo(() => sourceColumns(period, now), [period, now]);
+  const table = useDataTable({
+    columns,
+    data,
+    getRowId: (row) => row.id,
+    state: { sorting },
+    onSortingChange: onSorting,
+  });
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-10">
-            <span className="sr-only">Reading</span>
-          </TableHead>
-          <SortHead
-            label="Source"
-            sortKey="name"
-            active={sort}
-            onSort={onSort}
-          />
-          <TableHead>Bloc</TableHead>
-          <TableHead>Last run</TableHead>
-          <TableHead>7 days</TableHead>
-          {head("Found", "found")}
-          {head("Captured", "captured")}
-          <TableHead className="text-right">Copies</TableHead>
-          {head("Scrape ✕", "scrapeFailed")}
-          <TableHead className="text-right">Waiting</TableHead>
-          {head("Processed", "processed")}
-          {head("Events", "events")}
-          {head("Claims", "claims")}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((s) => (
-          <SourceRow
-            key={s.id}
-            source={s}
-            period={period}
-            now={now}
-            pending={
-              setPaused.isPending && setPaused.variables?.sourceId === s.id
-            }
-            onToggle={(paused) => setPaused.mutate({ sourceId: s.id, paused })}
-          />
-        ))}
-        <TableRow className="border-rule border-t-2 font-medium">
-          <TableCell />
-          <TableCell colSpan={4}>
-            {plural(rows.length, "source")} shown
-          </TableCell>
-          <Num value={sum(rows, period, "found")} />
-          <Num value={sum(rows, period, "captured")} />
-          <Num value={sum(rows, period, "copies")} tone="muted" />
-          <Num value={sum(rows, period, "scrapeFailed")} tone="alert" />
-          <Num value={sum(rows, period, "waiting")} tone="muted" />
-          <Num value={sum(rows, period, "processed")} />
-          <TableCell />
-          <Num value={sum(rows, period, "claims")} />
-        </TableRow>
-      </TableBody>
-    </Table>
+    <DataTable
+      table={table}
+      footer
+      rowClassName={(row) =>
+        isReading(row.original) ? undefined : "text-muted-foreground"
+      }
+    />
   );
 };
 
@@ -651,6 +712,11 @@ const SourcesPage = () => {
   const navigate = Route.useNavigate();
   const period = search.period ?? "day";
   const sort = search.sort ?? "captured";
+  const { flip } = search;
+  const sorting = useMemo<SortingState>(
+    () => [{ id: sort, desc: FIRST_UP.has(sort) === Boolean(flip) }],
+    [sort, flip]
+  );
   const [name, setName] = useState("");
   const [attentionOnly, setAttentionOnly] = useState(false);
   const [showRemoved, setShowRemoved] = useState(false);
@@ -673,13 +739,6 @@ const SourcesPage = () => {
     const stats = sources.data;
     const all = stats.sources;
     const needsLook = all.filter((s) => attentionOf(s, now) !== null);
-    const needle = name.trim().toLowerCase();
-    const shown = all
-      .filter((s) => showRemoved || s.active)
-      .filter((s) => !search.bloc || s.bloc === search.bloc)
-      .filter((s) => !attentionOnly || attentionOf(s, now) !== null)
-      .filter((s) => !needle || s.name.toLowerCase().includes(needle))
-      .toSorted(compare(sort, period));
     return (
       <>
         <Summary
@@ -694,12 +753,7 @@ const SourcesPage = () => {
           description="What each camp brings in, and the events no other camp has reported."
           className="mt-0"
         >
-          <BlocTable
-            rows={all}
-            stats={stats}
-            period={period}
-            onBloc={(bloc) => setSearch({ bloc })}
-          />
+          <BlocTable stats={stats} period={period} />
         </Section>
         <Section
           title="Sources"
@@ -717,10 +771,25 @@ const SourcesPage = () => {
             onShowRemoved={setShowRemoved}
           />
           <SourceTable
-            rows={shown}
+            all={all}
+            filters={{
+              name,
+              bloc: search.bloc,
+              attentionOnly,
+              showRemoved,
+            }}
             period={period}
-            sort={sort}
-            onSort={(key) => setSearch({ sort: key })}
+            sorting={sorting}
+            onSorting={(updater) => {
+              const [next] = functionalUpdate(updater, sorting);
+              const key = sortKeys.find((k) => k === next?.id);
+              if (next && key) {
+                setSearch({
+                  sort: key,
+                  flip: FIRST_UP.has(key) === next.desc ? true : undefined,
+                });
+              }
+            }}
             now={now}
           />
         </Section>

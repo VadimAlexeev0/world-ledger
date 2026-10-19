@@ -155,6 +155,45 @@ describe("createLlm", () => {
     vi.unstubAllGlobals();
   });
 
+  it("records each HTTP attempt with its gateway log, retries included", async () => {
+    const record = vi.fn(async () => {});
+    const answer = message('{"answer":"yes"}', "end_turn");
+    answer.headers.set("cf-aig-log-id", "log_2");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json(
+          { type: "error", error: { type: "overloaded_error" } },
+          {
+            status: 529,
+            headers: { "cf-aig-log-id": "log_1", "retry-after-ms": "1" },
+          }
+        )
+      )
+      .mockResolvedValueOnce(answer);
+    vi.stubGlobal("fetch", fetchMock);
+    const llm = createLlm({ apiKey: "test", record });
+    await llm.run({
+      stage: "triage",
+      promptVersion: "t",
+      system: "s",
+      prompt: "p",
+      schema,
+    });
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        attempts: [
+          expect.objectContaining({ status: 529, logId: "log_1" }),
+          expect.objectContaining({ status: 200, logId: "log_2" }),
+        ],
+      })
+    );
+    // The marker that ties requests to their call never leaves the Worker.
+    const sent = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(sent.has("x-ledger-call")).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
   it("surfaces refusals without a second call", async () => {
     const fetchMock = vi.fn(() => Promise.resolve(message("", "refusal")));
     vi.stubGlobal("fetch", fetchMock);

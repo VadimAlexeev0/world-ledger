@@ -167,6 +167,20 @@ export const formatBytes = (value: number): string => {
 export const formatCount = (value: number | null | undefined): string =>
   countFmt.format(value ?? 0);
 
+const SECOND_MS = 1000;
+const MINUTE_MS = 60_000;
+
+/** "850 ms", "12.4 s", "3.2 min". */
+export const formatDuration = (ms: number): string => {
+  if (ms < SECOND_MS) {
+    return `${Math.round(ms)} ms`;
+  }
+  if (ms < MINUTE_MS) {
+    return `${(ms / SECOND_MS).toFixed(1)} s`;
+  }
+  return `${(ms / MINUTE_MS).toFixed(1)} min`;
+};
+
 /** "1 origin", "13 origins". */
 export const plural = (value: number, noun: string): string =>
   `${formatCount(value)} ${value === 1 ? noun : `${noun}s`}`;

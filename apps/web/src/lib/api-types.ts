@@ -29,6 +29,12 @@ export type SourceStatRow = SourceStats["sources"][number];
 export type SourceWindow = SourceStatRow["day"];
 export type VersionList = Outputs["admin"]["versions"]["list"];
 export type VersionRow = VersionList["versions"][number];
+export type LlmCallRow = Outputs["admin"]["calls"]["list"]["items"][number];
+export type LlmAttempt = LlmCallRow["attempts"][number];
+export type GatewayLog = NonNullable<Outputs["admin"]["calls"]["gatewayLog"]>;
+export type CallOutcome = NonNullable<
+  Inputs["admin"]["calls"]["list"]["outcome"]
+>;
 export type SkipKind = Outputs["admin"]["overview"]["skipped"][number]["kind"];
 
 export type TrustLabel = NonNullable<ClaimRow["trustLabel"]>;

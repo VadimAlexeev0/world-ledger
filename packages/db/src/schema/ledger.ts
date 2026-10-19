@@ -730,6 +730,16 @@ export interface IntegrationEffects {
   linkErrors: string[] | null;
 }
 
+/** One HTTP request of a model call, as AI Gateway answered it. */
+export interface LlmAttempt {
+  // 0 when no response arrived.
+  status: number;
+  // AI Gateway's log of this request (`cf-aig-log-id`), null when the call bypassed it.
+  logId: string | null;
+  // Until the response headers.
+  ms: number;
+}
+
 export const llmCall = sqliteTable(
   "llm_call",
   {
@@ -752,6 +762,11 @@ export const llmCall = sqliteTable(
     error: text("error"),
     // Sent through the Message Batches API, at half the price.
     batch: integer("batch", { mode: "boolean" }).notNull().default(false),
+    // Every HTTP attempt, the client's retries included; the last one answered the call.
+    attempts: text("attempts", { mode: "json" })
+      .$type<LlmAttempt[]>()
+      .notNull()
+      .default([]),
     createdAt: createdAt(),
   },
   (table) => [index("llm_call_stage_idx").on(table.createdAt, table.stage)]

@@ -1,14 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Button, buttonVariants } from "@world-ledger/ui/components/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@world-ledger/ui/components/table";
 import { ArrowUpRightIcon, PlayIcon, RotateCcwIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -16,18 +8,13 @@ import AdminTitle from "@/components/admin-title";
 import { StanceMark } from "@/components/assertion";
 import DocumentBody from "@/components/document-body";
 import EmptyState, { ErrorState } from "@/components/empty-state";
+import { CallTable } from "@/components/llm-calls";
 import { MetaLine, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
 import StatusMark from "@/components/status-mark";
 import type { Extraction } from "@/lib/extraction";
 import { asExtraction, spanRanges } from "@/lib/extraction";
-import {
-  formatCount,
-  formatStamp,
-  formatUsdPrecise,
-  humanize,
-  languageName,
-} from "@/lib/format";
+import { formatCount, formatStamp, humanize, languageName } from "@/lib/format";
 import { modalityNames } from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
 
@@ -316,49 +303,7 @@ const DocumentPage = () => {
                 None
               </p>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Stage</TableHead>
-                    <TableHead>Model</TableHead>
-                    <TableHead className="text-right">Tokens</TableHead>
-                    <TableHead className="text-right">ms</TableHead>
-                    <TableHead className="text-right">Cost</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody className="font-mono text-[11px]">
-                  {calls.map((call) => (
-                    <TableRow key={call.id}>
-                      <TableCell>
-                        {call.stage}
-                        {call.error ? (
-                          <div className="text-trust-doubtful">
-                            {call.error}
-                          </div>
-                        ) : null}
-                        {call.stopReason && call.stopReason !== "end_turn" ? (
-                          <div className="text-trust-contested">
-                            {call.stopReason}
-                          </div>
-                        ) : null}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {call.model}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatCount(call.inputTokens)}/
-                        {formatCount(call.outputTokens)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatCount(call.latencyMs)}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        {formatUsdPrecise(call.costUsd)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <CallTable calls={calls} showRef={false} />
             )}
           </Section>
         </div>

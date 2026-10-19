@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import type { LlmAttempt } from "@world-ledger/db/schema/ledger";
 import type { z } from "zod";
 
 import { BATCH_PRICE_SHARE, costOf, lowerEffort, stageConfig } from "./config";
@@ -31,6 +32,8 @@ export interface LlmCallRecord extends TokenUsage {
   stopReason: string | null;
   error: string | null;
   batch: boolean;
+  // One per HTTP request: the client retries overloads and rate limits on its own.
+  attempts: LlmAttempt[];
 }
 
 export interface LlmOptions {
@@ -74,6 +77,9 @@ export type BatchOutcome<T> =
   | { ok: false; final: boolean; error: string };
 
 const REQUEST_TIMEOUT_MS = 10 * 60 * 1000;
+// Marks a call's requests so its attempts can be told apart; stripped before sending.
+const ATTEMPT_HEADER = "x-ledger-call";
+const GATEWAY_LOG_HEADER = "cf-aig-log-id";
 // Haiku 5.5 bills every token of a prompt over 100k tokens at five times the rate. No stage
 // should come near; this many characters is a backstop well under that line in any script.
 const MAX_PROMPT_CHARS = 150_000;
@@ -156,12 +162,43 @@ const readMessage = <Schema extends z.ZodType>(
   return parsed.data;
 };
 
+/**
+ * A fetch that notes every request of a marked call, so the record shows the retries the client
+ * made and the gateway log of each.
+ */
+const tracingFetch = (open: Map<string, LlmAttempt[]>) => {
+  const traced = async (
+    input: string | URL | Request,
+    init?: RequestInit
+  ): Promise<Response> => {
+    const headers = new Headers(init?.headers);
+    const attempts = open.get(headers.get(ATTEMPT_HEADER) ?? "");
+    headers.delete(ATTEMPT_HEADER);
+    const started = Date.now();
+    try {
+      const response = await fetch(input, { ...init, headers });
+      attempts?.push({
+        status: response.status,
+        logId: response.headers.get(GATEWAY_LOG_HEADER),
+        ms: Date.now() - started,
+      });
+      return response;
+    } catch (error) {
+      attempts?.push({ status: 0, logId: null, ms: Date.now() - started });
+      throw error;
+    }
+  };
+  return traced;
+};
+
 export const createLlm = (options: LlmOptions) => {
+  const open = new Map<string, LlmAttempt[]>();
   const client = new Anthropic({
     apiKey: options.apiKey,
     baseURL: options.baseURL,
     maxRetries: 3,
     timeout: REQUEST_TIMEOUT_MS,
+    fetch: tracingFetch(open),
   });
 
   // A paid call's result must survive a failed cost write; the write is retried nowhere.
@@ -182,10 +219,14 @@ export const createLlm = (options: LlmOptions) => {
     let stopReason: string | null = null;
     let failure: string | null = null;
     let outputChars = 0;
+    const callId = crypto.randomUUID();
+    const attempts: LlmAttempt[] = [];
+    open.set(callId, attempts);
     try {
       const message = await client.messages
         .stream(paramsOf(request, effort), {
           headers: {
+            [ATTEMPT_HEADER]: callId,
             "cf-aig-metadata": JSON.stringify({
               stage: request.stage,
               ref: request.refId ?? null,
@@ -201,6 +242,7 @@ export const createLlm = (options: LlmOptions) => {
       failure = error instanceof Error ? error.message : String(error);
       throw error;
     } finally {
+      open.delete(callId);
       await record({
         ...usage,
         stage: request.stage,
@@ -215,6 +257,7 @@ export const createLlm = (options: LlmOptions) => {
         stopReason,
         error: failure,
         batch: false,
+        attempts,
       });
     }
   };
@@ -327,6 +370,7 @@ export const createLlm = (options: LlmOptions) => {
         stopReason: message.stop_reason,
         error: failure,
         batch: true,
+        attempts: [],
       });
     }
     for (const id of Object.keys(submitted.sent)) {
