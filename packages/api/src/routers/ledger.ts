@@ -27,7 +27,6 @@ import {
   desc,
   eq,
   exists,
-  gte,
   inArray,
   isNull,
   like,
@@ -108,8 +107,16 @@ const MAX_COUNTED_ORIGINS = 8;
 const briefingScore = sql`(case ${event.impact} when 'critical' then 4 when 'high' then 3 when 'medium' then 2 else 1 end) * (1 + min(${event.originGroupCount}, ${MAX_COUNTED_ORIGINS}) / 2.0)`;
 
 const COMING_UP_LIMIT = 20;
-// A happening due today stays in Coming up until news of it arrives or the day is out.
-const COMING_UP_GRACE_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+// A happening stays in Coming up until news of it arrives or the period it is dated to is out:
+// the day, or the whole week, month or year when that is all the reports say.
+const dueSince = (
+  now: number
+) => sql`${event.timeStart} >= ${now} - case ${event.timePrecision}
+  when 'week' then ${7 * DAY_MS}
+  when 'month' then ${31 * DAY_MS}
+  when 'year' then ${366 * DAY_MS}
+  else ${DAY_MS} end`;
 
 const filterInput = z.object({
   family: z.enum(families as [string, ...string[]]).nullish(),
@@ -373,7 +380,7 @@ export const ledgerRouter = {
           and(
             eq(event.scheduled, true),
             isNull(event.mergedInto),
-            gte(event.timeStart, new Date(Date.now() - COMING_UP_GRACE_MS)),
+            dueSince(Date.now()),
             ...eventFilters(db, input)
           )
         )

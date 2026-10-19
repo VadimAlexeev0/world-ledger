@@ -1,3 +1,5 @@
+import type { ClaimQuantity } from "@/lib/types";
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -14,6 +16,24 @@ export const sentence = (value: string): string => {
 
 export const plural = (count: number, word: string): string =>
   `${count} ${word}${count === 1 ? "" : "s"}`;
+
+const countFormat = new Intl.NumberFormat("en-GB");
+
+const boundWords: Record<ClaimQuantity["bound"], string> = {
+  exact: "",
+  about: "about ",
+  at_least: "at least ",
+  at_most: "up to ",
+};
+
+/** "at least 19", "about 1,800", "12–15". */
+export const formatQuantity = (quantity: ClaimQuantity): string => {
+  const value =
+    quantity.upper === null
+      ? countFormat.format(quantity.value)
+      : `${countFormat.format(quantity.value)}–${countFormat.format(quantity.upper)}`;
+  return `${boundWords[quantity.bound]}${value}`;
+};
 
 const toDate = (value: Date | number | string): Date =>
   value instanceof Date ? value : new Date(value);

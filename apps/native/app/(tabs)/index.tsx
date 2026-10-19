@@ -10,28 +10,31 @@ import {
 } from "react-native";
 
 import { EventCard } from "@/components/event-card";
+import { LinkRow } from "@/components/link-row";
 import {
   Empty,
   Failed,
   GUTTER,
   Loading,
   PageFooter,
+  TextButton,
   usePullToRefresh,
 } from "@/components/screen";
 import { StreamFilters, isFiltered } from "@/components/stream-filters";
 import type { StreamFilter } from "@/components/stream-filters";
 import { TrustMark } from "@/components/trust";
-import { Body, Kicker, Rule, Serif } from "@/components/type";
-import { clock, dayHeading, plural, since } from "@/lib/format";
+import { Body, Kicker, Mono, Rule, Serif } from "@/components/type";
+import { clock, dayHeading, eventTime, plural, since } from "@/lib/format";
 import { trustLabelNames, updateKindNames } from "@/lib/labels";
 import { groupStream, parseLabelChange } from "@/lib/stream";
 import type { StreamDay, StreamEntry } from "@/lib/stream";
-import type { BriefingItem } from "@/lib/types";
+import type { BriefingItem, EventCardData } from "@/lib/types";
 import { orpc } from "@/utils/orpc";
 
 const END_THRESHOLD = 0.5;
 
 const MAX_DEVELOPMENTS = 2;
+const COMING_UP_SHOWN = 4;
 
 /** "Now corroborated: X" with the new label's mark, on one line. */
 const LabelChange = ({ headline }: { headline: string }) => {
@@ -167,6 +170,44 @@ const Briefing = ({ items }: { items: BriefingItem[] }) => {
   );
 };
 
+/** What is due: happenings reported as planned or expected and not yet under way, soonest first. */
+const ComingUp = ({ events }: { events: EventCardData[] }) => {
+  const [all, setAll] = useState(false);
+  if (events.length === 0) {
+    return null;
+  }
+  const shown = all ? events : events.slice(0, COMING_UP_SHOWN);
+  return (
+    <View className="pt-6">
+      <Kicker accessibilityRole="header" className="text-foreground pb-1">
+        Coming up
+      </Kicker>
+      <Rule />
+      {shown.map((event) => {
+        const time = eventTime(event.timeStart, event.timePrecision);
+        return (
+          <LinkRow
+            key={event.id}
+            href={`/event/${event.id}`}
+            label={`${time}: ${event.title}`}
+          >
+            <View className="gap-0.5 py-2.5">
+              <Mono className="text-[11px]">{time}</Mono>
+              <Serif className="text-[17px] leading-6">{event.title}</Serif>
+            </View>
+          </LinkRow>
+        );
+      })}
+      {events.length > shown.length ? (
+        <TextButton
+          label={`Show ${events.length - shown.length} more`}
+          onPress={() => setAll(true)}
+        />
+      ) : null}
+    </View>
+  );
+};
+
 const DayHeading = ({ section }: { section: StreamDay }) => (
   <View className="bg-background pt-8 pb-1">
     <Serif
@@ -228,14 +269,14 @@ const StreamList = ({
   filter: StreamFilter;
   scope: StreamScope;
 }) => {
+  const filters = {
+    ...filter,
+    entityId: scope.entityId ?? null,
+    topicId: scope.topicId ?? null,
+  };
   const query = useInfiniteQuery(
     orpc.ledger.stream.infiniteOptions({
-      input: (cursor: string | null) => ({
-        cursor,
-        ...filter,
-        entityId: scope.entityId ?? null,
-        topicId: scope.topicId ?? null,
-      }),
+      input: (cursor: string | null) => ({ cursor, ...filters }),
       initialPageParam: null,
       getNextPageParam: (page) => page.nextCursor,
     })
@@ -244,8 +285,16 @@ const StreamList = ({
   const briefing = useQuery(
     orpc.ledger.briefing.queryOptions({ enabled: !filtered })
   );
+  // What is due follows the same filters, so it shows whether or not the briefing does.
+  const comingUp = useQuery(
+    orpc.ledger.comingUp.queryOptions({ input: filters })
+  );
   const { refreshing, onRefresh } = usePullToRefresh(() =>
-    Promise.all([query.refetch(), filtered ? null : briefing.refetch()])
+    Promise.all([
+      query.refetch(),
+      comingUp.refetch(),
+      filtered ? null : briefing.refetch(),
+    ])
   );
 
   if (query.isPending) {
@@ -275,7 +324,10 @@ const StreamList = ({
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
       ListHeaderComponent={
-        filtered ? null : <Briefing items={briefing.data ?? []} />
+        <>
+          {filtered ? null : <Briefing items={briefing.data ?? []} />}
+          <ComingUp events={comingUp.data ?? []} />
+        </>
       }
       ListEmptyComponent={
         <Empty>

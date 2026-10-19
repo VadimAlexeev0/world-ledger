@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { View } from "react-native";
+import { Text, View } from "react-native";
 
 import {
   AccountsDiffer,
@@ -14,15 +14,17 @@ import {
 } from "@/components/claim-list";
 import { BlocMap, WhoIsReporting } from "@/components/coverage";
 import { Capped, ReadMore } from "@/components/disclosure";
-import { MetaLine } from "@/components/event-card";
+import { MetaLine, eventTimeText } from "@/components/event-card";
+import { Figures } from "@/components/figures";
 import { ChipRow, LinkChip, LinkRow } from "@/components/link-row";
 import { Markers } from "@/components/markers";
 import { Failed, Loading, Screen, TextButton } from "@/components/screen";
 import { TrustLegend, TrustMark, asTrustLabel } from "@/components/trust";
-import { Body, Kicker, Mono, Section, Serif } from "@/components/type";
+import { Body, Kicker, Mono, Rule, Section, Serif } from "@/components/type";
 import { useFamilyLabel } from "@/hooks/use-meta";
 import {
   dateTime,
+  dayKey,
   eventTime,
   joinMeta,
   placeOf,
@@ -42,6 +44,7 @@ import {
 } from "@/lib/labels";
 import type {
   Assertion,
+  ClaimRow,
   EventCardData,
   EventLink,
   EventPage,
@@ -308,12 +311,116 @@ const Analysis = ({ text }: { text: string }) => (
   </View>
 );
 
+/** The broader happening this event is one part of, named above its title. */
+const PartOf = ({ data }: { data: EventPage }) => {
+  const own = new Set([data.event.id, ...data.merged.map((m) => m.id)]);
+  const link = data.links.find(
+    (l) => l.type === "part_of" && own.has(l.fromEventId)
+  );
+  const parent = link
+    ? data.linkedEvents.find((e) => e.id === link.toEventId)
+    : undefined;
+  if (!parent) {
+    return null;
+  }
+  return (
+    <LinkRow href={`/event/${parent.id}`} label={`Part of ${parent.title}`}>
+      <Body className="text-muted mt-1.5 text-[13px] leading-5">
+        Part of{" "}
+        <Text className="text-foreground underline">{parent.title}</Text>
+      </Body>
+    </LinkRow>
+  );
+};
+
+interface ClaimSplit {
+  folds: boolean;
+  keyClaims: ClaimRow[];
+  detailClaims: ClaimRow[];
+}
+
+/**
+ * The claims reports led with come first; the rest is detail, folded until asked for. When no
+ * claim (or every claim) is central there is nothing to fold and all are shown alike.
+ */
+const splitClaims = (claims: ClaimRow[]): ClaimSplit => {
+  const central = claims.filter((claim) => claim.central);
+  const folds = central.length > 0 && central.length < claims.length;
+  return {
+    folds,
+    keyClaims: orderClaims(folds ? central : claims),
+    detailClaims: folds
+      ? orderClaims(claims.filter((claim) => !claim.central))
+      : [],
+  };
+};
+
+/** Key claims by standing, then the further detail on request; or every claim when none leads. */
+const Claims = ({
+  split: { folds, keyClaims, detailClaims },
+  assertionsOf,
+  eventDay,
+}: {
+  split: ClaimSplit;
+  assertionsOf: (claimId: string) => Assertion[];
+  eventDay: string;
+}) => {
+  const [showDetail, setShowDetail] = useState(false);
+  return (
+    <Section
+      title={
+        folds
+          ? `Key claims · ${keyClaims.length}`
+          : `All claims · ${keyClaims.length}`
+      }
+      note={
+        folds
+          ? "What the reports lead with, who makes each claim and how far it holds up. Open one for its quotes."
+          : "Each claim with who makes it and how far it holds up. Open one for its quotes."
+      }
+    >
+      {keyClaims.length > 0 ? (
+        <AllClaims
+          claims={keyClaims}
+          assertionsOf={assertionsOf}
+          eventDay={eventDay}
+        />
+      ) : (
+        <Body className="text-muted text-base leading-6">No claims yet.</Body>
+      )}
+      {detailClaims.length > 0 && showDetail ? (
+        <View className="mt-8">
+          <Kicker accessibilityRole="header" className="text-foreground pb-1">
+            Further detail · {detailClaims.length}
+          </Kicker>
+          <Rule />
+          <AllClaims
+            claims={detailClaims}
+            assertionsOf={assertionsOf}
+            eventDay={eventDay}
+          />
+        </View>
+      ) : null}
+      {detailClaims.length > 0 && !showDetail ? (
+        <View className="mt-3">
+          <TextButton
+            label={`Show ${plural(detailClaims.length, "more claim")}`}
+            expanded={false}
+            onPress={() => setShowDetail(true)}
+          />
+        </View>
+      ) : null}
+    </Section>
+  );
+};
+
 const EventDetail = ({ data }: { data: EventPage }) => {
   const familyLabel = useFamilyLabel();
   const [legend, setLegend] = useState(false);
   const { event, assertions } = data;
   const { understanding } = event;
-  const claims = orderClaims(data.claims);
+  const split = splitClaims(data.claims);
+  const claims = [...split.keyClaims, ...split.detailClaims];
   const claimById = new Map(claims.map((claim) => [claim.id, claim]));
   const byClaim = new Map<string, Assertion[]>();
   for (const assertion of assertions) {
@@ -331,6 +438,7 @@ const EventDetail = ({ data }: { data: EventPage }) => {
       <Kicker>
         {joinMeta([familyLabel(event.family), type ? sentence(type) : null])}
       </Kicker>
+      <PartOf data={data} />
       <Serif
         accessibilityRole="header"
         className="mt-2 text-[28px] leading-9 font-semibold"
@@ -339,7 +447,8 @@ const EventDetail = ({ data }: { data: EventPage }) => {
       </Serif>
       <View className="mt-2">
         <MetaLine
-          time={eventTime(event.timeStart, event.timePrecision)}
+          time={eventTimeText(event)}
+          background={event.background}
           place={placeOf(event)}
           impact={event.impact}
         />
@@ -380,6 +489,15 @@ const EventDetail = ({ data }: { data: EventPage }) => {
         </Section>
       ) : null}
 
+      {claims.some((claim) => claim.quantity) ? (
+        <Section
+          title="Figures"
+          note="What the reports count, and who gives each figure."
+        >
+          <Figures claims={claims} assertionsOf={assertionsOf} />
+        </Section>
+      ) : null}
+
       {pairs.length > 0 ? (
         <Section
           title="Where accounts differ"
@@ -414,16 +532,11 @@ const EventDetail = ({ data }: { data: EventPage }) => {
         <Analysis text={understanding.analysis} />
       ) : null}
 
-      <Section
-        title={`All claims · ${claims.length}`}
-        note="Each claim with who makes it and how far it holds up. Open one for its quotes."
-      >
-        {claims.length > 0 ? (
-          <AllClaims claims={claims} assertionsOf={assertionsOf} />
-        ) : (
-          <Body className="text-muted text-base leading-6">No claims yet.</Body>
-        )}
-      </Section>
+      <Claims
+        split={split}
+        assertionsOf={assertionsOf}
+        eventDay={dayKey(event.timeStart)}
+      />
 
       <Connections data={data} />
 

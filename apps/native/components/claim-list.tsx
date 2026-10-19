@@ -4,8 +4,8 @@ import { Pressable, useWindowDimensions, View } from "react-native";
 import { speakersOf } from "@/components/assertion";
 import { LinkRow } from "@/components/link-row";
 import { TrustBadge, TrustMark, asTrustLabel } from "@/components/trust";
-import { Body, Kicker, Serif } from "@/components/type";
-import { listOf, plural } from "@/lib/format";
+import { Body, Kicker, Mono, Serif } from "@/components/type";
+import { dayKey, eventTime, listOf, plural } from "@/lib/format";
 import {
   relationPhrase,
   standingOf,
@@ -35,7 +35,8 @@ const speakerList = (speakers: string[]): string =>
     ? `${speakers.slice(0, SHOWN_SPEAKERS).join(", ")} and ${plural(speakers.length - SHOWN_SPEAKERS, "other")}`
     : listOf(speakers);
 
-const Speakers = ({ assertions }: { assertions: Assertion[] }) => {
+/** Who makes a claim and who denies it, from its assertions. */
+export const Speakers = ({ assertions }: { assertions: Assertion[] }) => {
   const backers = speakersOf(
     assertions.filter((a) => a.stance === "asserts" || a.stance === "supports")
   );
@@ -65,22 +66,35 @@ export const orderClaims = (claims: ClaimRow[]): ClaimRow[] =>
     claims.filter((claim) => claimStanding(claim) === standing.id)
   );
 
+/** The claim's own date, when it is about another day than the event's. */
+const claimDate = (claim: ClaimRow, eventDay?: string): string | null =>
+  eventDay && claim.timeStart && dayKey(claim.timeStart) !== eventDay
+    ? eventTime(claim.timeStart, claim.timePrecision ?? "day")
+    : null;
+
 /** One claim per row: its label, proposition and who makes it; the row opens the claim and its quotes. */
 export const ClaimLine = ({
   claim,
   assertions,
+  eventDay,
 }: {
   claim: ClaimRow;
   assertions?: Assertion[];
+  /** The event's day; a claim about another day shows its own date. */
+  eventDay?: string;
 }) => {
   const label = asTrustLabel(claim.trustLabel);
+  const date = claimDate(claim, eventDay);
   return (
     <LinkRow
       href={`/claim/${claim.id}`}
-      label={`${label ? trustLabelNames[label] : "Pending"}: ${claim.proposition}`}
+      label={`${label ? trustLabelNames[label] : "Pending"}: ${claim.proposition}${date ? ` (${date})` : ""}`}
     >
       <View className="gap-1.5 py-3">
-        <TrustBadge label={label} />
+        <View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
+          <TrustBadge label={label} />
+          {date ? <Mono className="text-[11px]">{date}</Mono> : null}
+        </View>
         <Body className="text-base leading-6">{claim.proposition}</Body>
         {assertions ? <Speakers assertions={assertions} /> : null}
       </View>
@@ -92,9 +106,11 @@ export const ClaimLine = ({
 export const AllClaims = ({
   claims,
   assertionsOf,
+  eventDay,
 }: {
   claims: ClaimRow[];
   assertionsOf: (claimId: string) => Assertion[];
+  eventDay: string;
 }) => (
   <>
     {standings.map((standing) => {
@@ -111,6 +127,7 @@ export const AllClaims = ({
               key={claim.id}
               claim={claim}
               assertions={assertionsOf(claim.id)}
+              eventDay={eventDay}
             />
           ))}
         </View>

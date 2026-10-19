@@ -437,7 +437,7 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 ### 7.4 Read side
 
 - The **stream** comes from a cursor over material updates, ordered by (time, ID). It is chronological, with filters by region, topic, entity and trust label.
-- `ledger.comingUp` lists scheduled events due from yesterday on, soonest first, with the stream's filters.
+- `ledger.comingUp` lists scheduled events, soonest first, with the stream's filters, until the day they are due is out (or the week, month or year when that is all the reports give).
 - The other routers serve event, claim, thesis, entity and topic pages, the admin console (sources, markers, corrections, cost), and the labelling view.
 - **FeedHub** only pings. Clients always re-read the data from the API.
 

@@ -19,20 +19,33 @@ export const impactText = (impact: Impact): string | null => {
   return impact === "high" ? "High impact" : null;
 };
 
-/** Time · place · impact, impact in ink. */
+/** The event's own time, "Expected" before it while the happening is still to come. */
+export const eventTimeText = (
+  event: Pick<EventCardData, "scheduled" | "timeStart" | "timePrecision">
+): string => {
+  const time = eventTime(event.timeStart, event.timePrecision);
+  return event.scheduled ? `Expected ${time}` : time;
+};
+
+// Known only from later reports that recall it, not from reporting at the time.
+const BACKGROUND_TEXT = "From later reports";
+
+/** Time · place · impact, impact in ink; an event known only in retrospect says so after its time. */
 export const MetaLine = ({
   time,
+  background = false,
   place,
   impact,
   after,
 }: {
   time: string | null;
+  background?: boolean;
   place: string | null;
   impact: Impact;
   after?: string;
 }) => {
   const called = impactText(impact);
-  const rest = joinMeta([time, place]);
+  const rest = joinMeta([time, background ? BACKGROUND_TEXT : null, place]);
   return (
     <Body className="text-muted text-[13px] leading-5">
       {rest}
@@ -106,7 +119,8 @@ export const EventCard = ({
           </Body>
         ) : null}
         <MetaLine
-          time={time ?? eventTime(event.timeStart, event.timePrecision)}
+          time={time ?? eventTimeText(event)}
+          background={event.background}
           place={placeOf(event)}
           impact={event.impact}
           after={after}
