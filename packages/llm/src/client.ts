@@ -356,9 +356,9 @@ export const createLlm = (options: LlmOptions) => {
             true
           );
         }
-        // The provider gave up mid-answer, as free endpoints do after about three minutes of
-        // thinking: like a cut-off, a lower effort can finish where the same request cannot.
-        if (answer.stopReason === "error") {
+        // The provider gave up mid-answer, with an error or no reason at all, as free endpoints do
+        // after about three minutes: like a cut-off, a lower effort can finish where this cannot.
+        if (answer.stopReason === "error" || answer.stopReason === null) {
           throw new LlmOutputError(
             `${request.stage} provider stopped before answering`,
             true
@@ -442,16 +442,21 @@ export const createLlm = (options: LlmOptions) => {
     const effort =
       request.effort ?? choice?.effort ?? stageConfig[request.stage].effort;
     const inputHash = await sha256(`${request.system}\n${request.prompt}`);
-    try {
-      return await attempt(request, effort, inputHash);
-    } catch (error) {
-      // Refusals are final (Haiku 5.5 usually refuses a resend), and so is any other output
-      // error: the same request would fail the same way. Only a truncation gets one retry.
-      const lower = lowerEffort(effort);
-      if (error instanceof LlmOutputError && error.truncated && lower) {
-        return attempt(request, lower, inputHash);
+    let current = effort;
+    for (;;) {
+      try {
+        // oxlint-disable-next-line no-await-in-loop -- each retry follows the one that ran out
+        return await attempt(request, current, inputHash);
+      } catch (error) {
+        // Refusals are final (Haiku 5.5 usually refuses a resend), and so is any other output
+        // error: the same request would fail the same way. A cut-off steps down an effort at a
+        // time, since less thinking leaves room for the answer.
+        const lower = lowerEffort(current);
+        if (!(error instanceof LlmOutputError && error.truncated && lower)) {
+          throw error;
+        }
+        current = lower;
       }
-      throw error;
     }
   };
 

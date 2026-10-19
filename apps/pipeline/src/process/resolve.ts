@@ -380,9 +380,13 @@ const persistMentions = async (
   byKey: Map<string, ExistingEntity[]>
 ) => {
   const { db } = services;
+  // A low-confidence link files the mention but teaches the ledger no name: as an alias it would
+  // decide every later mention of that name outright, as "Lithuania" once filed under Russia did.
   const aliasRows = mentions.flatMap((m) => {
     const entityId = resolution[m.key];
-    return entityId ? aliasesOf(m, entityId, byKey, doc.language) : [];
+    return entityId && confidence[m.key] !== "low"
+      ? aliasesOf(m, entityId, byKey, doc.language)
+      : [];
   });
   for (const row of aliasRows.filter((r) => r.aliasKey)) {
     // oxlint-disable-next-line no-await-in-loop -- D1 caps bound parameters per statement

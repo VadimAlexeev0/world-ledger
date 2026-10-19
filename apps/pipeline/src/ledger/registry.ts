@@ -1,5 +1,9 @@
 import { entity, entityAlias } from "@world-ledger/db/schema/ledger";
-import { familyTypes } from "@world-ledger/ledger/entity-names";
+import {
+  distinctiveWords,
+  familyTypes,
+  namesAreNear,
+} from "@world-ledger/ledger/entity-names";
 import { newId } from "@world-ledger/ledger/ids";
 import { identityKey } from "@world-ledger/ledger/keys";
 import { resolutionSchema } from "@world-ledger/ledger/stages";
@@ -39,67 +43,6 @@ const rank = (request: EnsureEntityRequest, key: string) => (k: Known) =>
 // Reports processed in parallel resolve within seconds of each other, before either's new entity
 // reaches the vector index: only the registry sees both.
 const RACE_WINDOW_MS = 10 * 60 * 1000;
-const MIN_WORD_CHARS = 3;
-// Words many names share, which say nothing about which thing a name is.
-const GENERIC_WORDS = new Set([
-  "act",
-  "agency",
-  "agreement",
-  "air",
-  "armed",
-  "army",
-  "authority",
-  "bank",
-  "city",
-  "commission",
-  "committee",
-  "council",
-  "court",
-  "democratic",
-  "department",
-  "district",
-  "east",
-  "force",
-  "forces",
-  "foreign",
-  "front",
-  "government",
-  "group",
-  "international",
-  "law",
-  "military",
-  "ministry",
-  "movement",
-  "national",
-  "news",
-  "north",
-  "office",
-  "party",
-  "people",
-  "police",
-  "president",
-  "prime",
-  "minister",
-  "province",
-  "region",
-  "republic",
-  "royal",
-  "service",
-  "south",
-  "state",
-  "states",
-  "treaty",
-  "union",
-  "united",
-  "west",
-]);
-
-const distinctiveWords = (names: string[]): Set<string> =>
-  new Set(
-    names
-      .flatMap((n) => identityKey(n).split(" "))
-      .filter((w) => w.length >= MIN_WORD_CHARS && !GENERIC_WORDS.has(w))
-  );
 
 /**
  * An entity of the family created moments ago that the model confirms is the request's thing:
@@ -147,8 +90,12 @@ const sameAsRecent = async (
     );
   const namesOf = (id: string) =>
     aliases.filter((a) => a.entityId === id).map((a) => a.alias);
+  const mine = [request.name, ...request.aka].map((n) => distinctiveWords([n]));
   const near = rivals.filter((r) =>
-    [...distinctiveWords([r.name, ...namesOf(r.id)])].some((w) => words.has(w))
+    [r.name, ...namesOf(r.id)].some((name) => {
+      const theirs = distinctiveWords([name]);
+      return mine.some((own) => namesAreNear(own, theirs));
+    })
   );
   if (near.length === 0) {
     return null;
