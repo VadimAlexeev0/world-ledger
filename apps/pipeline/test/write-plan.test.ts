@@ -25,12 +25,28 @@ const claim = (
   ...extra,
 });
 
+const assertion = (
+  actor: string,
+  stance: VerifiedClaim["assertions"][number]["stance"]
+): VerifiedClaim["assertions"][number] => ({
+  actor_mention: null,
+  actor_label: actor,
+  relay_chain: [],
+  stance,
+  span: "",
+  span_english: null,
+  span_start: 0,
+  span_end: 0,
+});
+
 const input = (ref: string, extra: Partial<PlanInput> = {}): PlanInput => ({
   ref,
   documentId: `doc-${ref}`,
   sourceName: `Outlet ${ref}`,
   occurrenceSummary: `Summary from ${ref}`,
+  occurrenceHeadline: `Headline from ${ref}`,
   background: false,
+  scheduled: false,
   impact: "medium",
   lowConfidence: false,
   links: [],
@@ -175,13 +191,109 @@ describe("buildPlan", () => {
     expect(fromNews.update.material).toBe(true);
   });
 
-  it("opens a new event with its occurrence summary", () => {
+  it("opens a new event with its occurrence headline", () => {
     const result = plan(
       [input("d1", { claims: [claim("c1", "A")], lowConfidence: true })],
       new Map(),
       true
     );
-    expect(result.update.headline).toBe("Summary from d1");
+    expect(result.update.headline).toBe("Headline from d1");
     expect(result.event.boundary_confidence).toBe("low");
+  });
+
+  it("names who asserts a fact or allegation the stream entry is built from", () => {
+    const alleged = plan([
+      input("d1", {
+        material: true,
+        claims: [
+          claim("c1", "Kestria shelled the town", {
+            modality: "allegation",
+            assertions: [assertion("Veloria's defence ministry", "asserts")],
+          }),
+        ],
+      }),
+    ]);
+    expect(alleged.update.headline).toBe(
+      "Veloria's defence ministry: Kestria shelled the town"
+    );
+    const ownVoice = plan([
+      input("d1", {
+        material: true,
+        claims: [
+          claim("c1", "The bridge reopened", {
+            assertions: [assertion("Outlet d1", "asserts")],
+          }),
+        ],
+      }),
+    ]);
+    expect(ownVoice.update.headline).toBe("The bridge reopened");
+  });
+
+  it("marks a claim central when any report it carries leads with it, and keeps the first figure", () => {
+    const toll = {
+      value: 19,
+      upper: null,
+      bound: "at_least",
+      measure: "killed",
+    } as const;
+    const result = plan(
+      [
+        input("d1", { claims: [claim("c1", "19 killed", { central: false })] }),
+        input("d2", { claims: [claim("c2", "19 dead", { quantity: toll })] }),
+      ],
+      new Map([["d2/c2", { sameAs: "d1/c1", relation: null }]])
+    );
+    expect(result.claims).toEqual([
+      expect.objectContaining({
+        ref: "new:d1/c1",
+        central: true,
+        quantity: toll,
+      }),
+    ]);
+  });
+
+  it("relates rival accounts one report gives of the same moment", () => {
+    const result = plan([
+      input("d1", {
+        material: true,
+        claims: [
+          claim("c1", "The strike hit a fuel depot"),
+          claim("c2", "The strike hit a logistics hub", {
+            rival: { claim: "c1", kind: "competes" },
+          }),
+          claim("c3", "The depot burned for a week", {
+            time_start: "2026-03-21",
+            rival: { claim: "c1", kind: "contradicts" },
+          }),
+        ],
+      }),
+    ]);
+    expect(result.relations).toEqual([
+      expect.objectContaining({
+        claim: "new:d1/c2",
+        other: "new:d1/c1",
+        kind: "competes",
+      }),
+    ]);
+  });
+
+  it("relates rivals already on the event without making repeat coverage news", () => {
+    const result = plan([
+      input("d1", {
+        material: true,
+        claims: [
+          claim("c1", "A"),
+          claim("c2", "B", { rival: { claim: "c1", kind: "contradicts" } }),
+        ],
+        links: [
+          { key: "c1", sameAs: "cl_a", relation: null },
+          { key: "c2", sameAs: "cl_b", relation: null },
+        ],
+      }),
+    ]);
+    expect(result.relations).toEqual([
+      expect.objectContaining({ claim: "cl_b", other: "cl_a" }),
+    ]);
+    expect(result.update).toMatchObject({ material: false, kind: "context" });
   });
 });

@@ -137,7 +137,10 @@ const loadIncoming = async (
         sourceName: doc.sourceName,
         occurrenceKey: item.occurrenceKey,
         occurrenceSummary: occurrence.summary,
+        // Extractions before extract-14 carry no headline or scheduled flag.
+        occurrenceHeadline: occurrence.headline || occurrence.summary,
         background: item.background,
+        scheduled: occurrence.scheduled === true,
         impact: item.impact,
         lowConfidence: item.lowConfidence,
         links: item.links,
@@ -363,12 +366,22 @@ const claimStatements = (
           highImpact: planClaim.high_impact,
           durable: planClaim.durable,
           selfAttested: planClaim.self_attested,
+          central: planClaim.central,
+          quantity: planClaim.quantity,
           ...claimTime(planClaim),
         })
       );
       if (planClaim.durable) {
         newDurable.push(id);
       }
+    } else if (planClaim.central || planClaim.quantity) {
+      // A claim becomes central once any report leads with it, and keeps the first figure given.
+      statements.push(
+        db.run(sql`update claim set
+          central = central or ${planClaim.central ? 1 : 0},
+          quantity = coalesce(quantity, ${planClaim.quantity ? JSON.stringify(planClaim.quantity) : null})
+          where id = ${id}`)
+      );
     }
     for (const ref of planClaim.extracted) {
       const found = incomingByRef.get(ref);
@@ -397,18 +410,25 @@ const updateKind = (
   return escalated && planned === "context" ? "materiality" : planned;
 };
 
-// Background recaps enrich the record quietly: an event known only from them stays out of the
-// stream until news reporting reaches it, and on a news event they count only when placement
-// finds them material.
+// Background recaps and previews enrich the record quietly: an event known only from recaps stays
+// out of the stream, and one known only from previews waits in Coming up, until news reporting
+// reaches it. On a news event they count only when placement finds them material.
 export const streamStatus = (s: {
   wasBackground: boolean;
+  wasScheduled: boolean;
   isFirst: boolean;
   newsArrived: boolean;
   planned: boolean;
 }) => {
   const background = s.wasBackground && !s.newsArrived;
-  const firstNews = s.newsArrived && (s.isFirst || s.wasBackground);
-  return { background, material: !background && (firstNews || s.planned) };
+  const scheduled = s.wasScheduled && !s.newsArrived;
+  const firstNews =
+    s.newsArrived && (s.isFirst || s.wasBackground || s.wasScheduled);
+  return {
+    background,
+    scheduled,
+    material: !(background || scheduled) && (firstNews || s.planned),
+  };
 };
 
 // Turns the plan into one transaction; the receipt goes first so a replay rolls it all back.
@@ -472,10 +492,11 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
 
   // An impact escalation is itself material news (§3 Event Update, kind materiality).
   const escalated = !isFirst && plan.event.impact !== current.impact;
-  const { background, material } = streamStatus({
+  const { background, scheduled, material } = streamStatus({
     wasBackground: current.background,
+    wasScheduled: current.scheduled,
     isFirst,
-    newsArrived: incoming.some((item) => !item.background),
+    newsArrived: incoming.some((item) => !(item.background || item.scheduled)),
     planned: plan.update.material,
   });
   statements.push(
@@ -485,6 +506,7 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
         impact: plan.event.impact,
         boundaryConfidence: plan.event.boundary_confidence,
         background,
+        scheduled,
         lastMaterialAt: material ? now : current.lastMaterialAt,
         updatedAt: now,
       })

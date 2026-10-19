@@ -29,6 +29,7 @@ import { BlocMap, WhoIsReporting } from "@/components/coverage";
 import EmptyState, { ErrorState } from "@/components/empty-state";
 import { ImpactMark } from "@/components/event-card";
 import Field from "@/components/field";
+import Figures from "@/components/figures";
 import FoldedText from "@/components/folded-text";
 import MarkerNotices from "@/components/marker-notice";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
@@ -42,6 +43,7 @@ import {
 import type { AssertionRow, ClaimRow, EventDetail } from "@/lib/api-types";
 import {
   countryName,
+  dayKey,
   formatEventTime,
   formatRelative,
   formatStamp,
@@ -224,6 +226,9 @@ const Analysis = ({ text }: { text: string }) => (
     />
   </aside>
 );
+
+const backgroundNote =
+  "Known only from later reports that recall it, not from reporting at the time.";
 
 const confidenceRank = { high: 3, medium: 2, low: 1 } as const;
 
@@ -668,72 +673,261 @@ const EventAside = ({
   );
 };
 
-const EventView = ({ detail }: { detail: EventDetail }) => {
+const byStanding = (claims: ClaimRow[]) =>
+  standings.flatMap((standing) =>
+    claims.filter((c) => standingOf(c.trustLabel) === standing.id)
+  );
+
+/** The broader happening this event is one part of, named above its title. */
+const PartOf = ({ detail }: { detail: EventDetail }) => {
+  const own = new Set([detail.event.id, ...detail.merged.map((m) => m.id)]);
+  const link = detail.links.find(
+    (l) => l.type === "part_of" && own.has(l.fromEventId)
+  );
+  const parent = link
+    ? detail.linkedEvents.find((e) => e.id === link.toEventId)
+    : undefined;
+  if (!parent) {
+    return null;
+  }
+  return (
+    <>
+      <span aria-hidden="true">·</span>
+      <span>
+        Part of{" "}
+        <Link
+          to="/events/$id"
+          params={{ id: parent.id }}
+          className="hover:text-foreground underline underline-offset-2"
+        >
+          {parent.title}
+        </Link>
+      </span>
+    </>
+  );
+};
+
+/** Family, type and the happening it is part of; then the title, when and where. */
+const EventHeader = ({
+  detail,
+  splitting,
+  onToggleSplit,
+}: {
+  detail: EventDetail;
+  splitting: boolean;
+  onToggleSplit: () => void;
+}) => {
   const { event } = detail;
   const isAdmin = useIsAdmin();
   const family = useFamilyName(event.family);
+  const place = [event.placeName, countryName(event.country)]
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <PageHeader
+      kicker={
+        <span className="inline-flex flex-wrap gap-x-2">
+          <Link
+            to="/"
+            search={{ family: event.family }}
+            className="hover:text-foreground"
+          >
+            {family}
+          </Link>
+          <span aria-hidden="true">·</span>
+          <span>{humanize(event.type.split(".").at(-1) ?? event.type)}</span>
+          <PartOf detail={detail} />
+        </span>
+      }
+      title={event.title}
+      actions={
+        isAdmin && detail.claims.length > 1 ? (
+          <Button
+            variant={splitting ? "secondary" : "outline"}
+            size="sm"
+            aria-pressed={splitting}
+            onClick={onToggleSplit}
+          >
+            <ScissorsIcon aria-hidden="true" />
+            Split
+          </Button>
+        ) : null
+      }
+      meta={
+        <MetaLine
+          items={[
+            <time key="t" dateTime={event.timeStart.toISOString()}>
+              {event.scheduled ? "Expected " : null}
+              {formatEventTime(event.timeStart, event.timePrecision)}
+            </time>,
+            event.background ? (
+              <span key="b" title={backgroundNote}>
+                From later reports
+              </span>
+            ) : null,
+            place,
+            <ImpactMark key="i" impact={event.impact} />,
+          ]}
+        />
+      }
+    />
+  );
+};
+
+interface ClaimOrder {
+  keyClaims: ClaimRow[];
+  detailClaims: ClaimRow[];
+  numbers: Map<string, number>;
+}
+
+// The claims reports led with come first; the rest is detail, folded until asked for. Numbered in
+// reading order: key claims, then detail, each by standing and then by how widely asserted.
+const orderClaims = (claims: ClaimRow[]): ClaimOrder => {
+  const central = claims.filter((c) => c.central);
+  const folds = central.length > 0 && central.length < claims.length;
+  const keyClaims = byStanding(folds ? central : claims);
+  const detailClaims = folds
+    ? byStanding(claims.filter((c) => !c.central))
+    : [];
+  const numbers = new Map(
+    [...keyClaims, ...detailClaims].map((c, index) => [c.id, index + 1])
+  );
+  return { keyClaims, detailClaims, numbers };
+};
+
+/** Key claims, then the rest as detail on demand; the split tool selects among all of them. */
+const ClaimsSection = ({
+  detail,
+  order: { keyClaims, detailClaims, numbers },
+  assertions,
+  expanded,
+  onToggle,
+  detailShown,
+  onShowDetail,
+  split,
+}: {
+  detail: EventDetail;
+  order: ClaimOrder;
+  assertions: Map<string, AssertionRow[]>;
+  expanded: Set<string>;
+  onToggle: (id: string) => void;
+  detailShown: boolean;
+  onShowDetail: () => void;
+  split: {
+    selected: Set<string>;
+    onSelect: (id: string) => void;
+    onCancel: () => void;
+  } | null;
+}) => {
+  const folds = detailClaims.length > 0;
+  const list = (claims: ClaimRow[]) => (
+    <ClaimList
+      claims={claims}
+      eventDay={dayKey(detail.event.timeStart)}
+      assertions={assertions}
+      relations={detail.relations}
+      numbers={numbers}
+      expanded={expanded}
+      onToggle={onToggle}
+      selection={
+        split
+          ? { selected: split.selected, onToggle: split.onSelect }
+          : undefined
+      }
+    />
+  );
+  return (
+    <Section
+      title={
+        folds
+          ? `Key claims · ${keyClaims.length}`
+          : `All claims · ${detail.claims.length}`
+      }
+      description={
+        folds
+          ? "What the reports lead with, who makes each claim and how far it holds up. Open one for its quotes."
+          : "Each claim with who makes it and how far it holds up. Open one for its quotes."
+      }
+      id="claims"
+    >
+      {split ? (
+        <SplitPanel
+          eventId={detail.event.id}
+          selected={split.selected}
+          total={detail.claims.length}
+          onCancel={() => split.onCancel()}
+        />
+      ) : null}
+      {detail.claims.length === 0 ? (
+        <EmptyState title="No claims yet" />
+      ) : (
+        list(keyClaims)
+      )}
+      {folds && detailShown ? (
+        <div className="mt-8">
+          <h3 className="smallcaps border-rule mb-3 border-b pb-1 text-[10px]">
+            Further detail · {detailClaims.length}
+          </h3>
+          {list(detailClaims)}
+        </div>
+      ) : null}
+      {folds && !detailShown ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-4"
+          aria-expanded={false}
+          onClick={onShowDetail}
+        >
+          Show {plural(detailClaims.length, "more claim")}
+        </Button>
+      ) : null}
+    </Section>
+  );
+};
+
+const EventView = ({ detail }: { detail: EventDetail }) => {
+  const { event } = detail;
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [splitting, setSplitting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
+  const [showDetail, setShowDetail] = useState(false);
 
-  // Numbered in reading order: by standing, then by how widely each claim is asserted.
-  const ordered = standings.flatMap((standing) =>
-    detail.claims.filter((c) => standingOf(c.trustLabel) === standing.id)
-  );
-  const numbers = new Map(ordered.map((c, index) => [c.id, index + 1]));
+  const order = orderClaims(detail.claims);
+  const { keyClaims, detailClaims, numbers } = order;
+  const ordered = [...keyClaims, ...detailClaims];
+  const detailShown = showDetail || splitting;
   const assertions = new Map<string, AssertionRow[]>();
   for (const a of detail.assertions) {
     assertions.set(a.claimId, [...(assertions.get(a.claimId) ?? []), a]);
   }
-  const place = [event.placeName, countryName(event.country)]
-    .filter(Boolean)
-    .join(", ");
+  const openClaim = (claimId: string) => {
+    setExpanded((s) => new Set(s).add(claimId));
+    if (!detailShown && detailClaims.some((c) => c.id === claimId)) {
+      setShowDetail(true);
+      // The claim renders once the detail opens; the citation's jump found nothing to scroll to.
+      setTimeout(
+        () =>
+          document.querySelector(`#${claimAnchor(claimId)}`)?.scrollIntoView(),
+        0
+      );
+    }
+  };
+  const endSplit = () => {
+    setSplitting(false);
+    setSelected(new Set());
+  };
   const { understanding } = event;
 
   return (
     <Page width="wide">
-      <PageHeader
-        kicker={
-          <span className="inline-flex flex-wrap gap-x-2">
-            <Link
-              to="/"
-              search={{ family: event.family }}
-              className="hover:text-foreground"
-            >
-              {family}
-            </Link>
-            <span aria-hidden="true">·</span>
-            <span>{humanize(event.type.split(".").at(-1) ?? event.type)}</span>
-          </span>
-        }
-        title={event.title}
-        actions={
-          isAdmin && detail.claims.length > 1 ? (
-            <Button
-              variant={splitting ? "secondary" : "outline"}
-              size="sm"
-              aria-pressed={splitting}
-              onClick={() => {
-                setSplitting((s) => !s);
-                setSelected(new Set());
-              }}
-            >
-              <ScissorsIcon aria-hidden="true" />
-              Split
-            </Button>
-          ) : null
-        }
-        meta={
-          <MetaLine
-            items={[
-              <time key="t" dateTime={event.timeStart.toISOString()}>
-                {formatEventTime(event.timeStart, event.timePrecision)}
-              </time>,
-              place,
-              <ImpactMark key="i" impact={event.impact} />,
-            ]}
-          />
-        }
+      <EventHeader
+        detail={detail}
+        splitting={splitting}
+        onToggleSplit={() => {
+          setSplitting((s) => !s);
+          setSelected(new Set());
+        }}
       />
       <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
@@ -746,9 +940,22 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
               detail={detail}
               numbers={numbers}
               assertions={assertions}
-              onRef={(claimId) => setExpanded((s) => new Set(s).add(claimId))}
+              onRef={openClaim}
             />
           </Section>
+          {detail.claims.some((c) => c.quantity) ? (
+            <Section
+              title="Figures"
+              description="What the reports count, and who gives each figure."
+            >
+              <Figures
+                claims={ordered}
+                assertions={assertions}
+                numbers={numbers}
+                onRef={openClaim}
+              />
+            </Section>
+          ) : null}
           {detail.relations.some(
             (r) => r.kind === "competes" || r.kind === "contradicts"
           ) ? (
@@ -776,43 +983,24 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
           {understanding?.analysis ? (
             <Analysis text={understanding.analysis} />
           ) : null}
-          <Section
-            title={`All claims · ${detail.claims.length}`}
-            description="Each claim with who makes it and how far it holds up. Open one for its quotes."
-            id="claims"
-          >
-            {splitting ? (
-              <SplitPanel
-                eventId={event.id}
-                selected={selected}
-                total={detail.claims.length}
-                onCancel={() => {
-                  setSplitting(false);
-                  setSelected(new Set());
-                }}
-              />
-            ) : null}
-            {detail.claims.length === 0 ? (
-              <EmptyState title="No claims yet" />
-            ) : (
-              <ClaimList
-                claims={ordered}
-                assertions={assertions}
-                relations={detail.relations}
-                numbers={numbers}
-                expanded={expanded}
-                onToggle={(id) => setExpanded((s) => toggle(s, id))}
-                selection={
-                  splitting
-                    ? {
-                        selected,
-                        onToggle: (id) => setSelected((s) => toggle(s, id)),
-                      }
-                    : undefined
-                }
-              />
-            )}
-          </Section>
+          <ClaimsSection
+            detail={detail}
+            order={order}
+            assertions={assertions}
+            expanded={expanded}
+            onToggle={(id) => setExpanded((s) => toggle(s, id))}
+            detailShown={detailShown}
+            onShowDetail={() => setShowDetail(true)}
+            split={
+              splitting
+                ? {
+                    selected,
+                    onSelect: (id) => setSelected((s) => toggle(s, id)),
+                    onCancel: endSplit,
+                  }
+                : null
+            }
+          />
           <Section title="How this connects">
             <Connections detail={detail} />
           </Section>

@@ -1,4 +1,5 @@
 import type {
+  ClaimQuantity,
   claimModalities,
   claimRelationKinds,
   highImpactKinds,
@@ -7,7 +8,7 @@ import type {
   timePrecisions,
 } from "@world-ledger/db/schema/ledger";
 
-export const PLAN_VERSION = "plan-3";
+export const PLAN_VERSION = "plan-4";
 
 const NEW_PREFIX = "new:";
 
@@ -28,6 +29,10 @@ export interface WritePlan {
     high_impact: (typeof highImpactKinds)[number] | null;
     durable: boolean;
     self_attested: boolean;
+    // Central when any report it carries marks it so; an existing claim only ever gains it.
+    central: boolean;
+    // The founding report's figure, or the first report's that gives one.
+    quantity: ClaimQuantity | null;
     // When the claimed happening took place (ISO 8601), from the founding extraction.
     time_start: string | null;
     time_precision: (typeof timePrecisions)[number] | null;

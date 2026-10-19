@@ -11,7 +11,7 @@ import {
 import type { Understanding } from "@world-ledger/db/schema/ledger";
 import { formatClaimTime } from "@world-ledger/ledger/claim-time";
 import { newId } from "@world-ledger/ledger/ids";
-import { slugify } from "@world-ledger/ledger/keys";
+import { identityKey, slugify } from "@world-ledger/ledger/keys";
 import { narrationSchema } from "@world-ledger/ledger/stages";
 import type { Effort } from "@world-ledger/llm/config";
 import {
@@ -129,6 +129,7 @@ const loadClaims = async (
     id: claim.id,
     proposition: claim.proposition,
     modality: claim.modality,
+    central: claim.central,
     label: claim.trustLabel,
     assertions: claim.assertionCount,
     originGroups: claim.originGroupCount,
@@ -141,7 +142,11 @@ const loadClaims = async (
       .select(columns)
       .from(claim)
       .where(current)
-      .orderBy(desc(claim.assertionCount), desc(claim.createdAt))
+      .orderBy(
+        desc(claim.central),
+        desc(claim.assertionCount),
+        desc(claim.createdAt)
+      )
       .limit(NARRATE_CLAIMS),
     db
       .select(columns)
@@ -290,16 +295,20 @@ export const narrateEvent = async (
         .onConflictDoNothing()
     );
   }
+  // Topics are matched by identity key, so "Iran's nuclear programme" and "Iran nuclear program"
+  // are one topic, named as first written.
   for (const name of narration.topics) {
     const slug = slugify(name);
-    if (slug) {
+    const key = identityKey(name);
+    if (slug && key) {
       statements.push(
         db
           .insert(topic)
-          .values({ id: newId("tp"), slug, name })
+          .values({ id: newId("tp"), slug, name, nameKey: key })
           .onConflictDoNothing(),
         db.run(sql`insert or ignore into event_topic (event_id, topic_id)
-          select ${eventId}, id from topic where slug = ${slug}`)
+          select ${eventId}, id from topic where name_key = ${key} or slug = ${slug}
+          order by created_at limit 1`)
       );
     }
   }

@@ -3,6 +3,7 @@ import {
   entityTypes,
   eventEntityRoles,
   highImpactKinds,
+  quantityBounds,
   stances,
   timePrecisions,
 } from "@world-ledger/db/schema/ledger";
@@ -10,12 +11,6 @@ import { z } from "zod";
 
 import { occurrenceTypes } from "./taxonomy";
 
-export const quantityBounds = [
-  "exact",
-  "about",
-  "at_least",
-  "at_most",
-] as const;
 export const rivalKinds = ["contradicts", "competes"] as const;
 
 export const EXTRACTION_SCHEMA_VERSION = "extraction-2";

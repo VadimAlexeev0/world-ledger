@@ -17,11 +17,12 @@ import EventCard from "@/components/event-card";
 import { Page, PageHeader } from "@/components/page";
 import { ListSkeleton } from "@/components/skeletons";
 import { TrustBadge, TrustDot, trustLabelText } from "@/components/trust-badge";
-import type { TrustLabel } from "@/lib/api-types";
+import type { StreamFilters, TrustLabel } from "@/lib/api-types";
 import {
   countryName,
   formatClock,
   formatDayHeading,
+  formatEventTime,
   oneOf,
   plural,
 } from "@/lib/format";
@@ -144,16 +145,70 @@ const StreamEntryItem = ({ entry }: { entry: StreamEntry }) => {
 };
 
 const RAIL_TOPICS = 8;
+const COMING_UP_SHOWN = 4;
+const railHeading = "smallcaps border-rule mb-3 border-b pb-1 text-[10px]";
 
-/** Orientation beside the stream: the subjects moving now, and what the labels mean. */
-const StreamRail = () => {
+/** What is due: happenings reported as planned or expected and not yet under way, soonest first. */
+const ComingUp = ({
+  filters,
+  className,
+}: {
+  filters: StreamFilters;
+  className?: string;
+}) => {
+  const { data } = useQuery(
+    orpc.ledger.comingUp.queryOptions({ input: filters })
+  );
+  const [all, setAll] = useState(false);
+  if (!data || data.length === 0) {
+    return null;
+  }
+  const shown = all ? data : data.slice(0, COMING_UP_SHOWN);
+  return (
+    <section aria-label="Coming up" className={className}>
+      <h2 className={railHeading}>Coming up</h2>
+      <ol className="space-y-2.5">
+        {shown.map((event) => (
+          <li key={event.id} className="leading-snug">
+            <time
+              dateTime={event.timeStart.toISOString()}
+              className="text-muted-foreground block font-mono text-[11px]"
+            >
+              {formatEventTime(event.timeStart, event.timePrecision)}
+            </time>
+            <Link
+              to="/events/$id"
+              params={{ id: event.id }}
+              className="font-display text-[15px] text-pretty hover:underline"
+            >
+              {event.title}
+            </Link>
+          </li>
+        ))}
+      </ol>
+      {data.length > shown.length ? (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="text-muted-foreground hover:text-foreground mt-3 text-xs underline underline-offset-2"
+        >
+          Show {data.length - shown.length} more
+        </button>
+      ) : null}
+    </section>
+  );
+};
+
+/** Orientation beside the stream: what is due, the subjects moving now, and what the labels mean. */
+const StreamRail = ({ filters }: { filters: StreamFilters }) => {
   const { data: topics } = useQuery(orpc.ledger.topics.queryOptions());
-  const heading = "smallcaps border-rule mb-3 border-b pb-1 text-[10px]";
+  const heading = railHeading;
   return (
     <aside
       aria-label="Orientation"
       className="hidden space-y-8 lg:sticky lg:top-20 lg:block lg:self-start"
     >
+      <ComingUp filters={filters} />
       {topics && topics.length > 0 ? (
         <div>
           <h2 className={heading}>Topics in motion</h2>
@@ -496,16 +551,16 @@ const StreamPage = () => {
   const today = useToday();
   const sentinel = useRef<HTMLDivElement>(null);
 
+  const filters: StreamFilters = {
+    family: search.family,
+    country: search.country,
+    label: search.label,
+    topicId: search.topic,
+    entityId: search.entity,
+  };
   const stream = useInfiniteQuery(
     orpc.ledger.stream.infiniteOptions({
-      input: (cursor: string | null) => ({
-        cursor,
-        family: search.family,
-        country: search.country,
-        label: search.label,
-        topicId: search.topic,
-        entityId: search.entity,
-      }),
+      input: (cursor: string | null) => ({ cursor, ...filters }),
       initialPageParam: null,
       getNextPageParam: (last) => last.nextCursor,
     })
@@ -569,6 +624,7 @@ const StreamPage = () => {
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_15rem]">
         <div className="min-w-0">
           {filtered ? null : <Briefing />}
+          <ComingUp filters={filters} className="mb-8 lg:hidden" />
           <FilterBar
             search={search}
             onChange={(next) =>
@@ -628,7 +684,7 @@ const StreamPage = () => {
             </div>
           ) : null}
         </div>
-        <StreamRail />
+        <StreamRail filters={filters} />
       </div>
     </Page>
   );

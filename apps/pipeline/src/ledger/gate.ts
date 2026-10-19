@@ -60,7 +60,8 @@ const insertEvent = async (
     .insert(event)
     .values({
       id,
-      title: o.summary.slice(0, TITLE_CHARS),
+      // Extractions before extract-14 carry no headline or scheduled flag.
+      title: (o.headline || o.summary).slice(0, TITLE_CHARS),
       summary: o.summary,
       type: o.type,
       family: familyOf(o.type),
@@ -72,6 +73,7 @@ const insertEvent = async (
       impact: request.impact,
       boundaryConfidence: request.confidence,
       background: o.background === true,
+      scheduled: o.scheduled === true,
     })
     .onConflictDoNothing();
   for (const { entityId, role } of request.roles) {

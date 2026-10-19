@@ -8,6 +8,7 @@ export type StreamItem = Outputs["ledger"]["stream"]["items"][number];
 export type EventCardData = StreamItem["event"];
 export type EventDetail = Outputs["ledger"]["event"];
 export type ClaimRow = EventDetail["claims"][number];
+export type ClaimQuantity = NonNullable<ClaimRow["quantity"]>;
 export type AssertionRow = EventDetail["assertions"][number];
 export type ClaimRelationRow = EventDetail["relations"][number];
 export type MarkerRow = EventDetail["markers"][number];
@@ -19,6 +20,7 @@ export type SearchResults = Outputs["ledger"]["search"];
 export type BriefingItem = Outputs["ledger"]["briefing"][number];
 export type ReportRow = EventDetail["reports"][number];
 export type TopicDetail = Outputs["ledger"]["topic"];
+export type TopicLink = TopicDetail["links"][number];
 
 export type TrustLabel = NonNullable<ClaimRow["trustLabel"]>;
 export type Stance = AssertionRow["stance"];

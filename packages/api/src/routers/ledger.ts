@@ -23,9 +23,11 @@ import {
 import { families, taxonomy } from "@world-ledger/ledger/taxonomy";
 import {
   and,
+  asc,
   desc,
   eq,
   exists,
+  gte,
   inArray,
   isNull,
   like,
@@ -92,6 +94,8 @@ const eventCard = {
   originGroupCount: event.originGroupCount,
   lastMaterialAt: event.lastMaterialAt,
   mergedInto: event.mergedInto,
+  background: event.background,
+  scheduled: event.scheduled,
   blocs: reportingBlocs,
 };
 
@@ -103,14 +107,73 @@ const TOPIC_ENTITIES = 12;
 const MAX_COUNTED_ORIGINS = 8;
 const briefingScore = sql`(case ${event.impact} when 'critical' then 4 when 'high' then 3 when 'medium' then 2 else 1 end) * (1 + min(${event.originGroupCount}, ${MAX_COUNTED_ORIGINS}) / 2.0)`;
 
-const streamInput = z.object({
-  cursor: z.string().nullish(),
+const COMING_UP_LIMIT = 20;
+// A happening due today stays in Coming up until news of it arrives or the day is out.
+const COMING_UP_GRACE_MS = 24 * 60 * 60 * 1000;
+
+const filterInput = z.object({
   family: z.enum(families as [string, ...string[]]).nullish(),
   country: z.string().length(2).nullish(),
   topicId: z.string().nullish(),
   entityId: z.string().nullish(),
   label: z.enum(trustLabels).nullish(),
 });
+
+const streamInput = filterInput.extend({ cursor: z.string().nullish() });
+
+// The reader's filters, as conditions on the event table.
+const eventFilters = (db: Db, input: z.infer<typeof filterInput>): SQL[] => {
+  const conditions: SQL[] = [];
+  if (input.family) {
+    conditions.push(eq(event.family, input.family));
+  }
+  if (input.country) {
+    conditions.push(eq(event.country, input.country.toUpperCase()));
+  }
+  if (input.topicId) {
+    conditions.push(
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(eventTopic)
+          .where(
+            and(
+              eq(eventTopic.eventId, event.id),
+              eq(eventTopic.topicId, input.topicId)
+            )
+          )
+      )
+    );
+  }
+  if (input.entityId) {
+    conditions.push(
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(eventEntity)
+          .where(
+            and(
+              eq(eventEntity.eventId, event.id),
+              eq(eventEntity.entityId, input.entityId)
+            )
+          )
+      )
+    );
+  }
+  if (input.label) {
+    conditions.push(
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(claim)
+          .where(
+            and(eq(claim.eventId, event.id), eq(claim.trustLabel, input.label))
+          )
+      )
+    );
+  }
+  return conditions;
+};
 
 const loadClaims = async (db: Db, eventIds: string[]) => {
   const rows = await inChunks(eventIds, (part) =>
@@ -119,7 +182,12 @@ const loadClaims = async (db: Db, eventIds: string[]) => {
       .from(claim)
       .where(and(inArray(claim.eventId, part), isNull(claim.supersededBy)))
   );
-  return rows.toSorted((a, b) => b.assertionCount - a.assertionCount);
+  // What reports led with comes first, then what is most widely asserted.
+  return rows.toSorted(
+    (a, b) =>
+      Number(b.central) - Number(a.central) ||
+      b.assertionCount - a.assertionCount
+  );
 };
 
 const loadAssertions = async (db: Db, claimIds: string[]) => {
@@ -254,7 +322,10 @@ export const ledgerRouter = {
   stream: protectedProcedure
     .input(streamInput)
     .handler(async ({ context: { db }, input }) => {
-      const conditions: SQL[] = [eq(eventUpdate.material, true)];
+      const conditions: SQL[] = [
+        eq(eventUpdate.material, true),
+        ...eventFilters(db, input),
+      ];
       if (input.cursor) {
         const { at, id } = decodeCursor(input.cursor);
         const before = or(
@@ -264,57 +335,6 @@ export const ledgerRouter = {
         if (before) {
           conditions.push(before);
         }
-      }
-      if (input.family) {
-        conditions.push(eq(event.family, input.family));
-      }
-      if (input.country) {
-        conditions.push(eq(event.country, input.country.toUpperCase()));
-      }
-      if (input.topicId) {
-        conditions.push(
-          exists(
-            db
-              .select({ one: sql`1` })
-              .from(eventTopic)
-              .where(
-                and(
-                  eq(eventTopic.eventId, event.id),
-                  eq(eventTopic.topicId, input.topicId)
-                )
-              )
-          )
-        );
-      }
-      if (input.entityId) {
-        conditions.push(
-          exists(
-            db
-              .select({ one: sql`1` })
-              .from(eventEntity)
-              .where(
-                and(
-                  eq(eventEntity.eventId, event.id),
-                  eq(eventEntity.entityId, input.entityId)
-                )
-              )
-          )
-        );
-      }
-      if (input.label) {
-        conditions.push(
-          exists(
-            db
-              .select({ one: sql`1` })
-              .from(claim)
-              .where(
-                and(
-                  eq(claim.eventId, event.id),
-                  eq(claim.trustLabel, input.label)
-                )
-              )
-          )
-        );
       }
       const rows = await db
         .select({
@@ -341,6 +361,25 @@ export const ledgerRouter = {
             : null,
       };
     }),
+
+  // Happenings reported as planned or expected and not yet reported as begun, soonest first.
+  comingUp: protectedProcedure
+    .input(filterInput)
+    .handler(({ context: { db }, input }) =>
+      db
+        .select(eventCard)
+        .from(event)
+        .where(
+          and(
+            eq(event.scheduled, true),
+            isNull(event.mergedInto),
+            gte(event.timeStart, new Date(Date.now() - COMING_UP_GRACE_MS)),
+            ...eventFilters(db, input)
+          )
+        )
+        .orderBy(asc(event.timeStart), desc(event.originGroupCount))
+        .limit(COMING_UP_LIMIT)
+    ),
 
   event: protectedProcedure
     .input(z.object({ id: z.string() }))
@@ -699,21 +738,49 @@ export const ledgerRouter = {
         .orderBy(desc(event.timeStart))
         .limit(DOSSIER_LIMIT * 2);
       const eventCount = sql<number>`count(distinct ${eventEntity.eventId})`;
-      const entities = await db
-        .select({
-          id: entity.id,
-          name: entity.name,
-          type: entity.type,
-          events: eventCount,
-        })
+      const topicEvents = db
+        .select({ id: eventTopic.eventId })
         .from(eventTopic)
-        .innerJoin(eventEntity, eq(eventEntity.eventId, eventTopic.eventId))
-        .innerJoin(entity, eq(entity.id, eventEntity.entityId))
-        .where(eq(eventTopic.topicId, row.id))
-        .groupBy(entity.id)
-        .orderBy(desc(eventCount))
-        .limit(TOPIC_ENTITIES);
-      return { topic: row, events, entities };
+        .where(eq(eventTopic.topicId, row.id));
+      const [entities, links] = await Promise.all([
+        db
+          .select({
+            id: entity.id,
+            name: entity.name,
+            type: entity.type,
+            events: eventCount,
+          })
+          .from(eventTopic)
+          .innerJoin(eventEntity, eq(eventEntity.eventId, eventTopic.eventId))
+          .innerJoin(entity, eq(entity.id, eventEntity.entityId))
+          .where(eq(eventTopic.topicId, row.id))
+          .groupBy(entity.id)
+          .orderBy(desc(eventCount))
+          .limit(TOPIC_ENTITIES),
+        // How the topic's events relate: the graph of the story, parts within wholes.
+        db
+          .select({
+            fromEventId: eventLink.fromEventId,
+            toEventId: eventLink.toEventId,
+            type: eventLink.type,
+          })
+          .from(eventLink)
+          .where(
+            and(
+              inArray(eventLink.fromEventId, topicEvents),
+              inArray(eventLink.toEventId, topicEvents)
+            )
+          ),
+      ]);
+      const shown = new Set(events.map((e) => e.id));
+      return {
+        topic: row,
+        events,
+        entities,
+        links: links.filter(
+          (l) => shown.has(l.fromEventId) && shown.has(l.toEventId)
+        ),
+      };
     }),
 
   // The outlets the ledger reads, for readers weighing who reports what.

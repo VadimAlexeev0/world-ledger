@@ -193,6 +193,12 @@ const MethodPage = () => (
           impact and by how widely they are reported.
         </p>
         <p>
+          Earlier happenings that reports recall fill in the record without
+          entering the stream, and are marked &ldquo;From later reports&rdquo;.
+          Happenings reported as planned, such as an election date, wait under
+          Coming up until news arrives that they have begun.
+        </p>
+        <p>
           When the system is unsure, for example that two events may be the same
           happening or that a high-impact claim rests on one source, the page
           says so.

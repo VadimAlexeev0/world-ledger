@@ -70,8 +70,17 @@ export const EventKicker = ({
       ) : null}
       <span aria-hidden="true">·</span>
       <time dateTime={event.timeStart.toISOString()}>
+        {event.scheduled ? "Expected " : null}
         {formatEventTime(event.timeStart, event.timePrecision)}
       </time>
+      {event.background ? (
+        <>
+          <span aria-hidden="true">·</span>
+          <span title="Known only from later reports that recall it">
+            From later reports
+          </span>
+        </>
+      ) : null}
       {event.impact === "high" || event.impact === "critical" ? (
         <>
           <span aria-hidden="true">·</span>

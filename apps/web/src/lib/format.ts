@@ -1,4 +1,4 @@
-import type { TimePrecision } from "./api-types";
+import type { ClaimQuantity, TimePrecision } from "./api-types";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -170,6 +170,22 @@ export const formatCount = (value: number | null | undefined): string =>
 /** "1 origin", "13 origins". */
 export const plural = (value: number, noun: string): string =>
   `${formatCount(value)} ${value === 1 ? noun : `${noun}s`}`;
+
+const boundWords: Record<ClaimQuantity["bound"], string> = {
+  exact: "",
+  about: "about ",
+  at_least: "at least ",
+  at_most: "up to ",
+};
+
+/** "at least 19", "about 1,800", "12–15". */
+export const formatQuantity = (q: ClaimQuantity): string => {
+  const value =
+    q.upper === null
+      ? countFmt.format(q.value)
+      : `${countFmt.format(q.value)}–${countFmt.format(q.upper)}`;
+  return `${boundWords[q.bound]}${value}`;
+};
 
 export const formatCompact = (value: number | null | undefined): string =>
   compactFmt.format(value ?? 0);

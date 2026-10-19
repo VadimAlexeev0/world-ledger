@@ -3,7 +3,7 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import { ChevronDownIcon, FlameIcon } from "lucide-react";
 
 import type { AssertionRow, ClaimRelationRow, ClaimRow } from "@/lib/api-types";
-import { humanize, plural } from "@/lib/format";
+import { dayKey, formatEventTime, humanize, plural } from "@/lib/format";
 import { modalityNames, standingOf, standings } from "@/lib/labels";
 
 import { AssertionItem } from "./assertion";
@@ -107,6 +107,8 @@ export const ClaimParties = ({
 
 interface ClaimListProps {
   claims: ClaimRow[];
+  // Claims about another day than the event's show their own date.
+  eventDay: string;
   assertions: Map<string, AssertionRow[]>;
   relations: ClaimRelationRow[];
   numbers: Map<string, number>;
@@ -119,6 +121,7 @@ const opposing = new Set(["contradicts", "competes"]);
 
 const ClaimItem = ({
   claim,
+  eventDay,
   number,
   assertions,
   related,
@@ -128,6 +131,7 @@ const ClaimItem = ({
   selection,
 }: {
   claim: ClaimRow;
+  eventDay: string;
   number: number;
   assertions: AssertionRow[];
   related: { id: string; kind: string }[];
@@ -167,6 +171,14 @@ const ClaimItem = ({
           </p>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <TrustBadge label={claim.trustLabel} />
+            {claim.timeStart && dayKey(claim.timeStart) !== eventDay ? (
+              <time
+                dateTime={claim.timeStart.toISOString()}
+                className="text-muted-foreground font-mono text-[11px]"
+              >
+                {formatEventTime(claim.timeStart, claim.timePrecision ?? "day")}
+              </time>
+            ) : null}
             <ClaimParties assertions={assertions} />
           </div>
         </div>
@@ -232,6 +244,7 @@ const standingNotes: Record<(typeof standings)[number]["id"], string> = {
  */
 const ClaimList = ({
   claims,
+  eventDay,
   assertions,
   relations,
   numbers,
@@ -275,6 +288,7 @@ const ClaimList = ({
                 <ClaimItem
                   key={claim.id}
                   claim={claim}
+                  eventDay={eventDay}
                   number={numbers.get(claim.id) ?? 0}
                   assertions={assertions.get(claim.id) ?? []}
                   related={related}

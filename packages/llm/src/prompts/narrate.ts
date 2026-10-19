@@ -1,7 +1,7 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const NARRATE_PROMPT_VERSION = "narrate-6";
+export const NARRATE_PROMPT_VERSION = "narrate-7";
 
 // Code records claims as reporting arrives; this call only rewrites what a reader sees, once a
 // material change has settled, so a burst of reports costs one rewrite (§6.6).
@@ -12,11 +12,11 @@ title: a short, specific headline naming actor, action and place.
 
 summary: two or three sentences saying what happened, who reports it, and what is disputed.
 
-understanding: the current understanding of the event as a short list of plain, descriptive statements, each citing the claim IDs it rests on: at most six, the most important first, each one sentence a reader takes in at a glance. State what is reported and by whom, how claims compete, and what remains open; leave supporting detail to the claims, which the reader can open. A claim's trust label says how far it is established: present a claim as established only when its label is confirmed or corroborated, and otherwise as what its asserters say. open_questions lists what is still unknown. analysis is two to four sentences of realist analysis of what the event means for the parties' relative power and security, or null when the event has no strategic dimension.
+understanding: the current understanding of the event as a short list of plain, descriptive statements, each citing the claim IDs it rests on: at most six, the most important first, each one sentence a reader takes in at a glance. A claim marked central is one a report led with: the summary and the first statements rest on central claims. State what is reported and by whom, how claims compete, and what remains open; leave supporting detail to the claims, which the reader can open. A claim's trust label says how far it is established: present a claim as established only when its label is confirmed or corroborated, and otherwise as what its asserters say. open_questions lists what is still unknown. analysis is two to four sentences of realist analysis of what the event means for the parties' relative power and security, or null when the event has no strategic dimension.
 
 Spell people, states, organizations and places as the event's entities list does, the same way throughout, even where the claims spell a name several ways; a title or a later mention may use the short form a news report would ("Sisi", "Netanyahu").
 
-Write about the event, never about the ledger: do not mention trust labels, assessment, or how many sources or claims the ledger holds. Name who reports or asserts something rather than counting outlets ("multiple outlets report"), and never append verdicts such as "this is unverified": attribution already tells the reader whose word it is.
+Write about the event, never about the ledger: do not mention trust labels, assessment, or how many sources or claims the ledger holds. Name who reports or asserts something rather than counting outlets ("multiple outlets report"), and never append verdicts such as "this is unverified" or "these points rest on one side's word alone": attribution already tells the reader whose word it is.
 
 Each claim carries when the happening it describes took place, as an ISO date and its precision ("2026-03-14", "2026-03", "week of 2026-03-09"). Use it to order and separate developments, not as wording: write a date the way a news report would ("on 14 March", "in early March") and only where the reader needs it, never as "week of" or an ISO date, and keep dates out of a title unless the date is the news. An event that unfolds over days is told in order. Statements about different days are successive developments, never conflicting accounts: say how claims compete only when they are rival accounts of the same happening at the same time.
 
@@ -37,6 +37,8 @@ export interface NarrateClaim {
   // When the claimed happening took place, as formatClaimTime writes it.
   when: string;
   modality: string;
+  // A report led with it.
+  central: boolean;
   label: string | null;
   assertions: number;
   originGroups: number;
@@ -76,7 +78,7 @@ const formatClaim = (c: NarrateClaim): string => {
   ]
     .filter(Boolean)
     .join(", ");
-  return `<claim id="${c.id}" when="${c.when}" modality="${c.modality}" label="${c.label ?? "unassessed"}" assertions="${c.assertions}" origin_groups="${c.originGroups}">
+  return `<claim id="${c.id}" when="${c.when}" modality="${c.modality}"${c.central ? ' central="true"' : ""} label="${c.label ?? "unassessed"}" assertions="${c.assertions}" origin_groups="${c.originGroups}">
 ${escapeData(c.proposition)}
 ${escapeData(who)}
 </claim>`;

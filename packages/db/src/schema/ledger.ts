@@ -149,12 +149,18 @@ export const extraction = sqliteTable("extraction", {
 
 // ── Topics ──────────────────────────────────────────────────────────────────
 
-export const topic = sqliteTable("topic", {
-  id: text("id").primaryKey(),
-  slug: text("slug").notNull().unique(),
-  name: text("name").notNull(),
-  createdAt: createdAt(),
-});
+export const topic = sqliteTable(
+  "topic",
+  {
+    id: text("id").primaryKey(),
+    slug: text("slug").notNull().unique(),
+    name: text("name").notNull(),
+    // Identity of the subject whatever the word order ("Houthi–Saudi" is "Saudi–Houthi").
+    nameKey: text("name_key"),
+    createdAt: createdAt(),
+  },
+  (table) => [uniqueIndex("topic_name_key_idx").on(table.nameKey)]
+);
 
 // ── Events ──────────────────────────────────────────────────────────────────
 
@@ -208,6 +214,10 @@ export const event = sqliteTable(
     background: integer("background", { mode: "boolean" })
       .notNull()
       .default(false),
+    // Planned or expected and not yet begun; cleared when reporting says it happened.
+    scheduled: integer("scheduled", { mode: "boolean" })
+      .notNull()
+      .default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -217,6 +227,7 @@ export const event = sqliteTable(
     index("event_country_time_idx").on(table.country, table.timeStart),
     index("event_created_idx").on(table.createdAt),
     index("event_material_idx").on(table.lastMaterialAt),
+    index("event_scheduled_idx").on(table.scheduled, table.timeStart),
   ]
 );
 
@@ -393,6 +404,22 @@ export const highImpactKinds = [
   "nuclear",
 ] as const;
 
+export const quantityBounds = [
+  "exact",
+  "about",
+  "at_least",
+  "at_most",
+] as const;
+
+export interface ClaimQuantity {
+  value: number;
+  // The top of a range ("12 to 15 killed"), else null.
+  upper: number | null;
+  bound: (typeof quantityBounds)[number];
+  // What is counted, in a few English words ("people killed").
+  measure: string;
+}
+
 export const trustLabels = [
   "confirmed",
   "corroborated",
@@ -419,6 +446,11 @@ export const claim = sqliteTable(
     selfAttested: integer("self_attested", { mode: "boolean" })
       .notNull()
       .default(false),
+    // What a reader needs to grasp the event, as against supporting detail: set when any
+    // report that carries the claim marks it central.
+    central: integer("central", { mode: "boolean" }).notNull().default(false),
+    // The one figure the claim turns on, from its founding report.
+    quantity: text("quantity", { mode: "json" }).$type<ClaimQuantity>(),
     // When the claimed happening took place: claims of one event about different days are
     // different propositions and never rival accounts (§6.5). Null before claims carried time.
     timeStart: integer("time_start", { mode: "timestamp_ms" }),

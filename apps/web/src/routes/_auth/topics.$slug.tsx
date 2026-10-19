@@ -7,9 +7,9 @@ import EmptyState, { ErrorState } from "@/components/empty-state";
 import EventCard from "@/components/event-card";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
 import { ArticleSkeleton } from "@/components/skeletons";
-import type { EventCardData, TopicDetail } from "@/lib/api-types";
+import type { EventCardData, TopicDetail, TopicLink } from "@/lib/api-types";
 import { formatEventTime, plural } from "@/lib/format";
-import { blocName, blocOrder } from "@/lib/labels";
+import { blocName, blocOrder, linkPhrase } from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
 
 const LATEST = 4;
@@ -41,6 +41,120 @@ const byPeriod = (events: EventCardData[]) => {
     }
   }
   return groups;
+};
+
+const LINKS_SHOWN = 2;
+
+interface Story {
+  roots: EventCardData[];
+  parts: Map<string, EventCardData[]>;
+  answers: Map<string, { link: TopicLink; other: EventCardData }[]>;
+}
+
+/**
+ * The topic's events as one story: each part nested under the happening it belongs to, in the
+ * order it happened, and each event with the events it answers (a response, a retaliation).
+ */
+const storyOf = (events: EventCardData[], links: TopicLink[]): Story => {
+  const byId = new Map(events.map((e) => [e.id, e]));
+  const parentOf = new Map<string, string>();
+  for (const l of links) {
+    if (
+      l.type === "part_of" &&
+      l.fromEventId !== l.toEventId &&
+      byId.has(l.toEventId) &&
+      !parentOf.has(l.fromEventId)
+    ) {
+      parentOf.set(l.fromEventId, l.toEventId);
+    }
+  }
+  // A cycle of parts would hide its events: the link that closes it is dropped.
+  for (const id of parentOf.keys()) {
+    const seen = new Set([id]);
+    let up = parentOf.get(id);
+    while (up && !seen.has(up)) {
+      seen.add(up);
+      up = parentOf.get(up);
+    }
+    if (up === id) {
+      parentOf.delete(id);
+    }
+  }
+  const parts = new Map<string, EventCardData[]>();
+  for (const event of events.toReversed()) {
+    const parent = parentOf.get(event.id);
+    if (parent) {
+      const list = parts.get(parent) ?? [];
+      list.push(event);
+      parts.set(parent, list);
+    }
+  }
+  const answers = new Map<
+    string,
+    { link: TopicLink; other: EventCardData }[]
+  >();
+  for (const link of links) {
+    const other = byId.get(link.toEventId);
+    if (link.type !== "part_of" && other && link.fromEventId !== other.id) {
+      const list = answers.get(link.fromEventId) ?? [];
+      list.push({ link, other });
+      answers.set(link.fromEventId, list);
+    }
+  }
+  return {
+    roots: events.filter((e) => !parentOf.has(e.id)),
+    parts,
+    answers,
+  };
+};
+
+const marker =
+  "bg-muted-foreground/50 border-background absolute top-4 -left-[1.2rem] size-2 border";
+
+/** One event of the story, with how it answers others and the parts that make it up. */
+const StoryItem = ({
+  event,
+  story,
+}: {
+  event: EventCardData;
+  story: Story;
+}) => {
+  const parts = story.parts.get(event.id) ?? [];
+  const answers = story.answers.get(event.id) ?? [];
+  return (
+    <li className="relative py-2.5">
+      <span aria-hidden="true" className={marker} />
+      <EventCard event={event} size="compact" />
+      {answers.length > 0 ? (
+        <ul className="text-muted-foreground mt-1 space-y-0.5 text-xs">
+          {answers.slice(0, LINKS_SHOWN).map(({ link, other }) => (
+            <li key={`${link.type}-${other.id}`}>
+              <span className="smallcaps text-[10px]">
+                {linkPhrase[link.type].outgoing}
+              </span>{" "}
+              <Link
+                to="/events/$id"
+                params={{ id: other.id }}
+                className="underline-offset-2 hover:underline"
+              >
+                {other.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {parts.length > 0 ? (
+        <ol
+          aria-label={`Parts of ${event.title}`}
+          className="border-border mt-1 ml-1 border-l border-dashed pl-4"
+        >
+          {parts.map((part) => (
+            <StoryItem key={part.id} event={part} story={story} />
+          ))}
+        </ol>
+      ) : null}
+    </li>
+  );
 };
 
 /** How many of the topic's events each bloc's outlets reported. */
@@ -77,6 +191,7 @@ const BlocCoverage = ({ events }: { events: EventCardData[] }) => {
 
 const TopicView = ({ detail }: { detail: TopicDetail }) => {
   const { events } = detail;
+  const story = storyOf(events, detail.links);
   const latest = events
     .filter((e) => e.lastMaterialAt)
     .toSorted(
@@ -135,22 +250,19 @@ const TopicView = ({ detail }: { detail: TopicDetail }) => {
               </ul>
             </Section>
           ) : null}
-          <Section title="Timeline">
+          <Section
+            title="Timeline"
+            description="Each happening with the parts that make it up, and what it answers."
+          >
             <ol className="space-y-6">
-              {byPeriod(events).map((period) => (
+              {byPeriod(story.roots).map((period) => (
                 <li key={period.label}>
                   <h3 className="font-display bg-background/95 sticky top-[3.25rem] z-10 py-1 text-base font-semibold">
                     {period.label}
                   </h3>
                   <ol className="border-border ml-1 border-l pl-4">
                     {period.events.map((event) => (
-                      <li key={event.id} className="relative py-2.5">
-                        <span
-                          aria-hidden="true"
-                          className="bg-muted-foreground/50 border-background absolute top-4 -left-[1.2rem] size-2 border"
-                        />
-                        <EventCard event={event} size="compact" />
-                      </li>
+                      <StoryItem key={event.id} event={event} story={story} />
                     ))}
                   </ol>
                 </li>
