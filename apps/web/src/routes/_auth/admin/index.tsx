@@ -7,11 +7,26 @@ import { LayersIcon, PlayIcon, PowerIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import AdminTitle from "@/components/admin-title";
+import { ChartFrame, ColumnChart, LineSeriesChart } from "@/components/charts";
+import type { Series } from "@/components/charts";
 import EmptyState, { ErrorState } from "@/components/empty-state";
 import { Figure, Section } from "@/components/page";
 import StatusMark, { statusTone } from "@/components/status-mark";
-import type { PipelineStatus, SkipKind } from "@/lib/api-types";
-import { formatBytes, formatCount, formatUsd } from "@/lib/format";
+import type {
+  Activity,
+  OpenRouterKey,
+  PipelineStatus,
+  SkipKind,
+} from "@/lib/api-types";
+import {
+  formatBytes,
+  formatCount,
+  formatHourStamp,
+  formatHourTick,
+  formatPercent,
+  formatRelative,
+  formatUsd,
+} from "@/lib/format";
 import { documentStatusOrder } from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
 
@@ -19,6 +34,203 @@ import { orpc } from "@/utils/orpc";
 const ARCHIVE_BYTES = 6e9;
 // Counts move while processing runs; the console follows them without a reload.
 const REFRESH_MS = 30_000;
+
+// Ingest runs every five minutes; a gap of three runs means it has stopped.
+const INGEST_STALE_MS = 15 * 60_000;
+// The free-model allowance is low once this share of the day's requests is used.
+const FREE_LOW = 0.8;
+
+const documentSeries: Series[] = [
+  { key: "found", label: "Found", color: "var(--series-8)" },
+  { key: "captured", label: "Captured", color: "var(--series-1)" },
+  { key: "processed", label: "Processed", color: "var(--series-3)" },
+];
+
+const sumHours = (
+  hours: Activity["hours"],
+  key:
+    | "found"
+    | "captured"
+    | "processed"
+    | "calls"
+    | "failed"
+    | "retried"
+    | "usd"
+) => hours.reduce((total, hour) => total + hour[key], 0);
+
+const openRouterText = (key: OpenRouterKey | null | undefined) => {
+  if (!key) {
+    return { value: "–", note: "The pipeline did not answer", alert: false };
+  }
+  if (!key.configured) {
+    return {
+      value: "No key",
+      note: "OPENROUTER_API_KEY is not set",
+      alert: false,
+    };
+  }
+  if (!key.ok) {
+    return {
+      value: "Refused",
+      note: `OpenRouter answered ${key.status}${key.error ? `: ${key.error}` : ""}`,
+      alert: true,
+    };
+  }
+  const free = key.freeModelRequests;
+  const credit =
+    key.creditRemaining === null
+      ? "no credit limit"
+      : `${formatUsd(key.creditRemaining)} of ${formatUsd(key.creditLimit)} credit left`;
+  return {
+    value: free
+      ? `${formatCount(free.used)}/${formatCount(free.limit)}`
+      : formatUsd(key.usageToday),
+    note: free
+      ? `free-model requests today · ${credit}`
+      : `spent today · ${credit}`,
+    alert: free ? free.used >= free.limit * FREE_LOW : false,
+  };
+};
+
+const Health = ({
+  activity,
+  openrouter,
+  now,
+}: {
+  activity: Activity;
+  openrouter: OpenRouterKey | null | undefined;
+  now: number;
+}) => {
+  const lastHour = activity.hours.slice(-1);
+  const { ingest } = activity;
+  const stale =
+    !ingest.lastAt || now - ingest.lastAt.getTime() > INGEST_STALE_MS;
+  const calls = sumHours(lastHour, "calls");
+  const failed = sumHours(lastHour, "failed");
+  const router = openRouterText(openrouter);
+  const items = [
+    {
+      label: "Ingest",
+      value: ingest.lastAt ? formatRelative(ingest.lastAt, now) : "Never",
+      note: `${formatCount(ingest.runsHour)} source reads this hour, ${formatCount(ingest.failedHour)} failed`,
+      alert: stale,
+      noteAlert: ingest.failedHour > 0,
+    },
+    {
+      label: "Captured this hour",
+      value: formatCount(sumHours(lastHour, "captured")),
+      note: `${formatCount(sumHours(lastHour, "found"))} found`,
+      alert: false,
+    },
+    {
+      label: "Processed this hour",
+      value: formatCount(sumHours(lastHour, "processed")),
+      note: `${formatCount(sumHours(activity.hours.slice(-24), "processed"))} in 24 hours`,
+      alert: false,
+    },
+    {
+      label: "Model calls this hour",
+      value: formatCount(calls),
+      note:
+        calls > 0
+          ? `${formatPercent(failed / calls)} failed, ${formatCount(sumHours(lastHour, "retried"))} retried`
+          : "none",
+      alert: failed > 0,
+    },
+    { label: "OpenRouter", ...router },
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-5">
+      {items.map((item) => (
+        <div key={item.label} className="flex flex-col-reverse">
+          <dt className="smallcaps text-muted-foreground mt-1">{item.label}</dt>
+          <dd>
+            <span
+              className={cn(
+                "font-display text-2xl font-semibold tabular-nums",
+                item.alert && "text-press"
+              )}
+            >
+              {item.value}
+            </span>
+            <span
+              className={cn(
+                "block text-xs",
+                "noteAlert" in item && item.noteAlert
+                  ? "text-trust-doubtful"
+                  : "text-muted-foreground"
+              )}
+            >
+              {item.note}
+            </span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
+
+/** Is it working: ingest, capture, processing and the model APIs, then the last two days by the hour. */
+const ActivitySection = () => {
+  const activity = useQuery(
+    orpc.admin.activity.queryOptions({ refetchInterval: REFRESH_MS })
+  );
+  const openrouter = useQuery(
+    orpc.admin.openrouter.queryOptions({ refetchInterval: 5 * REFRESH_MS })
+  );
+  if (activity.isPending) {
+    return <Skeleton className="mt-8 h-24" />;
+  }
+  if (activity.isError) {
+    return <ErrorState error={activity.error} name="Activity" />;
+  }
+  const { hours } = activity.data;
+  const spend = sumHours(hours, "usd");
+  return (
+    <Section
+      title="Health"
+      description="The last hour, and the last two days by the hour."
+    >
+      <Health
+        activity={activity.data}
+        openrouter={openrouter.data}
+        now={activity.dataUpdatedAt}
+      />
+      <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-2">
+        <ChartFrame
+          title="Documents per hour"
+          description="Found by ingest, captured with a body, processed by the model."
+          series={documentSeries}
+        >
+          <LineSeriesChart
+            data={hours}
+            x="hour"
+            series={documentSeries}
+            format={formatCount}
+            xFormat={formatHourTick}
+            labelFormat={formatHourStamp}
+          />
+        </ChartFrame>
+        <ChartFrame
+          title="Model spend per hour"
+          description={`${formatUsd(spend)} over 48 hours.`}
+          empty={
+            spend === 0 ? "Nothing spent in the last 48 hours." : undefined
+          }
+        >
+          <ColumnChart
+            data={hours}
+            x="hour"
+            series={[{ key: "usd", label: "Spend", color: "var(--series-1)" }]}
+            format={formatUsd}
+            xFormat={formatHourTick}
+            labelFormat={formatHourStamp}
+          />
+        </ChartFrame>
+      </div>
+    </Section>
+  );
+};
 
 const skipKindNames: Record<SkipKind, string> = {
   baseline: "listed before the first read",
@@ -255,6 +467,7 @@ const OverviewPage = () => {
           tone={processing?.live ? undefined : "alert"}
         />
       </dl>
+      <ActivitySection />
       <ProcessingSection status={processing} />
       <div className="grid gap-x-10 lg:grid-cols-2">
         <Section title={`Documents 24h · ${formatCount(totalDocs)}`}>

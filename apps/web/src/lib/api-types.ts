@@ -35,6 +35,10 @@ export type GatewayLog = NonNullable<Outputs["admin"]["calls"]["gatewayLog"]>;
 export type CallOutcome = NonNullable<
   Inputs["admin"]["calls"]["list"]["outcome"]
 >;
+export type CostReport = Outputs["admin"]["cost"];
+export type CostDay = CostReport["daily"][number];
+export type Activity = Outputs["admin"]["activity"];
+export type OpenRouterKey = NonNullable<Outputs["admin"]["openrouter"]>;
 export type SkipKind = Outputs["admin"]["overview"]["skipped"][number]["kind"];
 
 export type TrustLabel = NonNullable<ClaimRow["trustLabel"]>;

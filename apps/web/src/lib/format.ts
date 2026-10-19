@@ -45,6 +45,11 @@ const stampFmt = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
 });
+const dayKeyFmt = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
 const dayHeadingFmt = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
   day: "numeric",
@@ -107,6 +112,15 @@ export const formatStamp = (date: Date): string => stampFmt.format(date);
 export const formatDayHeading = (date: Date): string =>
   dayHeadingFmt.format(date);
 export const dayKey = (date: Date): string => date.toDateString();
+
+/** "19 Oct" for a UTC day as the database names it, "2026-10-19"; for chart axes. */
+export const formatDayKey = (day: string | number): string =>
+  dayKeyFmt.format(new Date(`${String(day)}T00:00:00Z`));
+/** An hour's start, in milliseconds, as a clock time ("14:00") and as a stamp ("19 Oct, 14:00"). */
+export const formatHourTick = (hour: string | number): string =>
+  clockFmt.format(Number(hour));
+export const formatHourStamp = (hour: string | number): string =>
+  stampFmt.format(Number(hour));
 
 export const formatRelative = (date: Date, now = Date.now()): string => {
   const diff = date.getTime() - now;

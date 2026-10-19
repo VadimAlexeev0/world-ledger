@@ -30,6 +30,16 @@
   --trust-contested: oklch(0.52 0.13 62);
   --trust-unverified: oklch(0.5 0.012 60);
   --trust-doubtful: oklch(0.49 0.17 25);
+
+  /* Chart series: inks of distinct hue at one weight, so no series reads as louder. */
+  --series-1: oklch(0.45 0.1 243);
+  --series-2: oklch(0.6 0.13 62);
+  --series-3: oklch(0.5 0.11 152);
+  --series-4: oklch(0.52 0.16 27);
+  --series-5: oklch(0.48 0.11 300);
+  --series-6: oklch(0.58 0.08 195);
+  --series-7: oklch(0.42 0.012 60);
+  --series-8: oklch(0.7 0.012 60);
 }
 
 .dark {
@@ -59,6 +69,15 @@
   --trust-contested: oklch(0.82 0.13 75);
   --trust-unverified: oklch(0.72 0.012 75);
   --trust-doubtful: oklch(0.74 0.15 25);
+
+  --series-1: oklch(0.74 0.1 243);
+  --series-2: oklch(0.8 0.12 75);
+  --series-3: oklch(0.76 0.12 152);
+  --series-4: oklch(0.72 0.15 27);
+  --series-5: oklch(0.74 0.1 300);
+  --series-6: oklch(0.78 0.08 195);
+  --series-7: oklch(0.86 0.012 85);
+  --series-8: oklch(0.6 0.012 75);
 }
 
 @theme inline {

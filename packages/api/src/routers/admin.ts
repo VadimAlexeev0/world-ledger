@@ -43,21 +43,21 @@ import {
   inArray,
   isNotNull,
   lt,
-  notLike,
   or,
   sql,
 } from "drizzle-orm";
 import { z } from "zod";
 
+import { measureDocumentCost } from "../document-cost";
 import { adminProcedure } from "../index";
 import { sourceStats } from "../source-stats";
+import { activityRouter } from "./activity";
 import { callsRouter } from "./calls";
 import { versionsRouter } from "./versions";
 
 const DAY_MS = 86_400_000;
 const PAGE = 50;
 const COST_DAYS = 14;
-const RECENT_RUNS = 20;
 
 const since = (days: number) => new Date(Date.now() - days * DAY_MS);
 
@@ -96,48 +96,6 @@ const CAPTURED_STATUSES = [
   "processed",
   "failed",
 ] as const;
-const RATE_DOCUMENTS = 200;
-const TRIAL_CALL = "%+trial-%";
-
-/**
- * What processing a captured document costs, measured: the spend since the oldest of the latest
- * triage calls, over the documents those calls judged (each document is triaged once, rejected
- * ones included). Event-level work that follows a document's own calls falls in the same span.
- * Trial calls are left out.
- */
-const measureDocumentCost = async (db: Database) => {
-  const triaged = await db
-    .select({ at: llmCall.createdAt })
-    .from(llmCall)
-    .where(
-      and(
-        eq(llmCall.stage, "triage"),
-        notLike(llmCall.promptVersion, TRIAL_CALL)
-      )
-    )
-    .orderBy(desc(llmCall.createdAt))
-    .limit(RATE_DOCUMENTS);
-  const from = triaged.at(-1)?.at;
-  if (!from) {
-    return null;
-  }
-  const [spend] = await db
-    .select({ usd: sql<number>`coalesce(sum(${llmCall.costUsd}), 0)` })
-    .from(llmCall)
-    .where(
-      and(
-        gte(llmCall.createdAt, from),
-        notLike(llmCall.promptVersion, TRIAL_CALL)
-      )
-    );
-  const usd = spend?.usd ?? 0;
-  return {
-    documents: triaged.length,
-    usd,
-    from,
-    perDocument: usd / triaged.length,
-  };
-};
 
 const note = z.string().max(500).nullish();
 
@@ -924,37 +882,6 @@ export const adminRouter = {
       };
     }),
 
-  cost: adminProcedure.handler(async ({ context: { db } }) => {
-    const [daily, recentErrors] = await Promise.all([
-      db
-        .select({
-          day: sql<string>`date(${llmCall.createdAt} / 1000, 'unixepoch')`,
-          stage: llmCall.stage,
-          model: llmCall.model,
-          effort: llmCall.effort,
-          calls: sql<number>`count(*)`,
-          usd: sql<number>`sum(${llmCall.costUsd})`,
-          inputTokens: sql<number>`sum(${llmCall.inputTokens})`,
-          outputTokens: sql<number>`sum(${llmCall.outputTokens})`,
-          cacheReadTokens: sql<number>`sum(${llmCall.cacheReadTokens})`,
-          cacheWriteTokens: sql<number>`sum(${llmCall.cacheWriteTokens})`,
-          outputChars: sql<number>`sum(${llmCall.outputChars})`,
-          latencyMs: sql<number>`avg(${llmCall.latencyMs})`,
-        })
-        .from(llmCall)
-        .where(gte(llmCall.createdAt, since(COST_DAYS)))
-        .groupBy(sql`1`, llmCall.stage, llmCall.model, llmCall.effort)
-        .orderBy(desc(sql`1`)),
-      db
-        .select()
-        .from(llmCall)
-        .where(sql`${llmCall.error} is not null`)
-        .orderBy(desc(llmCall.createdAt))
-        .limit(RECENT_RUNS),
-    ]);
-    return { daily, recentErrors };
-  }),
-
   ingest: adminProcedure.handler(({ context: { pipeline } }) =>
     pipeline("/internal/ingest")
   ),
@@ -987,6 +914,7 @@ export const adminRouter = {
   // The ledger version the site shows, named in the console.
   site: adminProcedure.handler(({ context: { site } }) => site),
 
+  ...activityRouter,
   calls: callsRouter,
   markers: markersRouter,
   corrections: correctionsRouter,
