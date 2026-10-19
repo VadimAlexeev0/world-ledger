@@ -67,9 +67,10 @@ const withHostFix = (url: string, src: SourceDefinition) => {
 const inSourceLanguage = (item: FeedItem, src: SourceDefinition) =>
   !item.language || item.language.startsWith(src.language);
 
-// A listing gives no dates, so on its first read every link on it looks new, though some are weeks
-// old. Those links are recorded as already listed rather than captured: the source starts from
-// the next one it lists.
+// The ledger starts at go-live, so what a source already lists when it is first read is recorded
+// rather than captured: two days of every feed at once would spend a day's budget on old news,
+// and a listing gives no dates, so its weeks-old links would look new. The source starts from
+// the next item it lists.
 const BASELINE_REASON = "Listed before the source was first read";
 
 const isFirstRead = async (db: Database, sourceId: string) => {
@@ -154,10 +155,7 @@ export const discoverSource = async (
   }
   const failure = failures.length > 0 ? failures.join("; ") : null;
 
-  const baseline =
-    listingPages[src.id] !== undefined &&
-    candidates.size > 0 &&
-    (await isFirstRead(db, src.id));
+  const baseline = candidates.size > 0 && (await isFirstRead(db, src.id));
   const rows = [...candidates.values()].map((row) =>
     baseline
       ? { ...row, status: "skipped" as const, failureReason: BASELINE_REASON }
