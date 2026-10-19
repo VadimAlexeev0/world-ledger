@@ -440,6 +440,7 @@ The estimate is 3–5 GB a year against the hard 10 GB cap:
 - The **stream** comes from a cursor over material updates, ordered by (time, ID). It is chronological, with filters by region, topic, entity and trust label.
 - `ledger.comingUp` lists scheduled events, soonest first, with the stream's filters, until the day they are due is out (or the week, month or year when that is all the reports give).
 - The other routers serve event, claim, thesis, entity and topic pages, the admin console (sources, markers, corrections, cost), and the labelling view.
+- **Sources** in the console: what each source brought in over the last day or week (found, captured, copies, scrape failures, waiting, processed, events reached and those no other source has, claims backed), a week drawn day by day, its last run, and the sources that need a look (a failed run, nothing new for two days, a third of items failing to scrape); by bloc, each bloc's share of what is captured and the events no other bloc has reported. Each source has a switch: a paused source (`source.paused`, which the registry sync leaves alone) is not read until resumed and leaves `/method`, while what it already found is still processed.
 - **FeedHub** only pings. Clients always re-read the data from the API.
 
 ### 7.5 Models and email

@@ -19,7 +19,6 @@ import {
 import {
   document,
   documentStatuses,
-  ingestRun,
   source,
 } from "@world-ledger/db/schema/ingest";
 import {
@@ -36,21 +35,11 @@ import {
   uncertaintyMarker,
 } from "@world-ledger/db/schema/ledger";
 import { newId } from "@world-ledger/ledger/ids";
-import {
-  and,
-  desc,
-  eq,
-  gte,
-  inArray,
-  lt,
-  max,
-  notLike,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, notLike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { adminProcedure } from "../index";
+import { sourceStats } from "../source-stats";
 
 const DAY_MS = 86_400_000;
 const PAGE = 50;
@@ -777,47 +766,33 @@ export const adminRouter = {
     };
   }),
 
-  sources: adminProcedure.handler(async ({ context: { db } }) => {
-    const day = since(1);
-    const latestRuns = db
-      .select({
-        sourceId: ingestRun.sourceId,
-        startedAt: max(ingestRun.startedAt).as("latest_started_at"),
-      })
-      .from(ingestRun)
-      .groupBy(ingestRun.sourceId)
-      .as("latest_run");
-    const [sources, counts, runs] = await Promise.all([
-      db.select().from(source).orderBy(source.name),
+  sources: {
+    list: adminProcedure.handler(({ context: { db } }) => sourceStats(db)),
+
+    // Every source by name, removed ones included, for filters.
+    options: adminProcedure.handler(({ context: { db } }) =>
       db
-        .select({
-          sourceId: document.sourceId,
-          status: document.status,
-          n: sql<number>`count(*)`,
-        })
-        .from(document)
-        .where(gte(document.discoveredAt, day))
-        .groupBy(document.sourceId, document.status),
-      // Each source's latest run; run IDs are random, so only the start time orders them.
-      db
-        .select({ run: ingestRun })
-        .from(ingestRun)
-        .innerJoin(
-          latestRuns,
-          and(
-            eq(latestRuns.sourceId, ingestRun.sourceId),
-            eq(latestRuns.startedAt, ingestRun.startedAt)
-          )
-        ),
-    ]);
-    return sources.map((s) => ({
-      ...s,
-      lastRun: runs.find((r) => r.run.sourceId === s.id)?.run ?? null,
-      documents: Object.fromEntries(
-        counts.filter((c) => c.sourceId === s.id).map((c) => [c.status, c.n])
-      ),
-    }));
-  }),
+        .select({ id: source.id, name: source.name })
+        .from(source)
+        .orderBy(source.name)
+    ),
+
+    // The admin's switch for a source: paused, it is not read until resumed; what it already found
+    // is still fetched and processed.
+    setPaused: adminProcedure
+      .input(z.object({ sourceId: z.string(), paused: z.boolean() }))
+      .handler(async ({ context: { db }, input }) => {
+        const [row] = await db
+          .update(source)
+          .set({ paused: input.paused })
+          .where(eq(source.id, input.sourceId))
+          .returning({ name: source.name, paused: source.paused });
+        if (!row) {
+          throw new ORPCError("NOT_FOUND", { message: "No such source" });
+        }
+        return row;
+      }),
+  },
 
   // Inflow per source over a window, priced at the measured cost of processing a document: the
   // owner's sizing of the budget before processing is switched on (2026-10-18). Documents count

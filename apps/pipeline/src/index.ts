@@ -206,9 +206,16 @@ const runIngest = async (env: Env, scheduledTime?: number) => {
   await syncSources(env);
   const db = createDb(env);
   const renderPage = createRenderPage(env.BROWSER);
+  const pausedRows = await db
+    .select({ id: source.id })
+    .from(source)
+    .where(eq(source.paused, true));
+  const paused = new Set(pausedRows.map((row) => row.id));
   const due = sources.filter(
     (definition) =>
-      definition.active !== false && isDue(definition, scheduledTime)
+      definition.active !== false &&
+      !paused.has(definition.id) &&
+      isDue(definition, scheduledTime)
   );
   const [discovered, stranded] = await Promise.all([
     Promise.all(
