@@ -16,6 +16,8 @@ export interface Services {
 }
 
 export const hasLlm = (env: Env): boolean => env.ANTHROPIC_API_KEY.length > 0;
+export const hasOpenRouter = (env: Env): boolean =>
+  env.OPENROUTER_API_KEY.length > 0;
 
 // The switch for unattended spend: when off, nothing starts processing a document on its own.
 // Admin actions (processing chosen documents or the backlog, evaluation runs, corrections) still

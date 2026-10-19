@@ -51,6 +51,7 @@ import {
   versionEnvs,
 } from "./ledger-env";
 import { addMarker } from "./markers";
+import { openRouterKey } from "./openrouter";
 import { EUROPE } from "./placement";
 import {
   backlogCounts,
@@ -59,7 +60,12 @@ import {
   startBacklog,
 } from "./process/backlog";
 import { errorMessage, isFinalLlmError, isRefusal } from "./refusal";
-import { autoProcessing, createServices, hasLlm } from "./services";
+import {
+  autoProcessing,
+  createServices,
+  hasLlm,
+  hasOpenRouter,
+} from "./services";
 import { assessClaims } from "./tasks/assess";
 import {
   OPTIONAL_BUDGET_SHARE,
@@ -489,6 +495,37 @@ const reprocess = async (env: Env, documentId: string) => {
 // The server names the version an admin action is for: the one the site shows.
 const LEDGER_HEADER = "x-ledger";
 
+const pipelineStatus = async (env: Env) => {
+  const services = createServices(env);
+  const [live, backlog, spent] = await Promise.all([
+    isLiveProcessing(services.db),
+    backlogCounts(services.db),
+    spentToday(services),
+  ]);
+  return {
+    live,
+    key: hasLlm(env),
+    openrouter: hasOpenRouter(env),
+    backlog,
+    budget: { limit: dailyBudget(services), spent },
+  };
+};
+
+// Admin routes that act on one version and need nothing from the request but its body.
+const versionRoutes: Record<
+  string,
+  (env: Env, body: Record<string, unknown>) => Promise<unknown>
+> = {
+  "/internal/status": pipelineStatus,
+  "/internal/openrouter": openRouterKey,
+  "/internal/backlog": startBacklog,
+  "/internal/dedupe": (env) => runDedupe(createServices(env)),
+  "/internal/corrections": applyCorrection,
+  "/internal/evals/propose": async (env) => ({
+    documents: await proposeBundles(createServices(env)),
+  }),
+};
+
 const handleInternal = async (
   request: Request,
   baseEnv: Env
@@ -523,38 +560,16 @@ const handleInternal = async (
   ) {
     return reprocess(env, body.documentId);
   }
-  if (pathname === "/internal/status") {
-    const services = createServices(env);
-    const [live, backlog, spent] = await Promise.all([
-      isLiveProcessing(services.db),
-      backlogCounts(services.db),
-      spentToday(services),
-    ]);
-    return json({
-      live,
-      key: hasLlm(env),
-      backlog,
-      budget: { limit: dailyBudget(services), spent },
-    });
+  const route = versionRoutes[pathname];
+  if (route) {
+    return json(await route(env, body));
   }
   if (pathname === "/internal/live" && typeof body.on === "boolean") {
     await setLiveProcessing(createDb(env), body.on);
     return json({ live: body.on });
   }
-  if (pathname === "/internal/backlog") {
-    return json(await startBacklog(env));
-  }
   if (pathname === "/internal/process" && Array.isArray(body.documentIds)) {
     return json(await processChosen(env, body.documentIds));
-  }
-  if (pathname === "/internal/dedupe") {
-    return json(await runDedupe(createServices(env)));
-  }
-  if (pathname === "/internal/corrections") {
-    return json(await applyCorrection(env, body));
-  }
-  if (pathname === "/internal/evals/propose") {
-    return json({ documents: await proposeBundles(createServices(env)) });
   }
   if (
     pathname === "/internal/evals/run" &&

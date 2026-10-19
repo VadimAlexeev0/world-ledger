@@ -172,6 +172,9 @@ export const pipeline = Cloudflare.Worker(
             ? mockLlmUrl.value
             : Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/anthropic`,
         ANTHROPIC_API_KEY: optionalSecret("ANTHROPIC_API_KEY"),
+        // Versions that run on OpenRouter models (AGENTIC-PLAN §3), through the same gateway.
+        OPENROUTER_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/openrouter`,
+        OPENROUTER_API_KEY: optionalSecret("OPENROUTER_API_KEY"),
         OWNER_EMAIL: Config.String("OWNER_EMAIL"),
         DIGEST_SENDER,
         WEB_URL: domains

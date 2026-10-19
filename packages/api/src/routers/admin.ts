@@ -61,6 +61,8 @@ type SkipKind = "baseline" | "copy" | "triage" | "expired";
 export interface PipelineStatus {
   live: boolean;
   key: boolean;
+  // Whether the OpenRouter key is set; never its value.
+  openrouter: boolean;
   backlog: {
     // Captured, not yet claimed; `expiring` of them would expire when live processing goes on.
     waiting: number;
