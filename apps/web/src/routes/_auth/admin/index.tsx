@@ -104,12 +104,8 @@ const ProcessingSection = ({ status }: { status: PipelineStatus }) => {
         </div>
       }
     >
-      <dl className="grid grid-cols-2 gap-y-6 sm:grid-cols-5">
-        <Figure
-          label="Live processing"
-          value={live ? "On" : "Off"}
-          tone={live ? undefined : "alert"}
-        />
+      {/* Live processing's state is in the strip above. */}
+      <dl className="grid grid-cols-2 gap-y-6 sm:grid-cols-4">
         <Figure label="Captured, waiting" value={formatCount(counts.waiting)} />
         <Figure
           label="Older than a day"
