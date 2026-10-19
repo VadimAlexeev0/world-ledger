@@ -118,16 +118,6 @@ describe("desk trims", () => {
 });
 
 describe("isPaywalled", () => {
-  it("recognizes The Standard's premium teaser", () => {
-    const teaser =
-      "The scramble for the position of Deputy President is gaining momentum.\nPremium Article\nGet Full Access for Ksh299/Week.\nContinue Reading →";
-    expect(isPaywalled("standard", teaser)).toBe(true);
-    expect(isPaywalled("standard", "Kenya confirms third Ebola case.")).toBe(
-      false
-    );
-    expect(isPaywalled("dawn", teaser)).toBe(false);
-  });
-
   it("recognizes a Substack post kept to paying subscribers", () => {
     expect(
       isPaywalled(

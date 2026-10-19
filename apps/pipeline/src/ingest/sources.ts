@@ -96,20 +96,6 @@ export const sources: SourceDefinition[] = [
     feeds: ["https://www.france24.com/en/rss"],
   },
   {
-    id: "spiegel",
-    name: "Der Spiegel",
-    homepage: "https://www.spiegel.de",
-    kind: "outlet",
-    originGroup: "de-spiegel",
-    bloc: "west",
-    country: "DE",
-    language: "de",
-    feeds: [
-      "https://www.spiegel.de/ausland/index.rss",
-      "https://www.spiegel.de/politik/deutschland/index.rss",
-    ],
-  },
-  {
     id: "kyivindependent",
     name: "The Kyiv Independent",
     homepage: "https://kyivindependent.com",
@@ -551,21 +537,6 @@ export const sources: SourceDefinition[] = [
     country: "CO",
     language: "es",
     feeds: ["https://www.eltiempo.com/rss/colombia.xml"],
-  },
-  {
-    id: "standard",
-    name: "The Standard",
-    homepage: "https://www.standardmedia.co.ke",
-    kind: "outlet",
-    originGroup: "ke-standard",
-    bloc: "africa",
-    country: "KE",
-    language: "en",
-    // The headlines feed lags by days; the politics and business desks are current.
-    feeds: [
-      "https://www.standardmedia.co.ke/rss/politics.php",
-      "https://www.standardmedia.co.ke/rss/business.php",
-    ],
   },
   {
     id: "africanews",
@@ -1165,13 +1136,6 @@ export const sourceTrims: Record<string, SourceTrim> = {
   },
   // Its feed names some articles without their slug, a link that redirects to itself.
   thehindu: { skipPath: /\/\/article\d+\.ece$/u },
-  // A SPIEGEL+ article shows only its offer box.
-  spiegel: { paywall: /^Diesen Artikel weiterlesen mit SPIEGEL\+/mu },
-  // Premium politics analysis shows one lead sentence; its news stories stay free.
-  standard: {
-    paywall: /Premium Article\s+Get Full Access/u,
-    strip: ".subscribe-mid-art",
-  },
   // The world desk relays other outlets' news; Russian positions sit on the politics and defense desks.
   tass: { skipPath: /^\/(?:world|society|sport|culture)\//u },
   // Front and Taiwan pages are its own reporting; world and business pages relay agencies.
