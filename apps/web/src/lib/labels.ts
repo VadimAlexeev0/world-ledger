@@ -1,4 +1,5 @@
 import type {
+  ClaimRelationRow,
   CorrectionKind,
   DocumentStatus,
   EventUpdateKind,
@@ -62,6 +63,14 @@ export const standings = [
 
 export type Standing = (typeof standings)[number]["id"];
 
+/** What each standing means, beside its heading and on the method page. */
+export const standingNotes: Record<Standing, string> = {
+  established: "Backed by independent sources.",
+  disputed: "Disputed by a party in a position to know.",
+  single: "Resting on a single source, or not yet assessed.",
+  doubtful: "Weak or contradicted.",
+};
+
 export const standingOf = (label: TrustLabel | null): Standing =>
   standings.find((s) =>
     (s.labels as readonly (TrustLabel | null)[]).includes(label)
@@ -116,9 +125,16 @@ export const markerReaderText: Record<MarkerKind, string | null> = {
     "A high-impact claim here rests on a single source.",
   label_flapping: "A claim's label has changed repeatedly.",
   ambiguous_entity: "A named party could not be identified with certainty.",
-  broken_provenance: "A quote could not be verified against its source.",
+  broken_provenance: "Part of the account rests only on unnamed sources.",
   stage_failure: null,
   refusal: null,
+};
+
+// How one claim bears on another, in a reader's words.
+export const relationNames: Record<ClaimRelationRow["kind"], string> = {
+  contradicts: "contradicts",
+  competes: "rival account",
+  refines: "refines",
 };
 
 export const stanceNames: Record<Stance, string> = {
@@ -156,7 +172,7 @@ export const markerKindOrder = Object.keys(markerKindNames) as MarkerKind[];
 
 export const documentStatusNames: Record<DocumentStatus, string> = {
   discovered: "Discovered",
-  fetched: "Fetched",
+  fetched: "Captured",
   queued: "In backlog",
   scrape_failed: "Scrape failed",
   processing: "Processing",

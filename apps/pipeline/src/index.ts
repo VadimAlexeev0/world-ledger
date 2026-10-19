@@ -3,6 +3,7 @@ import { evalRun, evalStages } from "@world-ledger/db/schema/eval";
 import type { EvalStage } from "@world-ledger/db/schema/eval";
 import { document, source } from "@world-ledger/db/schema/ingest";
 import { eventDocument } from "@world-ledger/db/schema/ledger";
+import { isLiveProcessing, setLiveProcessing } from "@world-ledger/db/settings";
 import { newId } from "@world-ledger/ledger/ids";
 import { PLAN_VERSION } from "@world-ledger/ledger/plan";
 import { TRUST_RULES_VERSION } from "@world-ledger/ledger/trust";
@@ -22,7 +23,7 @@ import {
 import { applyCorrection } from "./corrections";
 import { proposeBundles } from "./evals/run";
 import { captureDocument, markScrapeFailed } from "./ingest/capture";
-import { discoverSource } from "./ingest/discover";
+import { discoverSource, pruneIngestRuns } from "./ingest/discover";
 import { MAX_FETCH_ATTEMPTS } from "./ingest/fetch-queue";
 import type { FetchMessage } from "./ingest/fetch-queue";
 import { pruneSketches } from "./ingest/near-duplicate";
@@ -39,9 +40,13 @@ import {
 } from "./process/backlog";
 import { errorMessage, isFinalLlmError, isRefusal } from "./refusal";
 import { autoProcessing, createServices, hasLlm } from "./services";
-import { isLiveProcessing, setLiveProcessing } from "./settings";
 import { assessClaims } from "./tasks/assess";
-import { OPTIONAL_BUDGET_SHARE, isOverBudget } from "./tasks/budget";
+import {
+  OPTIONAL_BUDGET_SHARE,
+  dailyBudget,
+  isOverBudget,
+  spentToday,
+} from "./tasks/budget";
 import { runDedupe } from "./tasks/dedupe";
 import { sendMarkerDigest } from "./tasks/digest";
 import { taskTarget } from "./tasks/messages";
@@ -211,6 +216,7 @@ const runIngest = async (env: Env, scheduledTime?: number) => {
     ),
     findStrandedDocuments(db),
     pruneSketches(db),
+    pruneIngestRuns(db),
   ]);
   await enqueueFetch(env, [...discovered.flat(), ...stranded]);
   await startUnprocessed(env);
@@ -394,11 +400,17 @@ const handleInternal = async (
     return json({ ok: true });
   }
   if (pathname === "/internal/status") {
-    const db = createDb(env);
+    const services = createServices(env);
+    const [live, backlog, spent] = await Promise.all([
+      isLiveProcessing(services.db),
+      backlogCounts(services.db),
+      spentToday(services),
+    ]);
     return json({
-      live: await isLiveProcessing(db),
+      live,
       key: hasLlm(env),
-      backlog: await backlogCounts(db),
+      backlog,
+      budget: { limit: dailyBudget(services), spent },
     });
   }
   if (pathname === "/internal/live" && typeof body.on === "boolean") {

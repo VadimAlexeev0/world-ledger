@@ -1,3 +1,4 @@
+import { labelOverrideFor } from "@world-ledger/db/label-override";
 import { source } from "@world-ledger/db/schema/ingest";
 import {
   assessment,
@@ -32,7 +33,6 @@ import type { AssessClaimInput } from "@world-ledger/llm/prompts/assess";
 import { and, desc, eq, gte, inArray, isNull, ne, or, sql } from "drizzle-orm";
 
 import { sha256 } from "../ingest/url";
-import { labelOverrideFor } from "../label-override";
 import { addMarker } from "../markers";
 import type { Services } from "../services";
 import { THESIS_SETTLE_SECONDS, enqueueTasks } from "./messages";

@@ -4,7 +4,13 @@ import { ChevronDownIcon, FlameIcon } from "lucide-react";
 
 import type { AssertionRow, ClaimRelationRow, ClaimRow } from "@/lib/api-types";
 import { dayKey, formatEventTime, humanize, plural } from "@/lib/format";
-import { modalityNames, standingOf, standings } from "@/lib/labels";
+import {
+  modalityNames,
+  relationNames,
+  standingNotes,
+  standingOf,
+  standings,
+} from "@/lib/labels";
 
 import { AssertionItem } from "./assertion";
 import { TrustBadge } from "./trust-badge";
@@ -134,7 +140,7 @@ const ClaimItem = ({
   eventDay: string;
   number: number;
   assertions: AssertionRow[];
-  related: { id: string; kind: string }[];
+  related: { id: string; kind: ClaimRelationRow["kind"] }[];
   numbers: Map<string, number>;
   open: boolean;
   onToggle: () => void;
@@ -216,7 +222,7 @@ const ClaimItem = ({
                     : "text-muted-foreground"
                 )}
               >
-                {r.kind} {numbers.get(r.id) ?? ""}
+                {relationNames[r.kind]} {numbers.get(r.id) ?? ""}
               </a>
             ))}
           </div>
@@ -229,13 +235,6 @@ const ClaimItem = ({
       ) : null}
     </li>
   );
-};
-
-const standingNotes: Record<(typeof standings)[number]["id"], string> = {
-  established: "Backed by independent sources.",
-  disputed: "Disputed by a party in a position to know.",
-  single: "Resting on a single source, or not yet assessed.",
-  doubtful: "Weak or contradicted.",
 };
 
 /**

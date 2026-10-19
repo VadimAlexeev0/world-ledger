@@ -1,6 +1,7 @@
-import type { Database } from "@world-ledger/db";
-import { setting } from "@world-ledger/db/schema/app";
 import { eq } from "drizzle-orm";
+
+import type { Database } from "./index";
+import { setting } from "./schema/app";
 
 // The owner's switch for unattended spend, flipped in the admin console (§6.9). Off by default:
 // a new stage processes nothing on its own until the owner turns it on.

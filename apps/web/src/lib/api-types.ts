@@ -21,7 +21,10 @@ export type BriefingItem = Outputs["ledger"]["briefing"][number];
 export type ReportRow = EventDetail["reports"][number];
 export type TopicDetail = Outputs["ledger"]["topic"];
 export type TopicLink = TopicDetail["links"][number];
-export type PipelineStatus = Outputs["admin"]["overview"]["processing"];
+export type PipelineStatus = NonNullable<
+  Outputs["admin"]["overview"]["processing"]
+>;
+export type SkipKind = Outputs["admin"]["overview"]["skipped"][number]["kind"];
 
 export type TrustLabel = NonNullable<ClaimRow["trustLabel"]>;
 export type Stance = AssertionRow["stance"];
@@ -45,6 +48,6 @@ export type LabelStatus = Inputs["admin"]["evals"]["saveLabel"]["status"];
 export type StreamFilters = Omit<Inputs["ledger"]["stream"], "cursor">;
 export type EventUpdateKind = StreamItem["update"]["kind"];
 export type CorrectionKind =
-  Outputs["admin"]["corrections"]["list"][number]["kind"];
+  Outputs["admin"]["corrections"]["list"]["items"][number]["kind"];
 export type EntityType = EntityDetail["entity"]["type"];
 export type SourceKind = ReportRow["kind"];

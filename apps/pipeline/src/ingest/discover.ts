@@ -1,6 +1,7 @@
 import type { Database } from "@world-ledger/db";
+import { BASELINE_REASON } from "@world-ledger/db/reasons";
 import { document, ingestRun } from "@world-ledger/db/schema/ingest";
-import { eq } from "drizzle-orm";
+import { eq, lt } from "drizzle-orm";
 
 import type { RenderPage } from "./capture";
 import { parseFeed, parseListing } from "./feed";
@@ -71,7 +72,15 @@ const inSourceLanguage = (item: FeedItem, src: SourceDefinition) =>
 // rather than captured: two days of every feed at once would spend a day's budget on old news,
 // and a listing gives no dates, so its weeks-old links would look new. The source starts from
 // the next item it lists.
-const BASELINE_REASON = "Listed before the source was first read";
+
+// A source's health needs only its recent runs; kept whole, the log grows by about 24,000 rows a day.
+const RUN_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
+
+export const pruneIngestRuns = async (db: Database) => {
+  await db
+    .delete(ingestRun)
+    .where(lt(ingestRun.startedAt, new Date(Date.now() - RUN_RETENTION_MS)));
+};
 
 const isFirstRead = async (db: Database, sourceId: string) => {
   const [seen] = await db

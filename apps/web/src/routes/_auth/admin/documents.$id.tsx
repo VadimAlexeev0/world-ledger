@@ -198,14 +198,18 @@ const DocumentPage = () => {
                 Process
               </Button>
             ) : null}
-            <Button
-              size="sm"
-              onClick={() => reprocess.mutate({ documentId: doc.id })}
-              disabled={reprocess.isPending || !doc.bodyKey}
-            >
-              <RotateCcwIcon aria-hidden="true" />
-              Reprocess
-            </Button>
+            {/* Only a document that ended short of the ledger can run again (§6.8). */}
+            {(doc.status === "failed" || doc.status === "skipped") &&
+            doc.bodyKey ? (
+              <Button
+                size="sm"
+                onClick={() => reprocess.mutate({ documentId: doc.id })}
+                disabled={reprocess.isPending}
+              >
+                <RotateCcwIcon aria-hidden="true" />
+                Reprocess
+              </Button>
+            ) : null}
           </>
         }
       />

@@ -46,6 +46,7 @@ import { sha256 } from "../ingest/url";
 import { addMarker } from "../markers";
 import type { Services } from "../services";
 import { ASSESS_SETTLE_SECONDS, enqueueTasks } from "../tasks/messages";
+import { eventOriginGroups } from "./counts";
 import type { PendingItem } from "./rpc";
 import { buildPlan, unlinkedClaims } from "./write-plan";
 import type { PlanInput, Relink } from "./write-plan";
@@ -534,7 +535,7 @@ const buildWrite = async (ctx: WriteContext): Promise<Write> => {
   statements.push(
     db.run(sql`update event set
       document_count = (select count(distinct document_id) from event_document where event_id = ${eventId}),
-      origin_group_count = (select count(distinct a.origin_group) from assertion a join claim c on c.id = a.claim_id where c.event_id = ${eventId})
+      origin_group_count = ${eventOriginGroups(eventId)}
       where id = ${eventId}`),
     db.insert(eventUpdate).values({
       id: newId("up"),

@@ -15,7 +15,12 @@ export const BlocMap = ({
 }) => {
   const covered = new Set(blocs);
   return (
-    <span className={cn("inline-flex items-center gap-[3px]", className)}>
+    <span
+      className={cn(
+        "inline-flex max-w-full flex-wrap items-center gap-[3px]",
+        className
+      )}
+    >
       <span className="sr-only">
         Reported from{" "}
         {sortBlocs(blocs).map(blocName).join(", ") || "no bloc yet"}

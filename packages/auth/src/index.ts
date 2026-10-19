@@ -28,6 +28,8 @@ export type SendMail = (mail: Mail) => Promise<void>;
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
+const SESSION_CACHE_SECONDS = 5 * 60;
+
 export const createAuth = (
   env: AuthConfig,
   database: Database,
@@ -74,6 +76,9 @@ export const createAuth = (
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
     rateLimit: { storage: "database" },
+    // A signed cookie spares a database read on every request; a revoked session or changed role
+    // takes effect within this window.
+    session: { cookieCache: { enabled: true, maxAge: SESSION_CACHE_SECONDS } },
     advanced: {
       // Stages sharing the parent domain must not read each other's sessions.
       cookiePrefix: env.AUTH_COOKIE_PREFIX || undefined,

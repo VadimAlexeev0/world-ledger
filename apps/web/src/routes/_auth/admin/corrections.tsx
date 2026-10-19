@@ -39,11 +39,11 @@ const CorrectionsPage = () => {
       {corrections.isError ? (
         <EmptyState title="Corrections unavailable" />
       ) : null}
-      {corrections.data?.length === 0 ? (
+      {corrections.data?.items.length === 0 ? (
         <EmptyState title="No corrections" />
       ) : null}
       <ol className="divide-y">
-        {corrections.data?.map((c) => (
+        {corrections.data?.items.map((c) => (
           <li
             key={c.id}
             className="grid gap-x-4 py-3 sm:grid-cols-[8rem_minmax(0,1fr)]"
@@ -59,7 +59,11 @@ const CorrectionsPage = () => {
                 <span className="smallcaps text-[10px]">
                   {correctionKindNames[c.kind]}
                 </span>
-                <TargetLink type={c.targetType} id={c.targetId} />
+                <TargetLink
+                  type={c.targetType}
+                  id={c.targetId}
+                  title={corrections.data.titles[c.targetId]}
+                />
               </p>
               {c.note ? (
                 <p className="font-display mt-1 text-sm italic">{c.note}</p>

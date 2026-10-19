@@ -34,7 +34,41 @@ const searchSchema = z.object({
     .optional(),
 });
 
-const MarkerItem = ({ marker }: { marker: MarkerRow }) => {
+// Merging rewrites two events, so the owner sees which one stays.
+const confirmMerge = (from: string, into: string): boolean =>
+  // oxlint-disable-next-line no-alert -- confirmation before an irreversible correction
+  window.confirm(
+    `Merge “${from}” into “${into}”? Its reports and claims move to “${into}”, which stays.`
+  );
+
+const LinkedEvent = ({
+  label,
+  id,
+  titles,
+}: {
+  label: string;
+  id: string;
+  titles: Record<string, string>;
+}) => (
+  <p className="text-muted-foreground mt-1 text-xs">
+    {label}:{" "}
+    <Link
+      to="/events/$id"
+      params={{ id }}
+      className="text-foreground hover:underline"
+    >
+      {titles[id] ?? id}
+    </Link>
+  </p>
+);
+
+const MarkerItem = ({
+  marker,
+  titles,
+}: {
+  marker: MarkerRow;
+  titles: Record<string, string>;
+}) => {
   const id = useId();
   const queryClient = useQueryClient();
   const [note, setNote] = useState("");
@@ -93,7 +127,11 @@ const MarkerItem = ({ marker }: { marker: MarkerRow }) => {
           <span className="smallcaps text-trust-contested text-[10px]">
             {markerKindNames[marker.kind]}
           </span>
-          <TargetLink type={marker.targetType} id={marker.targetId} />
+          <TargetLink
+            type={marker.targetType}
+            id={marker.targetId}
+            title={titles[marker.targetId]}
+          />
           <time
             dateTime={marker.createdAt.toISOString()}
             className="text-muted-foreground font-mono text-[11px]"
@@ -102,17 +140,15 @@ const MarkerItem = ({ marker }: { marker: MarkerRow }) => {
           </time>
         </p>
         <p className="mt-1 text-sm">{marker.message}</p>
-        {otherEventId || alternativeEventId ? (
-          <p className="text-muted-foreground mt-1 font-mono text-[11px]">
-            {otherEventId ? "other " : "alternative "}
-            <Link
-              to="/events/$id"
-              params={{ id: otherEventId ?? alternativeEventId ?? "" }}
-              className="text-foreground hover:underline"
-            >
-              {otherEventId ?? alternativeEventId}
-            </Link>
-          </p>
+        {otherEventId ? (
+          <LinkedEvent label="Other event" id={otherEventId} titles={titles} />
+        ) : null}
+        {alternativeEventId ? (
+          <LinkedEvent
+            label="Alternative event"
+            id={alternativeEventId}
+            titles={titles}
+          />
         ) : null}
         {extra.length > 0 ? (
           <details className="mt-1 text-[11px]">
@@ -144,15 +180,22 @@ const MarkerItem = ({ marker }: { marker: MarkerRow }) => {
               <Button
                 size="sm"
                 disabled={busy}
-                onClick={() =>
-                  merge.mutate({
-                    fromEventId: marker.targetId,
-                    intoEventId: otherEventId,
-                    note: note.trim() || null,
-                  })
-                }
+                onClick={() => {
+                  if (
+                    confirmMerge(
+                      titles[marker.targetId] ?? marker.targetId,
+                      titles[otherEventId] ?? otherEventId
+                    )
+                  ) {
+                    merge.mutate({
+                      fromEventId: marker.targetId,
+                      intoEventId: otherEventId,
+                      note: note.trim() || null,
+                    });
+                  }
+                }}
               >
-                Merge
+                Merge into other
               </Button>
             ) : null}
             {alternativeEventId && marker.kind === "ambiguous_event_match" ? (
@@ -217,6 +260,10 @@ const MarkersPage = () => {
     })
   );
   const items = markers.data?.pages.flatMap((p) => p.items) ?? [];
+  const titles = Object.assign(
+    {},
+    ...(markers.data?.pages.map((p) => p.titles) ?? [])
+  ) as Record<string, string>;
 
   return (
     <>
@@ -277,7 +324,7 @@ const MarkersPage = () => {
       ) : null}
       <ol className="divide-y border-t">
         {items.map((marker) => (
-          <MarkerItem key={marker.id} marker={marker} />
+          <MarkerItem key={marker.id} marker={marker} titles={titles} />
         ))}
       </ol>
       {markers.hasNextPage ? (

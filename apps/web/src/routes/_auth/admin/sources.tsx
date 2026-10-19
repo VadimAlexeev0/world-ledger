@@ -27,8 +27,13 @@ const COLUMNS: { status: DocumentStatus; label: string; bad?: boolean }[] = [
   { status: "failed", label: "Failed", bad: true },
 ];
 
+// Runs every few minutes; the counts keep up without a reload.
+const REFRESH_MS = 60_000;
+
 const SourcesPage = () => {
-  const sources = useQuery(orpc.admin.sources.queryOptions());
+  const sources = useQuery(
+    orpc.admin.sources.queryOptions({ refetchInterval: REFRESH_MS })
+  );
   return (
     <>
       <AdminTitle title="Sources" />

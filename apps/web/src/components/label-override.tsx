@@ -14,21 +14,22 @@ import Field from "./field";
 
 const CLEAR = "__clear";
 
-/** Owner override of a rules-derived label (D21); clearing it hands the label back to the rules. */
+/**
+ * Owner override of a rules-derived label (D21); clearing it hands the label back to the rules.
+ * Nothing is chosen at first, so Apply never pins the current label by accident.
+ */
 const LabelOverride = ({
   targetType,
   targetId,
-  current,
+  override: active,
 }: {
   targetType: "claim" | "thesis";
   targetId: string;
-  current: TrustLabel | null;
+  override: TrustLabel | null;
 }) => {
   const id = useId();
   const queryClient = useQueryClient();
-  const [value, setValue] = useState<string>(
-    current ?? trustLabelOrder[0] ?? ""
-  );
+  const [value, setValue] = useState("");
   const [note, setNote] = useState("");
   const override = useMutation(
     orpc.admin.corrections.overrideLabel.mutationOptions({
@@ -37,6 +38,7 @@ const LabelOverride = ({
         toast.success(
           value === CLEAR ? "Override cleared" : "Label overridden"
         );
+        setValue("");
         setNote("");
       },
       onError: (error) => toast.error(error.message),
@@ -55,6 +57,11 @@ const LabelOverride = ({
         });
       }}
     >
+      <p className="text-muted-foreground text-xs">
+        {active
+          ? `You set this to ${trustLabelNames[active]}; the rules no longer change it.`
+          : "Set by the rules."}
+      </p>
       <Field label="Label" htmlFor={`${id}-label`}>
         <NativeSelect
           id={`${id}-label`}
@@ -62,12 +69,15 @@ const LabelOverride = ({
           onChange={(e) => setValue(e.target.value)}
           className="w-full"
         >
+          <option value="" disabled>
+            Choose a label
+          </option>
           {trustLabelOrder.map((label) => (
-            <option key={label} value={label}>
+            <option key={label} value={label} disabled={label === active}>
               {trustLabelNames[label]}
             </option>
           ))}
-          <option value={CLEAR}>Clear override</option>
+          {active ? <option value={CLEAR}>Clear override</option> : null}
         </NativeSelect>
       </Field>
       <Field label="Note" htmlFor={`${id}-note`}>
@@ -80,7 +90,7 @@ const LabelOverride = ({
       <Button
         type="submit"
         size="sm"
-        disabled={override.isPending}
+        disabled={value === "" || override.isPending}
         className="w-full"
       >
         {override.isPending ? "Saving" : "Apply"}

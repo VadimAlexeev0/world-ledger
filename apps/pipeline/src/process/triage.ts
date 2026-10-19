@@ -1,3 +1,4 @@
+import { TRIAGE_REASON_PREFIX } from "@world-ledger/db/reasons";
 import { document } from "@world-ledger/db/schema/ingest";
 import { triageSchema } from "@world-ledger/ledger/stages";
 import type { Triage } from "@world-ledger/ledger/stages";
@@ -45,8 +46,8 @@ export const isAdmitted = (triage: Triage): boolean =>
 
 const skipReason = (triage: Triage): string =>
   triage.newsworthy
-    ? `triage: low impact: ${triage.reason}`
-    : `triage: ${triage.reason}`;
+    ? `${TRIAGE_REASON_PREFIX} low impact: ${triage.reason}`
+    : `${TRIAGE_REASON_PREFIX} ${triage.reason}`;
 
 /** Keeps the verdict; a document triage does not admit ends skipped. */
 export const recordTriage = async (

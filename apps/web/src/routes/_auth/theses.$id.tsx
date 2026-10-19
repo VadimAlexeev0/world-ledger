@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { cn } from "@world-ledger/ui/lib/utils";
+import { ChevronDownIcon } from "lucide-react";
 
 import AssessmentHistory from "@/components/assessment-history";
 import EmptyState, { ErrorState } from "@/components/empty-state";
@@ -90,7 +91,7 @@ const ThesisPage = () => {
       </Page>
     );
   }
-  const { thesis, evidence, assessments, markers } = query.data;
+  const { thesis, evidence, assessments, markers, override } = query.data;
   return (
     <Page>
       <PageHeader
@@ -129,16 +130,24 @@ const ThesisPage = () => {
           </div>
         )}
       </Section>
-      <Section title="Assessment history">
+      {/* Folded, as on the claim page: the current assessment is already above. */}
+      <details className="group mt-12">
+        <summary className="smallcaps border-rule flex cursor-pointer list-none items-center justify-between border-b pb-1">
+          Assessment record · {assessments.length}
+          <ChevronDownIcon
+            aria-hidden="true"
+            className="size-4 transition-transform group-open:rotate-180"
+          />
+        </summary>
         <AssessmentHistory assessments={assessments} />
-      </Section>
+      </details>
       {isAdmin ? (
         <Section title="Override label">
           <div className="max-w-xs">
             <LabelOverride
               targetType="thesis"
               targetId={thesis.id}
-              current={thesis.trustLabel}
+              override={override}
             />
           </div>
         </Section>

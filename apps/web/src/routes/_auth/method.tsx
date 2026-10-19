@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 import { BlocMap } from "@/components/coverage";
 import { Page, PageHeader } from "@/components/page";
-import { TrustBadge } from "@/components/trust-badge";
+import { StandingMark, TrustBadge } from "@/components/trust-badge";
 import { countryName, languageName } from "@/lib/format";
 import {
   PENDING_MEANING,
@@ -13,7 +13,10 @@ import {
   blocOrder,
   sortBlocs,
   sourceKindNames,
+  standingNotes,
+  standings,
   trustLabelMeanings,
+  trustLabelNames,
   trustLabelOrder,
 } from "@/lib/labels";
 import { orpc } from "@/utils/orpc";
@@ -130,6 +133,34 @@ const MethodPage = () => (
           </div>
         </dl>
         <p className="text-muted-foreground text-sm">{SELF_ATTESTED_NOTE}</p>
+        <p>
+          An event groups its claims by <strong>standing</strong>, and marks
+          each statement of what we know by the standing of the claims it cites:
+          disputed if any of them is, established only if all are.
+        </p>
+        <dl className="divide-y border-y">
+          {standings.map((standing) => (
+            <div
+              key={standing.id}
+              className="grid gap-1 py-3 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-4"
+            >
+              <dt className="inline-flex items-center gap-1.5 text-sm font-medium">
+                <StandingMark standing={standing.id} />
+                {standing.name}
+              </dt>
+              <dd className="text-sm">
+                {standingNotes[standing.id]}{" "}
+                <span className="text-muted-foreground">
+                  {standing.labels
+                    .map((label) =>
+                      label ? trustLabelNames[label] : "not yet assessed"
+                    )
+                    .join(", ")}
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
       </Part>
 
       <Part title="Blocs and independent sources">

@@ -1,4 +1,5 @@
 import type { Database } from "@world-ledger/db";
+import { EXPIRED_REASON } from "@world-ledger/db/reasons";
 import { document } from "@world-ledger/db/schema/ingest";
 import { and, eq, gte, lt } from "drizzle-orm";
 
@@ -66,7 +67,7 @@ export const settleStuckDocuments = async (
   if (canProcess) {
     await db
       .update(document)
-      .set({ status: "skipped", failureReason: "backlog_expired" })
+      .set({ status: "skipped", failureReason: EXPIRED_REASON })
       .where(
         and(
           eq(document.status, "fetched"),

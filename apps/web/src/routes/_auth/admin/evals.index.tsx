@@ -185,8 +185,18 @@ const Runs = () => {
   );
 };
 
+// Each run calls the model over every gold document, so it starts only when confirmed.
+const confirmSpend = (what: string): boolean =>
+  // oxlint-disable-next-line no-alert -- spend confirmation
+  window.confirm(
+    `${what} calls the model and is charged to the daily budget. Start it?`
+  );
+
 const EvalsPage = () => {
   const queryClient = useQueryClient();
+  const bundles = useQuery(orpc.admin.evals.bundles.queryOptions());
+  // Stage runs score against gold bundles; with none there is nothing to measure.
+  const noBundles = (bundles.data?.length ?? 0) === 0;
   const propose = useMutation(
     orpc.admin.evals.propose.mutationOptions({
       onSuccess: () => {
@@ -220,7 +230,11 @@ const EvalsPage = () => {
             <Button
               size="sm"
               variant="outline"
-              onClick={() => propose.mutate({})}
+              onClick={() => {
+                if (confirmSpend("Proposing bundles")) {
+                  propose.mutate({});
+                }
+              }}
               disabled={propose.isPending}
             >
               <SparklesIcon aria-hidden="true" />
@@ -230,8 +244,15 @@ const EvalsPage = () => {
               <Button
                 key={stage}
                 size="sm"
-                onClick={() => run.mutate({ stage })}
-                disabled={run.isPending}
+                onClick={() => {
+                  if (confirmSpend(`A ${evalStageNames[stage]} run`)) {
+                    run.mutate({ stage });
+                  }
+                }}
+                disabled={run.isPending || noBundles}
+                title={
+                  noBundles ? "Propose and label gold bundles first" : undefined
+                }
               >
                 <PlayIcon aria-hidden="true" />
                 {runningStage === stage ? "Starting" : evalStageNames[stage]}

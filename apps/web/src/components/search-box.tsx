@@ -147,7 +147,7 @@ const SearchBox = () => {
         onFocus={() => setOpen(true)}
         onKeyDown={onInputKey}
         className={cn(
-          "border-input placeholder:text-muted-foreground focus-visible:border-ring h-8 w-full border bg-transparent pr-10 pl-7 text-xs outline-none",
+          "border-input placeholder:text-muted-foreground focus-visible:border-ring h-8 w-full border bg-transparent pr-10 pl-7 text-base outline-none md:text-xs",
           isFetching && "animate-pulse"
         )}
       />
@@ -160,7 +160,7 @@ const SearchBox = () => {
           ref={panelRef}
           id={panelId}
           onKeyDown={onPanelKey}
-          className="border-foreground/30 bg-popover absolute top-full right-0 z-50 mt-1 max-h-[70vh] w-full min-w-80 overflow-y-auto border shadow-lg sm:w-[28rem]"
+          className="border-foreground/30 bg-popover fixed inset-x-4 top-[calc(var(--header-h)+0.25rem)] z-50 max-h-[70vh] overflow-y-auto border shadow-lg sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:mt-1 sm:w-[28rem]"
         >
           {total === 0 ? (
             <p className="font-display text-muted-foreground px-3 py-4 text-sm italic">

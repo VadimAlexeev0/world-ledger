@@ -7,6 +7,13 @@ import type { AssertionRow, Stance } from "@/lib/api-types";
 import { formatDate } from "@/lib/format";
 import { blocName, sourceKindNames, stanceNames } from "@/lib/labels";
 
+// How far the speaker behind a quote is identified: by name, or only as "officials" and the like.
+const provenanceNames: Record<AssertionRow["provenance"], string> = {
+  complete: "",
+  partial: "unnamed source",
+  broken: "source unknown",
+};
+
 const stanceTone: Record<Stance, string> = {
   asserts: "text-foreground",
   supports: "text-trust-confirmed",
@@ -64,33 +71,44 @@ export const RelayChain = ({
   );
 };
 
+/** The verbatim words in their language, with the English beneath when they were translated. */
+export const Quote = ({
+  span,
+  spanEnglish,
+  spanLanguage,
+}: Pick<AssertionRow, "span" | "spanEnglish" | "spanLanguage">) => (
+  <blockquote>
+    <p
+      lang={spanLanguage ?? undefined}
+      dir="auto"
+      className="font-display text-[15px] leading-relaxed"
+    >
+      “{span}”
+    </p>
+    {spanEnglish && spanEnglish !== span ? (
+      <p
+        lang="en"
+        className="font-display text-muted-foreground mt-1 text-sm leading-relaxed italic"
+      >
+        {spanEnglish}
+      </p>
+    ) : null}
+  </blockquote>
+);
+
 /** One assertion: the verbatim span, then who said it and through whom. */
 export const AssertionItem = ({ assertion }: { assertion: AssertionRow }) => {
-  const showEnglish =
-    assertion.spanEnglish && assertion.spanEnglish !== assertion.span;
   // The relay chain usually opens with the speaker; it is then named once.
   const speakerInChain =
     assertion.relayChain[0]?.label.trim().toLowerCase() ===
     assertion.actorLabel.trim().toLowerCase();
   return (
     <li className="border-border border-l-2 py-1 pl-3">
-      <blockquote>
-        <p
-          lang={assertion.spanLanguage ?? undefined}
-          dir="auto"
-          className="font-display text-[15px] leading-relaxed"
-        >
-          “{assertion.span}”
-        </p>
-        {showEnglish ? (
-          <p
-            lang="en"
-            className="font-display text-muted-foreground mt-1 text-sm leading-relaxed italic"
-          >
-            {assertion.spanEnglish}
-          </p>
-        ) : null}
-      </blockquote>
+      <Quote
+        span={assertion.span}
+        spanEnglish={assertion.spanEnglish}
+        spanLanguage={assertion.spanLanguage}
+      />
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
         <StanceMark stance={assertion.stance} />
         <span aria-hidden="true" className="text-muted-foreground">
@@ -134,7 +152,7 @@ export const AssertionItem = ({ assertion }: { assertion: AssertionRow }) => {
           <>
             <span aria-hidden="true">·</span>
             <span className="text-trust-contested">
-              provenance {assertion.provenance}
+              {provenanceNames[assertion.provenance]}
             </span>
           </>
         )}

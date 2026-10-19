@@ -9,7 +9,7 @@ const NativeSelect = ({
   <span className={cn("relative inline-flex", className)}>
     <select
       data-slot="native-select"
-      className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-8 w-full min-w-0 appearance-none rounded-none border bg-transparent py-1 pr-7 pl-2.5 text-xs transition-colors outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-50"
+      className="border-input focus-visible:border-ring focus-visible:ring-ring/50 dark:bg-input/30 h-8 w-full min-w-0 appearance-none rounded-none border bg-transparent py-1 pr-7 pl-2.5 text-base transition-colors outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-50 md:text-xs"
       {...props}
     />
     <ChevronDownIcon

@@ -257,7 +257,7 @@ const TopicView = ({ detail }: { detail: TopicDetail }) => {
             <ol className="space-y-6">
               {byPeriod(story.roots).map((period) => (
                 <li key={period.label}>
-                  <h3 className="font-display bg-background/95 sticky top-[3.25rem] z-10 py-1 text-base font-semibold">
+                  <h3 className="font-display bg-background/95 sticky top-(--header-h) z-10 py-1 text-base font-semibold">
                     {period.label}
                   </h3>
                   <ol className="border-border ml-1 border-l pl-4">

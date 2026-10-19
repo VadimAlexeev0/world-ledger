@@ -2,11 +2,21 @@ import { Link } from "@tanstack/react-router";
 
 type TargetType = "event" | "claim" | "thesis" | "entity" | "document";
 
-const linkClass = "font-mono text-[11px] underline-offset-2 hover:underline";
+const idClass = "font-mono text-[11px] underline-offset-2 hover:underline";
+const titleClass = "text-sm underline-offset-2 hover:underline";
 
-/** Links a marker or correction target to its page. */
-const TargetLink = ({ type, id }: { type: TargetType; id: string }) => {
-  const label = `${type} ${id}`;
+/** Links a marker or correction target to its page, by its title when one is known. */
+const TargetLink = ({
+  type,
+  id,
+  title,
+}: {
+  type: TargetType;
+  id: string;
+  title?: string;
+}) => {
+  const label = title ?? `${type} ${id}`;
+  const linkClass = title ? titleClass : idClass;
   switch (type) {
     case "event": {
       return (

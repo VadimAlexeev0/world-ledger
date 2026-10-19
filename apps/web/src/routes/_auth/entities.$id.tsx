@@ -5,9 +5,10 @@ import { Input } from "@world-ledger/ui/components/input";
 import { Textarea } from "@world-ledger/ui/components/textarea";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useId, useState } from "react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 
-import { StanceMark } from "@/components/assertion";
+import { Quote, StanceMark } from "@/components/assertion";
 import EmptyState, { ErrorState } from "@/components/empty-state";
 import EntityPicker from "@/components/entity-picker";
 import type { PickedEntity } from "@/components/entity-picker";
@@ -15,6 +16,7 @@ import EventCard from "@/components/event-card";
 import Field from "@/components/field";
 import MarkerNotices from "@/components/marker-notice";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
+import { ShowMore, useFirstFew } from "@/components/show-more";
 import { ArticleSkeleton } from "@/components/skeletons";
 import { TrustBadge } from "@/components/trust-badge";
 import type { EntityDetail } from "@/lib/api-types";
@@ -178,9 +180,69 @@ const EntityEvents = ({ events }: { events: EntityDetail["events"] }) => {
   );
 };
 
+const STATEMENTS_SHOWN = 8;
+
+// What the entity said, newest first, in its own words with the English beneath.
+const Statements = ({
+  statements,
+}: {
+  statements: EntityDetail["statements"];
+}) => {
+  const { visible, hidden, showAll } = useFirstFew(
+    statements,
+    STATEMENTS_SHOWN
+  );
+  return (
+    <>
+      <ol className="divide-y">
+        {visible.map((s) => (
+          <li key={`${s.claimId}-${s.at.getTime()}`} className="py-3">
+            <Quote
+              span={s.span}
+              spanEnglish={s.spanEnglish}
+              spanLanguage={s.spanLanguage}
+            />
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+              <StanceMark stance={s.stance} />
+              <Link
+                to="/claims/$id"
+                params={{ id: s.claimId }}
+                className="hover:underline"
+              >
+                {s.proposition}
+              </Link>
+              <TrustBadge label={s.trustLabel} />
+              <span className="text-muted-foreground font-mono text-[10px]">
+                {s.sourceName} · {formatStamp(s.at)}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <ShowMore hidden={hidden} noun="statement" onClick={showAll} />
+    </>
+  );
+};
+
 const EntityView = ({ detail }: { detail: EntityDetail }) => {
   const { entity } = detail;
   const isAdmin = useIsAdmin();
+  // Readers see the Wikidata link when there is one; only admins are told it is missing.
+  let wikidata: ReactNode = isAdmin ? "No Wikidata link" : null;
+  if (entity.qid) {
+    wikidata = (
+      <a
+        key="qid"
+        href={`https://www.wikidata.org/wiki/${entity.qid}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="hover:text-foreground inline-flex items-center gap-0.5 hover:underline"
+      >
+        {entity.qid}
+        <ArrowUpRightIcon aria-hidden="true" className="size-3" />
+      </a>
+    );
+  }
   return (
     <Page width="wide">
       <PageHeader
@@ -204,20 +266,7 @@ const EntityView = ({ detail }: { detail: EntityDetail }) => {
             ) : null}
             <MetaLine
               items={[
-                entity.qid ? (
-                  <a
-                    key="qid"
-                    href={`https://www.wikidata.org/wiki/${entity.qid}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="hover:text-foreground inline-flex items-center gap-0.5 hover:underline"
-                  >
-                    {entity.qid}
-                    <ArrowUpRightIcon aria-hidden="true" className="size-3" />
-                  </a>
-                ) : (
-                  "no QID"
-                ),
+                wikidata,
                 countryName(entity.country),
                 `updated ${formatStamp(entity.updatedAt)}`,
               ]}
@@ -235,29 +284,7 @@ const EntityView = ({ detail }: { detail: EntityDetail }) => {
             {detail.statements.length === 0 ? (
               <EmptyState title="No statements" />
             ) : (
-              <ol className="divide-y">
-                {detail.statements.map((s) => (
-                  <li key={`${s.claimId}-${s.at.getTime()}`} className="py-3">
-                    <blockquote className="font-display text-[15px] leading-relaxed">
-                      “{s.spanEnglish ?? s.span}”
-                    </blockquote>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
-                      <StanceMark stance={s.stance} />
-                      <Link
-                        to="/claims/$id"
-                        params={{ id: s.claimId }}
-                        className="hover:underline"
-                      >
-                        {s.proposition}
-                      </Link>
-                      <TrustBadge label={s.trustLabel} />
-                      <span className="text-muted-foreground font-mono text-[10px]">
-                        {s.sourceName} · {formatStamp(s.at)}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+              <Statements statements={detail.statements} />
             )}
           </Section>
         </div>

@@ -1,5 +1,11 @@
 import { ORPCError } from "@orpc/server";
 import type { Database } from "@world-ledger/db";
+import { chunk } from "@world-ledger/db/limits";
+import {
+  BASELINE_REASON,
+  EXPIRED_REASON,
+  TRIAGE_REASON_PREFIX,
+} from "@world-ledger/db/reasons";
 import { invite } from "@world-ledger/db/schema/app";
 import {
   evalResult,
@@ -19,16 +25,29 @@ import {
 import {
   claim,
   correction,
+  entity,
   event,
   eventDocument,
   extraction,
   llmCall,
   markerKinds,
+  thesis,
   trustLabels,
   uncertaintyMarker,
 } from "@world-ledger/db/schema/ledger";
 import { newId } from "@world-ledger/ledger/ids";
-import { and, desc, eq, gte, inArray, lt, notLike, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  lt,
+  max,
+  notLike,
+  or,
+  sql,
+} from "drizzle-orm";
 import { z } from "zod";
 
 import { adminProcedure } from "../index";
@@ -39,6 +58,15 @@ const COST_DAYS = 14;
 const RECENT_RUNS = 20;
 
 const since = (days: number) => new Date(Date.now() - days * DAY_MS);
+
+// Why a document was skipped: the first read's baseline, a copy, triage's verdict, or expiry.
+const skipKind = sql<SkipKind>`case
+  when ${document.failureReason} = ${BASELINE_REASON} then 'baseline'
+  when ${document.failureReason} like ${`${TRIAGE_REASON_PREFIX}%`} then 'triage'
+  when ${document.failureReason} = ${EXPIRED_REASON} then 'expired'
+  else 'copy' end`;
+
+type SkipKind = "baseline" | "copy" | "triage" | "expired";
 
 export interface PipelineStatus {
   live: boolean;
@@ -52,6 +80,8 @@ export interface PipelineStatus {
     // Extracted, waiting to be placed.
     ready: number;
   };
+  // Spend over the last 24 hours against the daily budget; at the limit, processing pauses.
+  budget: { limit: number | null; spent: number };
 }
 
 // Documents with a body bound for processing; skipped copies and scrape failures are not.
@@ -107,6 +137,56 @@ const measureDocumentCost = async (db: Database) => {
 
 const note = z.string().max(500).nullish();
 
+type TargetType = "event" | "claim" | "thesis" | "entity" | "document";
+
+const titleColumns = {
+  event: { table: event, id: event.id, title: event.title },
+  claim: { table: claim, id: claim.id, title: claim.proposition },
+  thesis: { table: thesis, id: thesis.id, title: thesis.proposition },
+  entity: { table: entity, id: entity.id, title: entity.name },
+  document: { table: document, id: document.id, title: document.title },
+} as const;
+
+/** What each marker or correction target is called, so the queue reads as titles, not IDs. */
+const targetTitles = async (
+  db: Database,
+  targets: { type: TargetType; id: string }[]
+): Promise<Record<string, string>> => {
+  const titles: Record<string, string> = {};
+  const byType = Map.groupBy(targets, (t) => t.type);
+  await Promise.all(
+    [...byType].flatMap(([type, items]) => {
+      const { table, id, title } = titleColumns[type];
+      return chunk([...new Set(items.map((t) => t.id))]).map(async (ids) => {
+        const rows = await db
+          .select({ id, title })
+          .from(table)
+          .where(inArray(id, ids));
+        for (const row of rows) {
+          if (row.title) {
+            titles[row.id] = row.title;
+          }
+        }
+      });
+    })
+  );
+  return titles;
+};
+
+// The event a marker's detail points to, besides its own target.
+const otherEvents = (detail: unknown): string[] => {
+  if (typeof detail !== "object" || detail === null) {
+    return [];
+  }
+  const { otherEventId, alternativeEventId } = detail as Record<
+    string,
+    unknown
+  >;
+  return [otherEventId, alternativeEventId].filter(
+    (id): id is string => typeof id === "string"
+  );
+};
+
 const markersRouter = {
   list: adminProcedure
     .input(
@@ -130,8 +210,15 @@ const markersRouter = {
         .orderBy(desc(uncertaintyMarker.id))
         .limit(PAGE + 1);
       const page = rows.slice(0, PAGE);
+      const titles = await targetTitles(db, [
+        ...page.map((m) => ({ type: m.targetType, id: m.targetId })),
+        ...page.flatMap((m) =>
+          otherEvents(m.detail).map((id) => ({ type: "event" as const, id }))
+        ),
+      ]);
       return {
         items: page,
+        titles,
         nextCursor: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null,
       };
     }),
@@ -179,13 +266,20 @@ const markersRouter = {
 };
 
 const correctionsRouter = {
-  list: adminProcedure.handler(({ context: { db } }) =>
-    db
+  list: adminProcedure.handler(async ({ context: { db } }) => {
+    const items = await db
       .select()
       .from(correction)
       .orderBy(desc(correction.createdAt))
-      .limit(PAGE * 2)
-  ),
+      .limit(PAGE * 2);
+    return {
+      items,
+      titles: await targetTitles(
+        db,
+        items.map((c) => ({ type: c.targetType, id: c.targetId }))
+      ),
+    };
+  }),
 
   mergeEvents: adminProcedure
     .input(z.object({ fromEventId: z.string(), intoEventId: z.string(), note }))
@@ -343,6 +437,19 @@ const correctionsRouter = {
     ),
 };
 
+// Newest discovered first; the cursor is the last row's discovery time and ID.
+const after = (cursor: string | null | undefined) => {
+  const [at, id] = cursor?.split(":") ?? [];
+  if (!(at && id)) {
+    return;
+  }
+  const time = new Date(Number(at));
+  return or(
+    lt(document.discoveredAt, time),
+    and(eq(document.discoveredAt, time), lt(document.id, id))
+  );
+};
+
 const documentsRouter = {
   list: adminProcedure
     .input(
@@ -372,15 +479,19 @@ const documentsRouter = {
           and(
             input.status ? eq(document.status, input.status) : undefined,
             input.sourceId ? eq(document.sourceId, input.sourceId) : undefined,
-            input.cursor ? lt(document.id, input.cursor) : undefined
+            after(input.cursor)
           )
         )
-        .orderBy(desc(document.id))
+        .orderBy(desc(document.discoveredAt), desc(document.id))
         .limit(PAGE + 1);
       const page = rows.slice(0, PAGE);
+      const last = page.at(-1);
       return {
         items: page,
-        nextCursor: rows.length > PAGE ? (page.at(-1)?.id ?? null) : null,
+        nextCursor:
+          rows.length > PAGE && last
+            ? `${last.discoveredAt.getTime()}:${last.id}`
+            : null,
       };
     }),
 
@@ -598,46 +709,65 @@ const invitesRouter = {
 export const adminRouter = {
   overview: adminProcedure.handler(async ({ context: { db, pipeline } }) => {
     const day = since(1);
-    const [documents, [ledger], [markers], [spend], failures, probe, status] =
-      await Promise.all([
-        db
-          .select({ status: document.status, n: sql<number>`count(*)` })
-          .from(document)
-          .where(gte(document.discoveredAt, day))
-          .groupBy(document.status),
-        db
-          .select({
-            events: sql<number>`(select count(*) from event where merged_into is null)`,
-            claims: sql<number>`(select count(*) from claim where superseded_by is null)`,
-            entities: sql<number>`(select count(*) from entity)`,
-            theses: sql<number>`(select count(*) from thesis)`,
-            eventsToday: sql<number>`(select count(*) from event where created_at >= ${day.getTime()})`,
-          })
-          .from(sql`(select 1)`),
-        db
-          .select({ open: sql<number>`count(*)` })
-          .from(uncertaintyMarker)
-          .where(eq(uncertaintyMarker.status, "open")),
-        db
-          .select({
-            usd: sql<number>`coalesce(sum(${llmCall.costUsd}), 0)`,
-            calls: sql<number>`count(*)`,
-          })
-          .from(llmCall)
-          .where(gte(llmCall.createdAt, day)),
-        db
-          .select({ stage: llmCall.stage, n: sql<number>`count(*)` })
-          .from(llmCall)
-          .where(
-            and(gte(llmCall.createdAt, day), sql`${llmCall.error} is not null`)
-          )
-          .groupBy(llmCall.stage),
-        // D1 reports the database size with every result: the 6 GB archive threshold (§7.2).
-        db.run(sql`select 1`),
-        pipeline("/internal/status") as Promise<PipelineStatus>,
-      ]);
+    const [
+      documents,
+      skipped,
+      [ledger],
+      [markers],
+      [spend],
+      failures,
+      probe,
+      status,
+    ] = await Promise.all([
+      db
+        .select({ status: document.status, n: sql<number>`count(*)` })
+        .from(document)
+        .where(gte(document.discoveredAt, day))
+        .groupBy(document.status),
+      db
+        .select({ kind: skipKind, n: sql<number>`count(*)` })
+        .from(document)
+        .where(
+          and(eq(document.status, "skipped"), gte(document.discoveredAt, day))
+        )
+        .groupBy(skipKind),
+      db
+        .select({
+          events: sql<number>`(select count(*) from event where merged_into is null)`,
+          claims: sql<number>`(select count(*) from claim where superseded_by is null)`,
+          entities: sql<number>`(select count(*) from entity)`,
+          theses: sql<number>`(select count(*) from thesis)`,
+          eventsToday: sql<number>`(select count(*) from event where created_at >= ${day.getTime()})`,
+        })
+        .from(sql`(select 1)`),
+      db
+        .select({ open: sql<number>`count(*)` })
+        .from(uncertaintyMarker)
+        .where(eq(uncertaintyMarker.status, "open")),
+      db
+        .select({
+          usd: sql<number>`coalesce(sum(${llmCall.costUsd}), 0)`,
+          calls: sql<number>`count(*)`,
+        })
+        .from(llmCall)
+        .where(gte(llmCall.createdAt, day)),
+      db
+        .select({ stage: llmCall.stage, n: sql<number>`count(*)` })
+        .from(llmCall)
+        .where(
+          and(gte(llmCall.createdAt, day), sql`${llmCall.error} is not null`)
+        )
+        .groupBy(llmCall.stage),
+      // D1 reports the database size with every result: the 6 GB archive threshold (§7.2).
+      db.run(sql`select 1`),
+      // The rest of the overview stands when the pipeline does not answer.
+      (pipeline("/internal/status") as Promise<PipelineStatus>).catch(
+        () => null
+      ),
+    ]);
     return {
       documents,
+      skipped,
       ledger,
       openMarkers: markers?.open ?? 0,
       spend: spend ?? { usd: 0, calls: 0 },
@@ -649,6 +779,14 @@ export const adminRouter = {
 
   sources: adminProcedure.handler(async ({ context: { db } }) => {
     const day = since(1);
+    const latestRuns = db
+      .select({
+        sourceId: ingestRun.sourceId,
+        startedAt: max(ingestRun.startedAt).as("latest_started_at"),
+      })
+      .from(ingestRun)
+      .groupBy(ingestRun.sourceId)
+      .as("latest_run");
     const [sources, counts, runs] = await Promise.all([
       db.select().from(source).orderBy(source.name),
       db
@@ -660,22 +798,21 @@ export const adminRouter = {
         .from(document)
         .where(gte(document.discoveredAt, day))
         .groupBy(document.sourceId, document.status),
+      // Each source's latest run; run IDs are random, so only the start time orders them.
       db
-        .select()
+        .select({ run: ingestRun })
         .from(ingestRun)
-        .where(
-          inArray(
-            ingestRun.id,
-            db
-              .select({ id: sql<string>`max(${ingestRun.id})` })
-              .from(ingestRun)
-              .groupBy(ingestRun.sourceId)
+        .innerJoin(
+          latestRuns,
+          and(
+            eq(latestRuns.sourceId, ingestRun.sourceId),
+            eq(latestRuns.startedAt, ingestRun.startedAt)
           )
         ),
     ]);
     return sources.map((s) => ({
       ...s,
-      lastRun: runs.find((r) => r.sourceId === s.id) ?? null,
+      lastRun: runs.find((r) => r.run.sourceId === s.id)?.run ?? null,
       documents: Object.fromEntries(
         counts.filter((c) => c.sourceId === s.id).map((c) => [c.status, c.n])
       ),
@@ -689,7 +826,8 @@ export const adminRouter = {
   intake: adminProcedure
     .input(z.object({ days: z.number().int().min(1).max(COST_DAYS) }))
     .handler(async ({ context: { db }, input: { days } }) => {
-      const captured = inArray(document.status, [...CAPTURED_STATUSES]);
+      // Triage's rejections were captured and paid for; copies and expired ones were not processed.
+      const captured = sql`(${inArray(document.status, [...CAPTURED_STATUSES])} or (${document.status} = 'skipped' and ${skipKind} = 'triage'))`;
       const [rows, cost] = await Promise.all([
         db
           .select({
@@ -698,7 +836,7 @@ export const adminRouter = {
             bloc: source.bloc,
             documents: sql<number>`count(*)`,
             captured: sql<number>`sum(case when ${captured} then 1 else 0 end)`,
-            skipped: sql<number>`sum(case when ${document.status} = 'skipped' then 1 else 0 end)`,
+            skipped: sql<number>`sum(case when ${document.status} = 'skipped' and ${skipKind} = 'copy' then 1 else 0 end)`,
             failed: sql<number>`sum(case when ${document.status} = 'scrape_failed' then 1 else 0 end)`,
             capturedChars: sql<number>`coalesce(sum(case when ${captured} then ${document.bodyChars} end), 0)`,
           })
@@ -707,6 +845,8 @@ export const adminRouter = {
           .where(
             and(
               eq(source.active, true),
+              // A first read's listing is the source's past, not its inflow.
+              sql`coalesce(${document.failureReason}, '') != ${BASELINE_REASON}`,
               sql`coalesce(${document.publishedAt}, ${document.discoveredAt}) >= ${since(days).getTime()}`
             )
           )

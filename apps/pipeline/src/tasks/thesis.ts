@@ -1,3 +1,4 @@
+import { labelOverrideFor } from "@world-ledger/db/label-override";
 import {
   assessment,
   claim,
@@ -24,7 +25,6 @@ import {
 } from "@world-ledger/llm/prompts/thesis";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
-import { labelOverrideFor } from "../label-override";
 import type { Services } from "../services";
 import { queryVectors, upsertVectors } from "../vectors";
 import { THESIS_SETTLE_SECONDS, enqueueTasks } from "./messages";

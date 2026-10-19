@@ -1,7 +1,8 @@
-import type { Database } from "@world-ledger/db";
-import { correction } from "@world-ledger/db/schema/ledger";
-import type { TrustLabel } from "@world-ledger/db/schema/ledger";
 import { and, desc, eq } from "drizzle-orm";
+
+import type { Database } from "./index";
+import { correction } from "./schema/ledger";
+import type { TrustLabel } from "./schema/ledger";
 
 /** The owner's latest label override for a claim or thesis, if any: it outranks the rules (D21). */
 export const labelOverrideFor = async (

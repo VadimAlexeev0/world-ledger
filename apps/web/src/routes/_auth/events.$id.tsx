@@ -15,7 +15,7 @@ import {
 } from "@world-ledger/ui/components/tooltip";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { ScissorsIcon } from "lucide-react";
-import { Fragment, useId, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -47,7 +47,6 @@ import {
   formatEventTime,
   formatRelative,
   formatStamp,
-  humanize,
   isRecord,
   plural,
 } from "@/lib/format";
@@ -64,7 +63,7 @@ import {
 } from "@/lib/labels";
 import type { Standing } from "@/lib/labels";
 import { useIsAdmin } from "@/lib/use-is-admin";
-import { useFamilyName } from "@/lib/use-meta";
+import { useFamilyName, useTypeName } from "@/lib/use-meta";
 import { orpc } from "@/utils/orpc";
 
 /** A citation in the account: the claim's number and label, previewing the claim on hover or focus. */
@@ -113,6 +112,20 @@ const Citation = ({
   );
 };
 
+// Accounts are written for news, once its claims are assessed; the claims are the record meanwhile.
+const noAccountNote = ({
+  background,
+  scheduled,
+}: Pick<EventDetail["event"], "background" | "scheduled">) => {
+  if (background) {
+    return "No account is written for an event known only from later reports. The claims below are the record.";
+  }
+  if (scheduled) {
+    return "No account is written for a planned event until reporting says it happened. The claims below are what is expected.";
+  }
+  return "The account is written once the claims are assessed, usually within minutes. The claims below are the record so far.";
+};
+
 const Understanding = ({
   detail,
   numbers,
@@ -127,7 +140,11 @@ const Understanding = ({
   const { understanding } = detail.event;
   const claims = new Map(detail.claims.map((c) => [c.id, c]));
   if (!understanding || understanding.statements.length === 0) {
-    return <EmptyState title="No account yet" />;
+    return (
+      <p className="text-muted-foreground max-w-[44rem] text-sm">
+        {noAccountNote(detail.event)}
+      </p>
+    );
   }
   return (
     <ul className="max-w-[44rem] space-y-3.5">
@@ -264,8 +281,9 @@ const Connections = ({ detail }: { detail: EventDetail }) => {
     .toSorted(
       (a, b) => a.other.timeStart.getTime() - b.other.timeStart.getTime()
     );
+  // Most events stand alone; the section appears once one links to another.
   if (rows.length === 0) {
-    return <EmptyState title="No connected events yet" />;
+    return null;
   }
   const shown = all ? rows : rows.slice(-CONNECTIONS_SHOWN);
   const here = shown.findIndex(
@@ -287,7 +305,7 @@ const Connections = ({ detail }: { detail: EventDetail }) => {
   const marker =
     "bg-muted-foreground/50 border-background absolute top-3.5 -left-[1.2rem] size-2 border";
   return (
-    <>
+    <Section title="How this connects">
       {rows.length > shown.length ? (
         <Button
           variant="ghost"
@@ -326,7 +344,7 @@ const Connections = ({ detail }: { detail: EventDetail }) => {
         })}
         {position === shown.length ? thisEvent : null}
       </ol>
-    </>
+    </Section>
   );
 };
 
@@ -720,6 +738,7 @@ const EventHeader = ({
   const { event } = detail;
   const isAdmin = useIsAdmin();
   const family = useFamilyName(event.family);
+  const typeName = useTypeName(event.type);
   const place = [event.placeName, countryName(event.country)]
     .filter(Boolean)
     .join(", ");
@@ -735,7 +754,7 @@ const EventHeader = ({
             {family}
           </Link>
           <span aria-hidden="true">·</span>
-          <span>{humanize(event.type.split(".").at(-1) ?? event.type)}</span>
+          <span>{typeName}</span>
           <PartOf detail={detail} />
         </span>
       }
@@ -913,6 +932,29 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
       );
     }
   };
+  // Caveats, related claims and "Where accounts differ" link to claims by anchor; one in the
+  // folded detail is not rendered yet, so every such link opens it first, as citations do.
+  const openRef = useRef(openClaim);
+  useEffect(() => {
+    openRef.current = openClaim;
+  });
+  useEffect(() => {
+    const prefix = `#${claimAnchor("")}`;
+    const onClick = (click: MouseEvent) => {
+      const href =
+        click.target instanceof Element
+          ? click.target.closest("a")?.getAttribute("href")
+          : null;
+      if (href?.startsWith(prefix)) {
+        openRef.current(href.slice(prefix.length));
+      }
+    };
+    document.addEventListener("click", onClick);
+    if (window.location.hash.startsWith(prefix)) {
+      openRef.current(window.location.hash.slice(prefix.length));
+    }
+    return () => document.removeEventListener("click", onClick);
+  }, []);
   const endSplit = () => {
     setSplitting(false);
     setSelected(new Set());
@@ -943,19 +985,6 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
               onRef={openClaim}
             />
           </Section>
-          {detail.claims.some((c) => c.quantity) ? (
-            <Section
-              title="Figures"
-              description="What the reports count, and who gives each figure."
-            >
-              <Figures
-                claims={ordered}
-                assertions={assertions}
-                numbers={numbers}
-                onRef={openClaim}
-              />
-            </Section>
-          ) : null}
           {detail.relations.some(
             (r) => r.kind === "competes" || r.kind === "contradicts"
           ) ? (
@@ -968,6 +997,19 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
                 assertions={assertions}
                 relations={detail.relations}
                 numbers={numbers}
+              />
+            </Section>
+          ) : null}
+          {detail.claims.some((c) => c.quantity) ? (
+            <Section
+              title="Figures"
+              description="What the reports count, and who gives each figure."
+            >
+              <Figures
+                claims={ordered}
+                assertions={assertions}
+                numbers={numbers}
+                onRef={openClaim}
               />
             </Section>
           ) : null}
@@ -1001,9 +1043,7 @@ const EventView = ({ detail }: { detail: EventDetail }) => {
                 : null
             }
           />
-          <Section title="How this connects">
-            <Connections detail={detail} />
-          </Section>
+          <Connections detail={detail} />
         </div>
         <EventAside detail={detail} numbers={numbers} />
       </div>

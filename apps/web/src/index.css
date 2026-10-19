@@ -2,6 +2,8 @@
 
 /* Ink on paper: warm newsprint in light mode, lamp-lit ink in dark mode. */
 :root {
+  /* The sticky header's height, measured by the header: its nav wraps to a second row on phones. */
+  --header-h: 3.25rem;
   --background: oklch(0.975 0.008 85);
   --foreground: oklch(0.21 0.012 60);
   --card: oklch(0.985 0.006 85);

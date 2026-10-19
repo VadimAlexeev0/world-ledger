@@ -14,6 +14,7 @@ import { newId } from "@world-ledger/ledger/ids";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { eventOriginGroups } from "./ledger/counts";
 import type { EntityMergeRequest } from "./ledger/rpc";
 import { entityText } from "./process/resolve";
 import { createServices } from "./services";
@@ -143,7 +144,7 @@ const mergeEvents = async (
       .where(eq(event.id, from)),
     db.run(sql`update event set
       document_count = (select count(distinct document_id) from event_document where event_id = ${into}),
-      origin_group_count = (select count(distinct a.origin_group) from assertion a join claim c on c.id = a.claim_id where c.event_id = ${into}),
+      origin_group_count = ${eventOriginGroups(into)},
       last_material_at = ${now.getTime()}, updated_at = ${now.getTime()}
       where id = ${into}`),
     db.insert(eventUpdate).values({
@@ -203,7 +204,7 @@ const splitEvent = async (
   const recount = (eventId: string) =>
     db.run(sql`update event set
       document_count = (select count(distinct document_id) from event_document where event_id = ${eventId}),
-      origin_group_count = (select count(distinct a.origin_group) from assertion a join claim c on c.id = a.claim_id where c.event_id = ${eventId}),
+      origin_group_count = ${eventOriginGroups(eventId)},
       last_material_at = ${now.getTime()}, updated_at = ${now.getTime()}
       where id = ${eventId}`);
   await db.batch([

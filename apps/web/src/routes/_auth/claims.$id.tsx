@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { cn } from "@world-ledger/ui/lib/utils";
 import { ChevronDownIcon } from "lucide-react";
 
 import { AssertionItem } from "@/components/assertion";
@@ -11,13 +12,15 @@ import FoldedText from "@/components/folded-text";
 import LabelOverride from "@/components/label-override";
 import MarkerNotices from "@/components/marker-notice";
 import { MetaLine, Page, PageHeader, Section } from "@/components/page";
+import { ShowMore, useFirstFew } from "@/components/show-more";
 import { ArticleSkeleton } from "@/components/skeletons";
 import { TrustBadge } from "@/components/trust-badge";
-import type { ClaimDetail, Stance } from "@/lib/api-types";
+import type { AssertionRow, ClaimDetail, Stance } from "@/lib/api-types";
 import { formatStamp, plural } from "@/lib/format";
 import {
   PENDING_MEANING,
   modalityNames,
+  relationNames,
   stanceOrder,
   thesisRelationNames,
   trustLabelMeanings,
@@ -90,6 +93,38 @@ const Standing = ({ detail }: { detail: ClaimDetail }) => {
   );
 };
 
+const QUOTES_SHOWN = 3;
+
+// One stance's quotes, the first few open: a widely reported claim has dozens.
+const StanceGroup = ({
+  stance,
+  assertions,
+}: {
+  stance: Stance;
+  assertions: AssertionRow[];
+}) => {
+  const { visible, hidden, showAll } = useFirstFew(assertions, QUOTES_SHOWN);
+  if (assertions.length === 0) {
+    return null;
+  }
+  return (
+    <div>
+      <h3 className="font-display mb-2 text-base font-semibold">
+        {stanceHeadings[stance]}{" "}
+        <span className="text-muted-foreground font-mono text-[11px]">
+          {assertions.length}
+        </span>
+      </h3>
+      <ol className="space-y-4">
+        {visible.map((a) => (
+          <AssertionItem key={a.id} assertion={a} />
+        ))}
+      </ol>
+      <ShowMore hidden={hidden} noun="quote" onClick={showAll} />
+    </div>
+  );
+};
+
 const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
   const { claim } = detail;
   const isAdmin = useIsAdmin();
@@ -143,29 +178,15 @@ const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
               <EmptyState title="No reports" />
             ) : (
               <div className="space-y-6">
-                {stanceOrder.map((stance) => {
-                  const list = detail.assertions.filter(
-                    (a) => a.stance === stance
-                  );
-                  if (list.length === 0) {
-                    return null;
-                  }
-                  return (
-                    <div key={stance}>
-                      <h3 className="font-display mb-2 text-base font-semibold">
-                        {stanceHeadings[stance]}{" "}
-                        <span className="text-muted-foreground font-mono text-[11px]">
-                          {list.length}
-                        </span>
-                      </h3>
-                      <ol className="space-y-4">
-                        {list.map((a) => (
-                          <AssertionItem key={a.id} assertion={a} />
-                        ))}
-                      </ol>
-                    </div>
-                  );
-                })}
+                {stanceOrder.map((stance) => (
+                  <StanceGroup
+                    key={stance}
+                    stance={stance}
+                    assertions={detail.assertions.filter(
+                      (a) => a.stance === stance
+                    )}
+                  />
+                ))}
               </div>
             )}
           </Section>
@@ -203,7 +224,7 @@ const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
               <LabelOverride
                 targetType="claim"
                 targetId={claim.id}
-                current={claim.trustLabel}
+                override={detail.override}
               />
             </div>
           ) : null}
@@ -226,15 +247,23 @@ const ClaimView = ({ detail }: { detail: ClaimDetail }) => {
                       key={`${relation.claimId}-${relation.otherClaimId}-${relation.kind}`}
                       className="py-2"
                     >
-                      <p className="smallcaps text-trust-contested text-[10px]">
-                        {relation.kind}
+                      <p
+                        className={cn(
+                          "smallcaps text-[10px]",
+                          relation.kind === "refines"
+                            ? "text-muted-foreground"
+                            : "text-trust-contested"
+                        )}
+                      >
+                        {relationNames[relation.kind]}
                       </p>
                       <Link
                         to="/claims/$id"
                         params={{ id: otherId }}
                         className="font-display text-sm hover:underline"
                       >
-                        {other?.proposition ?? otherId}
+                        {other?.proposition ??
+                          "A claim no longer in the ledger"}
                       </Link>
                       <div className="mt-1">
                         <TrustBadge label={other?.trustLabel} />

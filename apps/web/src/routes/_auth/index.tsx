@@ -36,6 +36,8 @@ import {
 import { groupStream, parseLabelChange } from "@/lib/stream";
 import type { StreamEntry } from "@/lib/stream";
 import { onLedgerChange } from "@/lib/use-feed";
+import { useIsAdmin } from "@/lib/use-is-admin";
+import { useLedgerStatus } from "@/lib/use-ledger-status";
 import { useFamilyName, useMeta } from "@/lib/use-meta";
 import { useToday } from "@/lib/use-today";
 import { orpc } from "@/utils/orpc";
@@ -543,6 +545,54 @@ const FilterBar = ({
   );
 };
 
+// Why the stream is empty, and what would fill it.
+const EmptyStream = ({
+  filtered,
+  onClear,
+}: {
+  filtered: boolean;
+  onClear: () => void;
+}) => {
+  const isAdmin = useIsAdmin();
+  const status = useLedgerStatus();
+  if (filtered) {
+    return (
+      <EmptyState
+        title="No updates match these filters"
+        action={
+          <Button variant="outline" size="sm" onClick={onClear}>
+            Clear filters
+          </Button>
+        }
+      />
+    );
+  }
+  if (status.data?.live === false) {
+    return (
+      <EmptyState
+        title="Nothing has been processed yet"
+        description={
+          isAdmin ? (
+            <>
+              Live processing is off. Turn it on in{" "}
+              <Link to="/admin">Admin · Overview</Link>; the first events appear
+              within minutes.
+            </>
+          ) : (
+            "Processing is paused. Events appear here once it resumes."
+          )
+        }
+      />
+    );
+  }
+  return (
+    <EmptyState
+      title="No updates yet"
+      description="Reports are being read now; the first events appear within minutes."
+    />
+  );
+};
+
 const StreamPage = () => {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -635,7 +685,7 @@ const StreamPage = () => {
             }
           />
           {pending ? (
-            <div className="pointer-events-none sticky top-16 z-30 flex justify-center">
+            <div className="pointer-events-none sticky top-[calc(var(--header-h)+0.75rem)] z-30 flex justify-center">
               <Button
                 size="sm"
                 onClick={showNew}
@@ -649,7 +699,10 @@ const StreamPage = () => {
           {stream.isPending ? <ListSkeleton rows={6} /> : null}
           {stream.isError ? <EmptyState title="Stream unavailable" /> : null}
           {stream.isSuccess && items.length === 0 ? (
-            <EmptyState title="No updates" />
+            <EmptyStream
+              filtered={filtered}
+              onClear={() => navigate({ search: {}, replace: true })}
+            />
           ) : null}
           {days.map((day) => (
             <section
@@ -657,7 +710,7 @@ const StreamPage = () => {
               aria-label={formatDayHeading(day.date)}
               className="mt-4"
             >
-              <h2 className="smallcaps border-rule bg-background/95 sticky top-[3.25rem] z-10 border-b py-1.5 text-[10px]">
+              <h2 className="smallcaps border-rule bg-background/95 sticky top-(--header-h) z-10 border-b py-1.5 text-[10px]">
                 {formatDayHeading(day.date)}
               </h2>
               <ol className="divide-y">

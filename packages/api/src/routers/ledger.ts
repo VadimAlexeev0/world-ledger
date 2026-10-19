@@ -1,4 +1,5 @@
 import { ORPCError } from "@orpc/server";
+import { labelOverrideFor } from "@world-ledger/db/label-override";
 import { IN_LIST_CHUNK, chunk } from "@world-ledger/db/limits";
 import { document, source } from "@world-ledger/db/schema/ingest";
 import {
@@ -20,6 +21,7 @@ import {
   trustLabels,
   uncertaintyMarker,
 } from "@world-ledger/db/schema/ledger";
+import { isLiveProcessing } from "@world-ledger/db/settings";
 import { families, taxonomy } from "@world-ledger/ledger/taxonomy";
 import {
   and,
@@ -268,11 +270,25 @@ const openMarkers = (db: Db, targetType: MarkerTarget, targetIds: string[]) =>
   );
 
 export const ledgerRouter = {
+  // Whether the pipeline processes what it captures, so an empty stream can say why.
+  status: protectedProcedure.handler(async ({ context: { db } }) => ({
+    live: await isLiveProcessing(db),
+  })),
+
   meta: protectedProcedure.handler(() => ({
     families: families.map((family) => ({
       id: family,
       label: taxonomy[family].label,
     })),
+    // "conflict.ground" → its description, for readable event kickers.
+    types: Object.fromEntries(
+      families.flatMap((family) =>
+        Object.entries(taxonomy[family].types).map(([type, description]) => [
+          `${family}.${type}`,
+          description,
+        ])
+      )
+    ) as Record<string, string>,
     trustLabels,
   })),
 
@@ -515,34 +531,42 @@ export const ledgerRouter = {
       if (!row) {
         throw new ORPCError("NOT_FOUND");
       }
-      const [[eventRow], assertions, relations, assessments, theses, markers] =
-        await Promise.all([
-          db.select(eventCard).from(event).where(eq(event.id, row.eventId)),
-          loadAssertions(db, [row.id]),
-          loadRelations(db, [row.id]),
-          db
-            .select()
-            .from(assessment)
-            .where(
-              and(
-                eq(assessment.targetType, "claim"),
-                eq(assessment.targetId, row.id)
-              )
+      const [
+        [eventRow],
+        assertions,
+        relations,
+        assessments,
+        theses,
+        markers,
+        override,
+      ] = await Promise.all([
+        db.select(eventCard).from(event).where(eq(event.id, row.eventId)),
+        loadAssertions(db, [row.id]),
+        loadRelations(db, [row.id]),
+        db
+          .select()
+          .from(assessment)
+          .where(
+            and(
+              eq(assessment.targetType, "claim"),
+              eq(assessment.targetId, row.id)
             )
-            .orderBy(desc(assessment.version)),
-          db
-            .select({
-              id: thesis.id,
-              proposition: thesis.proposition,
-              trustLabel: thesis.trustLabel,
-              relation: thesisClaim.relation,
-              rationale: thesisClaim.rationale,
-            })
-            .from(thesisClaim)
-            .innerJoin(thesis, eq(thesis.id, thesisClaim.thesisId))
-            .where(eq(thesisClaim.claimId, row.id)),
-          openMarkers(db, "claim", [row.id]),
-        ]);
+          )
+          .orderBy(desc(assessment.version)),
+        db
+          .select({
+            id: thesis.id,
+            proposition: thesis.proposition,
+            trustLabel: thesis.trustLabel,
+            relation: thesisClaim.relation,
+            rationale: thesisClaim.rationale,
+          })
+          .from(thesisClaim)
+          .innerJoin(thesis, eq(thesis.id, thesisClaim.thesisId))
+          .where(eq(thesisClaim.claimId, row.id)),
+        openMarkers(db, "claim", [row.id]),
+        labelOverrideFor(db, "claim", row.id),
+      ]);
       const otherIds = relations.map((r) =>
         r.claimId === row.id ? r.otherClaimId : r.claimId
       );
@@ -565,6 +589,8 @@ export const ledgerRouter = {
         assessments,
         theses,
         markers,
+        // The owner's label, which the rules no longer change, or null.
+        override,
       };
     }),
 
@@ -609,7 +635,7 @@ export const ledgerRouter = {
       if (!row) {
         throw new ORPCError("NOT_FOUND");
       }
-      const [evidence, assessments, markers] = await Promise.all([
+      const [evidence, assessments, markers, override] = await Promise.all([
         db
           .select({
             claimId: claim.id,
@@ -638,8 +664,9 @@ export const ledgerRouter = {
           )
           .orderBy(desc(assessment.version)),
         openMarkers(db, "thesis", [row.id]),
+        labelOverrideFor(db, "thesis", row.id),
       ]);
-      return { thesis: row, evidence, assessments, markers };
+      return { thesis: row, evidence, assessments, markers, override };
     }),
 
   entity: protectedProcedure
@@ -673,6 +700,7 @@ export const ledgerRouter = {
             stance: assertion.stance,
             span: assertion.span,
             spanEnglish: assertion.spanEnglish,
+            spanLanguage: assertion.spanLanguage,
             sourceName: source.name,
             eventId: claim.eventId,
             at: assertion.createdAt,

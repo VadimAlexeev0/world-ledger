@@ -25,13 +25,15 @@ const callPipeline = async (path: string, body?: unknown): Promise<unknown> => {
   if (!response.ok) {
     const message =
       result.error ?? `Pipeline ${path} failed with ${response.status}`;
-    // A refused request (e.g. reprocessing a placed document) reaches the client as such.
-    throw response.status < SERVER_ERROR
-      ? new ORPCError(
-          response.status === CONFLICT ? "CONFLICT" : "BAD_REQUEST",
-          { message }
-        )
-      : new Error(message);
+    // A refused request (e.g. reprocessing a placed document) reaches the client as such, and a
+    // failure keeps its reason: a plain Error would reach the admin as "Internal server error".
+    if (response.status >= SERVER_ERROR) {
+      throw new ORPCError("INTERNAL_SERVER_ERROR", { message });
+    }
+    throw new ORPCError(
+      response.status === CONFLICT ? "CONFLICT" : "BAD_REQUEST",
+      { message }
+    );
   }
   return result;
 };

@@ -1,11 +1,10 @@
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import { llmCall } from "@world-ledger/db/schema/ledger";
+import { isLiveProcessing } from "@world-ledger/db/settings";
 import { newId } from "@world-ledger/ledger/ids";
 import { createLlm } from "@world-ledger/llm/client";
 import type { Llm } from "@world-ledger/llm/client";
-
-import { isLiveProcessing } from "./settings";
 
 export interface Services {
   env: Env;
