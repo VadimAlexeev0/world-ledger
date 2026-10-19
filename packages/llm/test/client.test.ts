@@ -106,6 +106,12 @@ describe("structured output schemas", () => {
   });
 });
 
+const reply = (finish: string, content: string | null) =>
+  Response.json({
+    choices: [{ message: { content }, finish_reason: finish }],
+    usage: { prompt_tokens: 10, completion_tokens: 5 },
+  });
+
 describe("createLlm", () => {
   it("parses output and records cost", async () => {
     const record = vi.fn(async () => {});
@@ -278,6 +284,40 @@ describe("createLlm", () => {
     expect(record).toHaveBeenCalledWith(
       expect.objectContaining({ stage: "gate", effort: null })
     );
+    vi.unstubAllGlobals();
+  });
+
+  it("retries at lower effort when an OpenRouter provider stops mid-answer", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(reply("error", null))
+      .mockResolvedValueOnce(reply("stop", '{"answer":"ok"}'));
+    vi.stubGlobal("fetch", fetchMock);
+    const llm = createLlm({
+      apiKey: "test",
+      openRouter: { apiKey: "or", baseURL: "https://gw/openrouter" },
+      profile: () =>
+        Promise.resolve({
+          all: {
+            provider: "openrouter",
+            model: "m:free",
+            effort: "high",
+            efforts: ["low", "medium", "high"],
+            price: null,
+          },
+        }),
+    });
+    await expect(
+      llm.run({
+        stage: "extract",
+        promptVersion: "t",
+        system: "s",
+        prompt: "p",
+        schema,
+      })
+    ).resolves.toEqual({ answer: "ok" });
+    const second = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
+    expect(second.reasoning).toEqual({ effort: "medium" });
     vi.unstubAllGlobals();
   });
 

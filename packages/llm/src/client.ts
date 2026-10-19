@@ -356,6 +356,14 @@ export const createLlm = (options: LlmOptions) => {
             true
           );
         }
+        // The provider gave up mid-answer, as free endpoints do after about three minutes of
+        // thinking: like a cut-off, a lower effort can finish where the same request cannot.
+        if (answer.stopReason === "error") {
+          throw new LlmOutputError(
+            `${request.stage} provider stopped before answering`,
+            true
+          );
+        }
         return parseOutput(request, answer.text);
       },
     };
