@@ -1,7 +1,9 @@
 import {
   assertion,
   claim,
+  entity,
   event,
+  eventEntity,
   eventLink,
   eventTopic,
   topic,
@@ -33,6 +35,9 @@ const NARRATE_NEWEST = 20;
 const ACTORS_PER_CLAIM = 4;
 const RELATED_LIMIT = 10;
 const VECTOR_RELATED = 8;
+const RELATED_SUMMARY_CHARS = 400;
+const NARRATE_ENTITIES = 30;
+const KNOWN_TOPICS = 15;
 
 const loadTopics = ({ db }: Services, eventIds: string[]) =>
   eventIds.length === 0
@@ -78,15 +83,42 @@ const loadRelated = async (
   }
   const [rows, topics] = await Promise.all([
     db
-      .select({ id: event.id, title: event.title, timeStart: event.timeStart })
+      .select({
+        id: event.id,
+        title: event.title,
+        summary: event.summary,
+        timeStart: event.timeStart,
+      })
       .from(event)
       .where(and(inArray(event.id, ids), isNull(event.mergedInto))),
     loadTopics(services, ids),
   ]);
   return rows.map((r) => ({
     ...r,
+    summary: r.summary.slice(0, RELATED_SUMMARY_CHARS),
     topics: topics.filter((t) => t.eventId === r.id).map((t) => t.name),
   }));
+};
+
+const loadEntities = ({ db }: Services, eventId: string) =>
+  db
+    .select({ name: entity.name, type: entity.type, role: eventEntity.role })
+    .from(eventEntity)
+    .innerJoin(entity, eq(entity.id, eventEntity.entityId))
+    .where(eq(eventEntity.eventId, eventId))
+    .limit(NARRATE_ENTITIES);
+
+// Subjects the ledger already follows around this event's parties, so one subject keeps one name.
+const loadKnownTopics = async ({ db }: Services, eventId: string) => {
+  const rows = await db.all<{ name: string }>(sql`
+    select t.name as name, count(distinct et.event_id) as n
+    from event_entity mine
+    join event_entity other on other.entity_id = mine.entity_id and other.event_id != mine.event_id
+    join event_topic et on et.event_id = other.event_id
+    join topic t on t.id = et.topic_id
+    where mine.event_id = ${eventId} and mine.role in ('actor', 'target', 'affected')
+    group by t.id order by n desc limit ${KNOWN_TOPICS}`);
+  return rows.map((r) => r.name);
 };
 
 const loadClaims = async (
@@ -174,10 +206,12 @@ export const narrateEvent = async (
   if (!current || current.mergedInto) {
     return null;
   }
-  const [claims, topics, related] = await Promise.all([
+  const [claims, topics, related, entities, knownTopics] = await Promise.all([
     loadClaims(services, eventId),
     loadTopics(services, [eventId]),
     loadRelated(services, current),
+    loadEntities(services, eventId),
+    loadKnownTopics(services, eventId),
   ]);
   if (claims.length === 0) {
     return null;
@@ -204,8 +238,10 @@ export const narrateEvent = async (
         ),
         topics: topics.map((t) => t.name),
       },
+      entities,
       claims,
       related,
+      knownTopics,
     }),
     schema: narrationSchema,
     refId: eventId,

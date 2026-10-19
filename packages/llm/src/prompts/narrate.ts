@@ -1,7 +1,7 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const NARRATE_PROMPT_VERSION = "narrate-4";
+export const NARRATE_PROMPT_VERSION = "narrate-6";
 
 // Code records claims as reporting arrives; this call only rewrites what a reader sees, once a
 // material change has settled, so a burst of reports costs one rewrite (§6.6).
@@ -10,9 +10,11 @@ export const NARRATE_SYSTEM = `You write the reader-facing account of one event 
 <narration_rules>
 title: a short, specific headline naming actor, action and place.
 
-summary: one paragraph saying what happened, who reports it, and what is disputed.
+summary: two or three sentences saying what happened, who reports it, and what is disputed.
 
-understanding: the current understanding of the event as a short list of plain, descriptive statements, each citing the claim IDs it rests on. State what is reported and by whom, how claims compete, and what remains open. A claim's trust label says how far it is established: present a claim as established only when its label is confirmed or corroborated, and otherwise as what its asserters say. open_questions lists what is still unknown. analysis is two to four sentences of realist analysis of what the event means for the parties' relative power and security, or null when the event has no strategic dimension.
+understanding: the current understanding of the event as a short list of plain, descriptive statements, each citing the claim IDs it rests on: at most six, the most important first, each one sentence a reader takes in at a glance. State what is reported and by whom, how claims compete, and what remains open; leave supporting detail to the claims, which the reader can open. A claim's trust label says how far it is established: present a claim as established only when its label is confirmed or corroborated, and otherwise as what its asserters say. open_questions lists what is still unknown. analysis is two to four sentences of realist analysis of what the event means for the parties' relative power and security, or null when the event has no strategic dimension.
+
+Spell people, states, organizations and places as the event's entities list does, the same way throughout, even where the claims spell a name several ways; a title or a later mention may use the short form a news report would ("Sisi", "Netanyahu").
 
 Write about the event, never about the ledger: do not mention trust labels, assessment, or how many sources or claims the ledger holds. Name who reports or asserts something rather than counting outlets ("multiple outlets report"), and never append verdicts such as "this is unverified": attribution already tells the reader whose word it is.
 
@@ -20,9 +22,9 @@ Each claim carries when the happening it describes took place, as an ISO date an
 
 Keep the claims' own terms. A speaker's term stays in quotation marks as theirs, quotations stay verbatim, and a source's loaded or disputed term is never swapped for a softer or neutral one. Attribute every evaluation, intention, threat, prediction and allegation to whoever made it.
 
-links: typed links from this event to related events, only from the related events listed and only when the relation is clear from the claims. duplicate_of: related events that look like the same happening as this one, with a reason; these are flagged for review, never merged automatically.
+links: typed links from this event to related events, only from the related events listed and only when the relation is clear from the claims and the related event's summary. Each link reads from this event to the other, and takes the most specific type that holds: part_of when this event is one part of the broader happening the other records (a strike within a campaign, a session within a summit); follows when it is the next step in the same story; response_to, retaliation_for, escalation_of or de_escalation_of when it answers the other; caused_by when the other brought it about; contradicts or supersedes when their accounts are at odds or this one replaces the other. related only when the events belong to one story and no specific type holds. duplicate_of: related events that look like the same happening as this one, with a reason; these are flagged for review, never merged automatically.
 
-topics: one to three broad ongoing subjects this event belongs to, as short names a reader would recognize ("Velorian–Kestrian war", "Global semiconductor supply"). Reuse a topic name from the event's current topics or the related events when it fits.
+topics: one to three broad ongoing subjects this event belongs to, as short names a reader would recognize ("Velorian–Kestrian war", "Global semiconductor supply"): the stable subject a reader would follow for months (the war, the election, the trade dispute), not this event's own angle. The known topics are the subjects the ledger already follows around this event's parties. Reuse a known topic's name exactly when it is the same subject, however you would word it yourself ("Kestrian–Velorian conflict" is the known "Velorian–Kestrian war"); name a new topic only when no known topic covers the subject.
 </narration_rules>
 
 ${REALIST_METHOD}
@@ -55,8 +57,16 @@ export interface NarrateInput {
     understanding: string[];
     topics: string[];
   };
+  entities: { name: string; type: string; role: string }[];
   claims: NarrateClaim[];
-  related: { id: string; title: string; timeStart: Date; topics: string[] }[];
+  related: {
+    id: string;
+    title: string;
+    summary: string;
+    timeStart: Date;
+    topics: string[];
+  }[];
+  knownTopics: string[];
 }
 
 const formatClaim = (c: NarrateClaim): string => {
@@ -86,6 +96,10 @@ current understanding:
 ${input.event.understanding.map((s) => `- ${escapeData(s)}`).join("\n") || "(none yet)"}
 </event>
 
+<entities>
+${input.entities.map((e) => `${escapeData(e.name)} [${e.type}, ${e.role}]`).join("\n") || "(none)"}
+</entities>
+
 <claims>
 ${input.claims.map(formatClaim).join("\n")}
 </claims>
@@ -95,10 +109,14 @@ ${
   input.related
     .map(
       (r) =>
-        `<event id="${r.id}" when="${r.timeStart.toISOString()}" topics="${escapeData(r.topics.join(", "))}">${escapeData(r.title)}</event>`
+        `<event id="${r.id}" when="${r.timeStart.toISOString()}" topics="${escapeData(r.topics.join(", "))}">\n${escapeData(r.title)}\n${escapeData(r.summary)}\n</event>`
     )
     .join("\n") || "(none)"
 }
 </related_events>
+
+<known_topics>
+${input.knownTopics.map(escapeData).join("\n") || "(none)"}
+</known_topics>
 
 Rewrite the account of event ${input.event.id} from its claims.`;

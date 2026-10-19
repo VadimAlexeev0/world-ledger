@@ -10,7 +10,15 @@ import { z } from "zod";
 
 import { occurrenceTypes } from "./taxonomy";
 
-export const EXTRACTION_SCHEMA_VERSION = "extraction-1";
+export const quantityBounds = [
+  "exact",
+  "about",
+  "at_least",
+  "at_most",
+] as const;
+export const rivalKinds = ["contradicts", "competes"] as const;
+
+export const EXTRACTION_SCHEMA_VERSION = "extraction-2";
 
 const [firstType, ...otherTypes] = occurrenceTypes;
 if (!firstType) {
@@ -33,12 +41,15 @@ export const extractionSchema = z.object({
     z.object({
       key: z.string(),
       type: z.enum([firstType, ...otherTypes]),
+      headline: z.string(),
       summary: z.string(),
       place: z.string().nullable(),
       country: z.string().nullable(),
       time_start: z.string(),
       time_end: z.string().nullable(),
       time_precision: z.enum(timePrecisions),
+      // Planned or expected for a later date, not begun by publication.
+      scheduled: z.boolean(),
       // Recalled to explain the news rather than reported as news.
       background: z.boolean(),
       // The occurrence this is a part, reaction or follow-up of; code folds it into that one.
@@ -57,6 +68,21 @@ export const extractionSchema = z.object({
       high_impact: z.enum(highImpactKinds).nullable(),
       // The proposition is the asserting party's own act or statement (trust rules-4).
       self_attested: z.boolean(),
+      // What a reader needs to grasp the occurrence, as against supporting detail.
+      central: z.boolean(),
+      // The one number the claim turns on.
+      quantity: z
+        .object({
+          value: z.number(),
+          upper: z.number().nullable(),
+          bound: z.enum(quantityBounds),
+          measure: z.string(),
+        })
+        .nullable(),
+      // An earlier claim of the same document this one contradicts or competes with.
+      rival: z
+        .object({ claim: z.string(), kind: z.enum(rivalKinds) })
+        .nullable(),
       durable: z.boolean(),
       assertions: z.array(
         z.object({
