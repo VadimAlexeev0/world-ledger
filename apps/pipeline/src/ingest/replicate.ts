@@ -6,7 +6,17 @@ import { EXPIRED_REASON, TRIAGE_REASON_PREFIX } from "@world-ledger/db/reasons";
 import { ledgerVersion } from "@world-ledger/db/schema/app";
 import { document, source } from "@world-ledger/db/schema/ingest";
 import type { DocumentStatus } from "@world-ledger/db/schema/ingest";
-import { and, asc, eq, gt, gte, lt, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  getTableColumns,
+  gt,
+  gte,
+  lt,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 
 /**
@@ -17,9 +27,12 @@ import type { BatchItem } from "drizzle-orm/batch";
 
 type DocumentRow = typeof document.$inferSelect;
 
-// D1 binds at most 100 parameters per statement.
-const DOCUMENT_ROWS = 5;
-const SOURCE_ROWS = 7;
+// D1 binds at most 100 parameters per statement, one per column of each row inserted.
+const MAX_PARAMS = 100;
+const rowsPerStatement = (table: typeof document | typeof source) =>
+  Math.floor(MAX_PARAMS / Object.keys(getTableColumns(table)).length);
+const DOCUMENT_ROWS = rowsPerStatement(document);
+const SOURCE_ROWS = rowsPerStatement(source);
 const STATEMENTS_PER_BATCH = 50;
 const REPLICATE_LIMIT = 1000;
 // A row written moments ago may not be visible yet; the watermark never passes such a row.
