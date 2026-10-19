@@ -96,9 +96,13 @@ const ledgerSlot = (slot: string) => ({
 export const slotB = ledgerSlot("b");
 export const slotC = ledgerSlot("c");
 
+// Every model call is logged, prompts and responses included; the console reads them back per
+// call. At the default 100k the gateway stops logging, so it keeps the newest 10M instead.
 export const gateway = Cloudflare.AI.Gateway("gateway", {
   collectLogs: true,
   cacheTtl: null,
+  logManagement: 10_000_000,
+  logManagementStrategy: "DELETE_OLDEST",
 });
 
 export const pipeline = Cloudflare.Worker(
@@ -175,6 +179,8 @@ export const pipeline = Cloudflare.Worker(
         // Versions that run on OpenRouter models (AGENTIC-PLAN §3), through the same gateway.
         OPENROUTER_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/openrouter`,
         OPENROUTER_API_KEY: optionalSecret("OPENROUTER_API_KEY"),
+        // Reads a call's gateway log back for the console (status, timing, prompt and response).
+        AI_GATEWAY_ID: aiGateway.gatewayId,
         OWNER_EMAIL: Config.String("OWNER_EMAIL"),
         DIGEST_SENDER,
         WEB_URL: domains

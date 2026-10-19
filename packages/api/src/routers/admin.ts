@@ -35,7 +35,18 @@ import {
   uncertaintyMarker,
 } from "@world-ledger/db/schema/ledger";
 import { newId } from "@world-ledger/ledger/ids";
-import { and, desc, eq, gte, inArray, lt, notLike, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  lt,
+  notLike,
+  or,
+  sql,
+} from "drizzle-orm";
 import { z } from "zod";
 
 import { adminProcedure } from "../index";
@@ -442,12 +453,23 @@ const after = (cursor: string | null | undefined) => {
   );
 };
 
+// Title search: SQLite's like is case-insensitive for ASCII; % and _ in the query match literally.
+const LIKE_SPECIAL = /[%_\\]/gu;
+const titleMatches = (q: string | null | undefined) =>
+  q
+    ? sql`${document.title} like ${`%${q.replaceAll(LIKE_SPECIAL, "\\$&")}%`} escape '\\'`
+    : undefined;
+
+// Chosen documents are processed whether or not live processing is on; a run takes at most this many.
+const PROCESS_BATCH = 100;
+
 const documentsRouter = {
   list: adminProcedure
     .input(
       z.object({
         status: z.enum(documentStatuses).nullish(),
         sourceId: z.string().nullish(),
+        q: z.string().trim().max(200).nullish(),
         cursor: z.string().nullish(),
       })
     )
@@ -471,6 +493,7 @@ const documentsRouter = {
           and(
             input.status ? eq(document.status, input.status) : undefined,
             input.sourceId ? eq(document.sourceId, input.sourceId) : undefined,
+            titleMatches(input.q),
             after(input.cursor)
           )
         )
@@ -537,9 +560,58 @@ const documentsRouter = {
       pipeline("/internal/reprocess", input)
     ),
 
+  // What processing a document costs, measured over the latest processed ones, to price a choice.
+  quote: adminProcedure.handler(async ({ context: { db, pipeline } }) => {
+    const [cost, status] = await Promise.all([
+      measureDocumentCost(db),
+      (pipeline("/internal/status") as Promise<PipelineStatus>).catch(
+        () => null
+      ),
+    ]);
+    return {
+      perDocument: cost?.perDocument ?? null,
+      measuredOver: cost?.documents ?? 0,
+      budget: status?.budget ?? null,
+      live: status?.live ?? null,
+    };
+  }),
+
+  // The newest captured documents under the list's filters, processed as if chosen one by one.
+  processNewest: adminProcedure
+    .input(
+      z.object({
+        count: z.number().int().min(1).max(PROCESS_BATCH),
+        sourceId: z.string().nullish(),
+        q: z.string().trim().max(200).nullish(),
+      })
+    )
+    .handler(async ({ context: { db, pipeline }, input }) => {
+      const rows = await db
+        .select({ id: document.id })
+        .from(document)
+        .where(
+          and(
+            eq(document.status, "fetched"),
+            isNotNull(document.bodyKey),
+            input.sourceId ? eq(document.sourceId, input.sourceId) : undefined,
+            titleMatches(input.q)
+          )
+        )
+        .orderBy(desc(document.discoveredAt), desc(document.id))
+        .limit(input.count);
+      if (rows.length === 0) {
+        return { started: 0, reason: "No captured documents match" };
+      }
+      return (await pipeline("/internal/process", {
+        documentIds: rows.map((row) => row.id),
+      })) as { started: number; reason: string | null };
+    }),
+
   // Runs fetched documents through the live pipeline, also while automatic processing is off.
   process: adminProcedure
-    .input(z.object({ documentIds: z.array(z.string()).min(1).max(100) }))
+    .input(
+      z.object({ documentIds: z.array(z.string()).min(1).max(PROCESS_BATCH) })
+    )
     .handler(
       async ({ context: { pipeline }, input }) =>
         (await pipeline("/internal/process", input)) as {
