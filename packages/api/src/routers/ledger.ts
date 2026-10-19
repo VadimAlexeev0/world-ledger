@@ -832,7 +832,8 @@ export const ledgerRouter = {
         language: source.language,
       })
       .from(source)
-      .where(eq(source.active, true))
+      // A paused source is not being read.
+      .where(and(eq(source.active, true), eq(source.paused, false)))
       .orderBy(source.name)
   ),
 

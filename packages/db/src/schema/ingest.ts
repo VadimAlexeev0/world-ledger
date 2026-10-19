@@ -29,6 +29,8 @@ export const source = sqliteTable("source", {
     .notNull()
     .default("direct"),
   active: integer("active", { mode: "boolean" }).notNull().default(true),
+  // The admin's switch: a paused source is not read until it is resumed. The registry sync leaves it alone.
+  paused: integer("paused", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .default(now)
     .notNull(),

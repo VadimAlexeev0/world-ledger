@@ -36,7 +36,7 @@ const DocumentsPage = () => {
   const id = useId();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const sources = useQuery(orpc.admin.sources.queryOptions());
+  const sources = useQuery(orpc.admin.sources.options.queryOptions());
   const documents = useInfiniteQuery(
     orpc.admin.documents.list.infiniteOptions({
       input: (cursor: string | null) => ({
