@@ -16,8 +16,11 @@ const MAX_CANDIDATES = 3;
 // Share of the new text already present in the earlier one: anything less may carry news.
 const COPY_CONTAINMENT = 0.95;
 
-// Below this, a different headline over the same body means the body is page furniture.
+// Below this, a different headline over the same body means the body is page furniture, unless
+// the body is longer than furniture runs (paywall offers and newsletter forms are under 1,100
+// characters): the outlet re-titled its story (The National, 8,465 characters, 2026-10-19).
 const SAME_TITLE = 0.5;
+const FURNITURE_MAX_CHARS = 2000;
 
 const WHITESPACE = /\s+/gu;
 const WORD = /[\p{L}\p{N}]+/gu;
@@ -112,6 +115,17 @@ export const titleSimilarity = (a: string | null, b: string | null) => {
   return [...x].filter((w) => y.has(w)).length / union;
 };
 
+/** Whether a body found again is the story re-posted or page furniture that stories share. */
+export const matchKind = (
+  title: string | null,
+  earlierTitle: string | null,
+  chars: number
+): SameSourceMatch["kind"] =>
+  titleSimilarity(title, earlierTitle) >= SAME_TITLE ||
+  chars > FURNITURE_MAX_CHARS
+    ? "copy"
+    : "boilerplate";
+
 const encode = (minima: Uint32Array): string =>
   btoa(String.fromCodePoint(...new Uint8Array(minima.buffer)));
 
@@ -175,10 +189,7 @@ export const findSameSourceMatch = async (
     if (earlier && containment(set, shingles(earlier)) >= COPY_CONTAINMENT) {
       return {
         documentId: candidate.id,
-        kind:
-          titleSimilarity(title, candidate.title) >= SAME_TITLE
-            ? "copy"
-            : "boilerplate",
+        kind: matchKind(title, candidate.title, text.length),
       };
     }
   }

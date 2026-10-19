@@ -1,6 +1,6 @@
 import type { Database } from "@world-ledger/db";
 import { document, source } from "@world-ledger/db/schema/ingest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { extractArticle } from "./extract";
 import type { ExtractedArticle } from "./extract";
@@ -247,6 +247,18 @@ export const captureDocument = async (
       fetchedAt: new Date(),
     })
     .where(eq(document.id, documentId));
+  // The first page to carry the furniture was taken for a story; it stays out of processing too.
+  if (match?.kind === "boilerplate") {
+    await db
+      .update(document)
+      .set({
+        status: "scrape_failed",
+        failureReason: `boilerplate: body shared with ${documentId}`,
+      })
+      .where(
+        and(eq(document.id, match.documentId), eq(document.status, "fetched"))
+      );
+  }
   return outcome.status;
 };
 

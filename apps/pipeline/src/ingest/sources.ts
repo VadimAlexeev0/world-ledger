@@ -1130,8 +1130,10 @@ export const sourceTrims: Record<string, SourceTrim> = {
     skipAgencyCopies: true,
     strip: "section.below-content, .author-bio",
   },
+  // Its feed also carries sponsored posts and podcasts through toi.li links and ad redirects.
   timesofisrael: {
     skipAgencyCopies: true,
+    ownSiteOnly: true,
     strip: ".crm-post-module, li.subscribe, .newsletter-article",
   },
   vnexpress: { skipAgencyCopies: true },
@@ -1152,6 +1154,19 @@ export const sourceTrims: Record<string, SourceTrim> = {
     hostFix: { from: "thewirenews.in", to: "thewire.in" },
     skipPath: /^\/ptiprnews\//u,
   },
+  // Its feed also carries video interviews at undated one-segment paths, which hold no text.
+  france24: { skipPath: /^\/en\/[^/]+$/u },
+  // Signed columns ("X yazdı | …") are opinion, kept to subscribers at first; a page whose story
+  // is locked otherwise yields the newsletter form and the appeal for support.
+  medyascope: {
+    skipTitle: / yazdı \|/u,
+    strip: ".newsletter-block",
+    dropLines: /^Medyascope’u senin desteğin ayakta tutuyor\..*$/u,
+  },
+  // Its feed names some articles without their slug, a link that redirects to itself.
+  thehindu: { skipPath: /\/\/article\d+\.ece$/u },
+  // A SPIEGEL+ article shows only its offer box.
+  spiegel: { paywall: /^Diesen Artikel weiterlesen mit SPIEGEL\+/mu },
   // Premium politics analysis shows one lead sentence; its news stories stay free.
   standard: {
     paywall: /Premium Article\s+Get Full Access/u,
@@ -1206,7 +1221,10 @@ export const sourceTrims: Record<string, SourceTrim> = {
     dropLines:
       /^(?:(?:сегодня|вчера) в \d\d:\d\d|Фотографии в материале:.*|Ссылка на источник:.*|Использованы материалы следующих авторов:|Поделиться:)$/u,
   },
+  // Its sitemap tags the translation desks' copies (German, French, Portuguese, Latin American
+  // Spanish) as English; commentary and Breakingviews are opinion.
   reuters: {
+    skipPath: /^\/(?:de|fr|pt|latam|commentary|breakingviews)\//u,
     dropLines:
       /^(?:Our Standards: The Thomson Reuters Trust Principles.*|Jumpstart your morning.*|The Reuters Power Up newsletter.*|Summary|Companies|\[\d+\/\d+\].*)$/u,
   },

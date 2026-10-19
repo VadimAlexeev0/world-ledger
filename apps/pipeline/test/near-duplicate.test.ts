@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   containment,
   estimateJaccard,
+  matchKind,
   shingles,
   signature,
   titleSimilarity,
@@ -52,5 +53,13 @@ describe("same-source copy detection", () => {
         "US: Four killed in Oregon school shooting"
       )
     ).toBeLessThan(0.5);
+  });
+
+  it("takes a long body under a new headline for the story re-titled", () => {
+    const interview = "Uganda launches Ebola vaccine trial";
+    const unrelated = "US: Four killed in Oregon school shooting";
+    expect(matchKind(interview, interview, 600)).toBe("copy");
+    expect(matchKind(interview, unrelated, 700)).toBe("boilerplate");
+    expect(matchKind(interview, unrelated, story.length)).toBe("copy");
   });
 });
