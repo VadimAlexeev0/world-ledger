@@ -1,4 +1,5 @@
 import { degreesOf, reachOf } from "./assemble/graph";
+import { PARTIAL_DATE } from "./format";
 import type { Standing } from "./standing";
 import type { RelationView } from "./views/base";
 import type { GraphView } from "./views/entity";
@@ -6,9 +7,6 @@ import type { GraphView } from "./views/entity";
 // What the graph explorer's filters keep: standings, relation types, and the relations in force on
 // one date (AGENT-LOOP-PLAN.md §3.7). Pure, so the explorer filters as the reader drags, with no
 // round trip.
-
-const PARTIAL_DATE =
-  /^(?<year>-?\d{1,4})(?:-(?<month>\d{2})(?:-(?<day>\d{2}))?)?$/u;
 
 /**
  * A date as reports give it ("2015", "2026-10", "2026-10-17") as the first or last moment it

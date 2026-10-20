@@ -1,4 +1,4 @@
-import { relationName } from "@world-ledger/reader/format";
+import { formatPartialDate, relationName } from "@world-ledger/reader/format";
 import type { RelationView } from "@world-ledger/reader/views/base";
 import type { BlockOf } from "@world-ledger/reader/views/blocks";
 
@@ -62,7 +62,13 @@ export const actorsDetail = (block: BlockOf<"actors">): Detail => ({
           <Row
             key={r.id}
             lead={
-              <Lead sub={r.validFrom ? `since ${r.validFrom}` : undefined}>
+              <Lead
+                sub={
+                  r.validFrom
+                    ? `since ${formatPartialDate(r.validFrom)}`
+                    : undefined
+                }
+              >
                 {relationName(r.type)}
               </Lead>
             }

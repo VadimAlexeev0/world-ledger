@@ -97,6 +97,12 @@ export const Palette = ({ onClose }: { onClose: () => void }) => {
       await go(options[active]);
     }
   };
+  // The active option stays in view as the arrow keys move it.
+  useEffect(() => {
+    document
+      .querySelector(`#${CSS.escape(`${ids}-option-${active}`)}`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [ids, active]);
   const listId = `${ids}-list`;
   const optionId = (i: number) => `${ids}-option-${i}`;
   const noResults =
@@ -114,9 +120,11 @@ export const Palette = ({ onClose }: { onClose: () => void }) => {
           onClose();
         }
       }}
-      className="reader rd-palette rounded-rd-palette mx-auto mt-[12vh] w-[min(var(--rd-palette-width),calc(100vw-2rem))] overflow-hidden p-0"
+      className="reader rd-palette rounded-rd-palette mx-auto mt-[12vh] max-h-[76vh] w-[min(var(--rd-palette-width),calc(100vw-2rem))] overflow-y-auto overscroll-contain p-0"
     >
-      <div className="flex items-center gap-3 px-5">
+      {/* One scroll region with the field in it, so it is reachable from the keyboard; the field
+          stays in view while the results scroll under it. */}
+      <div className="bg-rd-bg sticky top-0 z-10 flex items-center gap-3 px-5">
         <SearchIcon
           className="text-rd-ink-3 size-5 shrink-0"
           aria-hidden="true"
@@ -141,7 +149,7 @@ export const Palette = ({ onClose }: { onClose: () => void }) => {
         />
       </div>
       {(options.length > 0 || noResults) && (
-        <div className="border-rd-hair max-h-[50vh] overflow-y-auto border-t p-2">
+        <div className="border-rd-hair border-t p-2">
           {!searchable && (
             <div className="rd-footnote text-rd-ink-3 px-3 pt-2 pb-1 font-medium">
               Top stories
@@ -171,7 +179,7 @@ export const Palette = ({ onClose }: { onClose: () => void }) => {
                   onPointerEnter={() => setActive(i)}
                   onClick={() => go(option)}
                   className={cn(
-                    "flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5",
+                    "flex cursor-pointer scroll-mt-18 items-center gap-3 rounded-xl px-3 py-2.5",
                     i === active && "bg-rd-tile"
                   )}
                 >
@@ -180,14 +188,15 @@ export const Palette = ({ onClose }: { onClose: () => void }) => {
                     aria-hidden="true"
                   />
                   {option.kind === "hit" ? (
-                    <>
-                      <span className="rd-callout text-rd-ink line-clamp-1 flex-1">
+                    // Side by side where there is room; on a phone the subtitle goes under.
+                    <span className="tablet:flex tablet:items-center tablet:gap-3 min-w-0 flex-1">
+                      <span className="rd-callout text-rd-ink tablet:flex-1 line-clamp-1">
                         {option.hit.title}
                       </span>
-                      <span className="rd-footnote text-rd-ink-3 line-clamp-1 max-w-48 shrink-0">
+                      <span className="rd-footnote text-rd-ink-3 tablet:max-w-48 tablet:shrink-0 line-clamp-1">
                         {option.hit.subtitle}
                       </span>
-                    </>
+                    </span>
                   ) : (
                     <span className="rd-callout text-rd-accent flex-1">
                       All results for “{option.query}”

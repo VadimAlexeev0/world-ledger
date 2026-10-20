@@ -26,7 +26,13 @@ import type {
   RunOptions,
 } from "axe-core";
 import { launch } from "puppeteer";
-import type { Browser, CookieData, HTTPRequest, Page } from "puppeteer";
+import type {
+  Browser,
+  CookieData,
+  HTTPRequest,
+  KeyInput,
+  Page,
+} from "puppeteer";
 
 import { LOCAL_STAGE, accountFile, localDir, stageOf } from "./stage.ts";
 import type { Account, Stage } from "./stage.ts";
@@ -57,6 +63,10 @@ interface Shot {
   // Hovers this element, e.g. to open a peek.
   hover?: string;
   click?: string;
+  // Types this text into whatever has focus after the click, e.g. the search palette.
+  type?: string;
+  // Presses these keys in turn after typing, e.g. ["ArrowDown", "Enter"].
+  keys?: KeyInput[];
   // Captures only this element.
   element?: string;
   wait?: number;
@@ -88,6 +98,7 @@ const DEFAULT_HEIGHT = 900;
 const SESSION_HOURS = 3;
 const HOUR_MS = 3_600_000;
 const SETTLE_MS = 400;
+const TYPE_DELAY_MS = 30;
 const NAVIGATION_TIMEOUT_MS = 60_000;
 const LOGIN_PATH = "/login";
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
@@ -350,7 +361,7 @@ const openPage = async (
   );
   page.on("console", (message) => {
     if (message.type() === "error") {
-      console.log(`  console: ${message.text().slice(0, 300)}`);
+      console.log(`  console: ${message.text().slice(0, 1000)}`);
     }
   });
   await page.setViewport({
@@ -386,6 +397,13 @@ const interact = async (page: Page, shot: Shot): Promise<void> => {
   }
   if (shot.click) {
     await page.click(shot.click);
+  }
+  if (shot.type) {
+    await page.keyboard.type(shot.type, { delay: TYPE_DELAY_MS });
+  }
+  for (const key of shot.keys ?? []) {
+    // oxlint-disable-next-line no-await-in-loop -- keys are pressed in order
+    await page.keyboard.press(key);
   }
   if (shot.hover) {
     await page.hover(shot.hover);

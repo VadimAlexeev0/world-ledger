@@ -4,6 +4,7 @@ import { fixtureReader } from "../fixtures/reader";
 import {
   dateLeaf,
   figureText,
+  formatPartialDate,
   formatQuantity,
   formatWhen,
   quoted,
@@ -141,6 +142,13 @@ const q = (
 });
 
 describe("format", () => {
+  it("writes a relation's date at the precision it was reported", () => {
+    expect(formatPartialDate("2015")).toBe("2015");
+    expect(formatPartialDate("2026-10")).toBe("Oct 2026");
+    expect(formatPartialDate("2026-10-17")).toBe("17 Oct 2026");
+    expect(formatPartialDate("autumn")).toBe("autumn");
+  });
+
   it("writes figures with their bound and currency", () => {
     expect(figureText(q(12, "about"))).toBe("~12");
     expect(figureText(q(40, "at_least"))).toBe("40+");

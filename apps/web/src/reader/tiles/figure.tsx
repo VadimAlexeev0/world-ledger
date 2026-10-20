@@ -18,11 +18,11 @@ export const FigureTile = ({
   const { claim } = content;
   const by = whoGives(claim);
   const footer = (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="flex min-w-0 items-center gap-1.5">
       {isAlarm(claim.standing) && (
         <StandingGlyph standing={claim.standing} size={8} />
       )}
-      {by && `Per ${by}`}
+      {by && <span className="truncate">Per {by}</span>}
     </span>
   );
   if (size === "M" && !compact) {
@@ -55,7 +55,13 @@ export const FigureTile = ({
       >
         {figureText(claim)}
       </div>
-      <p className="rd-callout text-rd-ink-2 mt-3 line-clamp-3">
+      <p
+        className={
+          compact
+            ? "rd-callout text-rd-ink-2 mt-2 line-clamp-2"
+            : "rd-callout text-rd-ink-2 mt-3 line-clamp-3"
+        }
+      >
         {content.label}
       </p>
     </TileBody>

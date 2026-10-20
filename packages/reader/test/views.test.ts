@@ -162,6 +162,11 @@ describe("topic", () => {
     expect(topic?.ended.length).toBe(1);
   });
 
+  it("draws no arc for a single story", () => {
+    const blocks = fixtureReader.topic("tp_canada_unity")?.blocks ?? [];
+    expect(blocks.some((b) => b.kind === "arc")).toBe(false);
+  });
+
   it("stands in the latest story's first line for a missing arc summary", () => {
     expect(fixtureReader.topic("tp_saudi_houthi")?.summary.length).toBe(1);
   });

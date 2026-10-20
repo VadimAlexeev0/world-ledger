@@ -67,7 +67,8 @@ export const layoutMap = (
   };
   return {
     countries: world.features.filter(inView).map((f, i) => ({
-      id: String(f.id ?? i),
+      // A few outlines have no ISO code; their place in the list keeps them apart from those that do.
+      id: f.id === undefined ? `unnumbered-${i}` : String(f.id),
       name: f.properties?.name ?? "",
       d: path(f) ?? "",
       marked: places.some((p) => geoContains(f, p)),

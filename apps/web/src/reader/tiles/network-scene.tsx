@@ -136,10 +136,13 @@ export const NodeFace = ({
   node,
   avatar,
   center,
+  dim = false,
 }: {
   node: EntityChip;
   avatar: number;
   center: boolean;
+  // Out of focus: the face fades and the name greys, but every name stays readable at 4.5:1.
+  dim?: boolean;
 }) => (
   <>
     <Avatar
@@ -147,13 +150,19 @@ export const NodeFace = ({
       image={node.image}
       size={faceSize(avatar, center)}
       className={cn(
+        "transition-opacity duration-150",
         center &&
-          "ring-rd-accent ring-2 ring-offset-2 ring-offset-[var(--rd-tile)]"
+          "ring-rd-accent ring-2 ring-offset-2 ring-offset-[var(--rd-tile)]",
+        dim &&
+          (node.image
+            ? "opacity-30"
+            : "text-rd-ink-3 bg-transparent shadow-[0_0_0_0.5px_var(--rd-hair-2)]")
       )}
     />
     <span
       className={cn(
-        "rd-footnote text-rd-ink mt-1 line-clamp-2 max-w-[8.5rem] text-center font-semibold",
+        "rd-footnote mt-1 line-clamp-2 max-w-[8.5rem] text-center font-semibold",
+        dim ? "text-rd-ink-3 font-medium" : "text-rd-ink",
         LABEL_HALO
       )}
     >

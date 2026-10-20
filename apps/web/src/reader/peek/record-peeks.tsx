@@ -1,6 +1,7 @@
 import {
   coverageLine,
   disputedLine,
+  formatPartialDate,
   formatWhen,
   relationName,
   typeName,
@@ -134,8 +135,12 @@ export const ClaimPeek = ({ peek }: { peek: Of<"claim"> }) => {
 /** The two parties, the type and dates, and the claims that back or dispute it. */
 export const RelationPeek = ({ peek }: { peek: Of<"relation"> }) => {
   const { relation } = peek;
-  const since = relation.validFrom ? `Since ${relation.validFrom}` : null;
-  const until = relation.validTo ? `until ${relation.validTo}` : null;
+  const since = relation.validFrom
+    ? `Since ${formatPartialDate(relation.validFrom)}`
+    : null;
+  const until = relation.validTo
+    ? `until ${formatPartialDate(relation.validTo)}`
+    : null;
   const shown = peek.backing.slice(0, SHOWN_CLAIMS);
   return (
     <>

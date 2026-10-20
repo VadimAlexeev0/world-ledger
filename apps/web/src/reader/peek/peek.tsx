@@ -98,6 +98,7 @@ const PeekLayer = ({
   const handleKeep = api.keep;
   const handleHide = api.hide;
   const [placement, setPlacement] = useState<PeekPlacement | null>(null);
+  const [contentHeight, setContentHeight] = useState(0);
   // Measured before paint, so the card lands where it fits on its first frame, and again when its
   // content arrives and changes its height.
   useLayoutEffect(() => {
@@ -105,13 +106,15 @@ const PeekLayer = ({
     if (!el) {
       return;
     }
-    const place = () =>
+    const place = () => {
+      setContentHeight(el.scrollHeight);
       setPlacement(
         placePeek(state.rect, el.scrollHeight, {
           width: window.innerWidth,
           height: window.innerHeight,
         })
       );
+    };
     place();
     const observer = new ResizeObserver(place);
     observer.observe(el.firstElementChild ?? el);
@@ -130,9 +133,14 @@ const PeekLayer = ({
     <aside
       ref={ref}
       aria-label="Preview"
-      className="reader rd-peek rounded-rd-peek fixed z-50 overflow-y-auto overscroll-contain"
+      // A preview does not scroll: whatever does not fit fades out, and the full record is a click
+      // away. (A scrolling card could not be scrolled from the keyboard, which never enters it.)
+      className="reader rd-peek rounded-rd-peek fixed z-50 overflow-hidden"
       style={style}
       data-instant={state.instant ? "" : undefined}
+      data-clipped={
+        placement && placement.maxHeight < contentHeight ? "" : undefined
+      }
       onPointerEnter={handleKeep}
       onPointerLeave={handleHide}
     >

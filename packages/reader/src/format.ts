@@ -107,6 +107,31 @@ export const formatWhen = (when: When, now: number): string => {
 
 export const formatDay = (at: number): string => day.format(new Date(at));
 
+/** A date as reports give it: "2015", "2026-10" or "2026-10-17". */
+export const PARTIAL_DATE =
+  /^(?<year>-?\d{1,4})(?:-(?<month>\d{2})(?:-(?<day>\d{2}))?)?$/u;
+
+/**
+ * A relation's date at the precision it was reported, always with its year, since relations
+ * outlast the news: "2015", "Oct 2026", "17 Oct 2026". Anything unreadable is shown as given.
+ */
+export const formatPartialDate = (value: string): string => {
+  const groups = PARTIAL_DATE.exec(value.trim())?.groups;
+  if (!groups?.year) {
+    return value;
+  }
+  const date = new Date(0);
+  date.setUTCFullYear(
+    Number(groups.year),
+    groups.month ? Number(groups.month) - 1 : 0,
+    groups.day ? Number(groups.day) : 1
+  );
+  if (groups.day) {
+    return dayYear.format(date);
+  }
+  return groups.month ? month.format(date) : year.format(date);
+};
+
 export const formatToday = (at: number): string =>
   fullDate.format(new Date(at));
 

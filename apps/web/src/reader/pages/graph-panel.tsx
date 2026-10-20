@@ -1,4 +1,8 @@
-import { plural, relationName } from "@world-ledger/reader/format";
+import {
+  formatPartialDate,
+  plural,
+  relationName,
+} from "@world-ledger/reader/format";
 import type { RelationView } from "@world-ledger/reader/views/base";
 import type { GraphView } from "@world-ledger/reader/views/entity";
 import { cn } from "@world-ledger/ui/lib/utils";
@@ -52,7 +56,7 @@ export const FocusedRelation = ({
       <div className="flex items-start justify-between gap-3">
         <Eyebrow>
           {relation.validFrom
-            ? `Relation since ${relation.validFrom}`
+            ? `Relation since ${formatPartialDate(relation.validFrom)}`
             : "Relation"}
         </Eyebrow>
         <button

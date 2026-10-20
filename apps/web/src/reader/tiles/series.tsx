@@ -133,29 +133,52 @@ export const SeriesChart = ({
   );
 };
 
-export const SeriesLegend = ({ content }: { content: Content }) =>
+// One line in a small tile, so the chart keeps its height; each name shortens to fit.
+export const SeriesLegend = ({
+  content,
+  oneLine = false,
+}: {
+  content: Content;
+  oneLine?: boolean;
+}) =>
   content.series.length > 1 ? (
-    <ul className="rd-footnote text-rd-ink-2 flex flex-wrap gap-x-4 gap-y-1">
+    <ul
+      className={cn(
+        "rd-footnote text-rd-ink-2 flex gap-x-4 gap-y-1",
+        oneLine ? "min-w-0 flex-nowrap" : "flex-wrap"
+      )}
+    >
       {content.series.map((s, i) => (
-        <li key={s.name} className="inline-flex items-center gap-1.5">
+        <li
+          key={s.name}
+          className="inline-flex min-w-0 items-center gap-1.5"
+          title={oneLine ? s.name : undefined}
+        >
           <span
-            className="size-2 rounded-full"
+            className="size-2 shrink-0 rounded-full"
             style={{ background: SERIES_COLOURS[i % SERIES_COLOURS.length] }}
           />
-          {s.name}
+          <span className={cn(oneLine && "truncate")}>{s.name}</span>
         </li>
       ))}
     </ul>
   ) : null;
 
-export const SeriesTile = ({ content, size }: TileProps<Content>) => (
-  <TileBody title={content.caption}>
-    <div className="flex h-full flex-col gap-3">
-      <SeriesLegend content={content} />
-      <SeriesChart content={content} detailed={size !== "M"} />
-      {size !== "M" && (
-        <p className="rd-footnote text-rd-ink-3">{content.measure}</p>
-      )}
-    </div>
-  </TileBody>
-);
+export const SeriesTile = ({
+  content,
+  size,
+  compact: small,
+}: TileProps<Content>) => {
+  const roomy = size !== "M" && !small;
+  return (
+    <TileBody title={content.caption}>
+      <div className="flex h-full flex-col gap-3">
+        <SeriesLegend content={content} oneLine={!roomy} />
+        <SeriesChart content={content} detailed={roomy} />
+        {roomy && (
+          <p className="rd-footnote text-rd-ink-3">{content.measure}</p>
+        )}
+      </div>
+    </TileBody>
+  );
+};

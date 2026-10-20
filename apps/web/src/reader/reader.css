@@ -218,6 +218,16 @@ a:focus-visible .rd-notch {
 .rd-peek[data-instant] {
   transition-duration: 0ms;
 }
+/* A peek taller than the room it has fades out at the foot rather than scrolling. */
+.rd-peek[data-clipped]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3rem;
+  background: linear-gradient(transparent, var(--rd-bg));
+  pointer-events: none;
+}
 
 /* The search palette: keyboard-opened, so it appears at once, with no animation. */
 .rd-palette {

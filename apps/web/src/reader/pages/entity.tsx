@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import {
+  formatPartialDate,
   formatWhen,
   relationName,
   typeName,
@@ -61,7 +62,7 @@ const RelationLine = ({
         </div>
         {relation.validFrom && (
           <div className="rd-footnote text-rd-ink-3">
-            since {relation.validFrom}
+            since {formatPartialDate(relation.validFrom)}
           </div>
         )}
       </div>

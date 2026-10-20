@@ -100,6 +100,8 @@ export const keyActorsOf = (
   };
 };
 
+const MIN_ARC_STORIES = 2;
+
 const latestFirst = (cards: readonly StoryCard[]) =>
   cards.toSorted((a, b) => b.updatedAt - a.updatedAt);
 
@@ -124,13 +126,12 @@ export const topicView = (ix: LedgerIndex, id: string): TopicView | null => {
     ix
   );
   const actors = keyActorsOf(ix, storyIds);
+  const arc = arcOf(ix, storyIds);
   const blocks: BlockView[] = [
-    {
-      kind: "arc",
-      caption: "The arc",
-      size: null,
-      stories: arcOf(ix, storyIds),
-    },
+    // One story is not an arc: its own page tells it.
+    ...(arc.length >= MIN_ARC_STORIES
+      ? [{ kind: "arc" as const, caption: "The arc", size: null, stories: arc }]
+      : []),
     ...series.slice(0, SERIES_TILES),
   ];
   if (actors) {

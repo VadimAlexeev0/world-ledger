@@ -9,7 +9,7 @@ import { TileBody } from "./frame";
 import type { TileProps } from "./frame";
 
 const SHOWN = { S: 2, M: 2, L: 6, W: 3, XL: 7 } as const;
-const COMPACT_SHOWN = 3;
+const COMPACT_SHOWN = 2;
 
 /**
  * A topic's stories on one time axis (AGENT-LOOP-PLAN.md §3.5): each story's span from its first

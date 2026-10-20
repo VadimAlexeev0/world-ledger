@@ -13,7 +13,8 @@ import { EdgeLabel, Edges, NodeFace, faceSize } from "./network-scene";
 import { useSize } from "./use-size";
 
 const TILE_INSETS: GraphInsets = { top: 64, right: 72, bottom: 40, left: 72 };
-const PHONE_INSETS: GraphInsets = { top: 56, right: 44, bottom: 32, left: 44 };
+// Room for a name half its width beyond the face at each side, and two lines of it below.
+const PHONE_INSETS: GraphInsets = { top: 52, right: 64, bottom: 56, left: 64 };
 const FACE_GAP = 6;
 
 /**
@@ -120,12 +121,15 @@ export const Network = ({
               top: p.y - faceSize(avatar, isCenter) / 2,
             };
             const face = (
-              <NodeFace node={node} avatar={avatar} center={isCenter} />
+              <NodeFace
+                node={node}
+                avatar={avatar}
+                center={isCenter}
+                dim={dim}
+              />
             );
-            const place = cn(
-              "absolute flex -translate-x-1/2 flex-col items-center transition-opacity duration-150",
-              dim && "opacity-30"
-            );
+            const place =
+              "absolute flex -translate-x-1/2 flex-col items-center";
             if (still) {
               return (
                 <div key={node.id} className={place} style={style}>
@@ -145,10 +149,11 @@ export const Network = ({
                 type="button"
                 {...hover}
                 onClick={() => onSelect(node.id)}
-                aria-label={`Centre the graph on ${node.name}`}
                 className={cn(place, "rd-focus z-30 rounded-lg")}
                 style={style}
               >
+                {/* Named by its visible label, so speech and sight agree. */}
+                <span className="sr-only">Centre the graph on </span>
                 {face}
               </button>
             ) : (
