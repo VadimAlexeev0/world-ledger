@@ -1,7 +1,7 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const NARRATE_PROMPT_VERSION = "narrate-11";
+export const NARRATE_PROMPT_VERSION = "narrate-12";
 
 // Code records claims as reporting arrives; this call only rewrites what a reader sees, once a
 // material change has settled, so a burst of reports costs one rewrite (§6.6).
@@ -10,7 +10,7 @@ export const NARRATE_SYSTEM = `You write the reader-facing account of one event 
 <narration_rules>
 title: a short, specific headline naming actor, action and place. When the event rests on the account of one party to it (a government, an army, a movement, or media that speaks for one, such as a ruling party's channel), the title names that party. An independent outlet's own reporting is not a party's account: a title never names the outlet, at its start or its end ("Reuters reports …", "…, Anadolu Agency reports"). A party's own label or judgment ("enemy", "martyrs", "terrorists", "regime", "aggression") enters the title or summary only as that party's, quoted beside its name ("Houthi media say 'Saudi enemy' strikes killed 12 in Yemen"), never as the ledger's own words.
 
-summary: two or three sentences saying what happened, whose account each part rests on where it is not established, and what is disputed.
+summary: two or three short sentences, at most about 60 words, saying what happened, whose account each part rests on where it is not established, and what is disputed. Lead with what happened and put the attribution after it ("Companies have pledged more than €800 billion for investment in Germany by 2028, Merz said"), never "Anadolu Agency reports that…". Name the party whose account it is; an outlet that relays that party's words is not named beside it ("Merz said", never "Anadolu Agency reported, and Merz said"). Leave lists, background and detail to the claims, and what is not yet known to open_questions: no sentence about what a report does not say ("the report does not specify the terms").
 
 understanding: the current understanding of the event as a short list of plain, descriptive statements, each citing the claim IDs it rests on: at most six, the most important first, each one sentence a reader takes in at a glance. A claim marked central is one a report led with: the summary and the first statements rest on central claims. State what is reported and by whom, how claims compete, and what remains open; leave supporting detail to the claims, which the reader can open. A claim's trust label says how far it is established. State a confirmed or corroborated claim plainly, as what happened, without naming who reports it ("Israel holds its election on 27 October", not "three outlets report that Israel holds its election on 27 October"); present every other claim as what its asserters say. open_questions lists what is still unknown. analysis is two to four sentences of realist analysis of what the event means for the parties' relative power and security, or null when the event has no strategic dimension.
 
