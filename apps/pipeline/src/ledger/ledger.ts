@@ -9,6 +9,7 @@ import type {
 } from "@world-ledger/store/filing/types";
 import { DurableObject } from "cloudflare:workers";
 
+import { EUROPE } from "../placement";
 import type { LedgerRpc, ReadyRow, SchedulingState } from "../rpc";
 import { markDirty, marksOf, quietRows } from "./schedule";
 import type { DirtyKind, DirtyRow } from "./schedule";
@@ -64,6 +65,7 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
       const outcome = await fileDocument(createDb(this.env), filing, options);
       if ("receipt" in outcome) {
         await this.markTouched(filingKey(filing.doc.id), outcome.receipt);
+        this.announce(outcome.receipt.touched.story ?? []);
       }
       return outcome;
     });
@@ -139,6 +141,21 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
   }
 
   /** Marks what a filing touched, once per filing however often it is replayed. */
+  /** Open pages learn which stories changed; a ping that fails never fails the write. */
+  private announce(stories: string[]) {
+    if (stories.length === 0) {
+      return;
+    }
+    const ping = async () => {
+      try {
+        await this.env.FEED_HUB.getByName("global", EUROPE).ping(stories);
+      } catch {
+        // Pages that miss a ping catch up on their next read.
+      }
+    };
+    this.ctx.waitUntil(ping());
+  }
+
   private async markTouched(key: string, receipt: FilingReceipt) {
     const { sql } = this.ctx.storage;
     const now = Date.now();

@@ -12,7 +12,7 @@ import type { DirtyRow } from "./ledger/schedule";
 
 export interface FeedHubRpc extends Rpc.DurableObjectBranded {
   fetch: (request: Request) => Response | Promise<Response>;
-  ping: () => void;
+  ping: (stories?: string[]) => void;
 }
 
 export interface ReadyRow {

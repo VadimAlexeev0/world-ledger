@@ -13,8 +13,13 @@ export class FeedHub extends DurableObject<Env> implements FeedHubRpc {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  ping(): void {
-    const message = JSON.stringify({ type: "changed", at: Date.now() });
+  /** Tells every open page what changed: the stories a write touched, or just that something did. */
+  ping(stories: string[] = []): void {
+    const message = JSON.stringify({
+      type: "changed",
+      stories,
+      at: Date.now(),
+    });
     for (const socket of this.ctx.getWebSockets()) {
       try {
         socket.send(message);
