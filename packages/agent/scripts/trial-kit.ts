@@ -146,7 +146,9 @@ const cachedWikidata = (): Wikidata => {
   };
 };
 
-const wikidata = cachedWikidata();
+/** Wikidata for trials, every answer kept on disk. */
+export const trialWikidata = cachedWikidata();
+const wikidata = trialWikidata;
 const EMPTY: ToolAnswer = { text: "The ledger is empty.", ids: [] };
 
 /** An empty ledger: nothing to attach to, so every event and story is new. */

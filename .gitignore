@@ -59,6 +59,8 @@ temp
 
 # Local QA state: account credentials, session cookies, screenshots
 packages/qa/.local/
+# Local trial ledgers and their sessions
+apps/pipeline/.local/
 
 # Raw canary exports the reader fixtures are built from
 packages/reader/fixtures/raw/

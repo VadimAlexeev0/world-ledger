@@ -5,5 +5,5 @@
     "lib": ["ESNext"],
     "types": ["@cloudflare/workers-types", "@types/node"]
   },
-  "include": ["src", "test", "cloudflare-env.d.ts"]
+  "include": ["src", "test", "scripts", "cloudflare-env.d.ts"]
 }
