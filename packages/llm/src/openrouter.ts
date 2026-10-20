@@ -101,6 +101,9 @@ const usageOf = (usage: CompletionBody["usage"]): TokenUsage => {
 const jsonModeSystem = (request: OpenRouterRequest) =>
   `${request.system}\n\nAnswer with one JSON object and nothing else. It must follow this JSON schema exactly:\n${JSON.stringify(request.schema)}`;
 
+const LAST_ROUND =
+  "That was the last search this request allows. Answer now with the JSON object, without calling a tool.";
+
 const bodyOf = (request: OpenRouterRequest) =>
   JSON.stringify({
     model: request.model,
@@ -114,6 +117,10 @@ const bodyOf = (request: OpenRouterRequest) =>
       },
       { role: "user", content: request.prompt },
       ...request.turns,
+      // Free endpoints take no tool_choice of "none": the last round is told instead.
+      ...(request.final && request.turns.length > 0
+        ? [{ role: "user", content: LAST_ROUND }]
+        : []),
     ],
     ...(request.tools.length > 0
       ? {
@@ -125,7 +132,6 @@ const bodyOf = (request: OpenRouterRequest) =>
               parameters: tool.parameters,
             },
           })),
-          tool_choice: request.final ? "none" : "auto",
         }
       : {}),
     max_tokens: request.maxTokens,

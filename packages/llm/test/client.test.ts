@@ -387,10 +387,12 @@ describe("createLlm", () => {
     expect(searched).toEqual([{ query: "Aram" }]);
     const first = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
     expect(first.tools[0].function.name).toBe("search");
-    expect(first.tool_choice).toBe("auto");
+    // Free endpoints reject a tool_choice of "none"; none is sent, and the last round is told.
+    expect(first.tool_choice).toBeUndefined();
     const second = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
-    expect(second.tool_choice).toBe("none");
-    expect(second.messages.slice(2)).toEqual([
+    expect(second.tool_choice).toBeUndefined();
+    expect(second.messages.at(-1).content).toContain("Answer now");
+    expect(second.messages.slice(2, -1)).toEqual([
       {
         role: "assistant",
         content: "",

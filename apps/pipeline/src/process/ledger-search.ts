@@ -46,17 +46,17 @@ export const searchInput = z.object({
     ),
   country: z
     .string()
-    .nullable()
+    .nullish()
     .describe(
       "ISO 3166-1 alpha-2 code to keep events and claims to one country, or null"
     ),
   from: z
     .string()
-    .nullable()
+    .nullish()
     .describe("ISO date: only events and claims on or after it, or null"),
   to: z
     .string()
-    .nullable()
+    .nullish()
     .describe("ISO date: only events and claims on or before it, or null"),
 });
 
@@ -99,7 +99,10 @@ const aliasHas = (entityId: SQL | AnyColumn, term: string) => {
   )})`;
 };
 
-const dateOf = (value: string | null, endOfDay: boolean): Date | null => {
+const dateOf = (
+  value: string | null | undefined,
+  endOfDay: boolean
+): Date | null => {
   if (!value) {
     return null;
   }
