@@ -122,6 +122,21 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
 - **So every session asks through one gate (20 Oct).** Without it, concurrent sessions spacing their own requests would add up to several clients at once.
   - The `WikidataGate` Durable Object sends one request at a time, at most 150 a minute.
   - It pauses for as long as a 429 or 503 asks, and keeps each answer for 30 days.
+- **The first identity audit of a filled ledger (21 Oct).**
+  - **How:** `apps/pipeline/scripts/seed-ledger.ts` filed 17 corpus documents from three clusters through the production runner and writer, six at a time. Then `apps/pipeline/scripts/audit-ledger.ts` had Opus audit the whole ledger. The audit cost $0.48.
+  - **Reading:** all 17 filed; none failed and none was refused. Muse cost $0.37 in all ($0.010–0.045 a document, 4–12 turns). The ledger held 6 stories, 81 events, 523 claims, 159 entities and 43 relations.
+  - **News events were right:** every report of the same news joined the same event. In 11 of 17 sessions the freshness turn fired, and the reader attached to the events filed while it worked.
+  - **5 background events were filed twice:**
+    - **3 by a gap in the event search.** An event known only to its month is stored at the 1st, and a report that gave the day searched only ±7 days around it. Fixed: the search now uses the wider window of either date's precision, as the filing guard already did.
+    - **2 by sessions filing at once.** A second freshness conflict files regardless, by design, so these fall to the story editor's young-merge.
+  - **7 entities were split by spelling,** about 11 extra records in 159. In nearly every pair one record had the Wikidata ID and the other had none; the reader was never shown the first, because the ledger search needed every word of the name. Fixed: an entity that matches nothing on every word is also shown same-type entities sharing any word. Variants with no word in common ("Mecca Pact", "Makkah Joint Defence Agreement") are left to the entity editor's duplicate proposals.
+  - **One bad alias:** the United States held the alias "Sanaa". A wrong ID reference or a metonym becomes an alias, and then the roster offers the entity for every later mention. Fixed: a name reached by ID reference joins the aliases only when it shares a word with one of the entity's names.
+  - **Left to the story editor:**
+    - 19 near-identical claim pairs within events;
+    - 5 claims on the wrong event;
+    - 1 duplicate story pair.
+
+    The editor's judge turn relinks claims filed in parallel and merges young duplicates; these pairs are its trial targets.
 - **Not yet measured:**
   - how often the gate's cache answers, in production;
   - the same counts with real roster results, on the corpus documents;
