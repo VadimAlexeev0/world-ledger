@@ -1,6 +1,6 @@
 import type { ModelProfile } from "@world-ledger/db/schema/app";
 import { llmCall } from "@world-ledger/db/schema/ledger";
-import { and, gte, like, sql } from "drizzle-orm";
+import { and, eq, gte, like, sql } from "drizzle-orm";
 
 import { openRouterKey } from "../openrouter";
 import type { Services } from "../services";
@@ -44,10 +44,10 @@ const FREE_MODEL = "%:free";
 const HOURS_PER_DAY = 24;
 const FREE_HOURLY_SHARE = 0.8;
 const FREE_RESERVE = 100;
-// Requests one started document costs on average: triage for every one, then extraction,
-// placement, gating, integration and assessment for the half that is admitted (canary, Oct 2026),
-// and the rounds in which resolve and placement search the ledger.
-const REQUESTS_PER_DOCUMENT = 10;
+// Requests one started document costs by the time it is done: triage for every one, then for the
+// four in five admitted, extraction, resolution and placement with their search rounds, gating,
+// narration, thesis matching and assessment (canary live, Oct 2026).
+const REQUESTS_PER_DOCUMENT = 30;
 const QUOTA_TTL_MS = 60_000;
 
 const usesFreeModel = ({ all, stages = {} }: ModelProfile) =>
@@ -91,6 +91,27 @@ const freeRequestsLastHour = async ({ db }: Services): Promise<number> => {
   return row?.requests ?? 0;
 };
 
+/** Documents this version started in the last hour, each counted once by its triage. */
+const startedLastHour = async ({ db }: Services): Promise<number> => {
+  const [row] = await db
+    .select({ started: sql<number>`count(distinct ${llmCall.refId})` })
+    .from(llmCall)
+    .where(
+      and(
+        eq(llmCall.stage, "triage"),
+        gte(llmCall.createdAt, new Date(Date.now() - HOUR_MS))
+      )
+    );
+  return row?.started ?? 0;
+};
+
+/**
+ * Whether a captured document may start at once. On a free model only the sweep starts
+ * documents: captures are handled ten at a time, and each would see the same unspent hour.
+ */
+export const startsOnCapture = async (services: Services): Promise<boolean> =>
+  !usesFreeModel(await services.models()) && !(await isOverBudget(services));
+
 /**
  * How many more documents may start processing now: none over the spend budget, as many as
  * arrive on a paid model, and on a free one what this hour's share of the day's requests allows.
@@ -104,13 +125,17 @@ export const documentAllowance = async (
   if (!usesFreeModel(await services.models())) {
     return Number.POSITIVE_INFINITY;
   }
-  const [day, hour] = await Promise.all([
+  const [day, sent, started] = await Promise.all([
     freeQuota(services.env),
     freeRequestsLastHour(services),
+    startedLastHour(services),
   ]);
   if (!day) {
     return 0;
   }
+  // A document sends most of its requests after the next sweep looks, so the hour holds the
+  // larger of what was sent and what the documents started in it will cost.
+  const hour = Math.max(sent, started * REQUESTS_PER_DOCUMENT);
   const room = Math.min(
     (day.limit / HOURS_PER_DAY) * FREE_HOURLY_SHARE - hour,
     day.remaining - FREE_RESERVE

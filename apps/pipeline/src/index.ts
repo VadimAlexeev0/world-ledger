@@ -80,6 +80,7 @@ import {
   documentAllowance,
   isOverBudget,
   spentToday,
+  startsOnCapture,
 } from "./tasks/budget";
 import { runDedupe } from "./tasks/dedupe";
 import { sendMarkerDigest } from "./tasks/digest";
@@ -168,9 +169,9 @@ const startProcessing = async (env: Env, documentId: string) => {
   }
 };
 
-// Fetched documents whose workflow never started, e.g. past the allowance when captured. Only
-// what was captured since live processing was turned on: what came in while it was off waits for
-// an admin to choose it, and an older backlog would only spend budget.
+// Fetched documents not started on capture: all of them on a free model, the rest past the
+// budget. Only what was captured since live processing was turned on: what came in while it was
+// off waits for an admin to choose it, and an older backlog would only spend budget.
 const startUnprocessed = async (env: Env) => {
   const services = createServices(env);
   const since = await liveSince(services.db);
@@ -344,8 +345,8 @@ const runIngest = async (env: Env, scheduledTime?: number) => {
   await forEachVersion(env, runVersion);
 };
 
-// A captured document reaches every version at once, and each live one starts on it; past its
-// allowance, the version's sweep starts it once spend or the free model's quota allows.
+// A captured document reaches every version at once, and each live one on a paid model starts on
+// it; on a free model, or past the spend budget, the version's sweep starts it when allowed.
 const startCaptured = async (env: Env, documentId: string) => {
   const versions = await versionEnvs(env);
   await replicateDocument(
@@ -358,7 +359,7 @@ const startCaptured = async (env: Env, documentId: string) => {
       const services = createServices(versionEnv);
       if (
         (await autoProcessing(services)) &&
-        (await documentAllowance(services)) >= 1
+        (await startsOnCapture(services))
       ) {
         await startProcessing(versionEnv, documentId);
       }
