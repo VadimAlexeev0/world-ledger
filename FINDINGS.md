@@ -55,6 +55,21 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - The commonest errors are the same kinds as on Mada Masr in every model: misattribution and speech put in the outlet's voice.
   - Every model failed the checkpoint for Beglov's confirmation in all 8 runs. The rubric wants a confirmation recorded as a stance on the attack, not as a separate fact. Prompt rule 29 is not working.
   - Muse made no malformed tool calls on this document.
+- **Prompt reader-5 (21 Oct) lifted the holdout by 6 points and held Mada Masr.** Muse, 3 runs each:
+  - Kyiv went from 80.3 (78–83) to 86.3 (83–88). Mada Masr went from 91.3 to 91.7 (91–92).
+  - The changes, aimed at what every model got wrong:
+    - rule 29 now shows a confirmation as a supports stance on the claim it confirms;
+    - rule 11 says hoped-for talks are not scheduled;
+    - rule 19 makes a next-day development its own occurrence;
+    - rule 27 keeps an appositive that continues a reported clause with its speaker;
+    - two code notices: a confirming or denying sentence that no stance cites, and an occurrence kept to its month while its sentences name the day.
+  - On Kyiv, the Beglov checkpoint went from partial in all 3 runs to passing in all 3. Hoped-for talks, the next-day restoration and the relayed intelligence report went from mixed to passing in all runs.
+  - On Mada Masr, the Axios report date is still partial in 2 of 3 runs.
+  - The Kyiv errors left:
+    - headline lines that summarise someone's account ("…, Zelensky says") recorded in the outlet's voice;
+    - details in a paragraph about one official's report put in the outlet's voice;
+    - a relay left out when an official passes on another party's account;
+    - new strike news marked background.
 - **The owner chose Muse for extraction (20 Oct)** on this evidence: as good as any reader measured, and the cheapest.
 - **A stronger model does not read better on this rubric.**
   - All four are within noise of each other.
