@@ -46,8 +46,8 @@ const FREE_HOURLY_SHARE = 0.8;
 const FREE_RESERVE = 100;
 // Requests one started document costs by the time it is done: triage for every one, then for the
 // four in five admitted, extraction, resolution and placement with their search rounds, gating,
-// narration, thesis matching and assessment (canary live, Oct 2026).
-const REQUESTS_PER_DOCUMENT = 30;
+// narration and assessment (canary live, Oct 2026: about 16, and 9 more while theses run).
+const REQUESTS_PER_DOCUMENT = 18;
 const QUOTA_TTL_MS = 60_000;
 
 const usesFreeModel = ({ all, stages = {} }: ModelProfile) =>
