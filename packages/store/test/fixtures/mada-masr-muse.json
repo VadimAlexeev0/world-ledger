@@ -1,0 +1,4260 @@
+{
+  "about": "A finished reader session result (ReaderResult) from the benchmark, for store tests. read is a ResolvedRead, file a FileSubmission.",
+  "sessionId": "2da99cd6-ab7d-4488-87f4-fa381c8ac34e",
+  "doc": {
+    "id": "dfc80619-8a62-404b-8663-e09fde07182c",
+    "url": "https://www.madamasr.com/en/2026/10/18/news/politics/parliament-puts-off-vote-on-authorizing-sisi-to-send-troops-to-saudi-arabia-until-tuesday",
+    "title": "Parliament puts off vote on authorizing Sisi to send troops to Saudi Arabia until Tuesday",
+    "language": "en",
+    "publishedAt": 1792347453000,
+    "discoveredAt": 1792352739329,
+    "source": {
+      "id": "madamasr",
+      "name": "Mada Masr",
+      "kind": "outlet",
+      "bloc": "west",
+      "originGroup": "eg-madamasr",
+      "country": "EG",
+      "language": "en"
+    }
+  },
+  "result": {
+    "read": {
+      "entities": [
+        {
+          "key": "e1",
+          "surface": "the House of Representatives",
+          "name": "House of Representatives of Egypt",
+          "type": "organization",
+          "description": "Egypt's parliament"
+        },
+        {
+          "key": "e2",
+          "surface": "President Abdel Fattah al-Sisi",
+          "name": "Abdel Fattah al-Sisi",
+          "type": "person",
+          "description": "President of Egypt"
+        },
+        {
+          "key": "e3",
+          "surface": "Saudi Arabia",
+          "name": "Saudi Arabia",
+          "type": "state",
+          "description": "Kingdom of Saudi Arabia"
+        },
+        {
+          "key": "e4",
+          "surface": "Houthis",
+          "name": "Houthis",
+          "type": "armed_group",
+          "description": "Yemeni armed movement"
+        },
+        {
+          "key": "e5",
+          "surface": "Egyptian Military Academy",
+          "name": "Egyptian Military Academy",
+          "type": "organization",
+          "description": "Egyptian military academy where graduation was held"
+        },
+        {
+          "key": "e6",
+          "surface": "National Defense Council",
+          "name": "National Defense Council of Egypt",
+          "type": "organization",
+          "description": "Egyptian council consulted before war"
+        },
+        {
+          "key": "e7",
+          "surface": "MP Ehab Mansour",
+          "name": "Ehab Mansour",
+          "type": "person",
+          "description": "Egyptian Social Democratic Party bloc head"
+        },
+        {
+          "key": "e8",
+          "surface": "Egyptian Social Democratic Party",
+          "name": "Egyptian Social Democratic Party",
+          "type": "organization",
+          "description": "Egyptian political party"
+        },
+        {
+          "key": "e9",
+          "surface": "Mada Masr",
+          "name": "Mada Masr",
+          "type": "organization",
+          "description": "Egyptian news outlet"
+        },
+        {
+          "key": "e10",
+          "surface": "His Majesty King Salman",
+          "name": "Salman bin Abdulaziz Al Saud",
+          "type": "person",
+          "description": "King of Saudi Arabia"
+        },
+        {
+          "key": "e11",
+          "surface": "Crown Prince Mohamed bin Salman",
+          "name": "Mohammed bin Salman",
+          "type": "person",
+          "description": "Crown Prince of Saudi Arabia"
+        },
+        {
+          "key": "e12",
+          "surface": "House Speaker Hesham Badawy",
+          "name": "Hesham Badawy",
+          "type": "person",
+          "description": "Speaker of Egypt's House of Representatives"
+        },
+        {
+          "key": "e13",
+          "surface": "MP Reda Abdel Salam",
+          "name": "Reda Abdel Salam",
+          "type": "person",
+          "description": "MP and economics professor"
+        },
+        {
+          "key": "e14",
+          "surface": "Mansoura University",
+          "name": "Mansoura University",
+          "type": "organization",
+          "description": "University in Egypt"
+        },
+        {
+          "key": "e15",
+          "surface": "Egypt",
+          "name": "Egypt",
+          "type": "state",
+          "description": "Country in North Africa"
+        },
+        {
+          "key": "e16",
+          "surface": "Armed Forces",
+          "name": "Egyptian Armed Forces",
+          "type": "organization",
+          "description": "Egyptian military"
+        },
+        {
+          "key": "e17",
+          "surface": "Yemen",
+          "name": "Yemen",
+          "type": "state",
+          "description": "Country in Arabian Peninsula"
+        },
+        {
+          "key": "e18",
+          "surface": "United Arab Emirates",
+          "name": "United Arab Emirates",
+          "type": "state",
+          "description": "Gulf country"
+        },
+        {
+          "key": "e19",
+          "surface": "Iranian",
+          "name": "Iran",
+          "type": "state",
+          "description": "Country behind attacks on UAE"
+        },
+        {
+          "key": "e20",
+          "surface": "Ethiopia",
+          "name": "Ethiopia",
+          "type": "state",
+          "description": "Country in East Africa"
+        },
+        {
+          "key": "e21",
+          "surface": "Red Sea",
+          "name": "Red Sea",
+          "type": "place",
+          "description": "Sea between Egypt and Saudi Arabia"
+        },
+        {
+          "key": "e22",
+          "surface": "Yemeni military",
+          "name": "Yemeni Armed Forces",
+          "type": "organization",
+          "description": "Yemen's national army"
+        },
+        {
+          "key": "e23",
+          "surface": "former President Gamal Abdel Nasser",
+          "name": "Gamal Abdel Nasser",
+          "type": "person",
+          "description": "Former president of Egypt"
+        },
+        {
+          "key": "e24",
+          "surface": "North Yemen",
+          "name": "North Yemen",
+          "type": "place",
+          "description": "Northern Yemen in 1960s war"
+        },
+        {
+          "key": "e25",
+          "surface": "then- Saudi King Faisal",
+          "name": "Faisal of Saudi Arabia",
+          "type": "person",
+          "description": "Then king of Saudi Arabia"
+        },
+        {
+          "key": "e26",
+          "surface": "Khartoum",
+          "name": "Khartoum",
+          "type": "place",
+          "description": "City where summit was held"
+        },
+        {
+          "key": "e27",
+          "surface": "Operation Decisive Storm",
+          "name": "Operation Decisive Storm",
+          "type": "instrument",
+          "description": "Saudi-led operation in Yemen since 2015"
+        },
+        {
+          "key": "e28",
+          "surface": "Bab al-Mandab Strait",
+          "name": "Bab al-Mandab",
+          "type": "place",
+          "description": "Strait between Red Sea and Gulf of Aden"
+        },
+        {
+          "key": "e29",
+          "surface": "Gulf of Aden",
+          "name": "Gulf of Aden",
+          "type": "place",
+          "description": "Gulf near Yemen"
+        },
+        {
+          "key": "e30",
+          "surface": "Mokha Port",
+          "name": "Mokha Port",
+          "type": "place",
+          "description": "Yemeni port captured by Houthis"
+        },
+        {
+          "key": "e31",
+          "surface": "Sanaa",
+          "name": "Sanaa",
+          "type": "place",
+          "description": "Capital of Yemen"
+        },
+        {
+          "key": "e32",
+          "surface": "King Khalid International Airport",
+          "name": "King Khalid International Airport",
+          "type": "place",
+          "description": "Airport in Saudi Arabia"
+        },
+        {
+          "key": "e33",
+          "surface": "Aramco",
+          "name": "Saudi Aramco",
+          "type": "organization",
+          "description": "Saudi oil giant"
+        },
+        {
+          "key": "e34",
+          "surface": "internationally recognized Yemeni government",
+          "name": "Internationally recognized government of Yemen",
+          "type": "organization",
+          "description": "Yemen's internationally recognized government"
+        },
+        {
+          "key": "e35",
+          "surface": "Turkey",
+          "name": "Turkey",
+          "type": "state",
+          "description": "Country signing pact with Saudi Arabia"
+        },
+        {
+          "key": "e36",
+          "surface": "Pakistan",
+          "name": "Pakistan",
+          "type": "state",
+          "description": "Country signing pact with Saudi Arabia"
+        },
+        {
+          "key": "e37",
+          "surface": "Mecca Pact",
+          "name": "Mecca Pact",
+          "type": "instrument",
+          "description": "Joint defense pact"
+        },
+        {
+          "key": "e38",
+          "surface": "Quad",
+          "name": "Quad",
+          "type": "organization",
+          "description": "Grouping formed by pact's signatories"
+        },
+        {
+          "key": "e39",
+          "surface": "Axios",
+          "name": "Axios",
+          "type": "organization",
+          "description": "US news outlet"
+        },
+        {
+          "key": "e40",
+          "surface": "US President Donald Trump",
+          "name": "Donald Trump",
+          "type": "person",
+          "description": "US president"
+        },
+        {
+          "key": "e41",
+          "surface": "United States",
+          "name": "United States",
+          "type": "state",
+          "description": "Country asked to strike Houthis"
+        },
+        {
+          "key": "e42",
+          "surface": "CIA",
+          "name": "Central Intelligence Agency",
+          "type": "organization",
+          "description": "US intelligence agency"
+        },
+        {
+          "key": "e43",
+          "surface": "CIA Director John Ratcliffe",
+          "name": "John Ratcliffe",
+          "type": "person",
+          "description": "CIA director"
+        },
+        {
+          "key": "e44",
+          "surface": "Saudi Foreign Minister Faisal bin Farhan Al Saud",
+          "name": "Faisal bin Farhan Al Saud",
+          "type": "person",
+          "description": "Saudi foreign minister"
+        },
+        {
+          "key": "e45",
+          "surface": "Saudi National Security Advisor Musaed al-Aiban",
+          "name": "Musaed al-Aiban",
+          "type": "person",
+          "description": "Saudi national security advisor"
+        },
+        {
+          "key": "e46",
+          "surface": "Saudi Royal Court",
+          "name": "Saudi Royal Court",
+          "type": "organization",
+          "description": "Saudi royal office"
+        },
+        {
+          "key": "e47",
+          "surface": "Foreign Minister Badr Abdel Atty",
+          "name": "Badr Abdel Atty",
+          "type": "person",
+          "description": "Egypt's foreign minister"
+        },
+        {
+          "key": "e48",
+          "surface": "Saudi Asharq Bloomberg",
+          "name": "Asharq Bloomberg",
+          "type": "organization",
+          "description": "Saudi news outlet"
+        },
+        {
+          "key": "e49",
+          "surface": "Central Bank of Egypt",
+          "name": "Central Bank of Egypt",
+          "type": "organization",
+          "description": "Egypt's central bank"
+        },
+        {
+          "key": "e50",
+          "surface": "Houthi-controlled House of Representatives in Sanaa",
+          "name": "Houthi-controlled House of Representatives",
+          "type": "organization",
+          "description": "Houthi-controlled parliament in Sanaa"
+        },
+        {
+          "key": "e51",
+          "surface": "Yahya al-Raei",
+          "name": "Yahya al-Raei",
+          "type": "person",
+          "description": "Speaker of Houthi-controlled house"
+        },
+        {
+          "key": "e52",
+          "surface": "Islamic State",
+          "name": "Islamic State",
+          "type": "armed_group",
+          "description": "Armed group in Yemen war"
+        },
+        {
+          "key": "e53",
+          "surface": "Sanaa airport",
+          "name": "Sanaa Airport",
+          "type": "place",
+          "description": "Airport in Yemen's capital"
+        },
+        {
+          "key": "e54",
+          "surface": "Cairo",
+          "name": "Cairo",
+          "type": "place",
+          "description": "Capital of Egypt"
+        },
+        {
+          "key": "e55",
+          "surface": "Strait of Hormuz",
+          "name": "Strait of Hormuz",
+          "type": "place",
+          "description": "Strait near Iran"
+        }
+      ],
+      "occurrences": [
+        {
+          "key": "o1",
+          "headline": "Egypt parliament postpones Saudi troop authorization vote",
+          "type": "politics.legislation",
+          "when": {
+            "date": "2026-10-18",
+            "precision": "day"
+          },
+          "place": "e15",
+          "country": "EG",
+          "participants": [
+            {
+              "entity": "e1",
+              "role": "actor"
+            },
+            {
+              "entity": "e2",
+              "role": "mentioned"
+            },
+            {
+              "entity": "e3",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": false,
+          "impact": "high",
+          "time": {
+            "start": 1792281600000,
+            "precision": "day"
+          },
+          "family": "politics",
+          "part_of": null
+        },
+        {
+          "key": "o2",
+          "headline": "Sisi asks parliament to authorize Saudi defense mission",
+          "type": "diplomacy.statement",
+          "when": {
+            "date": "2026-10-17",
+            "precision": "day"
+          },
+          "place": "e15",
+          "country": "EG",
+          "participants": [
+            {
+              "entity": "e2",
+              "role": "actor"
+            },
+            {
+              "entity": "e1",
+              "role": "target"
+            },
+            {
+              "entity": "e3",
+              "role": "mentioned"
+            },
+            {
+              "entity": "e4",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "high",
+          "time": {
+            "start": 1792195200000,
+            "precision": "day"
+          },
+          "family": "diplomacy",
+          "part_of": null
+        },
+        {
+          "key": "o3",
+          "headline": "National Defense Council meets on Saudi support",
+          "type": "diplomacy.consult",
+          "when": {
+            "date": "2026-10-18",
+            "precision": "day"
+          },
+          "place": "e15",
+          "country": "EG",
+          "participants": [
+            {
+              "entity": "e6",
+              "role": "actor"
+            },
+            {
+              "entity": "e2",
+              "role": "actor"
+            },
+            {
+              "entity": "e3",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "medium",
+          "time": {
+            "start": 1792281600000,
+            "precision": "day"
+          },
+          "family": "diplomacy",
+          "part_of": null
+        },
+        {
+          "key": "o4",
+          "headline": "Egypt parliament to vote on Saudi troop authorization",
+          "type": "politics.legislation",
+          "when": {
+            "date": "2026-10-20",
+            "precision": "day"
+          },
+          "place": "e15",
+          "country": "EG",
+          "participants": [
+            {
+              "entity": "e1",
+              "role": "actor"
+            },
+            {
+              "entity": "e2",
+              "role": "mentioned"
+            },
+            {
+              "entity": "e3",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": true,
+          "background": false,
+          "impact": "high",
+          "time": {
+            "start": 1792454400000,
+            "precision": "day"
+          },
+          "family": "politics",
+          "part_of": null
+        },
+        {
+          "key": "o5",
+          "headline": "MP posts video backing defensive-only Saudi role",
+          "type": "diplomacy.statement",
+          "when": {
+            "date": "2026-10-18",
+            "precision": "day"
+          },
+          "place": "e15",
+          "country": "EG",
+          "participants": [
+            {
+              "entity": "e13",
+              "role": "actor"
+            },
+            {
+              "entity": "e3",
+              "role": "mentioned"
+            },
+            {
+              "entity": "e17",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": false,
+          "impact": "low",
+          "time": {
+            "start": 1792281600000,
+            "precision": "day"
+          },
+          "family": "diplomacy",
+          "part_of": null
+        },
+        {
+          "key": "o6",
+          "headline": "Egypt speaker calls emergency session on Saudi mission",
+          "type": "politics.legislation",
+          "when": {
+            "date": "2026-10-17",
+            "precision": "day"
+          },
+          "place": "e15",
+          "country": "EG",
+          "participants": [
+            {
+              "entity": "e12",
+              "role": "actor"
+            },
+            {
+              "entity": "e1",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "medium",
+          "time": {
+            "start": 1792195200000,
+            "precision": "day"
+          },
+          "family": "politics",
+          "part_of": null
+        },
+        {
+          "key": "o7",
+          "headline": "Egypt sends detachment to UAE in May",
+          "type": "cooperation.military",
+          "when": {
+            "date": "2026-05",
+            "precision": "month"
+          },
+          "place": "e18",
+          "country": "AE",
+          "participants": [
+            {
+              "entity": "e15",
+              "role": "actor"
+            },
+            {
+              "entity": "e18",
+              "role": "target"
+            },
+            {
+              "entity": "e19",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "medium",
+          "time": {
+            "start": 1777593600000,
+            "precision": "month"
+          },
+          "family": "cooperation",
+          "part_of": null
+        },
+        {
+          "key": "o8",
+          "headline": "Nasser sends troops to back Yemen republicans",
+          "type": "conflict.ground",
+          "when": {
+            "date": "1962",
+            "precision": "year"
+          },
+          "place": "e17",
+          "country": "YE",
+          "participants": [
+            {
+              "entity": "e23",
+              "role": "actor"
+            },
+            {
+              "entity": "e15",
+              "role": "actor"
+            },
+            {
+              "entity": "e17",
+              "role": "location"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "critical",
+          "time": {
+            "start": -252460800000,
+            "precision": "year"
+          },
+          "family": "conflict",
+          "part_of": null
+        },
+        {
+          "key": "o9",
+          "headline": "Nasser and Faisal agree Yemen withdrawal",
+          "type": "diplomacy.agree",
+          "when": {
+            "date": "1967",
+            "precision": "year"
+          },
+          "place": "e26",
+          "country": "SD",
+          "participants": [
+            {
+              "entity": "e23",
+              "role": "actor"
+            },
+            {
+              "entity": "e25",
+              "role": "actor"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "medium",
+          "time": {
+            "start": -94694400000,
+            "precision": "year"
+          },
+          "family": "diplomacy",
+          "part_of": null
+        },
+        {
+          "key": "o10",
+          "headline": "Egypt joins Saudi-led Yemen coalition",
+          "type": "cooperation.military",
+          "when": {
+            "date": "2015",
+            "precision": "year"
+          },
+          "place": "e17",
+          "country": "YE",
+          "participants": [
+            {
+              "entity": "e15",
+              "role": "actor"
+            },
+            {
+              "entity": "e3",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "medium",
+          "time": {
+            "start": 1420070400000,
+            "precision": "year"
+          },
+          "family": "cooperation",
+          "part_of": null
+        },
+        {
+          "key": "o11",
+          "headline": "Houthi speaker urges Egypt against Saudi mission",
+          "type": "diplomacy.request",
+          "when": {
+            "date": "2026-10-18",
+            "precision": "day"
+          },
+          "place": "e15",
+          "country": "EG",
+          "participants": [
+            {
+              "entity": "e51",
+              "role": "actor"
+            },
+            {
+              "entity": "e12",
+              "role": "target"
+            },
+            {
+              "entity": "e3",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "medium",
+          "time": {
+            "start": 1792281600000,
+            "precision": "day"
+          },
+          "family": "diplomacy",
+          "part_of": null
+        },
+        {
+          "key": "o12",
+          "headline": "Houthis declare naval blockade on Saudi Arabia",
+          "type": "conflict.naval",
+          "when": {
+            "date": "2026-07",
+            "precision": "month"
+          },
+          "place": "e21",
+          "country": "SA",
+          "participants": [
+            {
+              "entity": "e4",
+              "role": "actor"
+            },
+            {
+              "entity": "e3",
+              "role": "target"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "high",
+          "time": {
+            "start": 1782864000000,
+            "precision": "month"
+          },
+          "family": "conflict",
+          "part_of": null
+        },
+        {
+          "key": "o13",
+          "headline": "Houthis capture Mokha Port from coalition forces",
+          "type": "conflict.ground",
+          "when": {
+            "date": "2026-09",
+            "precision": "month"
+          },
+          "place": "e30",
+          "country": "YE",
+          "participants": [
+            {
+              "entity": "e4",
+              "role": "actor"
+            },
+            {
+              "entity": "e3",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "high",
+          "time": {
+            "start": 1788220800000,
+            "precision": "month"
+          },
+          "family": "conflict",
+          "part_of": null
+        },
+        {
+          "key": "o14",
+          "headline": "Yemen government launches Fajr al-Yemen operation",
+          "type": "conflict.ground",
+          "when": {
+            "date": "2026-10",
+            "precision": "month"
+          },
+          "place": "e31",
+          "country": "YE",
+          "participants": [
+            {
+              "entity": "e34",
+              "role": "actor"
+            },
+            {
+              "entity": "e4",
+              "role": "target"
+            },
+            {
+              "entity": "e3",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "high",
+          "time": {
+            "start": 1790812800000,
+            "precision": "month"
+          },
+          "family": "conflict",
+          "part_of": null
+        },
+        {
+          "key": "o15",
+          "headline": "Houthi strikes on Saudi sites kill 12",
+          "type": "conflict.missile",
+          "when": {
+            "date": "2026-10",
+            "precision": "month"
+          },
+          "place": "e32",
+          "country": "SA",
+          "participants": [
+            {
+              "entity": "e4",
+              "role": "actor"
+            },
+            {
+              "entity": "e3",
+              "role": "target"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "high",
+          "time": {
+            "start": 1790812800000,
+            "precision": "month"
+          },
+          "family": "conflict",
+          "part_of": null
+        },
+        {
+          "key": "o16",
+          "headline": "Saudi Arabia signs defense pact with Turkey, Pakistan",
+          "type": "diplomacy.agree",
+          "when": {
+            "date": "2026-08",
+            "precision": "month"
+          },
+          "place": "e3",
+          "country": "SA",
+          "participants": [
+            {
+              "entity": "e3",
+              "role": "actor"
+            },
+            {
+              "entity": "e35",
+              "role": "actor"
+            },
+            {
+              "entity": "e36",
+              "role": "actor"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "high",
+          "time": {
+            "start": 1785542400000,
+            "precision": "month"
+          },
+          "family": "diplomacy",
+          "part_of": null
+        },
+        {
+          "key": "o17",
+          "headline": "Bin Salman urges Trump to strike Houthis",
+          "type": "diplomacy.request",
+          "when": {
+            "date": "2026-09",
+            "precision": "month"
+          },
+          "place": "e41",
+          "country": "US",
+          "participants": [
+            {
+              "entity": "e11",
+              "role": "actor"
+            },
+            {
+              "entity": "e40",
+              "role": "target"
+            },
+            {
+              "entity": "e4",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "high",
+          "time": {
+            "start": 1788220800000,
+            "precision": "month"
+          },
+          "family": "diplomacy",
+          "part_of": null
+        },
+        {
+          "key": "o18",
+          "headline": "Saudi crown prince visits Egypt for talks",
+          "type": "diplomacy.consult",
+          "when": {
+            "date": "2026-09-15",
+            "precision": "day"
+          },
+          "place": "e15",
+          "country": "EG",
+          "participants": [
+            {
+              "entity": "e11",
+              "role": "actor"
+            },
+            {
+              "entity": "e2",
+              "role": "mentioned"
+            },
+            {
+              "entity": "e44",
+              "role": "mentioned"
+            },
+            {
+              "entity": "e45",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "medium",
+          "time": {
+            "start": 1789430400000,
+            "precision": "day"
+          },
+          "family": "diplomacy",
+          "part_of": null
+        },
+        {
+          "key": "o19",
+          "headline": "CIA director meets Sisi in Egypt",
+          "type": "diplomacy.consult",
+          "when": {
+            "date": "2026-09-20",
+            "precision": "day"
+          },
+          "place": "e15",
+          "country": "EG",
+          "participants": [
+            {
+              "entity": "e43",
+              "role": "actor"
+            },
+            {
+              "entity": "e2",
+              "role": "target"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "medium",
+          "time": {
+            "start": 1789862400000,
+            "precision": "day"
+          },
+          "family": "diplomacy",
+          "part_of": null
+        },
+        {
+          "key": "o20",
+          "headline": "Egypt says it will consider Saudi request",
+          "type": "diplomacy.statement",
+          "when": {
+            "date": "2026-10-13",
+            "precision": "day"
+          },
+          "place": "e15",
+          "country": "EG",
+          "participants": [
+            {
+              "entity": "e47",
+              "role": "actor"
+            },
+            {
+              "entity": "e3",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "medium",
+          "time": {
+            "start": 1791849600000,
+            "precision": "day"
+          },
+          "family": "diplomacy",
+          "part_of": null
+        },
+        {
+          "key": "o21",
+          "headline": "Egypt negotiates Saudi deposit renewal",
+          "type": "cooperation.economic",
+          "when": {
+            "date": "2026-10-16",
+            "precision": "day"
+          },
+          "place": "e15",
+          "country": "EG",
+          "participants": [
+            {
+              "entity": "e15",
+              "role": "actor"
+            },
+            {
+              "entity": "e3",
+              "role": "mentioned"
+            },
+            {
+              "entity": "e49",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "medium",
+          "time": {
+            "start": 1792108800000,
+            "precision": "day"
+          },
+          "family": "cooperation",
+          "part_of": null
+        }
+      ],
+      "claims": [
+        {
+          "key": "c1",
+          "occurrence": "o1",
+          "proposition": "The House of Representatives held a closed session on Sunday 2026-10-18 that ran for nearly three hours",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [1]
+              },
+              "span": {
+                "sentences": [1],
+                "start": 0,
+                "end": 276,
+                "text": "After a closed session on Sunday that ran for nearly three hours, the House of Representatives postponed a vote on authorizing President Abdel Fattah al-Sisi to send troops on a combat mission to defend Saudi Arabia, putting it off until after Monday\u2019s and Tuesday\u2019s sessions.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c2",
+          "occurrence": "o1",
+          "proposition": "The House of Representatives postponed a vote on authorizing President Abdel Fattah al-Sisi to send troops on a combat mission to defend Saudi Arabia until after Monday's and Tuesday's sessions",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e9",
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [1]
+              },
+              "span": {
+                "sentences": [1],
+                "start": 0,
+                "end": 276,
+                "text": "After a closed session on Sunday that ran for nearly three hours, the House of Representatives postponed a vote on authorizing President Abdel Fattah al-Sisi to send troops on a combat mission to defend Saudi Arabia, putting it off until after Monday\u2019s and Tuesday\u2019s sessions.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c3",
+          "occurrence": "o4",
+          "proposition": "The House of Representatives will vote on authorizing President Abdel Fattah al-Sisi to send troops on a combat mission to defend Saudi Arabia after Monday's and Tuesday's sessions",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e9",
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [1]
+              },
+              "span": {
+                "sentences": [1],
+                "start": 0,
+                "end": 276,
+                "text": "After a closed session on Sunday that ran for nearly three hours, the House of Representatives postponed a vote on authorizing President Abdel Fattah al-Sisi to send troops on a combat mission to defend Saudi Arabia, putting it off until after Monday\u2019s and Tuesday\u2019s sessions.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c4",
+          "occurrence": "o2",
+          "proposition": "Abdel Fattah al-Sisi called for an emergency parliamentary session during the Egyptian Military Academy graduation ceremony on Saturday 2026-10-17",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [2]
+              },
+              "span": {
+                "sentences": [2],
+                "start": 277,
+                "end": 541,
+                "text": "Sisi had called for an emergency parliamentary session during the Egyptian Military Academy graduation ceremony on Saturday, asking lawmakers to authorize him to take any measures necessary to protect Saudi Arabia against Houthi attacks \u201cif we are asked to do so.\u201d",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c5",
+          "occurrence": "o2",
+          "proposition": "Abdel Fattah al-Sisi asked lawmakers to authorize him to take any measures necessary to protect Saudi Arabia against Houthi attacks \"if we are asked to do so\"",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e2",
+              "actor_label": "Sisi",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [2],
+                "quote": "asking lawmakers to authorize him to take any measures necessary to protect Saudi Arabia against Houthi attacks \u201cif we are asked to do so.\u201d"
+              },
+              "span": {
+                "sentences": [2],
+                "start": 402,
+                "end": 541,
+                "text": "asking lawmakers to authorize him to take any measures necessary to protect Saudi Arabia against Houthi attacks \u201cif we are asked to do so.\u201d",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c6",
+          "occurrence": "o1",
+          "proposition": "MPs demanded details of the Armed Forces' role in Saudi Arabia beyond the National Defense Council's statement",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "three lawmakers who spoke to Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [3]
+              },
+              "span": {
+                "sentences": [3],
+                "start": 542,
+                "end": 799,
+                "text": "The delay came after MPs demanded details of the Armed Forces\u2019 role in Saudi Arabia beyond the National Defense Council\u2019s statement, asking that every MP get a chance to express their views on the matter, according to three lawmakers who spoke to Mada Masr.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c7",
+          "occurrence": "o1",
+          "proposition": "MPs asked that every MP get a chance to express their views on authorizing troops for Saudi Arabia",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "three lawmakers who spoke to Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [3]
+              },
+              "span": {
+                "sentences": [3],
+                "start": 542,
+                "end": 799,
+                "text": "The delay came after MPs demanded details of the Armed Forces\u2019 role in Saudi Arabia beyond the National Defense Council\u2019s statement, asking that every MP get a chance to express their views on the matter, according to three lawmakers who spoke to Mada Masr.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c8",
+          "occurrence": "o1",
+          "proposition": "Members of the House of Representatives were instructed not to share details of the discussions with the media",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e7",
+              "actor_label": "MP Ehab Mansour",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [4]
+              },
+              "span": {
+                "sentences": [4],
+                "start": 800,
+                "end": 996,
+                "text": "MP Ehab Mansour, the Egyptian Social Democratic Party parliamentary bloc head, told Mada Masr after the session that members were instructed not to share details of the discussions with the media.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c9",
+          "occurrence": "o2",
+          "proposition": "Abdel Fattah al-Sisi said Egypt is \"not looking for a role to play, but it makes no sense whatsoever for us to allow any harm to come to the Kingdom of Saudi Arabia, its security or its stability\"",
+          "modality": "evaluation",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e2",
+              "actor_label": "Sisi",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [5],
+                "quote": "\u201cWe are not looking for a role to play, but it makes no sense whatsoever for us to allow any harm to come to the Kingdom of Saudi Arabia, its security or its stability,\u201d"
+              },
+              "span": {
+                "sentences": [5],
+                "start": 997,
+                "end": 1166,
+                "text": "\u201cWe are not looking for a role to play, but it makes no sense whatsoever for us to allow any harm to come to the Kingdom of Saudi Arabia, its security or its stability,\u201d",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c10",
+          "occurrence": "o2",
+          "proposition": "Abdel Fattah al-Sisi appealed to \"everyone in the Gulf\" to stop the war",
+          "modality": "fact",
+          "central": false,
+          "self_attested": true,
+          "assertions": [
+            {
+              "actor": "e2",
+              "actor_label": "Sisi",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [6]
+              },
+              "span": {
+                "sentences": [6],
+                "start": 1209,
+                "end": 1263,
+                "text": "He appealed to \u201ceveryone in the Gulf\u201d to stop the war.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c11",
+          "occurrence": "o2",
+          "proposition": "Egypt, in line with King Salman and Crown Prince Mohamed bin Salman's directives, will carry out any measure to protect and defend Saudi Arabia regardless of whether Sisi's appeal is heeded",
+          "modality": "intention",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e2",
+              "actor_label": "Sisi",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [7],
+                "quote": "Egypt, in line with His Majesty King Salman and Crown Prince Mohamed bin Salman\u2019s directives, will carry out any measure to protect and defend you"
+              },
+              "span": {
+                "sentences": [7],
+                "start": 1321,
+                "end": 1467,
+                "text": "Egypt, in line with His Majesty King Salman and Crown Prince Mohamed bin Salman\u2019s directives, will carry out any measure to protect and defend you",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c12",
+          "occurrence": "o2",
+          "proposition": "Abdel Fattah al-Sisi said he is not speaking \"in order for us to fight anyone or attack anyone\" but \"only in defense\"",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e2",
+              "actor_label": "Sisi",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [8, 9],
+                "quote": "in order for us to fight anyone or attack anyone"
+              },
+              "span": {
+                "sentences": [8, 9],
+                "start": 1519,
+                "end": 1567,
+                "text": "in order for us to fight anyone or attack anyone",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c13",
+          "occurrence": "o6",
+          "proposition": "House Speaker Hesham Badawy called an emergency plenary session for Sunday morning 2026-10-18 following Abdel Fattah al-Sisi's remarks",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [10]
+              },
+              "span": {
+                "sentences": [10],
+                "start": 1603,
+                "end": 1712,
+                "text": "Following Sisi\u2019s remarks, House Speaker Hesham Badawy called an emergency plenary session for Sunday morning.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c14",
+          "occurrence": "o1",
+          "proposition": "Article 152 of the Constitution requires the president to consult the National Defense Council before declaring war or sending armed forces on combat missions outside the country",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [11]
+              },
+              "span": {
+                "sentences": [11],
+                "start": 1713,
+                "end": 1892,
+                "text": "Article 152 of the Constitution requires the president to consult the National Defense Council before declaring war or sending armed forces on combat missions outside the country.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c15",
+          "occurrence": "o1",
+          "proposition": "Article 152 requires approval from two-thirds of the members of the House of Representatives, voting in a closed session under Article 130 of the House's bylaws",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [12]
+              },
+              "span": {
+                "sentences": [12],
+                "start": 1893,
+                "end": 2050,
+                "text": "It also requires approval from two-thirds of the members of the House of Representatives, voting in a closed session under Article 130 of the House\u2019s bylaws.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c16",
+          "occurrence": "o3",
+          "proposition": "The National Defense Council held a meeting chaired by Abdel Fattah al-Sisi earlier on Sunday morning 2026-10-18 and agreed upon three points",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "the presidential spokesperson",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [13]
+              },
+              "span": {
+                "sentences": [13],
+                "start": 2051,
+                "end": 2231,
+                "text": "Before Parliament convened, the presidential spokesperson announced three points agreed upon by the National Defense Council at a meeting chaired by Sisi earlier on Sunday morning.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c17",
+          "occurrence": "o3",
+          "proposition": "The National Defense Council declared Egypt's full solidarity with Saudi Arabia",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e6",
+              "actor_label": "the National Defense Council",
+              "via": ["the presidential spokesperson"],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [14]
+              },
+              "span": {
+                "sentences": [14],
+                "start": 2232,
+                "end": 2593,
+                "text": "The council declared Egypt\u2019s full solidarity with Saudi Arabia, out of a belief that Saudi national security is tied to Egyptian and Arab national security, and pledged to provide the country with all necessary and available forms of support to defend its security and stability, protect its resources and territorial integrity and safeguard Islamic holy sites.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c18",
+          "occurrence": "o3",
+          "proposition": "The National Defense Council said Saudi national security is tied to Egyptian and Arab national security",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e6",
+              "actor_label": "the National Defense Council",
+              "via": ["the presidential spokesperson"],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [14]
+              },
+              "span": {
+                "sentences": [14],
+                "start": 2232,
+                "end": 2593,
+                "text": "The council declared Egypt\u2019s full solidarity with Saudi Arabia, out of a belief that Saudi national security is tied to Egyptian and Arab national security, and pledged to provide the country with all necessary and available forms of support to defend its security and stability, protect its resources and territorial integrity and safeguard Islamic holy sites.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c19",
+          "occurrence": "o3",
+          "proposition": "The National Defense Council pledged to provide Saudi Arabia with all necessary and available forms of support to defend its security and stability, protect its resources and territorial integrity and safeguard Islamic holy sites",
+          "modality": "intention",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e6",
+              "actor_label": "the National Defense Council",
+              "via": ["the presidential spokesperson"],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [14]
+              },
+              "span": {
+                "sentences": [14],
+                "start": 2232,
+                "end": 2593,
+                "text": "The council declared Egypt\u2019s full solidarity with Saudi Arabia, out of a belief that Saudi national security is tied to Egyptian and Arab national security, and pledged to provide the country with all necessary and available forms of support to defend its security and stability, protect its resources and territorial integrity and safeguard Islamic holy sites.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c20",
+          "occurrence": "o3",
+          "proposition": "The National Defense Council called for continued and intensified political and diplomatic efforts, coordinated with relevant regional and international parties, to de-escalate tensions across the region and peacefully resolve the crisis affecting it",
+          "modality": "fact",
+          "central": true,
+          "self_attested": true,
+          "assertions": [
+            {
+              "actor": "e6",
+              "actor_label": "the National Defense Council",
+              "via": ["the presidential spokesperson"],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [15]
+              },
+              "span": {
+                "sentences": [15],
+                "start": 2594,
+                "end": 2833,
+                "text": "The council also called for continued and intensified political and diplomatic efforts, coordinated with relevant regional and international parties, to de-escalate tensions across the region and peacefully resolve the crisis affecting it.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c21",
+          "occurrence": "o2",
+          "proposition": "The senior judicial source said \"No state takes directives from another state\"",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "a senior judicial source",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [17],
+                "quote": "No state takes directives from another state"
+              },
+              "span": {
+                "sentences": [17],
+                "start": 2912,
+                "end": 2956,
+                "text": "No state takes directives from another state",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c22",
+          "occurrence": "o2",
+          "proposition": "A senior judicial source criticized the wording of the presidential request",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [16]
+              },
+              "span": {
+                "sentences": [16],
+                "start": 2834,
+                "end": 2910,
+                "text": "A senior judicial source criticized the wording of the presidential request.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c23",
+          "occurrence": "o1",
+          "proposition": "The Constitution requires Parliament's approval before troops are sent on combat missions outside the country, meaning the president must specify the nature of the mission, its strategic value to the country and the number of soldiers needed",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "a senior judicial source",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [18]
+              },
+              "span": {
+                "sentences": [18],
+                "start": 3004,
+                "end": 3288,
+                "text": "The source explained that the Constitution requires Parliament\u2019s approval before troops are sent on combat missions outside the country, meaning the president must specify the nature of the mission, its strategic value to the country and the number of soldiers needed to carry it out.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c24",
+          "occurrence": "o2",
+          "proposition": "The senior judicial source said the \"authorize me and I'll handle it\" matter is \"unconstitutional\"",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "a senior judicial source",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [19],
+                "quote": "unconstitutional"
+              },
+              "span": {
+                "sentences": [19],
+                "start": 3357,
+                "end": 3373,
+                "text": "unconstitutional",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c25",
+          "occurrence": "o5",
+          "proposition": "MP Reda Abdel Salam posted a video to his personal Facebook account laying out his view of the president's authorization request",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [20]
+              },
+              "span": {
+                "sentences": [20],
+                "start": 3376,
+                "end": 3651,
+                "text": "In a video posted to his personal Facebook account, MP Reda Abdel Salam, an economics professor at Mansoura University, laid out his view of the president\u2019s authorization request, saying he was unable to express it during the session as each MP was allotted only two minutes.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c26",
+          "occurrence": "o5",
+          "proposition": "Each MP was allotted only two minutes during the session, so MP Reda Abdel Salam was unable to express his view during the session",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "quantity": {
+            "value": 2,
+            "bound": "exact",
+            "measure": "minutes allotted per MP"
+          },
+          "assertions": [
+            {
+              "actor": "e13",
+              "actor_label": "MP Reda Abdel Salam",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [20]
+              },
+              "span": {
+                "sentences": [20],
+                "start": 3376,
+                "end": 3651,
+                "text": "In a video posted to his personal Facebook account, MP Reda Abdel Salam, an economics professor at Mansoura University, laid out his view of the president\u2019s authorization request, saying he was unable to express it during the session as each MP was allotted only two minutes.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c27",
+          "occurrence": "o5",
+          "proposition": "MP Reda Abdel Salam said \"If Egypt takes part in defending Saudi Arabia, it is only defense, with no Egyptian soldier sent onto Yemeni soil and no Egyptian strike or bullet fired at brotherly Yemen\"",
+          "modality": "evaluation",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e13",
+              "actor_label": "MP Reda Abdel Salam",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [21],
+                "quote": "If Egypt takes part in defending Saudi Arabia, it is only defense, with no Egyptian soldier sent onto Yemeni soil and no Egyptian strike or bullet fired at brotherly Yemen"
+              },
+              "span": {
+                "sentences": [21],
+                "start": 3653,
+                "end": 3824,
+                "text": "If Egypt takes part in defending Saudi Arabia, it is only defense, with no Egyptian soldier sent onto Yemeni soil and no Egyptian strike or bullet fired at brotherly Yemen",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c28",
+          "occurrence": "o5",
+          "proposition": "MP Reda Abdel Salam said Egypt is defending, alongside Saudi Arabia, the property, wealth, vital sites, airports and water and power stations",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e13",
+              "actor_label": "MP Reda Abdel Salam",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [22]
+              },
+              "span": {
+                "sentences": [22],
+                "start": 3836,
+                "end": 3952,
+                "text": "\u201cWe are defending, alongside Saudi Arabia, the property, wealth, vital sites, airports and water and power stations.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c29",
+          "occurrence": "o5",
+          "proposition": "MP Reda Abdel Salam said Egypt's participation is defensive only, while mediation efforts continue",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e13",
+              "actor_label": "MP Reda Abdel Salam",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [23]
+              },
+              "span": {
+                "sentences": [23],
+                "start": 3953,
+                "end": 4028,
+                "text": "Egypt\u2019s participation is defensive only, while mediation efforts continue.\u201d",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c30",
+          "occurrence": "o4",
+          "proposition": "Egypt's involvement in Saudi Arabia is expected to be limited to deploying air defense forces and missiles",
+          "modality": "prediction",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "an MP with military background who spoke to Mada Masr on condition of anonymity",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [24]
+              },
+              "span": {
+                "sentences": [24],
+                "start": 4029,
+                "end": 4358,
+                "text": "An MP with military background who spoke to Mada Masr on condition of anonymity expected Egypt\u2019s involvement to be limited to deploying air defense forces and missiles, while also replacing some Saudi units with Egyptian forces and carrying out limited airstrikes against naval targets, without deploying troops in ground combat.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c31",
+          "occurrence": "o4",
+          "proposition": "Egypt is expected to replace some Saudi units with Egyptian forces",
+          "modality": "prediction",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "an MP with military background who spoke to Mada Masr on condition of anonymity",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [24]
+              },
+              "span": {
+                "sentences": [24],
+                "start": 4029,
+                "end": 4358,
+                "text": "An MP with military background who spoke to Mada Masr on condition of anonymity expected Egypt\u2019s involvement to be limited to deploying air defense forces and missiles, while also replacing some Saudi units with Egyptian forces and carrying out limited airstrikes against naval targets, without deploying troops in ground combat.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c32",
+          "occurrence": "o4",
+          "proposition": "Egypt is expected to carry out limited airstrikes against naval targets without deploying troops in ground combat",
+          "modality": "prediction",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "an MP with military background who spoke to Mada Masr on condition of anonymity",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [24]
+              },
+              "span": {
+                "sentences": [24],
+                "start": 4029,
+                "end": 4358,
+                "text": "An MP with military background who spoke to Mada Masr on condition of anonymity expected Egypt\u2019s involvement to be limited to deploying air defense forces and missiles, while also replacing some Saudi units with Egyptian forces and carrying out limited airstrikes against naval targets, without deploying troops in ground combat.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c33",
+          "occurrence": "o4",
+          "proposition": "Egypt's military doctrine since former President Gamal Abdel Nasser's experience in Yemen has been shaped by the principle that the military \"does not kill Arabs with its own hands\"",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "an MP with military background who spoke to Mada Masr on condition of anonymity",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [25],
+                "quote": "does not kill Arabs with its own hands"
+              },
+              "span": {
+                "sentences": [25],
+                "start": 4522,
+                "end": 4560,
+                "text": "does not kill Arabs with its own hands",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c34",
+          "occurrence": "o4",
+          "proposition": "Egypt will send defensive forces to Saudi Arabia and naval forces to the Red Sea",
+          "modality": "intention",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "a governmental source",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [26, 27],
+                "quote": "What we will do is send defensive forces to Saudi Arabia and naval forces to the Red Sea"
+              },
+              "span": {
+                "sentences": [26, 27],
+                "start": 4604,
+                "end": 4692,
+                "text": "What we will do is send defensive forces to Saudi Arabia and naval forces to the Red Sea",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c35",
+          "occurrence": "o4",
+          "proposition": "The governmental source said sending forces will benefit Egypt in relations with both Saudi Arabia and Ethiopia, as it \"sends a very strong message to Ethiopia about our presence in that area\"",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "a governmental source",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [28],
+                "quote": "sends a very strong message to Ethiopia about our presence in that area"
+              },
+              "span": {
+                "sentences": [28],
+                "start": 4786,
+                "end": 4857,
+                "text": "sends a very strong message to Ethiopia about our presence in that area",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c36",
+          "occurrence": "o4",
+          "proposition": "The understanding is for the Egyptian military support to be purely defensive and confined to protecting Saudi Arabia",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "an informed political source",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [29]
+              },
+              "span": {
+                "sentences": [29],
+                "start": 4860,
+                "end": 5033,
+                "text": "Similarly, an informed political source explained that the understanding is for the Egyptian military support to be purely defensive and confined to protecting Saudi Arabia.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c37",
+          "occurrence": "o4",
+          "proposition": "Egyptian forces would enter Yemen from the Saudi side only if the Houthis launch a ground invasion",
+          "modality": "prediction",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "an informed political source",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [30]
+              },
+              "span": {
+                "sentences": [30],
+                "start": 5034,
+                "end": 5220,
+                "text": "Forces would enter Yemen from the Saudi side only if the Houthis launch a ground invasion, the source said, adding that such action is unlikely as the Houthis lack the capacity to do so.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c38",
+          "occurrence": "o4",
+          "proposition": "A Houthi ground invasion is unlikely as the Houthis lack the capacity to do so",
+          "modality": "prediction",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "an informed political source",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [30]
+              },
+              "span": {
+                "sentences": [30],
+                "start": 5034,
+                "end": 5220,
+                "text": "Forces would enter Yemen from the Saudi side only if the Houthis launch a ground invasion, the source said, adding that such action is unlikely as the Houthis lack the capacity to do so.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c39",
+          "occurrence": "o4",
+          "proposition": "The Houthis can send drones or engage in battles against the Yemeni military, but they are under growing pressure on the ground",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "an informed political source",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [31]
+              },
+              "span": {
+                "sentences": [31],
+                "start": 5221,
+                "end": 5371,
+                "text": "They can send drones, or engage in battles against the Yemeni military, but at the same time, they are under growing pressure on the ground, he added.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c40",
+          "occurrence": "o4",
+          "proposition": "The official stress on purely defensive aims and on staying out of any offensive fits Egypt's broader stance of avoiding entanglement in regional wars, even when circumstances call for openly supplying military support",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [32]
+              },
+              "span": {
+                "sentences": [32],
+                "start": 5372,
+                "end": 5668,
+                "text": "This official stress on purely defensive aims and on staying out of any offensive, which Sisi\u2019s announcement affirmed and the various sources emphasized, fits the state\u2019s broader stance of avoiding entanglement in regional wars, even when circumstances call for openly supplying military support.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c41",
+          "occurrence": "o7",
+          "proposition": "Egypt sent a \"detachment\" \u2014 a limited military formation drawn from one or several corps \u2014 to the United Arab Emirates in May 2026",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [33],
+                "quote": "detachment"
+              },
+              "span": {
+                "sentences": [33],
+                "start": 5710,
+                "end": 5720,
+                "text": "detachment",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c42",
+          "occurrence": "o7",
+          "proposition": "The word \"detachment\" came to \"signal the limited size of the formation and the limited duration of the presence\"",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "sources at the time",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [34],
+                "quote": "signal the limited size of the formation and the limited duration of the presence"
+              },
+              "span": {
+                "sentences": [34],
+                "start": 5884,
+                "end": 5965,
+                "text": "signal the limited size of the formation and the limited duration of the presence",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c43",
+          "occurrence": "o7",
+          "proposition": "The detachment was a gesture of Egyptian support for the United Arab Emirates against Iranian attacks that stopped short of real Egyptian involvement in the war",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [34]
+              },
+              "span": {
+                "sentences": [34],
+                "start": 5823,
+                "end": 6093,
+                "text": "Sources at the time said that the word \u201cdetachment\u201d came to \u201csignal the limited size of the formation and the limited duration of the presence,\u201d a gesture of Egyptian support for the UAE against Iranian attacks that stopped short of real Egyptian involvement in the war.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c44",
+          "occurrence": "o6",
+          "proposition": "Hesham Badawy is the House Speaker",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [10]
+              },
+              "span": {
+                "sentences": [10],
+                "start": 1603,
+                "end": 1712,
+                "text": "Following Sisi\u2019s remarks, House Speaker Hesham Badawy called an emergency plenary session for Sunday morning.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c45",
+          "occurrence": "o1",
+          "proposition": "Ehab Mansour is the Egyptian Social Democratic Party parliamentary bloc head",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [4]
+              },
+              "span": {
+                "sentences": [4],
+                "start": 800,
+                "end": 996,
+                "text": "MP Ehab Mansour, the Egyptian Social Democratic Party parliamentary bloc head, told Mada Masr after the session that members were instructed not to share details of the discussions with the media.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c46",
+          "occurrence": "o5",
+          "proposition": "Reda Abdel Salam is an economics professor at Mansoura University",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [20]
+              },
+              "span": {
+                "sentences": [20],
+                "start": 3376,
+                "end": 3651,
+                "text": "In a video posted to his personal Facebook account, MP Reda Abdel Salam, an economics professor at Mansoura University, laid out his view of the president\u2019s authorization request, saying he was unable to express it during the session as each MP was allotted only two minutes.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c47",
+          "occurrence": "o8",
+          "proposition": "In the 1962-1967 war, Gamal Abdel Nasser sent Egyptian troops to back the republicans in North Yemen against the Saudi-backed royalists",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [35]
+              },
+              "span": {
+                "sentences": [35],
+                "start": 6094,
+                "end": 6306,
+                "text": "Egypt has historically had reservations about any ground intervention in Yemen, dating back to the 1962-1967 war, when Nasser sent troops to back the republicans in North Yemen against the Saudi-backed royalists.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c48",
+          "occurrence": "o8",
+          "proposition": "The Egyptian intervention in Yemen began small and grew to around 70,000 soldiers",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "quantity": {
+            "value": 70000,
+            "bound": "about",
+            "measure": "soldiers"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [36]
+              },
+              "span": {
+                "sentences": [36],
+                "start": 6307,
+                "end": 6371,
+                "text": "The intervention began small and grew to around 70,000 soldiers.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c49",
+          "occurrence": "o8",
+          "proposition": "Estimates of Egyptians killed in the Yemen intervention range from 10,000 to 26,000",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "high_impact": "casualties",
+          "quantity": {
+            "value": 10000,
+            "upper": 26000,
+            "bound": "exact",
+            "measure": "Egyptians killed"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [37]
+              },
+              "span": {
+                "sentences": [37],
+                "start": 6372,
+                "end": 6427,
+                "text": "Estimates of Egyptians killed range from 10,000-26,000.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c50",
+          "occurrence": "o8",
+          "proposition": "Gamal Abdel Nasser described the Yemen war as his own Vietnam",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e23",
+              "actor_label": "Nasser",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [38],
+                "quote": "his own Vietnam"
+              },
+              "span": {
+                "sentences": [38],
+                "start": 6464,
+                "end": 6479,
+                "text": "his own Vietnam",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c51",
+          "occurrence": "o8",
+          "proposition": "The Yemen war drained both the Egyptian military and the economy, and a large share of the troops were still in Yemen when Egypt was defeated in 1967",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [38]
+              },
+              "span": {
+                "sentences": [38],
+                "start": 6428,
+                "end": 6617,
+                "text": "Nasser himself described the war as his own Vietnam, since it drained both the military and the economy, and a large share of the troops were still in Yemen when Egypt was defeated in 1967.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c52",
+          "occurrence": "o9",
+          "proposition": "Gamal Abdel Nasser and then-Saudi King Faisal reached an agreement on the sidelines of the Khartoum summit",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [39]
+              },
+              "span": {
+                "sentences": [39],
+                "start": 6618,
+                "end": 6789,
+                "text": "The intervention ended with the withdrawal of troops late that year, after Nasser and then- Saudi King Faisal reached an agreement on the sidelines of the Khartoum summit.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c53",
+          "occurrence": "o9",
+          "proposition": "The Egyptian intervention in Yemen ended with the withdrawal of troops late in 1967",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "when": {
+            "date": "1967",
+            "precision": "year"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [39]
+              },
+              "span": {
+                "sentences": [39],
+                "start": 6618,
+                "end": 6789,
+                "text": "The intervention ended with the withdrawal of troops late that year, after Nasser and then- Saudi King Faisal reached an agreement on the sidelines of the Khartoum summit.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": {
+            "start": -94694400000,
+            "precision": "year"
+          }
+        },
+        {
+          "key": "c54",
+          "occurrence": "o8",
+          "proposition": "Since 1967 a conviction to avoid getting entangled on the ground in Yemen has become ingrained in the Egyptian military's memory, something some analysts call the \"Yemen complex\"",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [40],
+                "quote": "Yemen complex"
+              },
+              "span": {
+                "sentences": [40],
+                "start": 6946,
+                "end": 6959,
+                "text": "Yemen complex",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c55",
+          "occurrence": "o10",
+          "proposition": "Egypt previously took part in the coalition Saudi Arabia has led in Yemen since 2015 under Operation Decisive Storm",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [41]
+              },
+              "span": {
+                "sentences": [41],
+                "start": 6962,
+                "end": 7083,
+                "text": "Egypt has previously taken part in the coalition Saudi Arabia has led in Yemen since 2015 under Operation Decisive Storm.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c56",
+          "occurrence": "o10",
+          "proposition": "Egypt dispatched four naval vessels to secure the Bab al-Mandab Strait and the Gulf of Aden, alongside air force participation",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "quantity": {
+            "value": 4,
+            "bound": "exact",
+            "measure": "naval vessels"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [42]
+              },
+              "span": {
+                "sentences": [42],
+                "start": 7084,
+                "end": 7208,
+                "text": "It dispatched four naval vessels to secure the Bab al-Mandab Strait and the Gulf of Aden, alongside air force participation.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c57",
+          "occurrence": "o10",
+          "proposition": "Egypt said it is prepared to send ground troops \"if the situation warrants\"",
+          "modality": "intention",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e15",
+              "actor_label": "Cairo",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [43],
+                "quote": "if the situation warrants"
+              },
+              "span": {
+                "sentences": [43],
+                "start": 7275,
+                "end": 7300,
+                "text": "if the situation warrants",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c58",
+          "occurrence": "o10",
+          "proposition": "Egypt never sent ground troops to Yemen under Operation Decisive Storm",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [43]
+              },
+              "span": {
+                "sentences": [43],
+                "start": 7209,
+                "end": 7320,
+                "text": "Cairo said at the time that it is prepared to send ground troops \u201cif the situation warrants,\u201d but it never did.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c59",
+          "occurrence": "o11",
+          "proposition": "Yahya al-Raei, the speaker of the Houthi-controlled House of Representatives in Sanaa, sent House Speaker Hesham Badawy a letter urging him not to be pulled along by the policies of the Saudi regime",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [44]
+              },
+              "span": {
+                "sentences": [44],
+                "start": 7321,
+                "end": 7659,
+                "text": "Ahead of Parliament\u2019s emergency session, the speaker of the Houthi-controlled House of Representatives in Sanaa, Yahya al-Raei, sent Badawy a letter urging him not to be pulled along by the policies of the Saudi regime, warning that \u201cEgypt\u2019s slide down this path would pose a grave danger to its national security and internal stability.\u201d",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c60",
+          "occurrence": "o11",
+          "proposition": "Yahya al-Raei warned that \"Egypt's slide down this path would pose a grave danger to its national security and internal stability\"",
+          "modality": "prediction",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e51",
+              "actor_label": "Yahya al-Raei",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [44],
+                "quote": "Egypt\u2019s slide down this path would pose a grave danger to its national security and internal stability"
+              },
+              "span": {
+                "sentences": [44],
+                "start": 7555,
+                "end": 7657,
+                "text": "Egypt\u2019s slide down this path would pose a grave danger to its national security and internal stability",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c61",
+          "occurrence": "o11",
+          "proposition": "Yahya al-Raei wrote \"We categorically reject that the Egypt of Arabism and history be dragged into a battle that does not resemble its values\"",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e51",
+              "actor_label": "Raei",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [45],
+                "quote": "We categorically reject that the Egypt of Arabism and history be dragged into a battle that does not resemble its values"
+              },
+              "span": {
+                "sentences": [45],
+                "start": 7724,
+                "end": 7844,
+                "text": "We categorically reject that the Egypt of Arabism and history be dragged into a battle that does not resemble its values",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c62",
+          "occurrence": "o11",
+          "proposition": "Yahya al-Raei wrote \"We have always known Egypt as a supporter of Yemen's unity and stability\"",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e51",
+              "actor_label": "Raei",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [45],
+                "quote": "We have always known Egypt as a supporter of Yemen\u2019s unity and stability"
+              },
+              "span": {
+                "sentences": [45],
+                "start": 7856,
+                "end": 7928,
+                "text": "We have always known Egypt as a supporter of Yemen\u2019s unity and stability",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c63",
+          "occurrence": "o11",
+          "proposition": "The Saudi regime waged \"aggression and a blockade on Yemen for more than 12 years\"",
+          "modality": "allegation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e51",
+              "actor_label": "Raei",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [46],
+                "quote": "aggression and a blockade on Yemen for more than 12 years"
+              },
+              "span": {
+                "sentences": [46],
+                "start": 7972,
+                "end": 8029,
+                "text": "aggression and a blockade on Yemen for more than 12 years",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c64",
+          "occurrence": "o11",
+          "proposition": "The Saudi regime shirked implementation of the roadmap by circumventing understandings and political efforts aimed at peace",
+          "modality": "allegation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e51",
+              "actor_label": "Raei",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [46]
+              },
+              "span": {
+                "sentences": [46],
+                "start": 7931,
+                "end": 8232,
+                "text": "Raei accused the Saudi regime of waging \u201caggression and a blockade on Yemen for more than 12 years,\u201d of shirking implementation of the roadmap by circumventing understandings and political efforts aimed at peace and of tightening the blockade on the Yemeni people to the point of famine in some areas.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c65",
+          "occurrence": "o11",
+          "proposition": "The Saudi regime tightened the blockade on the Yemeni people to the point of famine in some areas",
+          "modality": "allegation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e51",
+              "actor_label": "Raei",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [46]
+              },
+              "span": {
+                "sentences": [46],
+                "start": 7931,
+                "end": 8232,
+                "text": "Raei accused the Saudi regime of waging \u201caggression and a blockade on Yemen for more than 12 years,\u201d of shirking implementation of the roadmap by circumventing understandings and political efforts aimed at peace and of tightening the blockade on the Yemeni people to the point of famine in some areas.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c66",
+          "occurrence": "o11",
+          "proposition": "The Saudi regime ended the de-escalation phase by targeting the Sanaa airport",
+          "modality": "allegation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e51",
+              "actor_label": "Raei",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [47],
+                "quote": "the Saudi regime is the one that proceeded to end the de-escalation phase by targeting the Sanaa airport"
+              },
+              "span": {
+                "sentences": [47],
+                "start": 8251,
+                "end": 8355,
+                "text": "the Saudi regime is the one that proceeded to end the de-escalation phase by targeting the Sanaa airport",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c67",
+          "occurrence": "o11",
+          "proposition": "The Saudi regime chose to escalate through air raids on most Yemeni regions, targeting civilian infrastructure",
+          "modality": "allegation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e51",
+              "actor_label": "Raei",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [47],
+                "quote": "targeting civilian infrastructure"
+              },
+              "span": {
+                "sentences": [47],
+                "start": 8420,
+                "end": 8453,
+                "text": "targeting civilian infrastructure",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c68",
+          "occurrence": "o11",
+          "proposition": "Saudi Arabia backed and financed groups he described as \"Takfiri,\" including the Islamic State, in their war against the Yemeni people",
+          "modality": "allegation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e51",
+              "actor_label": "Raei",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [48],
+                "quote": "Takfiri"
+              },
+              "span": {
+                "sentences": [48],
+                "start": 8539,
+                "end": 8546,
+                "text": "Takfiri",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c69",
+          "occurrence": "o11",
+          "proposition": "Egypt has kept an open channel of communication with the Houthis",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "an Egyptian government official",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [49]
+              },
+              "span": {
+                "sentences": [49],
+                "start": 8618,
+                "end": 8812,
+                "text": "An Egyptian government official previously told Mada Masr that Egypt has kept an open channel of communication with the Houthis, especially since they took control of Bab al-Mandab in September.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c70",
+          "occurrence": "o13",
+          "proposition": "The Houthis took control of Bab al-Mandab in September 2026",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "when": {
+            "date": "2026-09",
+            "precision": "month"
+          },
+          "assertions": [
+            {
+              "actor_label": "an Egyptian government official",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [49]
+              },
+              "span": {
+                "sentences": [49],
+                "start": 8618,
+                "end": 8812,
+                "text": "An Egyptian government official previously told Mada Masr that Egypt has kept an open channel of communication with the Houthis, especially since they took control of Bab al-Mandab in September.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": {
+            "start": 1788220800000,
+            "precision": "month"
+          }
+        },
+        {
+          "key": "c71",
+          "occurrence": "o14",
+          "proposition": "The front between Saudi Arabia and the Houthis is seeing its most violent escalation since the 2022 truce collapsed",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [50]
+              },
+              "span": {
+                "sentences": [50],
+                "start": 8813,
+                "end": 8929,
+                "text": "The front between Saudi Arabia and the Houthis is seeing its most violent escalation since the 2022 truce collapsed.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c72",
+          "occurrence": "o12",
+          "proposition": "In July 2026 the Houthis declared a \"naval blockade\" of Saudi Arabia",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "when": {
+            "date": "2026-07",
+            "precision": "month"
+          },
+          "assertions": [
+            {
+              "actor": "e4",
+              "actor_label": "the Houthis",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [51],
+                "quote": "naval blockade"
+              },
+              "span": {
+                "sentences": [51],
+                "start": 8963,
+                "end": 8977,
+                "text": "naval blockade",
+                "quoted": true
+              }
+            }
+          ],
+          "time": {
+            "start": 1782864000000,
+            "precision": "month"
+          }
+        },
+        {
+          "key": "c73",
+          "occurrence": "o12",
+          "proposition": "In July 2026 the Houthis attacked Saudi oil tankers in the Red Sea",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "when": {
+            "date": "2026-07",
+            "precision": "month"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [51]
+              },
+              "span": {
+                "sentences": [51],
+                "start": 8930,
+                "end": 9040,
+                "text": "In July, the Houthis declared a \u201cnaval blockade\u201d of the kingdom and attacked Saudi oil tankers in the Red Sea.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": {
+            "start": 1782864000000,
+            "precision": "month"
+          }
+        },
+        {
+          "key": "c74",
+          "occurrence": "o13",
+          "proposition": "In September 2026 the Houthis launched a ground attack capturing the Yemeni Mokha Port, effectively controlling Bab al-Mandab",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "when": {
+            "date": "2026-09",
+            "precision": "month"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [52]
+              },
+              "span": {
+                "sentences": [52],
+                "start": 9041,
+                "end": 9233,
+                "text": "In September, they launched a ground attack, capturing the Yemeni Mokha Port, which had been under the control of the Saudi-led coalition\u2019s joint forces, effectively controlling Bab al-Mandab.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": {
+            "start": 1788220800000,
+            "precision": "month"
+          }
+        },
+        {
+          "key": "c75",
+          "occurrence": "o13",
+          "proposition": "The Mokha Port had been under the control of the Saudi-led coalition's joint forces before the Houthi capture",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [52]
+              },
+              "span": {
+                "sentences": [52],
+                "start": 9041,
+                "end": 9233,
+                "text": "In September, they launched a ground attack, capturing the Yemeni Mokha Port, which had been under the control of the Saudi-led coalition\u2019s joint forces, effectively controlling Bab al-Mandab.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c76",
+          "occurrence": "o14",
+          "proposition": "By early October 2026 the internationally recognized Yemeni government launched the Fajr al-Yemen Operation to retake Sanaa, backed by extensive Saudi air support",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "when": {
+            "date": "2026-10",
+            "precision": "month"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [53]
+              },
+              "span": {
+                "sentences": [53],
+                "start": 9234,
+                "end": 9585,
+                "text": "By early October, the two sides were escalating: the internationally recognized Yemeni government launched the Fajr al-Yemen Operation to retake Sanaa, backed by extensive Saudi air support, while the Houthis attacked facilities belonging to Saudi oil giant Aramco and struck King Khalid International Airport, killing 12 people and wounding hundreds.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": {
+            "start": 1790812800000,
+            "precision": "month"
+          }
+        },
+        {
+          "key": "c77",
+          "occurrence": "o15",
+          "proposition": "By early October 2026 the Houthis attacked facilities belonging to Saudi oil giant Aramco",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "when": {
+            "date": "2026-10",
+            "precision": "month"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [53]
+              },
+              "span": {
+                "sentences": [53],
+                "start": 9234,
+                "end": 9585,
+                "text": "By early October, the two sides were escalating: the internationally recognized Yemeni government launched the Fajr al-Yemen Operation to retake Sanaa, backed by extensive Saudi air support, while the Houthis attacked facilities belonging to Saudi oil giant Aramco and struck King Khalid International Airport, killing 12 people and wounding hundreds.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": {
+            "start": 1790812800000,
+            "precision": "month"
+          }
+        },
+        {
+          "key": "c78",
+          "occurrence": "o15",
+          "proposition": "By early October 2026 the Houthis struck King Khalid International Airport, killing 12 people and wounding hundreds",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "high_impact": "casualties",
+          "quantity": {
+            "value": 12,
+            "bound": "exact",
+            "measure": "people killed"
+          },
+          "when": {
+            "date": "2026-10",
+            "precision": "month"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [53]
+              },
+              "span": {
+                "sentences": [53],
+                "start": 9234,
+                "end": 9585,
+                "text": "By early October, the two sides were escalating: the internationally recognized Yemeni government launched the Fajr al-Yemen Operation to retake Sanaa, backed by extensive Saudi air support, while the Houthis attacked facilities belonging to Saudi oil giant Aramco and struck King Khalid International Airport, killing 12 people and wounding hundreds.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": {
+            "start": 1790812800000,
+            "precision": "month"
+          }
+        },
+        {
+          "key": "c79",
+          "occurrence": "o16",
+          "proposition": "In August 2026 Riyadh signed a joint defense pact with Turkey and Pakistan, known as the Mecca Pact",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "when": {
+            "date": "2026-08",
+            "precision": "month"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [55]
+              },
+              "span": {
+                "sentences": [55],
+                "start": 9649,
+                "end": 9764,
+                "text": "In August, Riyadh signed a joint defense pact with Turkey and Pakistan, in what came to be known as the Mecca Pact.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": {
+            "start": 1785542400000,
+            "precision": "month"
+          }
+        },
+        {
+          "key": "c80",
+          "occurrence": "o16",
+          "proposition": "Cairo, a member of the Quad formed by the Mecca Pact's signatories, didn't join the Mecca Pact",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [56]
+              },
+              "span": {
+                "sentences": [56],
+                "start": 9765,
+                "end": 9839,
+                "text": "Cairo, a member of the Quad formed by the pact\u2019s signatories, didn\u2019t join.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c81",
+          "occurrence": "o16",
+          "proposition": "Egypt was not willing to sign up for what it saw as a Saudi-authored political bloc that would undermine its own ability to maneuver regionally",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "diplomats and officials in Cairo who spoke to Mada Masr at the time",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [57]
+              },
+              "span": {
+                "sentences": [57],
+                "start": 9840,
+                "end": 10066,
+                "text": "According to diplomats and officials in Cairo who spoke to Mada Masr at the time, Egypt was not willing to sign up for what it saw as a Saudi-authored political bloc that would undermine its own ability to maneuver regionally.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c82",
+          "occurrence": "o17",
+          "proposition": "Mohammed bin Salman called US President Donald Trump twice urging him to launch strikes against the Houthis",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "United States officials",
+              "via": ["Axios"],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [58]
+              },
+              "span": {
+                "sentences": [58],
+                "start": 10067,
+                "end": 10257,
+                "text": "On September 10, Axios reported, citing United States officials, that bin Salman called US President Donald Trump twice, urging him to launch strikes against the Houthis, but Trump rejected.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c83",
+          "occurrence": "o17",
+          "proposition": "Donald Trump rejected Mohammed bin Salman's requests to launch strikes against the Houthis",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "United States officials",
+              "via": ["Axios"],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [58]
+              },
+              "span": {
+                "sentences": [58],
+                "start": 10067,
+                "end": 10257,
+                "text": "On September 10, Axios reported, citing United States officials, that bin Salman called US President Donald Trump twice, urging him to launch strikes against the Houthis, but Trump rejected.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c84",
+          "occurrence": "o17",
+          "proposition": "The US administration \"does not intend to take direct military action against the Houthis at this time\"",
+          "modality": "intention",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "United States officials",
+              "via": ["Axios"],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [59],
+                "quote": "does not intend to take direct military action against the Houthis at this time"
+              },
+              "span": {
+                "sentences": [59],
+                "start": 10300,
+                "end": 10379,
+                "text": "does not intend to take direct military action against the Houthis at this time",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c85",
+          "occurrence": "o17",
+          "proposition": "Donald Trump's directives are to keep US forces focused on Iran and the Strait of Hormuz and to avoid opening another front",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "United States officials",
+              "via": ["Axios"],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [59]
+              },
+              "span": {
+                "sentences": [59],
+                "start": 10258,
+                "end": 10507,
+                "text": "The officials said the US administration \u201cdoes not intend to take direct military action against the Houthis at this time\u201d and that Trump\u2019s directives are to keep US forces focused on Iran and the Strait of Hormuz and to avoid opening another front.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c86",
+          "occurrence": "o18",
+          "proposition": "Five days after September 10 2026, Mohammed bin Salman visited Egypt at the head of a delegation that included Saudi Foreign Minister Faisal bin Farhan Al Saud and Saudi National Security Advisor Musaed al-Aiban",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "when": {
+            "date": "2026-09-15",
+            "precision": "day"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [60]
+              },
+              "span": {
+                "sentences": [60],
+                "start": 10508,
+                "end": 10693,
+                "text": "Five days later, bin Salman visited Egypt at the head of a delegation that included Saudi Foreign Minister Faisal bin Farhan Al Saud and Saudi National Security Advisor Musaed al-Aiban.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": {
+            "start": 1789430400000,
+            "precision": "day"
+          }
+        },
+        {
+          "key": "c87",
+          "occurrence": "o18",
+          "proposition": "The Saudi Royal Court said the visit was made at the direction of King Salman to discuss ways of strengthening bilateral relations and issues of common interest",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e46",
+              "actor_label": "The Saudi Royal Court",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [61]
+              },
+              "span": {
+                "sentences": [61],
+                "start": 10694,
+                "end": 10855,
+                "text": "The Saudi Royal Court said the visit was made at the direction of King Salman to discuss ways of strengthening bilateral relations and issues of common interest.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c88",
+          "occurrence": "o19",
+          "proposition": "On September 20 2026 CIA Director John Ratcliffe met with Abdel Fattah al-Sisi in Egypt",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "when": {
+            "date": "2026-09-20",
+            "precision": "day"
+          },
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [62]
+              },
+              "span": {
+                "sentences": [62],
+                "start": 10856,
+                "end": 10924,
+                "text": "On September 20, CIA Director John Ratcliffe met with Sisi in Egypt.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": {
+            "start": 1789862400000,
+            "precision": "day"
+          }
+        },
+        {
+          "key": "c89",
+          "occurrence": "o19",
+          "proposition": "Iranian outlets took the Ratcliffe visit as feeding speculation that Washington wants to hand Cairo a larger role in regional security arrangements",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Iranian outlets",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [63]
+              },
+              "span": {
+                "sentences": [63],
+                "start": 10925,
+                "end": 11063,
+                "text": "Iranian outlets took the visit as feeding speculation that Washington wants to hand Cairo a larger role in regional security arrangements.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c90",
+          "occurrence": "o20",
+          "proposition": "Foreign Minister Badr Abdel Atty said Egypt would respond to any Saudi request, and joining the \"Mecca treaty\" is now \"under serious consideration\"",
+          "modality": "evaluation",
+          "central": true,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e47",
+              "actor_label": "Foreign Minister Badr Abdel Atty",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [64],
+                "quote": "under serious consideration"
+              },
+              "span": {
+                "sentences": [64],
+                "start": 11195,
+                "end": 11222,
+                "text": "under serious consideration",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c91",
+          "occurrence": "o21",
+          "proposition": "Cairo is negotiating with Riyadh to renew deposits to the Central Bank of Egypt worth US$5.3 billion, which mature this month",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "quantity": {
+            "value": 5300000000,
+            "bound": "exact",
+            "measure": "US dollars of deposits"
+          },
+          "assertions": [
+            {
+              "actor_label": "an official source",
+              "via": ["Saudi Asharq Bloomberg"],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [65]
+              },
+              "span": {
+                "sentences": [65],
+                "start": 11225,
+                "end": 11416,
+                "text": "Saudi Asharq Bloomberg cited on Friday an official source saying Cairo is negotiating with Riyadh to renew deposits to the Central Bank of Egypt worth US$5.3 billion, which mature this month.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c92",
+          "occurrence": "o21",
+          "proposition": "The deposit renewal talks are focused on how long the renewal should last, with no final agreement yet",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "an official source",
+              "via": ["Saudi Asharq Bloomberg"],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [66]
+              },
+              "span": {
+                "sentences": [66],
+                "start": 11417,
+                "end": 11529,
+                "text": "According to the source, the talks are focused on how long the renewal should last, with no final agreement yet.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c93",
+          "occurrence": "o2",
+          "proposition": "At the Military Academy graduation ceremony, Abdel Fattah al-Sisi called on the military parade leader, the Armed Forces' commanders and the rest of the state officials in attendance to give a military salute to the Gulf states in appreciation of their economic support for Egypt after \"the events of 2011\"",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e9",
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [67],
+                "quote": "the events of 2011"
+              },
+              "span": {
+                "sentences": [67],
+                "start": 11816,
+                "end": 11834,
+                "text": "the events of 2011",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c94",
+          "occurrence": "o11",
+          "proposition": "Yahya al-Raei is the speaker of the Houthi-controlled House of Representatives in Sanaa",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [44]
+              },
+              "span": {
+                "sentences": [44],
+                "start": 7321,
+                "end": 7659,
+                "text": "Ahead of Parliament\u2019s emergency session, the speaker of the Houthi-controlled House of Representatives in Sanaa, Yahya al-Raei, sent Badawy a letter urging him not to be pulled along by the policies of the Saudi regime, warning that \u201cEgypt\u2019s slide down this path would pose a grave danger to its national security and internal stability.\u201d",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c95",
+          "occurrence": "o20",
+          "proposition": "Badr Abdel Atty is Egypt's Foreign Minister",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [64]
+              },
+              "span": {
+                "sentences": [64],
+                "start": 11064,
+                "end": 11224,
+                "text": "On Tuesday, Foreign Minister Badr Abdel Atty said Egypt would respond to any Saudi request, and joining the \u201cMecca treaty\u201d is now \u201cunder serious consideration.\u201d",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c96",
+          "occurrence": "o1",
+          "proposition": "The crisis comes amid shifts in the map of regional alliances",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": false,
+          "assertions": [
+            {
+              "actor": "e9",
+              "actor_label": "Mada Masr",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [54]
+              },
+              "span": {
+                "sentences": [54],
+                "start": 9586,
+                "end": 9648,
+                "text": "The crisis comes amid shifts in the map of regional alliances.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        }
+      ],
+      "claim_links": [],
+      "relations": [
+        {
+          "subject": "e12",
+          "type": "holds_office",
+          "object": "e1",
+          "claim": "c44",
+          "stance": "backs"
+        },
+        {
+          "subject": "e7",
+          "type": "member_of",
+          "object": "e8",
+          "claim": "c45",
+          "stance": "backs"
+        },
+        {
+          "subject": "e13",
+          "type": "member_of",
+          "object": "e14",
+          "claim": "c46",
+          "stance": "backs"
+        },
+        {
+          "subject": "e51",
+          "type": "holds_office",
+          "object": "e50",
+          "claim": "c94",
+          "stance": "backs"
+        },
+        {
+          "subject": "e15",
+          "type": "member_of",
+          "object": "e38",
+          "claim": "c80",
+          "stance": "backs"
+        },
+        {
+          "subject": "e47",
+          "type": "holds_office",
+          "object": "e15",
+          "claim": "c95",
+          "stance": "backs"
+        }
+      ],
+      "merged": {}
+    },
+    "file": {
+      "entities": [
+        {
+          "key": "e1",
+          "decision": "new",
+          "qid": "Q1501976"
+        },
+        {
+          "key": "e2",
+          "decision": "new",
+          "qid": "Q307871"
+        },
+        {
+          "key": "e3",
+          "decision": "new",
+          "qid": "Q851"
+        },
+        {
+          "key": "e4",
+          "decision": "new",
+          "qid": "Q3042087"
+        },
+        {
+          "key": "e5",
+          "decision": "new",
+          "qid": "Q115785718"
+        },
+        {
+          "key": "e6",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e8",
+          "decision": "new",
+          "qid": "Q253911"
+        },
+        {
+          "key": "e9",
+          "decision": "new",
+          "qid": "Q16486302"
+        },
+        {
+          "key": "e10",
+          "decision": "new",
+          "qid": "Q367825"
+        },
+        {
+          "key": "e11",
+          "decision": "new",
+          "qid": "Q6892571"
+        },
+        {
+          "key": "e12",
+          "decision": "new",
+          "qid": "Q137768571"
+        },
+        {
+          "key": "e14",
+          "decision": "new",
+          "qid": "Q4116236"
+        },
+        {
+          "key": "e15",
+          "decision": "new",
+          "qid": "Q79"
+        },
+        {
+          "key": "e16",
+          "decision": "new",
+          "qid": "Q1075553"
+        },
+        {
+          "key": "e17",
+          "decision": "new",
+          "qid": "Q805"
+        },
+        {
+          "key": "e18",
+          "decision": "new",
+          "qid": "Q878"
+        },
+        {
+          "key": "e19",
+          "decision": "new",
+          "qid": "Q794"
+        },
+        {
+          "key": "e20",
+          "decision": "new",
+          "qid": "Q115"
+        },
+        {
+          "key": "e21",
+          "decision": "new",
+          "qid": "Q23406"
+        },
+        {
+          "key": "e22",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e23",
+          "decision": "new",
+          "qid": "Q39524"
+        },
+        {
+          "key": "e24",
+          "decision": "new",
+          "qid": "Q1998401"
+        },
+        {
+          "key": "e25",
+          "decision": "new",
+          "qid": "Q217167"
+        },
+        {
+          "key": "e26",
+          "decision": "new",
+          "qid": "Q1963"
+        },
+        {
+          "key": "e27",
+          "decision": "new",
+          "qid": "Q19883325"
+        },
+        {
+          "key": "e28",
+          "decision": "new",
+          "qid": "Q83318"
+        },
+        {
+          "key": "e29",
+          "decision": "new",
+          "qid": "Q41837"
+        },
+        {
+          "key": "e31",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e32",
+          "decision": "new",
+          "qid": "Q47157"
+        },
+        {
+          "key": "e33",
+          "decision": "new",
+          "qid": "Q679322"
+        },
+        {
+          "key": "e35",
+          "decision": "new",
+          "qid": "Q43"
+        },
+        {
+          "key": "e36",
+          "decision": "new",
+          "qid": "Q843"
+        },
+        {
+          "key": "e38",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e39",
+          "decision": "new",
+          "qid": "Q28230873"
+        },
+        {
+          "key": "e40",
+          "decision": "new",
+          "qid": "Q22686"
+        },
+        {
+          "key": "e41",
+          "decision": "new",
+          "qid": "Q30"
+        },
+        {
+          "key": "e42",
+          "decision": "new",
+          "qid": "Q37230"
+        },
+        {
+          "key": "e43",
+          "decision": "new",
+          "qid": "Q16980175"
+        },
+        {
+          "key": "e44",
+          "decision": "new",
+          "qid": "Q72099398"
+        },
+        {
+          "key": "e46",
+          "decision": "new",
+          "qid": "Q12187556"
+        },
+        {
+          "key": "e49",
+          "decision": "new",
+          "qid": "Q920699"
+        },
+        {
+          "key": "e52",
+          "decision": "new",
+          "qid": "Q2429253"
+        },
+        {
+          "key": "e53",
+          "decision": "new",
+          "qid": "Q1165296"
+        },
+        {
+          "key": "e54",
+          "decision": "new",
+          "qid": "Q85"
+        },
+        {
+          "key": "e55",
+          "decision": "new",
+          "qid": "Q79883"
+        },
+        {
+          "key": "e7",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e13",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e30",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e34",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e37",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e45",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e47",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e48",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e50",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e51",
+          "decision": "new",
+          "qid": null
+        }
+      ],
+      "occurrences": [
+        {
+          "key": "o1",
+          "decision": "new_story",
+          "story_title": "Egypt considers sending troops to defend Saudi Arabia from Houthis"
+        },
+        {
+          "key": "o2",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o3",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o4",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o5",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o6",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o7",
+          "decision": "new_story",
+          "story_title": "Egypt sends limited military detachment to United Arab Emirates"
+        },
+        {
+          "key": "o8",
+          "decision": "new_story",
+          "story_title": "Egypt intervenes in North Yemen civil war in 1960s"
+        },
+        {
+          "key": "o9",
+          "decision": "new_story",
+          "with": "o8"
+        },
+        {
+          "key": "o10",
+          "decision": "new_story",
+          "story_title": "Egypt joins Saudi-led coalition in Yemen since 2015"
+        },
+        {
+          "key": "o11",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o12",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o13",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o14",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o15",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o16",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o17",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o18",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o19",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o20",
+          "decision": "new_story",
+          "with": "o1"
+        },
+        {
+          "key": "o21",
+          "decision": "new_story",
+          "with": "o1"
+        }
+      ],
+      "claims": [],
+      "relations": [
+        {
+          "index": 0,
+          "decision": "new"
+        },
+        {
+          "index": 1,
+          "decision": "new"
+        },
+        {
+          "index": 2,
+          "decision": "new"
+        },
+        {
+          "index": 3,
+          "decision": "new"
+        },
+        {
+          "index": 4,
+          "decision": "new"
+        },
+        {
+          "index": 5,
+          "decision": "new"
+        }
+      ],
+      "updates": [
+        {
+          "occurrence": "o1",
+          "headline": "Egypt parliament postpones vote on authorizing Saudi troop mission",
+          "claims": ["c1", "c2", "c6", "c7"]
+        },
+        {
+          "occurrence": "o4",
+          "headline": "Egypt parliament to vote Tuesday on Saudi troop authorization",
+          "claims": ["c3", "c36"]
+        },
+        {
+          "occurrence": "o5",
+          "headline": "Egyptian MP posts video backing defensive-only Saudi role",
+          "claims": ["c25", "c27", "c28", "c29"]
+        }
+      ],
+      "markers": [
+        {
+          "subject": "e12",
+          "reason": "Hesham Badawy spelling differs from Wikidata Hisham Badawy",
+          "priority": 2
+        },
+        {
+          "subject": "e24",
+          "reason": "North Yemen generic term chosen over Yemen Arab Republic",
+          "priority": 2
+        }
+      ]
+    },
+    "revised": "fix attribution of outlet-reported acts to Mada Masr, narrow c21 citation, and cover s54",
+    "clock": 0
+  }
+}

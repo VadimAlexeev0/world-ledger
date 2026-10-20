@@ -1,0 +1,1382 @@
+{
+  "about": "A finished reader session result (ReaderResult) from the benchmark, for store tests. read is a ResolvedRead, file a FileSubmission.",
+  "sessionId": "ae416e6e-f70c-4fdb-ac56-c0ca0b2e3848",
+  "doc": {
+    "id": "2b12cdbf-7654-4717-bc72-c721aaa34488",
+    "url": "https://www.aa.com.tr/en/politics/trump-endorses-netanyahu-ahead-of-israel-s-october-elections/4092800",
+    "title": "Trump endorses Netanyahu ahead of Israel\u2019s October elections",
+    "language": "en",
+    "publishedAt": 1792338970000,
+    "discoveredAt": 1792352740463,
+    "source": {
+      "id": "anadolu",
+      "name": "Anadolu Agency",
+      "kind": "state_media",
+      "bloc": "turkey",
+      "originGroup": "tr-state",
+      "country": "TR",
+      "language": "en"
+    }
+  },
+  "result": {
+    "read": {
+      "entities": [
+        {
+          "key": "e1",
+          "ref": null,
+          "surface": "US President Donald Trump",
+          "name": "Donald Trump",
+          "type": "person",
+          "description": "US president"
+        },
+        {
+          "key": "e2",
+          "ref": null,
+          "surface": "Israeli Prime Minister Benjamin Netanyahu",
+          "name": "Benjamin Netanyahu",
+          "type": "person",
+          "description": "Israeli prime minister"
+        },
+        {
+          "key": "e3",
+          "ref": null,
+          "surface": "former Defense Minister Yoav Gallant",
+          "name": "Yoav Gallant",
+          "type": "person",
+          "description": "Former Israeli defence minister"
+        },
+        {
+          "key": "e4",
+          "ref": null,
+          "surface": "Israel",
+          "name": "Israel",
+          "type": "state",
+          "description": null
+        },
+        {
+          "key": "e5",
+          "ref": null,
+          "surface": "US",
+          "name": "United States",
+          "type": "state",
+          "description": null
+        },
+        {
+          "key": "e6",
+          "ref": null,
+          "surface": "Iran",
+          "name": "Iran",
+          "type": "state",
+          "description": null
+        },
+        {
+          "key": "e7",
+          "ref": null,
+          "surface": "Anadolu Agency",
+          "name": "Anadolu Agency",
+          "type": "organization",
+          "description": "Turkish state media outlet"
+        },
+        {
+          "key": "e8",
+          "ref": null,
+          "surface": "Gaza",
+          "name": "Gaza",
+          "type": "place",
+          "description": "Palestinian enclave"
+        },
+        {
+          "key": "e9",
+          "ref": null,
+          "surface": "Palestinian authorities",
+          "name": "Palestinian authorities",
+          "type": "organization",
+          "description": "Palestinian governing authorities"
+        },
+        {
+          "key": "e10",
+          "ref": null,
+          "surface": "International Criminal Court",
+          "name": "International Criminal Court",
+          "type": "organization",
+          "description": "International court"
+        },
+        {
+          "key": "e11",
+          "ref": null,
+          "surface": "International Court of Justice",
+          "name": "International Court of Justice",
+          "type": "organization",
+          "description": "International court"
+        },
+        {
+          "key": "e12",
+          "ref": null,
+          "surface": "South Africa",
+          "name": "South Africa",
+          "type": "state",
+          "description": null
+        }
+      ],
+      "occurrences": [
+        {
+          "key": "o1",
+          "headline": "Trump endorses Netanyahu ahead of Israel's October elections",
+          "type": "politics.election",
+          "when": {
+            "date": "2026-10-18",
+            "precision": "day"
+          },
+          "place": null,
+          "country": null,
+          "part_of": null,
+          "participants": [
+            {
+              "entity": "e1",
+              "role": "actor"
+            },
+            {
+              "entity": "e2",
+              "role": "target"
+            },
+            {
+              "entity": "e2",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": false,
+          "background": false,
+          "impact": "high",
+          "time": {
+            "start": 1792281600000,
+            "precision": "day"
+          },
+          "family": "politics"
+        },
+        {
+          "key": "o2",
+          "headline": "Israel to hold general election on 27 October",
+          "type": "politics.election",
+          "when": {
+            "date": "2026-10-27",
+            "precision": "day"
+          },
+          "place": "e4",
+          "country": "IL",
+          "part_of": null,
+          "participants": [
+            {
+              "entity": "e4",
+              "role": "mentioned"
+            }
+          ],
+          "scheduled": true,
+          "background": false,
+          "impact": "high",
+          "time": {
+            "start": 1793059200000,
+            "precision": "day"
+          },
+          "family": "politics"
+        },
+        {
+          "key": "o4",
+          "headline": "Palestinian authorities say Gaza war has killed over 74,000",
+          "type": "conflict.casualties",
+          "when": {
+            "date": "2023-10",
+            "precision": "month"
+          },
+          "place": "e8",
+          "country": "PS",
+          "part_of": null,
+          "participants": [
+            {
+              "entity": "e4",
+              "role": "actor"
+            },
+            {
+              "entity": "e8",
+              "role": "location"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "critical",
+          "time": {
+            "start": 1696118400000,
+            "precision": "month"
+          },
+          "family": "conflict"
+        },
+        {
+          "key": "o5",
+          "headline": "International Criminal Court issues arrest warrants for Netanyahu and Gallant",
+          "type": "politics.judiciary",
+          "when": {
+            "date": "2024-11",
+            "precision": "month"
+          },
+          "place": null,
+          "country": null,
+          "part_of": null,
+          "participants": [
+            {
+              "entity": "e10",
+              "role": "actor"
+            },
+            {
+              "entity": "e2",
+              "role": "target"
+            },
+            {
+              "entity": "e3",
+              "role": "target"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "high",
+          "time": {
+            "start": 1730419200000,
+            "precision": "month"
+          },
+          "family": "politics"
+        },
+        {
+          "key": "o6",
+          "headline": "South Africa's case at ICJ accuses Israel of genocide in Gaza",
+          "type": "politics.judiciary",
+          "when": {
+            "date": "2026-10-18",
+            "precision": "day"
+          },
+          "place": null,
+          "country": null,
+          "part_of": null,
+          "participants": [
+            {
+              "entity": "e11",
+              "role": "actor"
+            },
+            {
+              "entity": "e12",
+              "role": "actor"
+            },
+            {
+              "entity": "e4",
+              "role": "target"
+            }
+          ],
+          "scheduled": false,
+          "background": true,
+          "impact": "medium",
+          "time": {
+            "start": 1792281600000,
+            "precision": "day"
+          },
+          "family": "politics"
+        }
+      ],
+      "claims": [
+        {
+          "key": "c1",
+          "occurrence": "o1",
+          "proposition": "Trump endorsed Netanyahu's bid for re-election ahead of Israel's elections",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e7",
+              "actor_label": "Anadolu Agency",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [3],
+                "quote": "threw his support behind Israeli Prime Minister Benjamin Netanyahu"
+              },
+              "english": null,
+              "span": {
+                "sentences": [3],
+                "start": 94,
+                "end": 160,
+                "text": "threw his support behind Israeli Prime Minister Benjamin Netanyahu",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c2",
+          "occurrence": "o1",
+          "proposition": "Trump declared a \"Complete and Total Endorsement\" of Netanyahu's bid for re-election",
+          "modality": "fact",
+          "central": true,
+          "self_attested": true,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [3],
+                "quote": "Complete and Total Endorsement"
+              },
+              "english": null,
+              "span": {
+                "sentences": [3],
+                "start": 213,
+                "end": 243,
+                "text": "Complete and Total Endorsement",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c3",
+          "occurrence": "o1",
+          "proposition": "Trump praised Netanyahu's leadership",
+          "modality": "evaluation",
+          "central": true,
+          "self_attested": true,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [4],
+                "quote": null
+              },
+              "english": null,
+              "span": {
+                "sentences": [4],
+                "start": 291,
+                "end": 546,
+                "text": "In a lengthy post on his Truth Social platform, Trump praised Netanyahu\u2019s leadership and his partnership with Washington, particularly in confronting Iran, warning that the US could be forced to take on the burden itself if Israelis choose another leader.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c4",
+          "occurrence": "o1",
+          "proposition": "Trump praised Netanyahu's partnership with Washington, particularly in confronting Iran",
+          "modality": "evaluation",
+          "central": true,
+          "self_attested": true,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [4],
+                "quote": null
+              },
+              "english": null,
+              "span": {
+                "sentences": [4],
+                "start": 291,
+                "end": 546,
+                "text": "In a lengthy post on his Truth Social platform, Trump praised Netanyahu\u2019s leadership and his partnership with Washington, particularly in confronting Iran, warning that the US could be forced to take on the burden itself if Israelis choose another leader.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c5",
+          "occurrence": "o1",
+          "proposition": "If Israel has the wrong Leader, which would be anyone other than Bibi, America will have to do this work ourselves",
+          "modality": "threat",
+          "central": true,
+          "self_attested": true,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [5],
+                "quote": "If Israel has the wrong Leader, which would be anyone other than Bibi, America will have to do this work ourselves"
+              },
+              "english": null,
+              "span": {
+                "sentences": [5],
+                "start": 548,
+                "end": 662,
+                "text": "If Israel has the wrong Leader, which would be anyone other than Bibi, America will have to do this work ourselves",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c6",
+          "occurrence": "o1",
+          "proposition": "Trump is not inclined to do the work ourselves",
+          "modality": "evaluation",
+          "central": true,
+          "self_attested": true,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [5],
+                "quote": "I am not inclined to do so"
+              },
+              "english": null,
+              "span": {
+                "sentences": [5],
+                "start": 668,
+                "end": 694,
+                "text": "I am not inclined to do so",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c7",
+          "occurrence": "o1",
+          "proposition": "Trump described Netanyahu as \"Strong, Brave, and Brilliant\"",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": true,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [6],
+                "quote": "Strong, Brave, and Brilliant"
+              },
+              "english": null,
+              "span": {
+                "sentences": [6],
+                "start": 737,
+                "end": 765,
+                "text": "Strong, Brave, and Brilliant",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c8",
+          "occurrence": "o1",
+          "proposition": "Netanyahu had grown stronger despite mounting pressure, including opposition within Israel",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [6],
+                "quote": null
+              },
+              "english": null,
+              "span": {
+                "sentences": [6],
+                "start": 710,
+                "end": 887,
+                "text": "He described Netanyahu as \u201cStrong, Brave, and Brilliant,\u201d adding that the Israeli leader had grown stronger despite mounting pressure, including opposition within Israel itself.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c9",
+          "occurrence": "o1",
+          "proposition": "The endorsement comes as Netanyahu faces a politically sensitive election campaign",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e7",
+              "actor_label": "Anadolu Agency",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [11]
+              },
+              "english": null,
+              "span": {
+                "sentences": [11],
+                "start": 1299,
+                "end": 1498,
+                "text": "The endorsement comes as Netanyahu faces a politically sensitive election campaign, with his leadership scrutinized over security, the war in Gaza and his handling of Israel\u2019s international standing.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c10",
+          "occurrence": "o1",
+          "proposition": "Netanyahu's leadership is scrutinized over security, the war in Gaza and his handling of Israel's international standing",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e7",
+              "actor_label": "Anadolu Agency",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [11]
+              },
+              "english": null,
+              "span": {
+                "sentences": [11],
+                "start": 1299,
+                "end": 1498,
+                "text": "The endorsement comes as Netanyahu faces a politically sensitive election campaign, with his leadership scrutinized over security, the war in Gaza and his handling of Israel\u2019s international standing.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c11",
+          "occurrence": "o1",
+          "proposition": "Benjamin Netanyahu is Israel's prime minister",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e7",
+              "actor_label": "Anadolu Agency",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [3]
+              },
+              "english": null,
+              "span": {
+                "sentences": [3],
+                "start": 58,
+                "end": 290,
+                "text": "US President Donald Trump on Sunday threw his support behind Israeli Prime Minister Benjamin Netanyahu ahead of Israel\u2019s Oct. 27 elections, declaring his \u201cComplete and Total Endorsement\u201d of the longtime leader\u2019s bid for re-election.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c12",
+          "occurrence": "o1",
+          "proposition": "Donald Trump is US president",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e7",
+              "actor_label": "Anadolu Agency",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [3]
+              },
+              "english": null,
+              "span": {
+                "sentences": [3],
+                "start": 58,
+                "end": 290,
+                "text": "US President Donald Trump on Sunday threw his support behind Israeli Prime Minister Benjamin Netanyahu ahead of Israel\u2019s Oct. 27 elections, declaring his \u201cComplete and Total Endorsement\u201d of the longtime leader\u2019s bid for re-election.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c13",
+          "occurrence": "o2",
+          "proposition": "Israel holds its elections on 27 October 2026",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e7",
+              "actor_label": "Anadolu Agency",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [3]
+              },
+              "english": null,
+              "span": {
+                "sentences": [3],
+                "start": 58,
+                "end": 290,
+                "text": "US President Donald Trump on Sunday threw his support behind Israeli Prime Minister Benjamin Netanyahu ahead of Israel\u2019s Oct. 27 elections, declaring his \u201cComplete and Total Endorsement\u201d of the longtime leader\u2019s bid for re-election.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c14",
+          "occurrence": "o1",
+          "proposition": "Trump told Israel's Channel 12 he was always going to endorse Netanyahu, but just didn't want to do it too soon",
+          "modality": "fact",
+          "central": true,
+          "self_attested": true,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": ["Channel 12"],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [7],
+                "quote": "was always going to do that"
+              },
+              "english": null,
+              "span": {
+                "sentences": [7],
+                "start": 955,
+                "end": 982,
+                "text": "was always going to do that",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c15",
+          "occurrence": "o1",
+          "proposition": "Trump has a \"good relationship\" with Netanyahu",
+          "modality": "fact",
+          "central": false,
+          "self_attested": true,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [8],
+                "quote": "good relationship"
+              },
+              "english": null,
+              "span": {
+                "sentences": [8],
+                "start": 1047,
+                "end": 1064,
+                "text": "good relationship",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c16",
+          "occurrence": "o1",
+          "proposition": "It is important that Israel has a person they can count on",
+          "modality": "evaluation",
+          "central": true,
+          "self_attested": true,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [8]
+              },
+              "english": null,
+              "span": {
+                "sentences": [8],
+                "start": 1027,
+                "end": 1158,
+                "text": "Trump stressed the \u201cgood relationship\u201d he has with Netanyahu, saying: \u201cIt is important that Israel has a person they can count on.\u201d",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c17",
+          "occurrence": "o1",
+          "proposition": "Trump said \"Maybe I will, maybe I won't\" when asked whether he could work with an alternative Israeli leader",
+          "modality": "fact",
+          "central": true,
+          "self_attested": true,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [9, 10]
+              },
+              "english": null,
+              "span": {
+                "sentences": [9, 10],
+                "start": 1159,
+                "end": 1298,
+                "text": "Asked whether he could work with an alternative Israeli leader, Trump replied: \u201cMaybe I will, maybe I won\u2019t. Who wants to take the chance?\u201d",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c18",
+          "occurrence": "o1",
+          "proposition": "Trump said \"Who wants to take the chance?\"",
+          "modality": "evaluation",
+          "central": false,
+          "self_attested": true,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e1",
+              "actor_label": "Trump",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [10],
+                "quote": "Who wants to take the chance?"
+              },
+              "english": null,
+              "span": {
+                "sentences": [10],
+                "start": 1268,
+                "end": 1297,
+                "text": "Who wants to take the chance?",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c19",
+          "occurrence": "o4",
+          "proposition": "Israel has killed more than 74,000 Palestinians in Gaza since October 2023",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "high_impact": "casualties",
+          "quantity": {
+            "value": 74000,
+            "upper": null,
+            "bound": "at_least",
+            "measure": "Palestinians killed"
+          },
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e9",
+              "actor_label": "Palestinian authorities",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [12]
+              },
+              "english": null,
+              "span": {
+                "sentences": [12],
+                "start": 1499,
+                "end": 1750,
+                "text": "Israel has killed more than 74,000 Palestinians and injured over 175,000 in Gaza since October 2023, most of them women and children, while around 90% of the enclave\u2019s infrastructure has been damaged or destroyed, according to Palestinian authorities.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c20",
+          "occurrence": "o4",
+          "proposition": "Israel has injured over 175,000 Palestinians in Gaza since October 2023",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "high_impact": "casualties",
+          "quantity": {
+            "value": 175000,
+            "upper": null,
+            "bound": "at_least",
+            "measure": "Palestinians injured"
+          },
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e9",
+              "actor_label": "Palestinian authorities",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [12]
+              },
+              "english": null,
+              "span": {
+                "sentences": [12],
+                "start": 1499,
+                "end": 1750,
+                "text": "Israel has killed more than 74,000 Palestinians and injured over 175,000 in Gaza since October 2023, most of them women and children, while around 90% of the enclave\u2019s infrastructure has been damaged or destroyed, according to Palestinian authorities.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c21",
+          "occurrence": "o4",
+          "proposition": "Most of those killed and injured in Gaza since October 2023 were women and children",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "high_impact": "casualties",
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e9",
+              "actor_label": "Palestinian authorities",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [12]
+              },
+              "english": null,
+              "span": {
+                "sentences": [12],
+                "start": 1499,
+                "end": 1750,
+                "text": "Israel has killed more than 74,000 Palestinians and injured over 175,000 in Gaza since October 2023, most of them women and children, while around 90% of the enclave\u2019s infrastructure has been damaged or destroyed, according to Palestinian authorities.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c22",
+          "occurrence": "o4",
+          "proposition": "Around 90% of Gaza's enclave infrastructure has been damaged or destroyed",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": {
+            "value": 90,
+            "upper": null,
+            "bound": "about",
+            "measure": "percent of enclave infrastructure damaged or destroyed"
+          },
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e9",
+              "actor_label": "Palestinian authorities",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [12]
+              },
+              "english": null,
+              "span": {
+                "sentences": [12],
+                "start": 1499,
+                "end": 1750,
+                "text": "Israel has killed more than 74,000 Palestinians and injured over 175,000 in Gaza since October 2023, most of them women and children, while around 90% of the enclave\u2019s infrastructure has been damaged or destroyed, according to Palestinian authorities.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c23",
+          "occurrence": "o5",
+          "proposition": "The International Criminal Court issued arrest warrants for Netanyahu and Yoav Gallant",
+          "modality": "fact",
+          "central": true,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e7",
+              "actor_label": "Anadolu Agency",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [13]
+              },
+              "english": null,
+              "span": {
+                "sentences": [13],
+                "start": 1751,
+                "end": 1932,
+                "text": "In November 2024, the International Criminal Court issued arrest warrants for Netanyahu and former Defense Minister Yoav Gallant over war crimes and crimes against humanity in Gaza.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c24",
+          "occurrence": "o5",
+          "proposition": "The arrest warrants concern war crimes and crimes against humanity in Gaza",
+          "modality": "allegation",
+          "central": false,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e7",
+              "actor_label": "Anadolu Agency",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [13]
+              },
+              "english": null,
+              "span": {
+                "sentences": [13],
+                "start": 1751,
+                "end": 1932,
+                "text": "In November 2024, the International Criminal Court issued arrest warrants for Netanyahu and former Defense Minister Yoav Gallant over war crimes and crimes against humanity in Gaza.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c25",
+          "occurrence": "o6",
+          "proposition": "The International Court of Justice is hearing a case brought by South Africa and joined by several countries",
+          "modality": "fact",
+          "central": false,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e7",
+              "actor_label": "Anadolu Agency",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [14]
+              },
+              "english": null,
+              "span": {
+                "sentences": [14],
+                "start": 1933,
+                "end": 2108,
+                "text": "The International Court of Justice is also hearing a case brought by South Africa and joined by several countries that accuses Israel of genocide against Palestinians in Gaza.",
+                "quoted": false
+              }
+            }
+          ],
+          "time": null
+        },
+        {
+          "key": "c26",
+          "occurrence": "o6",
+          "proposition": "Israel committed genocide against Palestinians in Gaza",
+          "modality": "allegation",
+          "central": true,
+          "self_attested": false,
+          "high_impact": null,
+          "quantity": null,
+          "when": null,
+          "assertions": [
+            {
+              "actor": "e12",
+              "actor_label": "South Africa",
+              "via": [],
+              "stance": "asserts",
+              "cite": {
+                "sentences": [14],
+                "quote": "accuses Israel of genocide against Palestinians in Gaza"
+              },
+              "english": null,
+              "span": {
+                "sentences": [14],
+                "start": 2052,
+                "end": 2107,
+                "text": "accuses Israel of genocide against Palestinians in Gaza",
+                "quoted": true
+              }
+            }
+          ],
+          "time": null
+        }
+      ],
+      "claim_links": [],
+      "relations": [
+        {
+          "subject": "e2",
+          "type": "leads",
+          "object": "e4",
+          "since": null,
+          "claim": "c11",
+          "stance": "backs"
+        },
+        {
+          "subject": "e1",
+          "type": "leads",
+          "object": "e5",
+          "since": null,
+          "claim": "c12",
+          "stance": "backs"
+        }
+      ],
+      "merged": {
+        "o3": "o1"
+      }
+    },
+    "file": {
+      "entities": [
+        {
+          "key": "e1",
+          "decision": "new",
+          "qid": "Q22686"
+        },
+        {
+          "key": "e2",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e3",
+          "decision": "new",
+          "qid": "Q723506"
+        },
+        {
+          "key": "e4",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e5",
+          "decision": "new",
+          "qid": "Q30"
+        },
+        {
+          "key": "e6",
+          "decision": "new",
+          "qid": "Q794"
+        },
+        {
+          "key": "e7",
+          "decision": "new",
+          "qid": "Q477436"
+        },
+        {
+          "key": "e8",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e9",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e10",
+          "decision": "new",
+          "qid": null
+        },
+        {
+          "key": "e11",
+          "decision": "new",
+          "qid": "Q7801"
+        },
+        {
+          "key": "e12",
+          "decision": "new",
+          "qid": "Q258"
+        }
+      ],
+      "occurrences": [
+        {
+          "key": "o1",
+          "decision": "new_story",
+          "story_title": "Trump endorses Netanyahu ahead of Israel's 2026 election",
+          "with": null
+        },
+        {
+          "key": "o2",
+          "decision": "new_story",
+          "story_title": null,
+          "with": "o1"
+        },
+        {
+          "key": "o4",
+          "decision": "new_story",
+          "story_title": "Palestinian authorities report Gaza war death toll",
+          "with": null
+        },
+        {
+          "key": "o5",
+          "decision": "new_story",
+          "story_title": "ICC arrest warrants for Netanyahu and Gallant",
+          "with": null
+        },
+        {
+          "key": "o6",
+          "decision": "new_story",
+          "story_title": "South Africa's genocide case against Israel at ICJ",
+          "with": null
+        }
+      ],
+      "claims": [
+        {
+          "key": "c1",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c2",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c3",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c4",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c5",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c6",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c7",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c8",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c9",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c10",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c11",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c12",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c13",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c14",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c15",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c16",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c17",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c18",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c19",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c20",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c21",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c22",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c23",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c24",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c25",
+          "decision": "new",
+          "rivals": []
+        },
+        {
+          "key": "c26",
+          "decision": "new",
+          "rivals": []
+        }
+      ],
+      "relations": [
+        {
+          "index": 0,
+          "decision": "new"
+        },
+        {
+          "index": 1,
+          "decision": "new"
+        }
+      ],
+      "updates": [],
+      "markers": []
+    },
+    "revised": "c18 says Trump \"asked\" the question, but the cited text says he replied with it; the proposition should record that he said it.",
+    "clock": 0
+  }
+}
