@@ -6,14 +6,15 @@ import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { fileDocument } from "../src/filing/file";
-import type { FileOutcome, FilingReceipt } from "../src/filing/types";
 import { filedName } from "../src/filing/types";
 import {
   asDocument,
+  attaching,
   countRows,
   filingOf,
   fixtureNames,
   loadFixture,
+  receiptOf,
   seedDocument,
 } from "./helpers";
 import type { Counts, Fixture } from "./helpers";
@@ -27,13 +28,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await local.dispose();
 });
-
-const receiptOf = (outcome: FileOutcome): FilingReceipt => {
-  if (!("receipt" in outcome)) {
-    throw new Error(`expected a receipt, got ${JSON.stringify(outcome)}`);
-  }
-  return outcome.receipt;
-};
 
 const file = async (fixture: Fixture, acknowledgedClock?: number) => {
   await seedDocument(local, fixture);
@@ -233,42 +227,6 @@ describe("filing again", () => {
     expect(await countRows(local)).toEqual(before);
   });
 });
-
-/** A second report of the same happenings: every occurrence attaches, every claim is the same. */
-const attaching = (
-  base: Fixture,
-  first: FilingReceipt,
-  id: string
-): Fixture => {
-  const next = asDocument(base, id);
-  const { read } = next.result;
-  next.result.clock = first.seq;
-  next.result.file = {
-    entities: read.entities.map((e) => ({
-      key: e.key,
-      decision: "existing" as const,
-      ref: first.ids[e.key] ?? "",
-    })),
-    occurrences: read.occurrences.map((o) => ({
-      key: o.key,
-      decision: "attach" as const,
-      event: first.ids[o.key] ?? "",
-    })),
-    claims: read.claims.map((c) => ({
-      key: c.key,
-      decision: "same_as" as const,
-      claim: first.ids[c.key] ?? "",
-    })),
-    relations: read.relations.map((_, index) => ({
-      index,
-      decision: "existing" as const,
-      relation: first.ids[`r${index}`] ?? "",
-    })),
-    updates: [],
-    markers: [],
-  };
-  return next;
-};
 
 describe("a second document about the same happenings", () => {
   it("adds its assertions to the existing claims instead of new claims", async () => {

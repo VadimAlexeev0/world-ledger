@@ -6,7 +6,7 @@ import type { LocalD1 } from "@world-ledger/db/local";
 import { document, source } from "@world-ledger/db/schema/ingest";
 import { sql } from "drizzle-orm";
 
-import type { Filing } from "../src/filing/types";
+import type { FileOutcome, Filing, FilingReceipt } from "../src/filing/types";
 
 // Fixtures are finished reader sessions from the benchmark, filed against an empty ledger.
 
@@ -44,6 +44,49 @@ export const asDocument = (fixture: Fixture, id: string): Fixture => ({
   ...structuredClone(fixture),
   doc: { ...fixture.doc, id, url: `${fixture.doc.url}#${id}` },
 });
+
+export const receiptOf = (outcome: FileOutcome): FilingReceipt => {
+  if (!("receipt" in outcome)) {
+    throw new Error(`expected a receipt, got ${JSON.stringify(outcome)}`);
+  }
+  return outcome.receipt;
+};
+
+/** A second report of the same happenings: every occurrence attaches, every claim is the same. */
+export const attaching = (
+  base: Fixture,
+  first: FilingReceipt,
+  id: string
+): Fixture => {
+  const next = asDocument(base, id);
+  const { read } = next.result;
+  next.result.clock = first.seq;
+  next.result.file = {
+    entities: read.entities.map((e) => ({
+      key: e.key,
+      decision: "existing" as const,
+      ref: first.ids[e.key] ?? "",
+    })),
+    occurrences: read.occurrences.map((o) => ({
+      key: o.key,
+      decision: "attach" as const,
+      event: first.ids[o.key] ?? "",
+    })),
+    claims: read.claims.map((c) => ({
+      key: c.key,
+      decision: "same_as" as const,
+      claim: first.ids[c.key] ?? "",
+    })),
+    relations: read.relations.map((_, index) => ({
+      index,
+      decision: "existing" as const,
+      relation: first.ids[`r${index}`] ?? "",
+    })),
+    updates: [],
+    markers: [],
+  };
+  return next;
+};
 
 /** Its source and document rows, as capture leaves them. */
 export const seedDocument = async (
