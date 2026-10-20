@@ -42,7 +42,7 @@ export const searchInput = z.object({
     .min(1)
     .max(200)
     .describe(
-      'Every word must appear, case-insensitively and anywhere in a word ("lithuan" finds Lithuania and Lithuanian); a phrase in double quotes must appear whole'
+      'One to three distinctive words, since every word must appear: more words find less. Matching ignores case and finds parts of words ("lithuan" finds Lithuania and Lithuanian); a phrase in double quotes must appear whole'
     ),
   country: z
     .string()
