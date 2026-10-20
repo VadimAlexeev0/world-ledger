@@ -4,7 +4,7 @@ Draft v2 for the owner's confirmation, 20 Oct 2026. Branch `lean-loop`, cut from
 
 This plan rethinks the product from first principles; nothing earlier is treated as fixed.
 
-- It replaces §4–§6 of `AGENTIC-PLAN.md`. The versions, OpenRouter provider and rate governor stay, since they're built.
+- It replaces `AGENTIC-PLAN.md`. Versions are removed with the rest of the legacy system (owner, 20 Oct).
 - It replaces BASELINE §7.6, the reading experience.
 
 ✔ marks decisions the owner confirmed in conversation on 20 Oct. Once the plan is confirmed, they go into `BASELINE.md` as D37 onward.
@@ -521,24 +521,33 @@ Canary volume is about 1,700 documents a day, of which about 950 are admitted.
 
 The first trial measures Muse's real thinking volume.
 
-## 9. Migration ✔
+## 9. Cut-over ✔
 
-1. The new pipeline and schema run as ledger version b on canary, beside classic in slot a, over the same documents. Slot a's model is unchanged until the owner decides.
-2. Quality is judged by side-by-side reading plus the auditor's random-sample score.
-3. Once the owner is happy, classic and the version machinery are deleted (no backward compatibility).
+Owner, 20 Oct: rebuild from scratch, remove every legacy system on this branch, and freeze canary until cut-over. There is no side-by-side run.
+
+1. The new system is built and trialled locally against captured canary documents, with real model calls read call by call.
+2. Once it works end to end, the owner confirms one canary deploy. That deploy:
+   - drops the classic ledger tables and the slot databases;
+   - starts the new loop on documents captured from then on.
+3. Quality is judged by reading the ledger and by the auditor's random-sample score.
 
 ## 10. Order of work
 
+The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
+
 1. **Mockups and the widget contract** ✔ (the `/next` preview, 20 Oct).
-   - Interactive mockups of home, story page, peek card, entity page and graph explorer, on web and phone, using real canary content, for the owner to react to.
-   - The platform-neutral block and widget spec that the pipeline and both UIs share.
-2. **Harness:** session loop, tiers and sentence citations, with unit tests. Nothing that runs changes.
-3. **Schema in version b:** stories, relations, blocks, profiles, prose with citations, markers and corrections.
-4. **Reader:** locally with bun on saved canary documents, read call by call; then through TrialRun.
-5. **Story editor**, then the **entity editor** and relations.
-6. **Auditor.**
-7. **UI build,** web and native together, against version b, by the plan in §11.
-8. **Version b live on canary** beside classic, after the owner decides; then the side-by-side read and deleting classic.
+2. **Remove legacy:** classic stages, versions, the old packages, and the classic reader, console and native screens. Capture, auth and infra stay.
+3. **Domain core** (`packages/ledger`): sentences, citations, taxonomy, trust rules-5, agent contracts and validation, with tests.
+4. **Schema:** the new ledger tables, FTS5 search, one migration from the classic schema.
+5. **Harness** (`packages/agent`): OpenRouter client, sessions, tools, submit validation, self-check, recording, with tests.
+6. **Reader agent:** trialled locally on canary documents, call by call.
+7. **Ledger writer:** apply functions and the single-writer DO; the freshness check.
+8. **Story editor:** judge, write and check; rules-5 labels; trials.
+9. **Entity editor,** relations and Wikidata enrichment.
+10. **Projections and the reader API;** the web reader on live data.
+11. **Owner tools,** the slim console, and the auditor (tier 1 chosen by trial).
+12. **The rest of the UI scope** (§3.13, §11) and native.
+13. **Cut-over** on canary, after the owner confirms.
 
 ## 11. UI build plan
 
