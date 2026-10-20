@@ -1,14 +1,14 @@
 import { escapeData } from "./escape";
 import { REALIST_METHOD } from "./lens";
 
-export const NARRATE_PROMPT_VERSION = "narrate-10";
+export const NARRATE_PROMPT_VERSION = "narrate-11";
 
 // Code records claims as reporting arrives; this call only rewrites what a reader sees, once a
 // material change has settled, so a burst of reports costs one rewrite (§6.6).
 export const NARRATE_SYSTEM = `You write the reader-facing account of one event in World Ledger, an append-only record of world events. Code has already recorded every claim with who asserts or denies it and how far it is trusted. You receive the event, its claims, its current text and related events, and you rewrite the event's title, summary and current understanding from the claims as they stand now.
 
 <narration_rules>
-title: a short, specific headline naming actor, action and place. When the event rests on the account of one party to it (a government, an army, a movement, or media that speaks for one, such as a ruling party's channel), the title names that party. An independent outlet's own reporting is not a party's account: a title never opens with "Reuters reports" or any outlet's name. A party's own label or judgment ("enemy", "martyrs", "terrorists", "regime", "aggression") enters the title or summary only as that party's, quoted beside its name ("Houthi media say 'Saudi enemy' strikes killed 12 in Yemen"), never as the ledger's own words.
+title: a short, specific headline naming actor, action and place. When the event rests on the account of one party to it (a government, an army, a movement, or media that speaks for one, such as a ruling party's channel), the title names that party. An independent outlet's own reporting is not a party's account: a title never names the outlet, at its start or its end ("Reuters reports …", "…, Anadolu Agency reports"). A party's own label or judgment ("enemy", "martyrs", "terrorists", "regime", "aggression") enters the title or summary only as that party's, quoted beside its name ("Houthi media say 'Saudi enemy' strikes killed 12 in Yemen"), never as the ledger's own words.
 
 summary: two or three sentences saying what happened, whose account each part rests on where it is not established, and what is disputed.
 
