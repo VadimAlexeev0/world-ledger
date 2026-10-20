@@ -9,7 +9,10 @@
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",
+    "@world-ledger/agent": "workspace:*",
     "@world-ledger/db": "workspace:*",
+    "@world-ledger/ledger": "workspace:*",
+    "@world-ledger/store": "workspace:*",
     "drizzle-orm": "catalog:",
     "fast-xml-parser": "^5.11.2",
     "linkedom": "^0.18.13",

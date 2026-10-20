@@ -6,22 +6,15 @@
 //   tsx bench/run.ts judge <rubric> --bench <name> [--only file-prefix] [--again]
 //   tsx bench/run.ts report --bench <name>
 //   tsx bench/run.ts judge-file <rubric> <session.json>   (grade one saved trial session)
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { uncitedSentences } from "@world-ledger/ledger/contracts/check-read";
 import type { ResolvedRead } from "@world-ledger/ledger/contracts/check-read";
-import type { DocumentSentence } from "@world-ledger/ledger/sentences";
 
 import {
-  CORPUS,
   LOCAL,
+  corpusFile,
   emptyLedger,
   readCorpusDoc,
   trialModel,
@@ -31,7 +24,7 @@ import type { ReaderResult } from "../src/reader/spec";
 import { readerSpec } from "../src/reader/spec";
 import { runSession } from "../src/session";
 import type { SessionState, TurnRecord } from "../src/session";
-import { judgeSpec, score } from "./judge";
+import { judgeRecord, score } from "./judge";
 import type { Judgement, Rubric } from "./judge";
 import { variantNamed, variants } from "./variants";
 
@@ -55,16 +48,6 @@ const benchDir = (name: string) => path.join(LOCAL, "bench", name);
 
 const loadRubric = (file: string): Rubric =>
   JSON.parse(readFileSync(file, "utf-8")) as Rubric;
-
-const corpusFile = (id: string): string => {
-  for (const dir of readdirSync(CORPUS)) {
-    const file = path.join(CORPUS, dir, `${id}.json`);
-    if (existsSync(file)) {
-      return file;
-    }
-  }
-  throw new Error(`document ${id} is not in ${CORPUS}`);
-};
 
 /** The record a session left: the checked one, or the read when the check never finished. */
 const recordOf = (state: SessionState): ResolvedRead | null =>
@@ -133,32 +116,6 @@ const runAll = async () => {
   await Promise.all(workers);
 };
 
-/** Grades one record with the T1 judge; returns the judgement and what it cost. */
-const judgeRecord = async (
-  rubric: Rubric,
-  read: ResolvedRead,
-  sentences: DocumentSentence[],
-  title: string,
-  published: Date
-): Promise<{ judgement: Judgement | null; usage: Usage; outcome: string }> => {
-  const state = await runSession(
-    judgeSpec,
-    {
-      rubric,
-      sentences,
-      title,
-      published: published.toISOString().slice(0, 10),
-      read,
-    },
-    trialModel()
-  );
-  return {
-    judgement: (state.results.judge as Judgement | undefined) ?? null,
-    usage: state.usage,
-    outcome: `${state.status}${state.outcome ? `: ${state.outcome}` : ""}`,
-  };
-};
-
 const judgeAll = async () => {
   const rubric = loadRubric(args[1] ?? "");
   const out = benchDir(flag("bench") ?? "b1");
@@ -179,6 +136,7 @@ const judgeAll = async () => {
     }
     // oxlint-disable-next-line no-await-in-loop -- one judgement at a time keeps its cache warm
     const judged = await judgeRecord(
+      trialModel(),
       rubric,
       read,
       sentences,
@@ -228,6 +186,7 @@ const judgeFile = async () => {
   }
   const { doc, sentences } = readCorpusDoc(corpusFile(rubric.doc));
   const judged = await judgeRecord(
+    trialModel(),
     rubric,
     read,
     sentences,

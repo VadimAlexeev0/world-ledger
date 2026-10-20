@@ -525,6 +525,13 @@ Canary volume is about 1,700 documents a day, of which about 950 are admitted.
 
 The first trial measures Muse's real thinking volume.
 
+**Measured (20 Oct):**
+
+- **Reader on Muse:**
+  - $0.025–0.033 per document on the benchmark articles (10–12k characters);
+  - $0.012–0.027 on 2–4k-character articles filed into a ledger already holding their story, at 4–11 turns.
+- **At about 950 admitted documents a day,** that is roughly $11–31 a day for the reader alone. The $20 cap may bind before the editors are counted, so the dry run (§10.1, step 11) settles the cap or the source list.
+
 ## 9. Cut-over ✔
 
 Owner, 20 Oct: rebuild from scratch, remove every legacy system on this branch, and freeze canary until cut-over. There is no side-by-side run.
@@ -535,23 +542,124 @@ Owner, 20 Oct: rebuild from scratch, remove every legacy system on this branch, 
    - starts the new loop on documents captured from then on.
 3. Quality is judged by reading the ledger and by the auditor's random-sample score.
 
+**Owner, 20 Oct, later: production instead of canary.**
+
+- Lean-loop was deployed to production. That deploy dropped the classic databases, the slot ledgers and the vector indexes, and started a fresh database; captured bodies in R2 were kept.
+- Capture runs; live processing stays off until the owner approves, after §10.1. The data is disposable until then.
+
 ## 10. Order of work
 
 The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 
 1. **Mockups and the widget contract** ✔ (the `/next` preview, 20 Oct).
-2. **Remove legacy:** classic stages, versions, the old packages, and the classic reader, console and native screens. Capture, auth and infra stay.
-3. **Domain core** (`packages/ledger`): sentences, citations, taxonomy, trust rules-5, agent contracts and validation, with tests.
-4. **Schema:** the new ledger tables, FTS5 search, one migration from the classic schema.
-5. **Harness** (`packages/agent`): OpenRouter client, sessions, tools, submit validation, self-check, recording, with tests.
-6. **Reader agent:** trialled locally on canary documents, call by call.
-7. **Ledger writer:** apply functions and the single-writer DO; the freshness check.
-8. **Story editor:** judge, write and check; rules-5 labels; trials.
-9. **Entity editor,** relations and Wikidata enrichment.
-10. **Projections and the reader API;** the web reader on live data.
+2. **Remove legacy** ✔: classic stages, versions, the old packages, and the classic reader, console and native screens. Capture, auth and infra stay.
+3. **Domain core** ✔ (`packages/ledger`): sentences, citations, taxonomy, trust rules-5, agent contracts and validation, with tests.
+4. **Schema** ✔: the new ledger tables, FTS5 search, one migration from the classic schema.
+5. **Harness** ✔ (`packages/agent`): OpenRouter and Anthropic clients, sessions, tools, submit validation, self-check, recording, with tests.
+6. **Reader agent** ✔: trialled locally on canary documents, call by call, and benchmarked ([FINDINGS.md](FINDINGS.md)).
+7. **Ledger writer** ✔: apply functions and the single-writer DO; the freshness check, refused filings, the budget gate and the Wikidata gate.
+8. **Story editor:** judge, write and check; rules-5 labels; trials. In progress.
+9. **Entity editor,** relations and Wikidata enrichment. In progress.
+10. **Projections and the reader API;** the web reader on live data. Views over oRPC from D1 are built (UI milestones 1–5); refresh after writes is not.
 11. **Owner tools,** the slim console, and the auditor (tier 1 chosen by trial).
 12. **The rest of the UI scope** (§3.13, §11) and native.
-13. **Cut-over** on canary, after the owner confirms.
+13. **Cut-over:** deployed to production on 20 Oct with processing off; the switch goes on when the owner approves (§10.1).
+
+### 10.1 Plan of action to launch (20 Oct)
+
+**Where things stand (20 Oct, evening):**
+
+- **Done:** steps 1–7.
+- **In production:** the lean-loop deploy, with capture on and live processing off.
+- **In progress:**
+  - UI milestones 1–5: views served over oRPC from D1, on a branch ready to merge;
+  - the story editor and the entity editor, each built by its own agent;
+  - a local ledger seeded from 17 corpus documents for their trials.
+
+**Phase 1: put together what is built.**
+
+1. Merge the UI branch, resolving its overlaps with the write path: the QA tool, the server and the local D1.
+2. Merge the two editors. Their editions follow the reader's contract (`packages/reader/src/contract.ts`), so pages render them with no glue.
+3. Run end to end locally on the seeded ledger, read call by call: corpus documents → reader → filing → editors → views → QA screenshots.
+
+Phase 1 is done when a story from the seeded ledger renders at `/` with its edition, marks and peeks, in light and dark, on desktop and phone, with zero axe violations.
+
+**Phase 2: finish the pipeline.**
+
+4. **Freshness on the read path.**
+   - After a filing or an edition, the views it touched refresh, and FeedHub pings the changed story IDs. This is UI milestone 10: the new-updates pill and feed paging from the server.
+   - Views are computed on read and cached by the versions of their records (§11.2). ARCHITECTURE.md §7's R2 projections are dropped unless a performance budget fails.
+5. **Owner tools and the console** (step 11, UI milestone 7):
+   - the live-processing switch;
+   - sources, and cost and models;
+   - hide, delete and "audit this";
+   - proposal diffs;
+   - `Ledger.correct`.
+6. **The auditor** (tier 1):
+   - modes: since the last audit, one subject, or a random sample;
+   - blind re-judging in sample mode gives the agreement and symmetry score;
+   - safe fixes go through `Ledger.audit`, and proposals show as diffs;
+   - the tier-1 model is chosen by trial. It runs on Opus 5.5 now; Sonnet 5.5 or another family is allowed.
+7. **Claims and method** (UI milestone 6):
+   - the "why this label" sheet, on the editor's judged dimensions;
+   - the method page;
+   - corrections in the feed and in peeks.
+
+**Phase 3: quality gates before the switch.**
+
+8. **Reader.**
+   - Fix what both rubrics show every model getting wrong:
+     - a confirmation recorded as a separate fact, not as a stance (prompt rule 29 failed in 8 of 8 holdout runs);
+     - a report's date cut to the month;
+     - a source's explanation that runs into the next clause, put in the outlet's voice.
+   - Score by code whatever code can check.
+   - The aim is to lift the holdout from about 80 and hold Mada Masr at about 91.
+9. **Filing.** Audit the seeded ledger for duplicate events, wrong merges and wrong entity matches. This is the first measurement of identity at write time; fix what the audit finds.
+10. **Writing.** The editor's benchmark (Muse, Haiku and Sonnet, judged by Opus) sets the writer's model. If a Claude model writes measurably better, the owner's Anthropic credit pays for it.
+11. **Dry run at volume.**
+    - Put 100 recent captured documents through the whole loop locally.
+    - Measure:
+      - cost per admitted document, editors included;
+      - failures;
+      - timings;
+      - the auditor's sample score.
+    - The result sets the daily cap, or trims the source list (§8).
+
+**Phase 4: switch on, when the owner approves.**
+
+12. The owner tops up OpenRouter (about $8.80 was left on 20 Oct) and sets the daily cap.
+13. Redeploy production with everything merged, and run the QA plans against it.
+14. The owner reviews the dry run and production's QA, and approves.
+15. Switch on from the console. Read the first 50 documents call by call; the auditor samples after the first day.
+16. Decide the frozen canary stage: tear it down, or keep it as staging.
+
+**Phase 5: after launch** (step 12).
+
+17. The rest of the UI scope:
+    - phone bottom sheets;
+    - the map sheet with pan and zoom;
+    - the stale state;
+    - account screens in the reader's style.
+18. The native app at parity (UI milestone 9).
+
+**Who does what:**
+
+- **The UI agent:** step 1, its own merge; then steps 4, 5 and 7; then phase 5.
+- **Pipeline agents:** the editors now; then the auditor and the owner-side writer calls (`Ledger.correct`, `Ledger.audit`).
+- **The lead session:**
+  - merges and the end-to-end run;
+  - the quality gates, steps 8–11;
+  - production deploys;
+  - bringing the owner each decision.
+
+**The owner's decisions:**
+
+- the OpenRouter top-up and the daily cap, before step 12;
+- the writer's model, after step 10;
+- the tier-1 model for the auditor, after its trial;
+- the switch, at step 14;
+- read-only access to production's database for monitoring, which auto mode blocks now;
+- keeping or tearing down canary.
 
 ## 11. UI build plan
 

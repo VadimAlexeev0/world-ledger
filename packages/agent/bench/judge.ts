@@ -6,6 +6,8 @@ import { numberedText } from "@world-ledger/ledger/sentences";
 import type { DocumentSentence } from "@world-ledger/ledger/sentences";
 import { z } from "zod";
 
+import type { Model, Usage } from "../src/model";
+import { runSession } from "../src/session";
 import type { AgentSpec } from "../src/session";
 import { submitTool } from "../src/tools";
 
@@ -181,5 +183,32 @@ export const score = (j: Judgement, checkpoints: number) => {
         MAJOR_PENALTY * major -
         MINOR_PENALTY * minor
     ),
+  };
+};
+
+/** Grades one record with the T1 judge; returns the judgement and what it cost. */
+export const judgeRecord = async (
+  model: Model,
+  rubric: Rubric,
+  read: ResolvedRead,
+  sentences: DocumentSentence[],
+  title: string,
+  published: Date
+): Promise<{ judgement: Judgement | null; usage: Usage; outcome: string }> => {
+  const state = await runSession(
+    judgeSpec,
+    {
+      rubric,
+      sentences,
+      title,
+      published: published.toISOString().slice(0, 10),
+      read,
+    },
+    model
+  );
+  return {
+    judgement: (state.results.judge as Judgement | undefined) ?? null,
+    usage: state.usage,
+    outcome: `${state.status}${state.outcome ? `: ${state.outcome}` : ""}`,
   };
 };

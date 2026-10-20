@@ -7,8 +7,9 @@ import type { ResolvedClaim, ResolvedRead, ResolvedTime } from "./check-read";
 // What code can see in a read that is often wrong, put to the reader in its self-check as
 // questions: speech carried in the outlet's voice, a relay left out, a date that disagrees with
 // the words of its sentence, a range or approximation recorded as exact, an accusation recorded
-// as fact, something still to come with no scheduled occurrence. Each may be fine; the reader
-// decides. They cost no turn: the self-check happens anyway.
+// as fact, something still to come with no scheduled occurrence, a confirmation or denial recorded
+// as a claim instead of a stance, a day the text names kept only to its month. Each may be fine;
+// the reader decides. They cost no turn: the self-check happens anyway.
 
 export interface NoticeContext {
   sentences: DocumentSentence[];
@@ -37,6 +38,12 @@ const VIEW_OR_REQUEST =
   /\b(?:demanded|demanding|asked|asking|appealed|urged|urging|called (?:on|for)|should|believes?|thinks?|hopes?|expects?)\b/iu;
 const SCHEDULING =
   /\b(?:until after|until (?:next )?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|postponed|put(?:ting)? (?:it )?off|delayed (?:until|to)|set for|scheduled for|due to (?:vote|meet|be held)|will be held|to be held)\b/iu;
+
+// A party confirming or denying what is reported: a stance on that claim, not a claim of its own.
+const CONFIRM_OR_DENY =
+  /\b(?:confirm(?:ed|s|ing)|acknowledg(?:ed|es|ing)|den(?:ied|ies|ying)|dismissed|rejected)\b/iu;
+const STANCES = new Set(["supports", "denies"]);
+const COARSE = new Set(["month", "week", "year"]);
 
 const DAY_MS = 86_400_000;
 const THE = /^the /u;
@@ -265,6 +272,46 @@ class Noticer {
     }
   }
 
+  /** A sentence where someone confirms or denies, cited by no assertion with that stance. */
+  stances() {
+    const withStance = new Set(
+      this.read.claims.flatMap((c) =>
+        c.assertions
+          .filter((a) => STANCES.has(a.stance))
+          .flatMap((a) => a.span.sentences)
+      )
+    );
+    const shown = new Set<number>();
+    for (const n of this.read.claims.flatMap((c) => cited(c))) {
+      const match = CONFIRM_OR_DENY.exec(this.text(n));
+      if (!match || withStance.has(n) || shown.has(n)) {
+        continue;
+      }
+      shown.add(n);
+      this.notes.push(
+        `s${n} says someone confirms or denies ("${excerpt(this.text(n), match)}"): when it confirms or denies something reported elsewhere, record it as that party's stance (supports or denies) on that claim, citing s${n}; only what it adds is a claim of its own.`
+      );
+    }
+  }
+
+  /** An occurrence kept to its month or year while its sentences name the day. */
+  precision(key: string, time: ResolvedTime, sentences: number[]) {
+    if (!COARSE.has(time.precision)) {
+      return;
+    }
+    for (const n of sentences) {
+      const named = (this.dates.get(n) ?? []).find(
+        (p) => p.precision === "day" && agrees(time, p)
+      );
+      if (named) {
+        this.notes.push(
+          `${key} is dated ${month(time.start)} (${time.precision}), but s${n} names "${named.phrase}" (${day(named.start)}): if that is the day it happened, give the day; if it is the day it was reported, the report is its own occurrence on that day.`
+        );
+        return;
+      }
+    }
+  }
+
   occurrences() {
     const published = this.ctx.publishedAt.getTime();
     const scheduledCites = new Set(
@@ -281,11 +328,13 @@ class Noticer {
       const sentences = [...new Set(claims.flatMap((c) => cited(c)))];
       // An occurrence's date is checked against what its central claims rest on, not its context.
       const central = claims.filter((c) => c.central);
-      this.time(o.key, o.time, [
+      const grounds = [
         ...new Set(
           (central.length > 0 ? central : claims).flatMap((c) => cited(c))
         ),
-      ]);
+      ];
+      this.time(o.key, o.time, grounds);
+      this.precision(o.key, o.time, grounds);
       if (
         !(o.background || o.scheduled) &&
         o.time.start < published - BACKGROUND_AFTER_DAYS * DAY_MS
@@ -326,6 +375,7 @@ export const noticeRead = (
 ): string[] => {
   const noticer = new Noticer(read, ctx);
   noticer.claims();
+  noticer.stances();
   noticer.occurrences();
   return noticer.notes.slice(0, MAX_NOTICES);
 };

@@ -8,6 +8,7 @@ import type { Tier } from "../src/tiers";
 import { READER_SYSTEM_V1, READ_V1 } from "./prompt-v1";
 import { READER_SYSTEM_V2, READ_V2 } from "./prompt-v2";
 import { READER_SYSTEM_V3, READ_V3 } from "./prompt-v3";
+import { READER_SYSTEM_V4, READ_V4 } from "./prompt-v4";
 
 export interface Variant {
   name: string;
@@ -20,6 +21,8 @@ export interface Variant {
 
 const HEALING = { plugins: [{ id: "response-healing" }] };
 const HAIKU = "claude-haiku-5-5";
+const SONNET = "claude-sonnet-5-5";
+const OPUS = "claude-opus-5-5";
 
 const withoutCheck = (
   spec: AgentSpec<ReaderContext>
@@ -28,31 +31,42 @@ const withoutCheck = (
   phases: spec.phases.filter((p) => p.name !== "check"),
 });
 
-const onHaiku = (effort: Effort, maxTokens: number): Partial<Tier> => ({
+const onClaude = (
+  model: string,
+  effort: Effort,
+  maxTokens: number
+): Partial<Tier> => ({
   provider: "anthropic",
-  model: HAIKU,
+  model,
   effort,
   maxTokens,
 });
 
 /**
- * Every phase on Claude Haiku 5.5, direct through the gateway, at one effort for the session: a
+ * Every phase on one Claude model, direct through the gateway, at one effort for the session: a
  * change of effort between requests drops the cached conversation.
  */
-const haiku = (effort: Effort): RunOptions => ({
+const claude = (model: string, effort: Effort): RunOptions => ({
   tiers: {
-    scope: onHaiku(effort, 16_000),
-    read: onHaiku(effort, 64_000),
-    file: onHaiku(effort, 32_000),
-    check: onHaiku(effort, 64_000),
+    scope: onClaude(model, effort, 16_000),
+    read: onClaude(model, effort, 64_000),
+    file: onClaude(model, effort, 32_000),
+    check: onClaude(model, effort, 64_000),
   },
 });
+const haiku = (effort: Effort): RunOptions => claude(HAIKU, effort);
 
 export const variants: Variant[] = [
   {
     name: "base",
     about:
-      "As it ships: prompt reader-4, code's notices in the check, Muse at high effort",
+      "As it ships: prompt reader-5, code's notices in the check, Muse at high effort",
+  },
+  {
+    name: "v4",
+    about:
+      "Prompt reader-4, before the 21 Oct fixes to rules 11, 19, 27 and 29 (same notices)",
+    spec: makeReaderSpec({ system: READER_SYSTEM_V4, read: READ_V4 }),
   },
   {
     name: "v1",
@@ -148,6 +162,30 @@ export const variants: Variant[] = [
     name: "haiku-low",
     about: "Claude Haiku 5.5 for every phase, low effort",
     options: haiku("low"),
+  },
+  {
+    name: "edit",
+    about: "Muse, self-check by edits verified after every call",
+    spec: makeReaderSpec({ check: "edit" }),
+  },
+  {
+    name: "haiku-low-edit",
+    about:
+      "Claude Haiku 5.5 low, self-check by edits verified after every call",
+    options: haiku("low"),
+    spec: makeReaderSpec({ check: "edit" }),
+  },
+  {
+    name: "sonnet-medium",
+    about:
+      "Claude Sonnet 5.5 for every phase, medium effort: a candidate for seeding the ledger",
+    options: claude(SONNET, "medium"),
+  },
+  {
+    name: "opus-medium",
+    about:
+      "Claude Opus 5.5 for every phase, medium effort: the ceiling, and a candidate for seeding",
+    options: claude(OPUS, "medium"),
   },
   {
     name: "haiku-structured",

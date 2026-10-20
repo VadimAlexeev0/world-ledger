@@ -207,12 +207,40 @@ const renderNotices = (notices: string[]): string =>
     ...notices.map((n) => `- ${n}`),
   ].join("\n");
 
+/** A claim beside the text it rests on, as the self-check shows it. */
+export const claimLines = (
+  c: ResolvedRead["claims"][number],
+  d?: FileSubmission["claims"][number]
+): string[] => {
+  const tags = [
+    c.modality,
+    c.central ? "central" : null,
+    c.self_attested ? "self-attested" : null,
+    c.time ? `dated ${when(c.time)}` : null,
+    c.quantity ? amount(c.quantity) : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return [
+    `  ${c.key} [${tags}] ${escape(c.proposition)}${d?.decision === "same_as" ? ` → same as ${d.claim}` : ""}`,
+    ...c.assertions.map(
+      (a) =>
+        `     ${a.stance} by ${escape(a.actor_label)}${a.via.length > 0 ? ` via ${a.via.map(escape).join(" → ")}` : ""}: s${a.span.sentences.join("–s")} "${escape(a.span.text)}"`
+    ),
+  ];
+};
+
+/** An occurrence's line, as the self-check shows it. */
+export const occurrenceLine = (o: ResolvedRead["occurrences"][number]) =>
+  `${o.key} "${escape(o.headline)}" (${occurrenceTags(o)})`;
+
 /** The self-check: the record beside the text it rests on, how it was filed, what no claim cites, and what code noticed. */
 export const renderReview = (
   read: ResolvedRead,
   file: FileSubmission,
   missed: DocumentSentence[],
-  notices: string[] = []
+  notices: string[] = [],
+  closing: string = REVIEW_QUESTIONS
 ): string => {
   const decisions = new Map(file.occurrences.map((d) => [d.key, d]));
   const claimDecisions = new Map(file.claims.map((d) => [d.key, d]));
@@ -220,25 +248,7 @@ export const renderReview = (
     `${o.key} "${escape(o.headline)}" (${occurrenceTags(o)}) → ${filedAs(decisions.get(o.key))}`,
     ...read.claims
       .filter((c) => c.occurrence === o.key)
-      .flatMap((c) => {
-        const d = claimDecisions.get(c.key);
-        const tags = [
-          c.modality,
-          c.central ? "central" : null,
-          c.self_attested ? "self-attested" : null,
-          c.time ? `dated ${when(c.time)}` : null,
-          c.quantity ? amount(c.quantity) : null,
-        ]
-          .filter(Boolean)
-          .join(", ");
-        return [
-          `  ${c.key} [${tags}] ${escape(c.proposition)}${d?.decision === "same_as" ? ` → same as ${d.claim}` : ""}`,
-          ...c.assertions.map(
-            (a) =>
-              `     ${a.stance} by ${escape(a.actor_label)}${a.via.length > 0 ? ` via ${a.via.map(escape).join(" → ")}` : ""}: s${a.span.sentences.join("–s")} "${escape(a.span.text)}"`
-          ),
-        ];
-      }),
+      .flatMap((c) => claimLines(c, claimDecisions.get(c.key))),
   ]);
   const links = renderLinks(read);
   return [
@@ -252,6 +262,6 @@ export const renderReview = (
     ...(missed.length > 0 ? ["", renderCoverage(missed)] : []),
     ...(notices.length > 0 ? ["", renderNotices(notices)] : []),
     "",
-    REVIEW_QUESTIONS,
+    closing,
   ].join("\n");
 };

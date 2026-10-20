@@ -19,6 +19,7 @@ export default defineConfig({
         "packages/qa/src/**",
         "packages/agent/scripts/**",
         "packages/agent/bench/**",
+        "apps/pipeline/scripts/**",
       ],
       rules: {
         "no-await-in-loop": "off",

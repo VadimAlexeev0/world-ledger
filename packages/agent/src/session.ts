@@ -179,12 +179,16 @@ const revive = (v: unknown): unknown => {
  * Models sometimes send a nested object as a JSON string. When a submission fails its schema, any
  * string that is a JSON object or array is parsed and the submission checked again.
  */
-const parseLenient = (schema: z.ZodType, value: unknown) => {
-  const first = schema.safeParse(value);
+const parseLenient = (
+  schema: z.ZodType,
+  value: unknown,
+  prepare: (v: unknown) => unknown = (v) => v
+) => {
+  const first = schema.safeParse(prepare(value));
   if (first.success) {
     return first;
   }
-  const second = schema.safeParse(revive(value));
+  const second = schema.safeParse(prepare(revive(value)));
   return second.success ? second : first;
 };
 
@@ -212,7 +216,7 @@ const answerSubmit = async <Ctx>(
   results: Record<string, unknown>,
   memory: Memory
 ): Promise<CallAnswer> => {
-  const input = parseLenient(tool.schema, value);
+  const input = parseLenient(tool.schema, value, tool.prepare);
   const verdict: Verdict = input.success
     ? await tool.check(input.data as never, ctx, results, memory)
     : { ok: false, errors: describeIssues(input.error) };

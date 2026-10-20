@@ -6,7 +6,12 @@ import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import "varlock/auto-load";
 
-import type { FeedHubRpc } from "../../apps/pipeline/src/rpc";
+import type {
+  FeedHubRpc,
+  LedgerRpc,
+  ReadDocumentParams,
+  WikidataRpc,
+} from "../../apps/pipeline/src/rpc";
 
 const ROOT_DOMAIN = "worldledger.co.uk";
 const DIGEST_SENDER = `digest@${ROOT_DOMAIN}`;
@@ -82,12 +87,23 @@ export const pipeline = Cloudflare.Worker(
         // The local emulator lacks quick actions; dev uses the live Browser Run service.
         BROWSER: Cloudflare.Browser("BROWSER").pipe(Alchemy.remote()),
         FEED_HUB: Cloudflare.DurableObject<FeedHubRpc>("FeedHub"),
+        // The single ledger writer (ARCHITECTURE.md §4), with its scheduling state in SQLite.
+        LEDGER: Cloudflare.DurableObject<LedgerRpc>("Ledger"),
+        // Every Wikidata request of every session, one at a time, each name kept for a month.
+        WIKIDATA: Cloudflare.DurableObject<WikidataRpc>("WikidataGate"),
+        // One reader session per captured document, keyed by document ID.
+        READ_DOCUMENT: Cloudflare.Workflow<ReadDocumentParams>("ReadDocument", {
+          className: "ReadDocument",
+        }),
         EMAIL: Cloudflare.Email.SendEmail("digest-email", {
           allowedSenderAddresses: [DIGEST_SENDER],
         }),
         // Every model call goes to OpenRouter through the gateway (ARCHITECTURE.md §5).
         OPENROUTER_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/openrouter`,
         OPENROUTER_API_KEY: optionalSecret("OPENROUTER_API_KEY"),
+        // The tier that runs on Anthropic (the auditor), direct through the same gateway.
+        ANTHROPIC_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/anthropic`,
+        ANTHROPIC_API_KEY: optionalSecret("ANTHROPIC_API_KEY"),
         OWNER_EMAIL: Config.String("OWNER_EMAIL"),
         DIGEST_SENDER,
         WEB_URL: domains

@@ -1,6 +1,6 @@
 # How World Ledger is built
 
-The system that turns captured documents into the ledger and the ledger into what a reader sees. [AGENT-LOOP-PLAN.md](AGENT-LOOP-PLAN.md) says what the product does and why. [DESIGN.md](DESIGN.md) governs the interface, [WRITING.md](WRITING.md) the words, and this file the machinery.
+The system that turns captured documents into the ledger and the ledger into what a reader sees. [AGENT-LOOP-PLAN.md](AGENT-LOOP-PLAN.md) says what the product does and why. [DESIGN.md](DESIGN.md) governs the interface, [WRITING.md](WRITING.md) the words, and this file the machinery. [FINDINGS.md](FINDINGS.md) records what trials have measured, and why the machinery is as it is.
 
 Written 20 Oct 2026 for the lean-loop rebuild. The owner asked for the system to be re-architected from scratch, with every legacy part removed: the classic pipeline, ledger versions, and the classic reader, console and native screens. Only parts that are fit for purpose were kept. They are named in §2.
 
@@ -24,7 +24,8 @@ Written 20 Oct 2026 for the lean-loop rebuild. The owner asked for the system to
 
 4. **Durable sessions.** An agent session is a Workflow:
    - each model turn is one step, retried on its own;
-   - a step returns only what its turn added (new messages, memory, results), well under the 1 MiB step limit; the engine replays cached steps on resume, so the conversation rebuilds without extra storage;
+   - a step returns only what its turn added (new messages, memory, results), as JSON text; the engine replays cached steps on resume, so the conversation rebuilds without extra storage;
+   - a turn whose output passes 512 KiB (half the 1 MiB step limit), such as a long document's reasoning or candidates, is kept in R2 and its step returns a pointer that every replay follows;
    - a crash resumes at the last turn, never at the start;
    - Workflows bill CPU time, not the minutes spent waiting on a model, and give retries, timeouts and an instance per subject for free;
    - when a session ends, its transcript is archived to R2 for the console.
@@ -84,6 +85,7 @@ packages/ui      Shared components; tokens move here for web and native
 
 - `documents/{id}.txt`: bodies;
 - `sessions/{id}.json`: transcripts of finished sessions;
+- `sessions/{id}/steps/{step}.json`: a session's step outputs too large for the Workflow engine;
 - `views/{kind}/{id}.json`: page projections.
 
 **Search** is SQLite FTS5 in D1, with no vector index. Candidate retrieval is by shared entities and time first, then lexical search. Agents search further through tools when unsure. Vectors come back only if trials show misses that words and entities can't catch.
@@ -103,14 +105,14 @@ packages/ui      Shared components; tokens move here for web and native
 | `claim_relation` | contradicts, competes or refines |
 | `assertion` (`as_`) | Claim, document, source, actor entity or label, relay chain, stance, cited sentence numbers, optional quote, verbatim text and English translation, offsets, visibility |
 | `assessment` | Append-only, per claim: judged dimensions, incentives, rationale, label, rules version, evidence key, session |
-| `relation` (`rel_`) | Subject, type, object, valid from and to, precision, proposed-type reason, label, visibility |
+| `relation` (`rel_`) | Subject, type, object, valid from and to, precision, proposed-type reason, label, merged into, visibility |
 | `relation_claim` | Relation, claim, backs or disputes |
 | `edition` | Append-only text per story, entity or topic. A story's edition is its whole editorial: title, standfirst, blocks, event headlines, template, significance, status. The current edition is the latest. |
-| `update` (`up_`) | The feed: story, event, kind (new, development, corroborated, contested, correction, relation), headline, claims, material |
+| `feed_entry` (`up_`) | The feed: story, event, kind (new, development, corroborated, contested, correction, relation), headline, claims, material |
 | `marker` (`mk_`) | Subject, kind, origin (rule or model), reason, evidence, priority, model's note, status, dismissal reason |
 | `correction` (`cor_`) | Subject, action (hide, delete, audit_edit, undo), payload, status (applied, proposed, rejected), author, reason |
-| `change` | The write log: ledger clock, actor (session or user), kind, IDs touched |
-| `session`, `turn` | Each agent session and each model turn, with usage and outcome |
+| `change` | The write log: ledger clock, actor (session or user), kind, idempotency key, IDs touched, and the receipt a replay returns |
+| `agent_session`, `agent_turn` | Each agent session and each model turn, with usage and outcome |
 | `story_card` | Projection: the home card and ranking inputs per story |
 | `search` | FTS5 over names, aliases, titles, headlines and propositions |
 
@@ -119,17 +121,28 @@ packages/ui      Shared components; tokens move here for web and native
 ## 4. The write path
 
 ```
-cron (1 min) ─► new captured documents ─► ReadDocument Workflow (one per document)
-                                               │ turns: scope → read → file → check
+capture queue: document fetched ──┬─► ReadDocument Workflow (one per document, keyed by its ID)
+cron (5 min): sweep, still waiting ┘           │ turns: scope → read → file → check
                                                ▼
                                      Ledger DO (single writer) ── D1 batch + change log
                                                │ marks stories/entities dirty, enqueues projections
                                                ├─► alarm: dirty story quiet ≥ 3 min ─► EditStory Workflow
                                                │         (high impact: 30 s)          turns: judge → write → check
-                                               ├─► dirty entity, material change ─► EditEntity Workflow
+                                               ├─► dirty entity, quiet ≥ 15 min ─► EditEntity Workflow
                                                └─► tasks queue: project(story | entity | topic | home)
 owner ─► console ─► Audit Workflow (tier 1) ─► Ledger DO (safe fixes; proposals for the rest)
 ```
+
+**Starting readers.** Capture's queue consumer starts a reader the moment it fetches a document, so the cron adds nothing to the time from fetch to feed. The cron runs every five minutes:
+
+- it discovers new links, reading every source's feeds and listing pages (some in a browser), so a one-minute cron would read every source five times as often for no gain;
+- it sweeps up fetched documents with no reader after ten minutes: ones capture failed to start, and ones that waited for the gate.
+
+A reader starts only when the gate is open:
+
+- a model key is set;
+- the owner's live-processing switch is on (`setting.live_processing`), and the document was captured since it was turned on;
+- the day's budget is unspent (below).
 
 **The Ledger DO** is one global object. It exposes:
 
@@ -147,20 +160,36 @@ owner ─► console ─► Audit Workflow (tier 1) ─► Ledger DO (safe fixes
 4. Marks what it touched dirty.
 5. Returns a receipt.
 
-The calls are idempotent by session and turn: a replayed call returns the first receipt.
+Calls run one at a time, so a D1 round trip cannot let a second filing in between the first's freshness check and its write. Each call is idempotent by its key: a filing's `change` row is keyed `file:<document>` and holds its receipt, so a replayed call returns the first receipt and writes nothing.
 
-**Freshness.** A reader session records the ledger clock when it loads candidates. If events or stories sharing its entities and time window were created after that, `file` returns them. The session then gets one turn to confirm or switch, so two documents about one happening converge without a lock.
+**Filing** (`fileDocument` in `packages/store`) is a pure planner and a runner:
 
-**Scheduling** lives in the DO, with its state in the object's own SQLite (which stories and entities are dirty and since when, which editors run, the ledger clock): it is private to the writer and must be strongly consistent, while D1 holds the records every reader reads. The alarm:
+- References are checked against the ledger as it is, following `merged_into`.
+- Entities resolve at write time:
+  - a roster ID or an `existing` decision is that entity;
+  - a new entity whose QID the ledger holds, or with one exact match of name and type, is that entity, and an entity without a QID learns the new one;
+  - an exact match holding a different QID is a namesake and stays apart;
+  - several matches file under the oldest and raise an `ambiguous_entity` marker.
+- One D1 batch writes the rest: stories, events and participants, claims and assertions, claim relations, relations and their backing, feed entries, markers, search rows, the document's `processed` status and the `change` row.
 
-- dirty stories get an editor once quiet, or sooner on high impact;
-- at most one editor runs per story; a write during an edit re-marks the story dirty;
-- entities follow the same pattern on a slower clock.
+**Freshness.** A reader session records the ledger clock when it loads candidates. Before writing, the writer looks at the events created after that clock (not ones that merely gained a report) that share an entity with an occurrence the filing opens, inside its time window. If there are any, `file` returns them and writes nothing. The session gets one more turn in its check phase, with those events beside what it filed, and confirms or switches; it files again acknowledging that clock. A second conflict is filed regardless. Two documents about one happening converge without a lock.
+
+**Refused filings.** A filing whose references no longer hold is refused with the reasons and the IDs that are gone, such as an event deleted since the session saw it or a `same_as` claim of another event. The session gets one more turn in its check phase, with the reasons and the ledger's current candidates, and the gone IDs are withdrawn from what it may use. A second refusal fails the document with a marker.
+
+**Scheduling** lives in the DO, with its state in the object's own SQLite: it is private to the writer and must be strongly consistent, while D1 holds the records every reader reads. It keeps which stories and entities are dirty, since when and at what impact; which are quiet enough for an editor; and which filings it has already marked. The alarm:
+
+- gives a dirty story its editor once it has been quiet for 3 minutes, or 30 seconds when its news is high or critical impact;
+- gives an entity its editor after 15 minutes quiet;
+- allows at most one editor per story; a write during an edit re-marks the story dirty.
+
+The editors are not built yet. Their hooks (`startEditStory`, `startEditEntity` in `apps/pipeline/src/ledger/ledger.ts`) start nothing, and quiet subjects wait in `ready`.
 
 **Budget:**
 
-- the daily cap (`DAILY_BUDGET_USD`, $20) is summed from `turn`;
-- at 100%, new reader sessions wait and editors run only for stories with high impact;
+- the daily cap (`DAILY_BUDGET_USD`, $20) is summed from `agent_turn` costs since midnight UTC;
+- at the cap, sessions already running finish, and new documents stay `fetched` and wait: the sweep starts them on the next UTC day, and the backlog's 24-hour expiry is suspended while the gate is shut;
+- the owner is emailed once a day when the cap is reached;
+- at the cap, editors run only for stories with high impact;
 - capture never pauses.
 
 ## 5. The harness (`packages/agent`)
@@ -213,6 +242,8 @@ The last content phase is always followed by the **self-check** (plan §6). Code
 | 2 | `meta/muse-spark-1.3-contributor` on OpenRouter through the gateway, high effort | Read, file, judge, write |
 | 3 | The same, low effort | Scope |
 
+The owner chose Muse for extraction on 20 Oct: on two rubrics it read as well as Haiku, Sonnet and Opus, at the lowest cost ([FINDINGS.md](FINDINGS.md) §2). The story editor's writing will be benchmarked on Muse, Haiku and Sonnet before its tier is set. The owner has Anthropic credit to put there if a Claude model writes measurably better.
+
 Each tier names its provider, and one model function routes each request to that provider's client (`routeModels`). The Anthropic client speaks the Messages API behind the same interface: thinking blocks travel as reasoning, the prefix is cached, and cost is computed from list prices because the API returns none.
 
 **Caching.** Muse is served by one provider (Meta), which caches prompts implicitly; a cached read costs 2% of fresh input. Every request carries the session's ID as `session_id`: in a probe (20 Oct) the cache hit 11 of 12 turns with it and 8 of 12 without.
@@ -224,9 +255,9 @@ Each tier names its provider, and one model function routes each request to that
 | Phase | Model gets | Model submits | Code checks and does |
 | --- | --- | --- | --- |
 | scope (tier 3) | The document as numbered sentences | In scope, and why | Out of scope: the document ends `skipped` |
-| read | Plus the roster: known entities whose names occur in the text | Mentions (roster ID or a new entity), occurrences, claims with assertions citing sentence numbers and optional quotes, relations the document states; in parts of about 40 claims, the last marked done | Sentence numbers exist; quotes occur in their sentences; IDs exist; enums hold; part_of folds into its root. Then loads candidates: events sharing entities within the time window with their claims, their stories, relations among the document's entities, and Wikidata matches for each new entity by name and by the document's own wording |
+| read | Plus the roster: known entities whose names occur in the text | Mentions (roster ID or a new entity), occurrences, claims with assertions citing sentence numbers and optional quotes, relations the document states; in parts of about 40 claims, the last marked done | Sentence numbers exist; quotes occur in their sentences; IDs exist; enums hold; part_of folds into its root. Then loads candidates: events sharing entities within the time window with their claims, their stories, relations among the document's entities, and Wikidata matches for each new entity by name and by the document's own wording, unless its one exact ledger match already holds a QID |
 | file | Plus the candidates; `search_ledger`, `read_record` (an event or a story) and `search_wikidata` for when the candidates leave it unsure | Per occurrence: attach, new event in a story, or new story. Per claim: same as, rival of, refines, or new. New entities with QIDs. Relation backing. Headline per material update. Markers | Tidies what it safely can; time and family guards; IDs in candidates or found by tools; one decision per item |
-| check | Each claim beside its sentence, with its modality, date and quantity; each decision beside what it attached to; the substantive sentences no claim cites; what code noticed (`notice-read.ts`: speech in the outlet's voice, a missing relay, a date its sentence contradicts or a report's date given to the act, a range or approximation recorded as exact, an accusation recorded as fact, something still to come with no scheduled occurrence) | Confirm, or fixes as patches | Then `Ledger.file`; a freshness conflict gets one more turn |
+| check | Each claim beside its sentence, with its modality, date and quantity; each decision beside what it attached to; the substantive sentences no claim cites; what code noticed (`notice-read.ts`: speech in the outlet's voice, a missing relay, a date its sentence contradicts or a report's date given to the act, a range or approximation recorded as exact, an accusation recorded as fact, something still to come with no scheduled occurrence) | Confirm, or fixes as patches | Then `Ledger.file`; a freshness conflict or a refused filing gets one more turn |
 
 A typical document takes four turns: scope, read, file, check. Long documents add read parts; a doubtful filing adds one round of lookups.
 
@@ -289,14 +320,14 @@ An exact QID match merges in code; anything else goes to the auditor.
 
 - No document is dropped silently. Each ends `processed`, `skipped` (with the reason) or `failed` (with a marker).
 - Sessions are Workflow instances keyed by agent, subject and revision, so starting one twice is a no-op.
-- Writes are idempotent by session and turn.
+- Writes are idempotent by key: a filing by its document, so a replayed call returns the first receipt and writes nothing.
 - A session stuck past its deadline ends `failed`.
 - A cron sweep settles stale work.
 - Prompt inputs escape `<`, `>` and `&` in source text; quotes are verified against the raw text.
 
 ## 9. Local development and trials
 
-- **Trials run locally** against a Miniflare D1 that has the real migrations applied, with real model calls. They are read call by call (owner, 19 Oct).
+- **Trials run locally** against a Miniflare D1 that has the real migrations applied, with real model calls. They are read call by call (owner, 19 Oct). Whatever a trial settles goes into [FINDINGS.md](FINDINGS.md) (owner, 20 Oct).
   - `packages/agent/scripts/trial.ts` takes captured documents from canary, runs sessions, and saves each transcript.
-  - Local writes go through the same `applyFiling` and `applyEdition` functions the DO calls.
+  - Local writes go through the same functions the DO calls: `fileDocument` (`packages/store`) now, and the editor's apply function once it is built. The reader's ports over a local D1 are `readerPorts`.
 - **Canary is frozen until cut-over.** The owner confirms the cut-over deploy, which drops the classic tables and the slot databases.

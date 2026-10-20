@@ -11,7 +11,7 @@ import type { FileSubmission } from "@world-ledger/ledger/contracts/reader";
 import { zoneOf } from "@world-ledger/ledger/local-time";
 import { z } from "zod";
 
-import type { AgentSpec } from "../session";
+import type { AgentSpec, Phase } from "../session";
 import { readTool, submitTool } from "../tools";
 import {
   checkFiling,
@@ -19,11 +19,20 @@ import {
   checkReview,
   keepUnrevised,
 } from "./checks";
+import { editRecord, finishCheck, startEditing } from "./edit-check";
+import { editSchema } from "./edits";
 import { lookUp, noteCandidates, readerMemory } from "./memory";
 import type { ReaderContext } from "./ports";
-import { FILE_RULES, READ, READER_SYSTEM, SCOPE } from "./prompt";
+import {
+  EDIT_QUESTIONS,
+  FILE_RULES,
+  READ,
+  READER_SYSTEM,
+  SCOPE,
+} from "./prompt";
 import { renderRecord } from "./record";
 import { renderCandidates, renderOpening, renderReview } from "./render";
+import { prepareRead } from "./synonyms";
 
 // The reader agent (ARCHITECTURE.md §6): scope, read, file, check. Code checks every submission;
 // the check phase's result is what goes to the Ledger writer.
@@ -46,6 +55,8 @@ const records = z.object({
 export interface ReaderSpecOptions {
   // Code's questions in the self-check (notice-read.ts).
   notices?: boolean;
+  // The self-check: one submission of patches, or edits verified by code after every call.
+  check?: "patch" | "edit";
   // Prompt texts, for trials comparing versions.
   system?: string;
   read?: string;
@@ -59,8 +70,74 @@ const noticesFor = (ctx: ReaderContext, read: ResolvedRead): string[] =>
     outlet: ctx.doc.source.name,
   });
 
+const review = (
+  ctx: ReaderContext,
+  results: Record<string, unknown>,
+  notices: boolean,
+  closing?: string
+) => {
+  const read = results.read as ResolvedRead;
+  return renderReview(
+    read,
+    results.file as FileSubmission,
+    uncitedSentences(read, ctx.sentences),
+    notices ? noticesFor(ctx, read) : [],
+    closing
+  );
+};
+
+const patchCheck = (notices: boolean): Phase<ReaderContext> => ({
+  name: "check",
+  tier: "work",
+  fresh: true,
+  enter: (ctx, results) => Promise.resolve(review(ctx, results, notices)),
+  giveUp: keepUnrevised,
+  submit: submitTool({
+    name: "submit_check",
+    description: "Confirm the record, or submit fixes.",
+    schema: checkSchema,
+    check: (input, ctx: ReaderContext, results, memory) =>
+      Promise.resolve(checkReview(input, ctx, results, memory)),
+  }),
+});
+
+const editCheck = (notices: boolean): Phase<ReaderContext> => ({
+  name: "check",
+  tier: "work",
+  fresh: true,
+  enter: (ctx, results, memory) => {
+    startEditing(results, memory);
+    return Promise.resolve(review(ctx, results, notices, EDIT_QUESTIONS));
+  },
+  read: [
+    readTool({
+      name: "edit_record",
+      description:
+        "Apply edits to your record: set a field by key and path, add a whole item, remove one, or replace a filing decision. Give every edit in one call; code checks the record again and answers.",
+      schema: editSchema,
+      run: (input, ctx: ReaderContext, memory) =>
+        Promise.resolve(editRecord(input, ctx, memory)),
+    }),
+  ],
+  giveUp: keepUnrevised,
+  submit: submitTool({
+    name: "finish_check",
+    description:
+      "End the self-check: the record as it now stands goes to the ledger.",
+    schema: z.object({
+      reason: z
+        .string()
+        .optional()
+        .describe("What you changed and why, in one sentence, if anything"),
+    }),
+    check: (input, ctx: ReaderContext, results, memory) =>
+      Promise.resolve(finishCheck(input, ctx, results, memory)),
+  }),
+});
+
 export const makeReaderSpec = ({
   notices = true,
+  check = "patch",
   system = READER_SYSTEM,
   read: readInstructions = READ,
 }: ReaderSpecOptions = {}): AgentSpec<ReaderContext> => ({
@@ -105,6 +182,7 @@ export const makeReaderSpec = ({
         description:
           "Submit a part of what the document reports; done on the last part.",
         schema: readPartSchema,
+        prepare: prepareRead,
         check: (input, ctx: ReaderContext, _results, memory) =>
           Promise.resolve(checkReadPart(input, ctx, memory)),
       }),
@@ -167,30 +245,7 @@ Decide from the candidates where you can. When they leave you unsure, look up ev
           Promise.resolve(checkFiling(input, results, memory)),
       }),
     },
-    {
-      name: "check",
-      tier: "work",
-      fresh: true,
-      enter: (ctx, results) => {
-        const read = results.read as ResolvedRead;
-        return Promise.resolve(
-          renderReview(
-            read,
-            results.file as FileSubmission,
-            uncitedSentences(read, ctx.sentences),
-            notices ? noticesFor(ctx, read) : []
-          )
-        );
-      },
-      giveUp: keepUnrevised,
-      submit: submitTool({
-        name: "submit_check",
-        description: "Confirm the record, or submit fixes.",
-        schema: checkSchema,
-        check: (input, ctx: ReaderContext, results, memory) =>
-          Promise.resolve(checkReview(input, ctx, results, memory)),
-      }),
-    },
+    check === "edit" ? editCheck(notices) : patchCheck(notices),
   ],
 });
 

@@ -1,0 +1,158 @@
+import { localD1 } from "@world-ledger/db/local";
+import type { LocalD1 } from "@world-ledger/db/local";
+import { document, source } from "@world-ledger/db/schema/ingest";
+import { agentSession, agentTurn } from "@world-ledger/db/schema/ledger";
+import { setLiveProcessing } from "@world-ledger/db/settings";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { alertBudgetSpent, readingGate } from "../src/reader/gate";
+import { findUnreadDocuments } from "../src/reader/start";
+
+// Whether new reader sessions start: a model key, the owner's switch, and the day's budget.
+
+let local: LocalD1;
+let sent: { to: string; subject: string }[];
+let failSend = false;
+
+const env = (budget = "1") =>
+  ({
+    OPENROUTER_API_KEY: "key",
+    DAILY_BUDGET_USD: budget,
+    OWNER_EMAIL: "owner@example.org",
+    DIGEST_SENDER: "digest@example.org",
+    EMAIL: {
+      send: (message: { to: string; subject: string }) => {
+        if (failSend) {
+          return Promise.reject(new Error("mail is down"));
+        }
+        sent.push({ to: message.to, subject: message.subject });
+        return Promise.resolve();
+      },
+    },
+  }) as unknown as Env;
+
+const spend = async (costUsd: number, at: Date) => {
+  await local.db
+    .insert(agentSession)
+    .values({
+      id: "ses_1",
+      agent: "reader",
+      subjectKind: "document",
+      subjectId: "doc",
+    })
+    .onConflictDoNothing();
+  const n = Math.floor(at.getTime() / 1000);
+  await local.db.insert(agentTurn).values({
+    sessionId: "ses_1",
+    n,
+    phase: "read",
+    model: "m",
+    inputTokens: 0,
+    cachedTokens: 0,
+    outputTokens: 0,
+    reasoningTokens: 0,
+    costUsd,
+    latencyMs: 0,
+    outcome: "accepted",
+    createdAt: at,
+  });
+};
+
+beforeEach(async () => {
+  local = await localD1();
+  sent = [];
+  failSend = false;
+});
+
+afterEach(async () => {
+  await local.dispose();
+});
+
+describe("the reading gate", () => {
+  it("stays shut without a model key or the owner's switch", async () => {
+    const keyless = { ...env(), OPENROUTER_API_KEY: "" } as unknown as Env;
+    expect(await readingGate(keyless, local.db)).toMatchObject({
+      open: false,
+      reason: "no model key",
+    });
+    expect(await readingGate(env(), local.db)).toMatchObject({
+      open: false,
+      reason: "live processing is off",
+    });
+    await setLiveProcessing(local.db, true);
+    expect(await readingGate(env(), local.db)).toMatchObject({ open: true });
+  });
+
+  it("shuts when the day's turns reach the cap, and opens the next UTC day", async () => {
+    await setLiveProcessing(local.db, true);
+    const now = new Date("2026-10-20T15:00:00Z");
+    await spend(0.6, new Date("2026-10-20T09:00:00Z"));
+    expect(await readingGate(env(), local.db, now)).toMatchObject({
+      open: true,
+    });
+    await spend(0.4, new Date("2026-10-20T14:00:00Z"));
+    const shut = await readingGate(env(), local.db, now);
+    expect(shut).toMatchObject({
+      open: false,
+      reason: "daily budget spent",
+      budget: { spent: 1, cap: 1, day: "2026-10-20" },
+    });
+    expect(
+      await readingGate(env(), local.db, new Date("2026-10-21T00:00:01Z"))
+    ).toMatchObject({ open: true });
+  });
+
+  it("tells the owner once a day, and again if the first mail failed", async () => {
+    const budget = { cap: 1, spent: 1.2, day: "2026-10-20", reached: true };
+    failSend = true;
+    await alertBudgetSpent(env(), local.db, budget);
+    expect(sent).toEqual([]);
+    failSend = false;
+    await alertBudgetSpent(env(), local.db, budget);
+    await alertBudgetSpent(env(), local.db, budget);
+    expect(sent).toEqual([
+      {
+        to: "owner@example.org",
+        subject: "Daily budget spent: $1.20 of $1.00",
+      },
+    ]);
+  });
+});
+
+describe("the reader sweep", () => {
+  it("starts documents left fetched, oldest first, captured since live processing began", async () => {
+    await local.db.insert(source).values({
+      id: "s",
+      name: "s",
+      homepage: "https://s.example",
+      kind: "outlet",
+      originGroup: "s",
+      bloc: "west",
+      country: "GB",
+      language: "en",
+      feeds: [],
+    });
+    const fetched = (
+      id: string,
+      at: string,
+      status: "fetched" | "processing" = "fetched"
+    ) =>
+      local.db.insert(document).values({
+        id,
+        sourceId: "s",
+        url: `https://s.example/${id}`,
+        fingerprint: id,
+        status,
+        fetchedAt: new Date(at),
+      });
+    await fetched("before-live", "2026-10-19T08:00:00Z");
+    await fetched("waited", "2026-10-20T09:00:00Z");
+    await fetched("older", "2026-10-20T08:30:00Z");
+    await fetched("reading", "2026-10-20T08:00:00Z", "processing");
+    await fetched("just-captured", "2026-10-20T11:55:00Z");
+    const now = new Date("2026-10-20T12:00:00Z");
+    expect(
+      await findUnreadDocuments(local.db, new Date("2026-10-20T00:00:00Z"), now)
+    ).toEqual(["older", "waited"]);
+  });
+});

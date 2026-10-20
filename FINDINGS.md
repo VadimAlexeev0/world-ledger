@@ -1,0 +1,138 @@
+# What trials have shown
+
+Measurements from trials and benchmarks, kept so the next change starts from evidence rather than memory. [ARCHITECTURE.md](ARCHITECTURE.md) says how the system is built; this file says what was measured and what it settled. Each finding gives its date and where its data lives. Add to it whenever a trial settles something, and correct it when a later trial overturns it.
+
+---
+
+## 1. How the reader is measured
+
+- **The rig** is `packages/agent/bench/`.
+  - `run.ts` runs variants of the reader on one corpus document, judges the records, and reports.
+  - `variants.ts` holds the variants. Each changes one thing from `base`, so a difference has one cause.
+  - `judge.ts` has Opus 5.5 (tier 1) grade a record against a rubric.
+  - Sessions and judgements are saved under `packages/agent/.local/bench/<round>/`, which is local and not committed.
+- **Rubrics** are a document plus checkpoints, each a fact the record must get right in content, attribution, modality and time.
+  - `mada-masr-troops.json`: 28 checkpoints on Mada Masr's 18 Oct report on the troop vote. It has 67 sentences.
+  - `kyiv-roundup.json`: 25 checkpoints on a Kyiv Independent live-blog round-up. It is the holdout, and no prompt was tuned on it.
+- **Score:** the share of checkpoints earned (a partial earns half), less 3 points for each major error and 1 for each minor one. A judgement costs Opus $0.08–0.15.
+- **Noise sets what counts as a finding.**
+  - The same record judged twice differs by about 3 points. Two runs of one variant differ by 5–9.
+  - Compare means of three or more runs. A gap under about 5 points is not a finding.
+- **The judge misses errors (20 Oct).** Three sentences were checked by hand across eight runs:
+  - The judge failed to count 5 of 15 real errors.
+  - It missed more of Muse's errors (3 of 6) than Haiku's (1 of 6). Half of Muse's lead over Haiku in that round came from errors the judge didn't count.
+  - Anything code can check, such as a date's precision, a claim's modality or who asserts it, should be scored by code against the rubric, not by the judge.
+- **A rubric can disagree with the prompt.**
+  - The Mada Masr rubric wants Sisi's request "attributed to Sisi".
+  - Prompt rule 26 has the outlet narrate the act ("Sisi asked lawmakers…") and the speaker assert its content.
+  - Runs that followed the rule lost points. Settle such a conflict in the rubric or the rule before reading a score.
+- **Not yet measured:**
+  - filing into a populated ledger, since every run so far used an empty ledger and every decision was "new";
+  - the story editor's writing.
+
+## 2. Reader models
+
+All on the Mada Masr rubric with prompt reader-4 and the current harness, 20 Oct:
+
+| Model | Runs | Mean | Range | Cost per document | Time |
+| --- | --- | --- | --- | --- | --- |
+| Muse, high effort | 3 | 91.3 | 90–93 | $0.025–0.033 | ~6 min |
+| Haiku 5.5, low effort | 3 | 87.7 | 84–94 | $0.038–0.047 | ~3.5 min |
+| Sonnet 5.5, medium effort | 1 | 91 | — | $0.26 | 69 s |
+| Opus 5.5, medium effort | 1 | 92 | — | $1.06 | 4 min |
+
+On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt and harness (20 Oct):
+
+| Model | Runs | Mean | Range | Cost per document | Time |
+| --- | --- | --- | --- | --- | --- |
+| Muse, high effort | 3 | 80.3 | 78–83 | $0.020–0.033 | 6–7.5 min |
+| Haiku 5.5, low effort | 3 | 79.0 | 73–87 | $0.029–0.037 | ~3 min |
+| Sonnet 5.5, medium effort | 2 | 81 | 76–86 | $0.32–0.37 | ~1.5 min |
+
+- **The holdout confirms the tie, about 11 points lower.**
+  - All three models are again within noise.
+  - Every model scores about 11 points below its Mada Masr score. Part of the reader-4 prompt is fitted to the article it was tuned on, or round-ups are harder; probably both.
+  - The commonest errors are the same kinds as on Mada Masr in every model: misattribution and speech put in the outlet's voice.
+  - Every model failed the checkpoint for Beglov's confirmation in all 8 runs. The rubric wants a confirmation recorded as a stance on the attack, not as a separate fact. Prompt rule 29 is not working.
+  - Muse made no malformed tool calls on this document.
+- **The owner chose Muse for extraction (20 Oct)** on this evidence: as good as any reader measured, and the cheapest.
+- **A stronger model does not read better on this rubric.**
+  - All four are within noise of each other.
+  - Opus missed nothing the document reported. Sonnet dropped four background items.
+- **Each model has its own blind spots, and the counts come out even.**
+  - Muse recorded Raei's warning of "grave danger" as a threat in 3 of 3 runs. It is a forecast.
+  - Haiku put the sources' explanation of a word ("a gesture of Egyptian support") in the outlet's voice in 3 of 3 runs.
+  - Every model mostly cut the Axios report's stated date (10 September) to the month.
+  - On these three sentences, Muse and Haiku each erred 6 times in 9, Sonnet 0 in 3 and Opus 2 in 3.
+- **The errors left need prompt and code fixes, not a bigger model.** They are of the same kinds in every model:
+  - a source's explanation continued into the next clause, put in the outlet's voice;
+  - a report's date cut to the month;
+  - a conditional forecast written as fact.
+- **Muse is the cheapest and the slowest.**
+  - Its tool calls were malformed in every round-5 session on Mada Masr: stringified arrays, stray brackets, empty arguments, missing fields. It made none on the round-up.
+  - The harness repairs or rejects them, and every session finished.
+- **Haiku 5.5 effort (round 3, older harness):** medium 86.3, high 84 at about $0.25 a document, low 81. High effort is not worth it.
+- **Prompt history on Muse:**
+  - first baseline 77;
+  - reader-1 87.5, reader-2 82.5 and reader-3 89.5–92 (rounds 1–4);
+  - reader-4 91.3.
+  - Reader-4 lifted Haiku low from 82.7 to 87.7. Its new rules were speech against acts, spokesperson relays and conditions kept.
+
+## 3. The harness
+
+- **The self-check adds about 2 points:** 87 without it, 89.5 with it (round 2).
+- **Code notices help only when they are precise.** A date notice that fired on a date the model had rightly inferred cost points, until notices were limited to dates that fell back to the publication day.
+- **Lookups take lists.** Muse makes one tool call per turn, so a tool that takes one query costs a turn per query.
+- **Malformed tool calls are repaired, not refused:**
+  - lenient parsing with bracket repair;
+  - safe corrections such as defaults, tidying and modality synonyms.
+  - Structured output, alone or with OpenRouter's response-healing plugin, made Muse worse.
+- **Anthropic needs a fixed prefix.**
+  - With a different tool set per phase, or a different effort between requests, the cache read stayed at 0.
+  - One tool set for every phase and one effort per session fixed it.
+- **Haiku 5.5 is priced by prompt length.** Past 100k prompt tokens (cache reads and writes included), the whole request costs five times as much. Phases that start fresh from the opening keep the reader under that.
+- **Strict structured output on Anthropic doesn't fit our schemas.** Its limits are 24 optional fields and 16 unions, and it has no minimum or maximum.
+- **`session_id` on Muse requests:** the cache hit 11 of 12 turns with it and 8 of 12 without (probe, 20 Oct).
+
+## 4. The write path
+
+- **Wikidata requests per document (20 Oct).** Counted by code on the three store fixtures (`packages/store/test/fixtures/`), with a client that counts instead of calling Wikidata.
+  - For each entity the roster lacks, candidates ask Wikidata by its name, and again by the document's own wording when that differs.
+  - The client spaces requests 1.1 s apart, as Wikidata asks, so every request adds about a second before the file turn can start.
+
+  | Fixture | Entities | Requests, empty ledger | Requests, ledger already holding them |
+  | --- | --- | --- | --- |
+  | anadolu-haiku | 12 | 16 (about 18 s) | 6 |
+  | mada-masr-haiku | 33 | 42 (about 46 s) | 12 |
+  | mada-masr-muse | 55 | 79 (about 87 s) | 23 |
+  - In an empty ledger, a long document waits about a minute and a half on Wikidata.
+  - Skipping an entity whose one exact ledger match already holds a QID cuts the requests by 62–71% once the ledger knows the entities (decided 20 Oct).
+  - The last column is a worst case, with every name missed by the roster. Normally the roster finds known names in the text, and they need no lookup at all.
+
+- **Wikidata's limits (read 20 Oct from Wikimedia's pages).** Reads are free and need no key. The limits are new in 2026, counted per minute, and may change:
+  - **A bot with a compliant User-Agent** gets 200 requests a minute. The count is keyed on the contact in the User-Agent, not on the IP. A compliant User-Agent names the bot and gives a website, an email or a wiki user, e.g. `WorldLedgerBot/0.1 (https://worldledger.co.uk)`.
+  - **Without one**, the limit is 10 a minute per IP. On Cloudflare that IP is shared with every other customer.
+  - **Logging in** helps only for an established editor (an account over 7 days old with more than 1,000 edits: 2,000 a minute) or a bot-flagged account (exempt, approved by the community).
+  - **The robot policy** asks an unauthenticated client to send one request at a time and stay under 5 a second, and to honour a 429's or 503's Retry-After, or wait at least 5 seconds without one.
+  - Sources:
+    - [Wikimedia APIs/Rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits)
+    - [API:Etiquette](https://www.mediawiki.org/wiki/API:Etiquette)
+    - [Robot policy](https://wikitech.wikimedia.org/wiki/Robot_policy)
+    - [User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy)
+- **So every session asks through one gate (20 Oct).** Without it, concurrent sessions spacing their own requests would add up to several clients at once.
+  - The `WikidataGate` Durable Object sends one request at a time, at most 150 a minute.
+  - It pauses for as long as a 429 or 503 asks, and keeps each answer for 30 days.
+- **Not yet measured:**
+  - how often the gate's cache answers, in production;
+  - the same counts with real roster results, on the corpus documents;
+  - how often the writer refuses a filing (a conflict or a gone reference), which needs concurrent sessions;
+  - D1 latency of a filing batch: local timings on Miniflare don't predict it.
+
+## 5. Open questions
+
+- **Does a populated ledger help, and does it matter which model filled it?** The owner asked on 20 Oct. The trial:
+  - fill a local ledger with the eight other corpus documents on the Egypt–Saudi story;
+  - file the Mada Masr document into an empty ledger, one filled by Muse, and one filled by Sonnet;
+  - have the judge grade the filing: right joins, duplicates, wrong merges and entity matches.
+  - The store's writer and local ports are ready for it: `readerPorts` and `fileDocument` in `packages/store` run on a local D1 (`localD1()`). The owner chooses how many documents to seed only if the trial shows seeding helps.
+- **Where a stronger model pays.** The reader shows no gain. Filing and the story editor's writing are untested and are the likeliest places.
