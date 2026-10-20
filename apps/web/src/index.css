@@ -1,4 +1,5 @@
 @import "@world-ledger/ui/globals.css";
+@import "./reader/reader.css";
 
 /* Ink on paper: warm newsprint in light mode, lamp-lit ink in dark mode. */
 :root {

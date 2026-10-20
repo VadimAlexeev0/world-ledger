@@ -1,0 +1,150 @@
+# How World Ledger writes
+
+The house style for everything an agent writes for readers: story titles and standfirsts, statements, event headlines, feed headlines, widget captions, dispute questions, entity profiles and analysis. Prompts for the story editor, entity editor, reader and auditor draw on this file; when a rule changes, change it here first.
+
+Each rule carries its reason and, where it came from a failure, the failure. A model applies a rule well when it knows why the rule exists, so prompts should keep the reasons.
+
+## 1. The bargain with the reader
+
+- **Prose is the narrative layer over the record.** The record (claims, who asserts them, how far they hold) is code's job. Prose tells the reader what happened and what it means, in as few words as that takes.
+- **The interface carries verification, so prose doesn't hedge.** Every sentence cites claims; the page marks a sentence that is disputed, not yet corroborated or doubtful. A writer who also hedges in words says it twice and makes the established sentences read as unsure.
+- **Pleasant to read** (owner, 20 Oct 2026): short sentences, concrete verbs, no throat-clearing, no wasted words.
+- **The page shows the detail.** Figures, sequences, positions and quotes have widgets. Prose doesn't narrate what a widget shows; it says what the widget can't, such as why it matters or what changed.
+
+## 2. Wording
+
+- **Keep the sources' own terms. Never neutralise.** A source's loaded or disputed term is never swapped for a softer one. The owner rejected neutral rewording as "artificial white washing" (18 Oct 2026, extract-2 → extract-3). Sanitising hides who framed what.
+- **A party's label stays theirs.** Put it in quotation marks beside the party's name: _Houthi media say 'Saudi enemy' strikes killed 12 in Yemen_. Never use it in the ledger's own voice.
+- **Quotations are verbatim.** A translation is marked as one, and the original is one tap away.
+- **Attribute every evaluation, intention, threat, prediction and allegation** to whoever made it.
+- **State established claims plainly, as what happened**: _Israel votes on 27 October_, never _three outlets report that Israel votes on 27 October_ (narrate-8). Anything not established is told as what its asserters say: _Kyiv says…_, _the Houthi-run health ministry says…_. Naming the party is information, not hedging.
+- **Name the party, not the outlet.** When a party's words reach us through an outlet, name the party: _Merz said_, never _Anadolu Agency reported, and Merz said_. Name an outlet only when the account is its own reporting. Use at most two names in one attribution; the reader can open the claim for the rest.
+- **Banned:** _reportedly_, _allegedly_, _it remains unclear_, _multiple outlets_, _according to reports_, and any verdict on verification (_this is unverified_, _these points rest on one side's word alone_). The marks carry that.
+- **Never write about the ledger.** Don't mention trust labels, assessment, or counts of sources or claims. narrate-1 once wrote _all claims are currently unassessed_ into a summary (05d1f8a).
+- **Spell names as the entity registry does**, the same way throughout, even where the claims spell them several ways. A later mention may use the short form a news report would (_Sisi_, _Netanyahu_).
+- **Write dates as a news report would** (_on 14 March_, _in early March_), and only where the reader needs them. Never use ISO dates or _week of_. Keep dates out of titles unless the date is the news.
+
+## 3. Shapes
+
+**Story title**
+
+- A specific headline: actor, action and, where it matters, place. Present tense; about 10 words at most.
+- When the story rests on one party's account, the title names that party.
+- It never names an independent outlet, at its start or its end. Canary produced _"…, Anadolu Agency reports"_ (2c2bad9, 27e8ac8).
+- It names the development, not the coverage. A headline about a report gives way to the report's top new claim (714d2ec).
+
+**Standfirst**
+
+- Two sentences, at most about 60 words.
+- The first leads with the newest material development, attribution after it: _Companies have pledged more than €800 billion for investment in Germany by 2028, Merz said_. Never open _Anadolu Agency reports that…_ (20e5ff1).
+- The second gives the stakes or the open question.
+- It doesn't repeat the title; it adds to it.
+- No sentence about what a report doesn't say (_the report does not specify the terms_). Unknowns go to what's next or open questions.
+
+**Statements ("What we know")**
+
+- At most six, one sentence each, the most important first.
+- The first statements rest on central claims: the ones reports led with.
+- Leave supporting detail to the claims, which the reader can open.
+
+**Event headlines** (timeline and event sections)
+
+- About 8 words, present tense, one development each: _Sisi asks parliament to authorise the defence of Saudi Arabia_.
+- One occasion is one occurrence: a press briefing is one event whose points are claims, not nine events (2c2bad9).
+
+**Feed headlines**
+
+- State the development itself, not the fact that something was reported.
+- A trust change is news only on a claim central to its event (601f604).
+
+**Dispute questions** (rival accounts)
+
+- The question each side's claim answers, phrased so neither answer is presumed: _Was there an energy ceasefire?_, _How many died at Riyadh airport?_, _Is Iran behind the escalation?_
+- Each side is given in its own words, with the party named.
+
+**Captions**
+
+- A short label or the question the widget answers: _Where accounts differ_, _The toll, and who gives it_, _Where the strikes landed, 10–20 October_.
+- A figure's label names the measure in a few words; code supplies the number, its bound and who gives it.
+
+**Analysis**
+
+- Its own labelled block, never mixed into factual prose. Two to four sentences of realist analysis of what the story means for the parties' power and security, or none when there is no strategic dimension.
+- Titles, standfirsts and statements stay literal and attributed.
+
+**Entity profile**
+
+- What the entity is and why it is in the news now, in two or three sentences.
+- Wikidata supplies the facts that don't change. The profile adds the present.
+
+## 4. Sentences and marks
+
+- **One standing per sentence.** A sentence takes the weakest standing among the claims it cites, so joining an established fact to a disputed figure marks the whole sentence disputed. Split them: _The coalition lost two officers in Najran._ and _The Houthi-run health ministry says 536 people have been killed or injured._
+- **Cite exactly what the sentence says.** Each sentence cites the claims it rests on and no others; a cited claim that only supports background makes the mark misleading.
+- **Link a name on its first mention in a section,** not every mention. Repeated links clutter the page (UI review, 20 Oct 2026). Code validates every link.
+- **Successive days are developments, not conflicts.** Say claims compete only when they are rival accounts of the same happening at the same time.
+
+## 5. The self-check turn
+
+Every content-writing agent ends with a review turn, after its submission passes validation. Each sentence comes back beside the claims it cites, with their standings and who asserts them. The writer keeps or revises each sentence, and a revision records the reason and the earlier wording, which readers can see.
+
+The failures it exists to catch, all from writing the first fixture stories:
+
+| Failure | Before | Why it was wrong |
+| --- | --- | --- |
+| A verb stronger than the claim | _…parliament refused to vote until it knew what the army would do._ | Mada Masr reports a postponed vote, not a refusal. |
+| One party's figure stated as fact | _The escalation has killed or injured 536 people in Yemen…_ | The toll rests on the Houthi-run health ministry alone. |
+| A presupposition the sources dispute | _A day later Ukraine broke Trump's energy ceasefire…_ | The sources say neither side agreed to a ceasefire, so there was none to break. |
+
+Questions for the turn:
+
+1. Does each verb match the cited claim's verb (postponed, not refused; asked, not ordered; says, not shows)?
+2. Does any sentence presuppose something the claims dispute, such as a ceasefire, a cause or an intention?
+3. Is a figure given by one party stated as fact?
+4. Does any sentence join claims of different standings?
+5. Is anything named as an outlet's that was a party's, or the reverse?
+6. Is any loaded term used in the ledger's own voice?
+7. Could a word go without losing meaning?
+
+## 6. Writing for small models
+
+These apply when the writer is a smaller model, such as Muse at low effort:
+
+- Give each rule with its reason and one good and one bad example. Small models copy examples closely, so the examples must be right in every detail.
+- Prefer a positive instruction (_lead with what happened_) over a ban, and keep bans for the few words in the banned list.
+- Put the record and the existing prose first, and the instructions and output schema last.
+- Ask for sentences with citations as structured output. Code joins, links and marks them, so the model never formats markup it could get wrong.
+- Keep the self-check turn. It catches most overstatements at the cost of one short turn.
+
+## 7. Fit
+
+Text is drawn in fixed spaces: tiles have fixed heights, cards clamp, and peeks are 360px wide (DESIGN.md §5). A line that overflows is cut with an ellipsis, so the reader loses its end, which is usually where the point is. **Write to fit the smallest place the text appears.** Don't count on the clamp.
+
+The budgets come from the desktop tile widths at Inter's average character width:
+
+- a small tile holds about 30 characters of label per line;
+- a medium tile holds about 45 characters of title per line, or 64 of body text;
+- a story card holds about 45 characters of title per line.
+
+On phones, text wraps to more lines in the same height, so the budgets carry some slack for that.
+
+| Text | Budget | Where it is tightest |
+| --- | --- | --- |
+| Story title | About 10 words, at most 70 characters | Story card: 2 lines of title |
+| Standfirst | 2 sentences, at most about 60 words; the first can stand alone in 30 words | Card and peek show the first sentence only |
+| Statement | One sentence, at most about 35 words | — |
+| Event headline | About 8 words, at most 60 characters | Wide timeline tile: 3 short lines per step |
+| Feed headline | At most 80 characters | Feed row: 2 lines |
+| Claim proposition | One sentence, at most about 25 words | Dispute tile: 3 lines per side |
+| Dispute question | At most 60 characters | Medium tile: 2 lines of title |
+| Tile caption | 2–5 words, at most 30 characters | Small tile: one line of label |
+| Figure label | At most 40 characters | Small tile: 2 lines under the number |
+| What's next label | At most 50 characters | Small tile: the next date's label |
+| Quote (choice of span) | Medium tile: about 200 characters; large: about 320 | Choose a sentence that stands alone; never trim the source's words to fit |
+| Entity profile | 2–3 sentences, at most about 70 words | Peek: 2 lines of it |
+| Topic arc summary | 2–3 sentences, at most about 70 words | — |
+| Analysis | 2–4 sentences, at most about 100 words | — |
+| Revision reason | At most 12 words | Peek footer |
+
+- **Code checks the budgets the way it checks citations.** Text over budget goes back to the writer with the budget and the place it must fit. A quote is never shortened by code or model; the editor picks a shorter span or a larger tile.
+- **Front-load meaning.** Clamped or not, the first five words are read most. Put the actor and the action there.

@@ -1,0 +1,635 @@
+# World Ledger: product and agent loop plan
+
+Draft v2 for the owner's confirmation, 20 Oct 2026. Branch `lean-loop`, cut from `agentic` 20e5ff1.
+
+This plan rethinks the product from first principles; nothing earlier is treated as fixed.
+
+- It replaces §4–§6 of `AGENTIC-PLAN.md`. The versions, OpenRouter provider and rate governor stay, since they're built.
+- It replaces BASELINE §7.6, the reading experience.
+
+✔ marks decisions the owner confirmed in conversation on 20 Oct. Once the plan is confirmed, they go into `BASELINE.md` as D37 onward.
+
+---
+
+## 1. Vision
+
+**World news supercharged by AI**: an endless web of stories, events, entities and the relations between them, every piece drawn from source documents.
+
+- **Fidelity first** ✔. The "Bloomberg terminal" means the quality and precision of the data, not its look. Every statement shows its verification state and sources. Every figure shows who gives it.
+- **Reading is a delight** ✔.
+  - Plain, dense prose with no hedging.
+  - Visuals that explain a story at a glance, in the manner of a high-budget explainer studio but without the bombast.
+  - Everything static and readable at once.
+- **Fully autonomous** ✔.
+  - The model adds claims, details, relations and markers without approval.
+  - The owner hides or deletes, rarely.
+  - The owner approves the auditor's risky edits.
+- **What the model may add** ✔:
+  - only what captured documents or Wikidata establish;
+  - its own knowledge is used to find and connect things, never stated as fact;
+  - analysis is labelled and kept apart.
+
+These stay:
+
+- sources and scope (D15);
+- literal claims that keep the source's wording;
+- trust labels derived by rules from judged dimensions (D8);
+- the offensive-realist lens for analysis (D9);
+- 5–10 minutes from fetch to feed (D17) ✔;
+- append-only history (D3).
+
+## 2. First principles
+
+**What a reader needs, in order:**
+
+1. **What matters now?** Home.
+2. **What happened, and how sure is it?** The story page.
+3. **Who's involved, and how are they connected?** Entity pages and the graph.
+4. **How does it fit the bigger picture?** Topic pages.
+5. **Can I trust this exact sentence?** Marks and evidence.
+6. **Let me keep going.** Every name is a doorway into the web.
+
+**What only a model can do:**
+
+- understand a document;
+- identify what the ledger already holds;
+- judge how established a claim is and what each party gains;
+- connect events and entities;
+- write;
+- choose how to present a story.
+
+Code does everything else.
+
+**Every addition cites its basis, and code checks the citation.** A citation is:
+
+- a document sentence (`s14`, optionally with a quote inside it);
+- a ledger record (`cl_…`, `ev_…`, `st_…`, `en_…`);
+- or a Wikidata fact (`Q…/P…`).
+
+An uncited addition goes back to the model with the reason. The model gets freedom; code keeps the grounding.
+
+**What things cost:**
+
+- **Input is cheap and cached** ($0.002 per million cached tokens on Muse), so prompts carry generous reference material.
+- **Output is dear,** so the model cites IDs, writes only what's new, and code computes everything derivable: figures, labels, sources, coordinates.
+- **Thinking is the largest cost.** It made up 60–85% of output on canary. Clear numbered rules and code-side checks reduce how much deliberation a task needs.
+
+## 3. The reader experience
+
+### 3.1 The shape of the ledger ✔
+
+| Unit | What it is | Example | Who writes it |
+| --- | --- | --- | --- |
+| **Topic** | A long arc, followed for months | The Russia–Ukraine war | Story editor assigns; code assembles |
+| **Story** | A developing situation: the unit readers follow | Russian strikes on Ukraine's power grid | **Story editor** |
+| **Event** | One happening: the unit claims attach to | Tuesday's strike on the Burshtyn plant | Reader files; story editor polishes |
+| **Claim** | One checkable proposition, with assertions by parties | "The strike cut power to 40,000 homes" | Reader |
+| **Entity** | A person, organisation, state, armed group, place or instrument | Ukrenergo | Entity editor |
+| **Relation** | Entity → entity, typed, time-bounded, backed by claims | Iran —backs→ Houthis (2015–) | Reader proposes; entity editor maintains |
+
+Stories link to stories (follows, caused by, response to…). Events keep their typed links. Topics hold stories.
+
+### 3.2 Home ✔
+
+From the top (layout in [DESIGN.md](DESIGN.md) §5.2):
+
+1. **Today:** the date, and when the ledger last changed.
+2. **The lead story:** its title, standfirst and latest development, beside a large cover tile.
+3. **Four story cards,** two across. Each shows:
+   - a cover tile;
+   - the title;
+   - its first line;
+   - its latest development;
+   - coverage in words, plus the disputed count if there is one.
+4. **More stories:** a two-column list of headlines, each with its latest line.
+5. **Latest**, beside **Coming up**:
+   - **Latest** is the live feed of every material update. Each entry has a headline that states the change ("toll rises to 19", "Kyiv denies"), its story, and the kind of change: new, development, corroborated, contested or correction.
+   - A story's updates within six hours group into one moment. New corroborations are counted, not listed.
+   - Twelve moments show, then "Show earlier".
+   - **Coming up** lists scheduled happenings by date, each linked to its story.
+
+Code ranks stories by impact, how fast independent reporting is growing, how far trust is moving and how recent they are, with a guard so one topic can't fill the list. The first five are top stories, and the first of those is the lead.
+
+### 3.3 Story page ✔
+
+**The header, always present, for fidelity:**
+
+- a way back, the topic and the status;
+- the title;
+- a standfirst of 2–3 sentences, in plain prose with marks;
+- a meta line: when it last changed, coverage in words, disputed points, and "Open in graph".
+
+**The glance grid:**
+
+- the story's visual blocks as tiles (§3.9), packed with no holes;
+- each tile opens its block in full in a sheet.
+
+**The story editor composes the blocks.**
+
+- It starts from a **template** and may reorder, swap or drop blocks for this story, so stories can open differently: a map first, a figure first, a quote first.
+- Its order is the order of importance. The packer keeps that order as far as the grid allows.
+
+| Template | Default order |
+| --- | --- |
+| Armed conflict | Lead: key figures or map → timeline → rival accounts → figures over time → actors → what's next |
+| Diplomacy and talks | Lead: actors or quotes → rival accounts (positions) → timeline → what's next |
+| Election or vote | Lead: key figures → timeline → actors → what's next |
+| Disaster or outbreak | Lead: map + key figures → figures over time → timeline → responses |
+| Economy, sanctions, trade | Lead: figures over time → key figures → actors → what's next |
+| Statement or dispute | Lead: rival accounts or quotes → timeline → actors |
+| Courts and investigations | Lead: timeline → quotes → what's next |
+| Science, technology, health | Lead: key figures or quotes → timeline → what's next |
+
+**Reading parts follow the grid,** each with its label in a left column:
+
+- **Statement blocks** under the editor's own titles ("What happened", "What each side says"). They are plain sentences with marks.
+- **Event by event** ✔, newest first, with earlier events folded.
+  - Each event is an anchored section with its headline, time and place, key claims, figures and quotes, and can be linked directly.
+  - There are no separate event pages.
+- **Analysis:** the realist reading of what the story means for the parties' power and security. It's labelled as interpretation and folded.
+- **How this was checked:** how many sentences the self-check reread, and each revision with its reason and earlier wording.
+- **Connected stories,** with how each connects (follows, caused by, response to).
+
+Who is reporting, by region and bloc, and who is silent, is the coverage tile and its sheet.
+
+### 3.4 Entity page ✔
+
+- **Profile:**
+  - a Wikidata image (portrait, flag, logo);
+  - a one-line description;
+  - key Wikidata facts (office, country, founded);
+  - a short profile from claims.
+- **Now:** the stories it's in at present.
+- **Relations:** an actor network with typed, dated edges, each opening to the claims behind it.
+- **Timeline:** its events over time.
+- **Track record** ✔, for parties that make claims:
+  - how its claims fared, counted by standing, with the claims behind each number one tap away;
+  - a note on method: only claims the ledger has judged, and what the counts do and don't mean.
+
+**On the page:**
+
+- a header with the face, name and Wikidata line;
+- tiles for relations, in the news and track record, plus a timeline tile (to build);
+- reading parts: profile, relations written as sentences, and appearances.
+
+### 3.5 Topic page
+
+A long arc, assembled by code from its stories; the layout is in [DESIGN.md](DESIGN.md) §5.2.
+
+**Header:**
+
+- the title;
+- a short arc summary with marks;
+- status;
+- when it last changed.
+
+The arc summary comes from the story editor of the story that last changed the topic materially.
+
+**Glance grid:**
+
+- **Arc:** the topic's stories on one timeline, as a W tile with each story's span;
+- **Figures over time:** topic-level series, such as a running toll, merged across stories by measure and party;
+- **Key actors:** the network of the entities that recur across its stories;
+- **Who's reporting:** coverage across all its stories.
+
+**Reading parts:**
+
+- **Stories:** cards, ordered by the same ranking as home, with ended stories folded;
+- **Latest:** the topic's recent moments, in the same form as the home feed.
+
+**New assembler work:**
+
+- `topic(id)` in `packages/reader`;
+- an `arc` tile kind (W, XL);
+- merging series across stories.
+
+### 3.6 Marks and evidence ✔
+
+- **Every sentence of prose carries a mark, and only the exceptions show it at rest** (UI review, 20 Oct). A disputed, not-yet-corroborated or doubtful sentence ends with its standing glyph. An established sentence shows a quiet dot only while the reader points at it. Glance views (tiles, timelines, cards) flag only disputed and doubtful, since most fresh news is not yet corroborated.
+- **Opening a mark shows:**
+  - the claims the sentence rests on;
+  - who asserts and who denies each;
+  - the **cited sentence verbatim** (translated when needed), with outlet, bloc and a link to the original article. Never the full captured text.
+- **Why a claim has its label:** the judged dimensions and rationale, one more tap away.
+
+### 3.7 Moving through the web ✔
+
+- **Peek, then dive** ([DESIGN.md](DESIGN.md) §4.2):
+  - any name, story, event, claim or marked sentence opens a preview card in place after a short rest;
+  - pressing the name goes to its page;
+  - on touch, the first tap peeks in a bottom sheet and the second goes.
+- **Tiles open sheets.** A sheet shows the whole block, with every item and its evidence.
+- **A back link, not a trail.** One link steps back along the session's path and is named for where it leads. The earlier visible trail was dropped as noise.
+- **Layout:**
+  - a single reading column;
+  - on wide screens, part labels sit in a left column beside a 42.5rem text column;
+  - there is no context rail, because peeks and sheets carry context on demand.
+- **Graph explorer** ✔:
+  - "Open in graph" from any story or entity, centred on it;
+  - reach of 1–3 steps;
+  - filter by standing ✔, and by relation type (to build);
+  - scrub through time, since relations have dates (to build).
+- **Search:** ⌘K across stories, entities and claims, plus a full results page (to build).
+
+### 3.8 Writing contract ✔
+
+The full house style, with reasons and the failures behind each rule, is [WRITING.md](WRITING.md). Writer prompts draw on it. In short:
+
+- **Plain prose** in the sources' own terms.
+- **A party's account names the party** ("Kyiv says…"). That's information, not hedging.
+- **Banned:** "reportedly", "it remains unclear", "multiple outlets", and verdicts about verification. Marks carry that.
+- **One standing per sentence:** a sentence never joins an established fact to a disputed claim.
+- **A person, organisation, place or event is linked on its first mention in a section,** and code validates every link.
+- **Dates are written as a news report would.** They're used only where the reader needs them.
+
+### 3.9 Widget library v1 ✔
+
+| Widget | What it shows |
+| --- | --- |
+| Timeline | The story's events in order |
+| What's next | Scheduled happenings |
+| Key figures | Each figure with who gives it and its standing |
+| Figures over time | One series per party, so rival figures sit side by side |
+| Rival accounts | Competing claims side by side, with who asserts each, by bloc |
+| Quotes | Verbatim, translated when needed |
+| Map | Places with Wikidata coordinates |
+| Actor network | Entities and their typed, dated relations |
+
+- The model chooses widgets, their items (record IDs) and short captions, and may ask for a tile size.
+- **Code computes everything they display.**
+- Widget specs are platform-neutral, and each platform has its own renderer.
+
+**Tile sizes ✔** (20 Oct). A story's visual blocks become tiles on a glance grid, sized like home-screen widgets:
+
+| Size            | Desktop (4 columns) | Phone (2 columns) |
+| --------------- | ------------------- | ----------------- |
+| S, small        | 1 × 1               | 1 × 1             |
+| M, medium       | 2 × 1               | 2 × 1             |
+| L, large        | 2 × 2               | 2 × 2             |
+| W, wide         | 4 × 1               | 2 × 1             |
+| XL, extra large | 4 × 2               | 2 × 2             |
+
+- Each tile kind lists the sizes it can be drawn at and has a layout designed for each. For example, a key figure is S or M, a map is M or L, the actor network is L or XL, and a timeline is W or L.
+- Code picks the size from how much the tile holds; an editor's requested size wins where the kind allows it.
+- A pure packer (`packages/reader/src/tiles.ts`) fills bands with no holes. It does this by growing tiles, shrinking a large tile to a strip, or adding a filler. Tests pack every fixture story on both grids.
+- Tapping a tile opens its block in full in a sheet, with every item and its evidence.
+- A story's card shows one tile as its cover, chosen in this order: map, network, chart, figure, then text.
+
+### 3.10 Visual direction ✔
+
+The full design system is [DESIGN.md](DESIGN.md): principles with the owner feedback behind each, tokens, type, motion, interaction, layouts, components, data visualisation, states, accessibility, engineering rules and the definition of done. In short:
+
+- **Present it like an Apple product, with a well-paid studio's care** (UI review, 20 Oct).
+  - One typeface, Inter, with optical sizing.
+  - Flat tiles with no borders.
+  - Colour only where it means something.
+  - Plain ink for established fact.
+- **Detail on intent.** Each level shows only what its decision needs: card → page → peek → sheet.
+- **Static and readable instantly.** Motion only answers the hand: hover, press and opening ✔.
+- **Every element is clearly pressable or clearly not.**
+  - Tiles that open carry a quiet press mark: a 28px circle concentric with the tile corner, "+" to open here, "→" to go.
+  - The owner rejected a pronounced cut-out notch on 20 Oct as distracting.
+- **Visual life** comes from data visuals plus freely licensed Wikidata and Commons images ✔. Outlets' photos are never used.
+- **Light and dark** are both designed. All text reaches 4.5:1. The chart palette is validated for colour-blind readers.
+- **Maps:** SVG on tiles and cards; mapcn (MapLibre) is the candidate for the map sheet.
+- **Visual QA:** `packages/qa` screenshots signed-in pages with Puppeteer as a QA account.
+
+### 3.11 Platforms ✔
+
+- **Web and native (Expo) are built together,** at reader parity.
+- Pipeline output is platform-neutral, and design tokens are shared.
+
+### 3.12 Owner tools ✔
+
+- **Inline on reader pages,** when signed in as owner:
+  - hide or delete;
+  - "audit this";
+  - the auditor's proposals, shown as a visible diff on the affected page.
+- **A slim console:**
+  - sources;
+  - cost and models;
+  - audit runs and the list of proposals.
+- **Owner tools use the reader's own parts** ([DESIGN.md](DESIGN.md) §6):
+  - a "⋯" menu on any record;
+  - hidden content is dimmed and labelled for the owner;
+  - proposals appear as diff rows;
+  - the console is built from rows, tiles and sheets.
+
+### 3.13 Scope and status
+
+Everything the reader product must do at launch.
+
+**Status key:**
+
+- **Preview** runs at `/next` on fixtures from canary content.
+- **Design** is specified in DESIGN.md but not yet drawn.
+- **Pipeline** waits on version b data.
+
+| Area | Feature | Status |
+| --- | --- | --- |
+| Home | Lead, cards, more stories, latest feed in moments, coming up | Preview |
+| Home | Live-update pill; feed paging from the server | Design |
+| Story | Header, glance grid, statement parts, event by event, analysis, checks, connected stories | Preview |
+| Story | Addressable sheets (`?open=`); event anchors in shared links | Design |
+| Tiles | Figure, series, timeline, what's next, dispute, quote, map, network, coverage, at every allowed size | Preview |
+| Tiles | Arc tile (topic); entity timeline tile | Design |
+| Sheets | Every block kind in full, with rows, tables and glyph key | Preview |
+| Sheets | Map sheet with pan and zoom (mapcn) | Design |
+| Peeks | Sentence, name, story, event, claim | Preview |
+| Peeks | Relation peek; phone bottom-sheet peeks | Design |
+| Claims | "Why this label": judged dimensions and rationale, one tap from any claim | Design + pipeline |
+| Entity | Profile, relations, in the news, track record, appearances | Preview |
+| Topic | Header, arc, figures, actors, coverage, stories, latest | Design |
+| Graph | Centre, reach 1–3, standing filter, relations as sentences | Preview |
+| Graph | Relation-type filter, time scrubber, relation focus, phone bottom sheet | Design |
+| Search | ⌘K palette | Preview (fixture search) |
+| Search | Results page; server search across stories, entities and claims | Design + pipeline |
+| Method | How verification works, with live examples | Design |
+| Corrections | Correction entries in the feed; corrected sentences show their history in the peek | Design + pipeline |
+| Owner | Hide, delete, audit this; proposal diffs; flagged relation types | Design + pipeline |
+| Owner | Console: sources, cost and models, audit runs, proposals | Design |
+| States | Loading, empty, error, stale and not found, per DESIGN.md §8 | Design |
+| Account | Sign-in, invite, verification, settings in the reader's style | Design |
+| Platforms | Phone and tablet layouts on the web | Design. The packer handles 2 columns and is tested; the preview's layouts are desktop-only. |
+| Platforms | Native app (Expo, Uniwind) at parity | Design |
+| Data | Views served over oRPC from D1, replacing fixtures | Pipeline |
+
+## 4. What the UI demands of the pipeline
+
+| UI element | Agent output | Code |
+| --- | --- | --- |
+| Marks on every sentence | Prose split into sentences, each citing claim IDs | Standing and sources from the claims |
+| Inline links | Entity, event and story references in prose | Validates IDs; peek data |
+| Glance tiles and cover | Blocks in order of importance, optional tile size | Sizes and packs tiles; picks the cover |
+| Story blocks | Template, blocks, items, captions | Computes each block's content |
+| Figures over time | Figure claims grouped into series (one per party and measure) | Plots, flags rival figures |
+| Rival accounts | Claim relations (contradicts, competes) | Groups by party and bloc |
+| Feed delta | Headline per material update | Computes the delta (figure change, label change, new relation) |
+| Top stories | Event impact, story significance | Ranking |
+| Relations and graph | Relations with type, dates and backing claims | Labels by rule; graph queries |
+| Entity profile | Profile text citing Wikidata and claims | Images and facts from Wikidata |
+| Track record | — | Counts from assertions and labels |
+| Evidence | Sentence citations | Verbatim spans, translations, links out |
+
+## 5. Record model
+
+**Changes:**
+
+- **Story** (new): `story(title, standfirst, template, blocks, status, significance, topic links)`.
+  - Every event belongs to one story; a story to one or more topics.
+  - Story links are typed like event links.
+- **Sentence citations:**
+  - code splits each document body into numbered sentences, deterministically and versioned;
+  - a span is one or more whole sentences, or a verified quote inside one;
+  - code fills in the verbatim text and offsets.
+- **Relation** (new): `relation(subject, type, object, valid_from, valid_to, precision, trust_label)` with `relation_claim(relation, claim, stance)`.
+  - Claims stay on the event where they were reported, and a relation gathers the claims that back or dispute it.
+  - **Types:** a fixed v1 list ✔: allied_with, member_of, leads, holds_office, backs (arms, funds, supports), opposes, at_war_with, sanctions, negotiates_with, owns or controls, part_of, located_in, successor_of.
+  - The model may propose a new type. It applies at once and is flagged for the owner's second look; the auditor reviews new types.
+- **Theses fold into relations** ✔. A thesis remains only for a durable proposition that isn't about two parties.
+- **Entity:** gains a profile, Wikidata image and coordinates, and blocks.
+- **Prose:** stored as sentences with claim citations and inline references.
+- **Markers:**
+  - the model raises them with a kind, a reason, evidence and a priority;
+  - rule markers get the model's note, and the model may dismiss one with a sourced reason ✔;
+  - code closes a marker when its condition clears.
+- **Corrections** ✔:
+  - `hide`: out of view, still counted;
+  - `delete`: out of counts and relations;
+  - `audit_edit`: applied or proposed, with a diff.
+
+  Both hide and delete stay in history and can be undone. The manual merge, split and label-override tools go.
+
+## 6. Agents
+
+Each agent is a **session**:
+
+- one conversation with a cached stable prefix;
+- each model turn is a durable Workflow step;
+- read tools are available throughout;
+- each phase ends with `submit_<phase>`, which code validates;
+- code answers with what it accepted plus precise errors, and the model resubmits only the fixes;
+- one turn budget covers the session;
+- reasoning tokens and the serving provider are recorded per turn.
+
+**Self-check before completion** ✔ (owner, 20 Oct). Every agent that writes content (reader, story editor, entity editor, auditor edits) gets a final review turn once its submission passes validation.
+
+- **The turn shows the model its own output paired with the evidence.** Code lays it out like this:
+  - each claim beside the sentence it cites;
+  - each prose sentence beside the claims it cites, with their standings and who asserts them;
+  - each relation beside its backing claims.
+- **It asks concrete questions:**
+  - Does each line say exactly what its evidence supports, no more?
+  - Is it attributed to the right party?
+  - Is any standing overstated or understated?
+  - Was any loaded term neutralized?
+  - Is a central development missing?
+- **The model answers `confirm`, or submits fixes** through the same validated submit tool.
+- **Why this form:** a bare "are you sure?" makes models rubber-stamp or flip correct answers. Pairing output with its evidence makes the check concrete.
+- **Cost:** the context is cached, and a confirmation is a few tokens, so a check costs little unless it finds something.
+- **Measure:** how often the check changes something, by agent and kind, is recorded as a quality signal.
+
+### 6.1 Reader: per document, tier 2, within minutes
+
+| Turn | Model | Code |
+| --- | --- | --- |
+| Scope (low effort) | In scope? If not: one reason, done | Records the skip |
+| Read | Mentions linked to the known-entity roster; occurrences; claims citing sentences; relations the document states | Checks every citation and ID. Then loads candidates: entities, events with their claims, stories, relations among the document's entities |
+| File | Entity choices; each occurrence's event and story (attach or create); claim links (same proposition, rival accounts); relation updates; stream headline per material update; markers. Calls read tools when unsure | Applies time and family guards. If overlapping events or stories appeared while it worked, code returns them to confirm or switch |
+| Fix (rare) | Resubmits what was rejected | Hands the result to the integrators |
+
+### 6.2 Story editor: per story, debounced, tier 2
+
+| Turn | Model | Code |
+| --- | --- | --- |
+| Judge | Sees the whole story: its events, claims, assertions, relations and labels. Relinks claims filed in parallel; merges young duplicate events or stories (minutes old, high confidence); judges trust dimensions for new or changed claims | Rules derive the labels |
+| Write | Title, standfirst and prose (sentences with citations and links); template and blocks; event headlines; figure series; story links and topics; analysis; markers | One batch write with a receipt |
+
+Mature stories and events are never merged by an editor; that is the auditor's job, as a proposal.
+
+### 6.3 Entity editor: per entity, on a material change, tier 2 ✔
+
+- profile;
+- relation upkeep: dates and backing claims;
+- blocks (network, timeline);
+- duplicate proposals. An exact Wikidata match merges; anything else goes to the auditor.
+
+### 6.4 Auditor: started by the owner, tier 1 ✔
+
+**Modes:** since the last audit, one subject, or a random sample (which gives a score).
+
+**It checks for:**
+
+- misattribution;
+- neutralized wording;
+- missed central claims;
+- broken relations;
+- duplicates;
+- prose that misstates standings;
+- incoherent links;
+- new relation types.
+
+Safe fixes it applies itself. Risky ones it proposes with the exact edit and a preview.
+
+### 6.5 Removed
+
+**Stages folded into the agents above:**
+
+- triage;
+- the separate extract, resolve, place, gate, link, narrate and assess stages;
+- the thesis keeper;
+- the hourly dedupe sweep (code still flags suspect pairs).
+
+**Machinery that goes:**
+
+- the Message Batches backlog path;
+- manual merge, split and label tools.
+
+## 7. Harness and tiers ✔
+
+| Tier | Model | Used for |
+| --- | --- | --- |
+| 1 | A different family from tier 2 (GPT-6.1 Sol at medium effort or Claude Sonnet 5.5, chosen by trial) | The auditor |
+| 2 | `meta/muse-spark-1.3-contributor`, high effort | Reader, story editor, entity editor |
+| 3 | The same Muse model, minimal or low effort | Scope checks, simple sub-calls |
+
+- **Muse pricing:** $0.10 in, $0.20 out and $0.002 cached per million tokens. It scores 48 on the AA index and 1906 on EQ-Bench writing. Meta trains on Contributor inputs (accepted). Its endpoint is moderated, and 5 of 5 war reports passed.
+- **Config:** tiers live in one place.
+- **Budget:** the cap stays at $20 a day.
+
+**Prompting rules for a mid-sized model:**
+
+- numbered imperative rules;
+- one worked JSON example per phase;
+- short code-assigned keys;
+- candidate IDs as enums;
+- a short "why" field only before judgement calls;
+- a checklist at the end;
+- the prompt ordered as stable system prompt, reference material, document, then phase instructions.
+
+## 8. Estimated cost at canary volume
+
+Canary volume is about 1,700 documents a day, of which about 950 are admitted.
+
+| Part | Estimate |
+| --- | --- |
+| Reader | about $7 a day |
+| Story editor | about $2 a day; more than the event editor's estimate, since it writes richer output |
+| Entity editor | about $0.60 a day |
+| Auditor | per run |
+| **Total** | **about $10 a day** |
+
+The first trial measures Muse's real thinking volume.
+
+## 9. Migration ✔
+
+1. The new pipeline and schema run as ledger version b on canary, beside classic in slot a, over the same documents. Slot a's model is unchanged until the owner decides.
+2. Quality is judged by side-by-side reading plus the auditor's random-sample score.
+3. Once the owner is happy, classic and the version machinery are deleted (no backward compatibility).
+
+## 10. Order of work
+
+1. **Mockups and the widget contract** ✔ (the `/next` preview, 20 Oct).
+   - Interactive mockups of home, story page, peek card, entity page and graph explorer, on web and phone, using real canary content, for the owner to react to.
+   - The platform-neutral block and widget spec that the pipeline and both UIs share.
+2. **Harness:** session loop, tiers and sentence citations, with unit tests. Nothing that runs changes.
+3. **Schema in version b:** stories, relations, blocks, profiles, prose with citations, markers and corrections.
+4. **Reader:** locally with bun on saved canary documents, read call by call; then through TrialRun.
+5. **Story editor**, then the **entity editor** and relations.
+6. **Auditor.**
+7. **UI build,** web and native together, against version b, by the plan in §11.
+8. **Version b live on canary** beside classic, after the owner decides; then the side-by-side read and deleting classic.
+
+## 11. UI build plan
+
+The `/next` preview is a working prototype on fixtures. This section turns it into the product without losing its polish. DESIGN.md is the standard every step is held to; §3.13 is the scope.
+
+### 11.1 What carries over, and what changes
+
+**Keep:**
+
+- the platform-neutral assembler (`packages/reader`): views, tiles, the packer and geometry, all pure and tested;
+- the web renderers in `apps/web/src/reader`;
+- the detail system (`detail.tsx`);
+- the tokens;
+- the QA tool (`packages/qa`).
+
+**Change:**
+
+- **Data:**
+  - the fixture reader (`reader/data.ts`) gives way to hooks over oRPC;
+  - the server runs the same assembler over D1 records, so a view is computed once, on the server.
+- **Routes:**
+  - `/next` becomes the reader at `/`;
+  - the classic UI is deleted with classic, following §9.
+- **Files over about 250 lines are split** by kind before new work lands in them:
+  - `sheet.tsx` gets one module per block kind under `sheets/`;
+  - `text-tiles.tsx` gets one module per tile kind;
+  - `network.tsx` separates layout from interaction;
+  - `cards.tsx`, `peek.tsx` and `peek-content.tsx` are split the same way.
+- **Tokens** move to `packages/ui/tokens`, shared by the CSS and the native theme.
+- **Ad-hoc values** found in the preview become tokens or documented constants, for example the inline grid template in `Row` and arbitrary text sizes in sheets.
+
+### 11.2 Architecture
+
+```
+D1 ──► server: load records for the view ──► packages/reader assembler ──► view (JSON)
+          │                                                                 │
+          └── cache by story version ◄────────── oRPC ◄── TanStack Query hooks ──► renderers
+```
+
+- **One procedure per view:** `home`, `story(id)`, `entity(id)`, `topic(id)`, `graph(center, depth, filters)`, `peek(ref)`, `search(q)`, `sheet(storyId, blockId)`.
+  - Output types are the view types from `packages/reader`, validated with zod at the boundary.
+- **Record loading per view:** the server loads only what a view needs: a story with its events, claims, entities and sources; a neighbourhood for the graph.
+  - The assembler is refactored from "all records in memory" to "the records for this view", behind the same functions.
+- **Caching:**
+  - views are keyed by the versions of the records they read;
+  - the client caches with TanStack Query;
+  - peeks prefetch on hover intent.
+- **Rendering:**
+  - pages render on the server for signed-in readers;
+  - the client hydrates;
+  - the graph lays out on the server above a size budget.
+- **Live updates:**
+  - the server pushes changed story IDs over a Durable Object socket;
+  - an open page shows the "new updates" pill and refetches when the reader asks.
+
+### 11.3 Code quality
+
+- **Shared parts:** every screen is assembled from DESIGN.md §6. A lookalike of an existing part is refactored into it during review.
+- **The widget module contract** (DESIGN.md §11.2) is followed for every new tile kind.
+- **Types end to end:** records → views → props, with no `any` and no casts at boundaries; zod validates input.
+- **Pure logic lives in `packages/reader` with tests.** Components hold no logic beyond layout and interaction state.
+- **Lint and format:** Ultracite clean, with inline disables only with a reason. Typecheck and tests run on every change.
+- **Accessibility tests:** axe runs on each route in the QA tool, with zero violations as the bar.
+- **Visual QA:**
+  - QA plans move from `.local` into `packages/qa/plans/` and are committed;
+  - one plan per screen covers states, sizes, light and dark, hover and opened.
+  - Screenshots are looked at before a change is called done; a baseline comparison comes later.
+- **Performance budgets** (DESIGN.md §11.3) are checked per route with a bundle report.
+
+### 11.4 Milestones
+
+1. **Hygiene:**
+   - split the oversized files;
+   - move tokens to `packages/ui`;
+   - commit QA plans;
+   - add axe to the QA tool.
+2. **Data path:**
+   - oRPC procedures and hooks for home, story and peek over version b, with the fixtures as test data;
+   - loading, empty and error states.
+3. **Entity and graph:** entity page and graph on live views; relation peek; relation-type filter; time scrubber.
+4. **Topic page and arc tile.**
+5. **Search:** server search, the palette on live data, the results page.
+6. **Claims and method:** the "why this label" sheet, the method page and corrections.
+7. **Owner tools:** inline menu, hidden and deleted states, proposal diffs, the console.
+8. **Phone and tablet:** breakpoints for every screen (DESIGN.md §5.1), the 2-column glance grid, bottom-sheet peeks, the full-height sheet, the graph panel, touch targets. This is pulled earlier if phone reading on canary matters sooner.
+9. **Native:** Expo screens mirroring the web renderers, on the shared tokens and views.
+10. **Live:** push updates and the new-updates pill.
+11. **Cut-over:** the reader moves to `/` and classic UI is deleted, with §9.
+
+Each milestone ends with its QA plan run in light and dark, on desktop and phone, and a canary deploy for the owner to see.
+
+### 11.5 Definition of done
+
+A milestone is done when every screen it touches meets DESIGN.md §12, its scope rows in §3.13 read "Live", and the owner has seen it on canary.

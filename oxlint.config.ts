@@ -13,6 +13,14 @@ export default defineConfig({
   ],
   overrides: [
     {
+      // QA scripts drive one browser page after another and report on the console.
+      files: ["packages/qa/src/**"],
+      rules: {
+        "no-await-in-loop": "off",
+        "no-console": "off",
+      },
+    },
+    {
       // Alchemy's Effect API: Effect.gen takes an anonymous generator and Effect.map is not Array#map.
       files: ["packages/infra/alchemy.run.ts"],
       rules: {

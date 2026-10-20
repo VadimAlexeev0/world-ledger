@@ -1,0 +1,8 @@
+{
+  "extends": "@world-ledger/config/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": []
+  },
+  "include": ["src/**/*.ts", "fixtures/**/*.ts", "test/**/*.ts"]
+}

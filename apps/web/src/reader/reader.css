@@ -1,0 +1,348 @@
+/* Tokens are specified, with their reasons and contrast checks, in DESIGN.md §2. */
+/* The reader's design language: white space, one typeface, flat tiles, and colour only where it
+   means something. Verification colour marks the exceptions (disputed, not yet corroborated,
+   doubtful); what is established reads as plain ink. Scoped to .reader so the classic pages keep
+   their look until the reader replaces them. */
+.reader {
+  --rd-bg: #ffffff;
+  --rd-tile: #f5f5f7;
+  --rd-tile-hover: #f0f0f3;
+  --rd-inset: #e8e8ed;
+  --rd-ink: #1d1d1f;
+  --rd-ink-2: #5c5c61;
+  --rd-ink-3: #6c6c71;
+  --rd-hair: rgb(0 0 0 / 8%);
+  --rd-hair-2: rgb(0 0 0 / 14%);
+  --rd-accent: #0066cc;
+  --rd-accent-soft: rgb(0 113 227 / 10%);
+  --rd-glass: rgb(255 255 255 / 78%);
+  --st-established: #1d1d1f;
+  --st-disputed: #f56300;
+  --st-disputed-text: #b64400;
+  --st-uncorroborated: #8e8e93;
+  --st-doubtful: #e30000;
+  --st-doubtful-text: #d70015;
+  --rd-land: #e3e3e8;
+  --rd-land-marked: #d2d6e0;
+  --rd-border: #ffffff;
+  --series-a: #2a78d6;
+  --series-b: #1baf7a;
+  --series-c: var(--rd-ink-3);
+  --rd-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 7%), 0 2px 6px rgb(0 0 0 / 5%),
+    0 16px 40px rgb(0 0 0 / 12%);
+  --rd-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  background: var(--rd-bg);
+  color: var(--rd-ink);
+  font-family:
+    "Inter",
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-optical-sizing: auto;
+  font-feature-settings: "kern", "calt", "cv11";
+  letter-spacing: -0.006em;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dark .reader {
+  --rd-bg: #000000;
+  --rd-tile: #161618;
+  --rd-tile-hover: #1c1c1f;
+  --rd-inset: #232326;
+  --rd-ink: #f5f5f7;
+  --rd-ink-2: #a1a1a6;
+  --rd-ink-3: #86868b;
+  --rd-hair: rgb(255 255 255 / 10%);
+  --rd-hair-2: rgb(255 255 255 / 18%);
+  --rd-accent: #2997ff;
+  --rd-accent-soft: rgb(41 151 255 / 16%);
+  --rd-glass: rgb(0 0 0 / 72%);
+  --st-established: #f5f5f7;
+  --st-disputed: #ff9f0a;
+  --st-disputed-text: #ffb340;
+  --st-uncorroborated: #98989d;
+  --st-doubtful: #ff453a;
+  --st-doubtful-text: #ff453a;
+  --rd-land: #2a2a2e;
+  --rd-land-marked: #3a3f4b;
+  --rd-border: #161618;
+  --series-a: #3987e5;
+  --series-b: #199e70;
+  --series-c: var(--rd-ink-3);
+  --rd-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 12%), 0 2px 6px rgb(0 0 0 / 40%),
+    0 16px 40px rgb(0 0 0 / 60%);
+}
+
+@theme inline {
+  --color-rd-bg: var(--rd-bg);
+  --color-rd-tile: var(--rd-tile);
+  --color-rd-tile-hover: var(--rd-tile-hover);
+  --color-rd-inset: var(--rd-inset);
+  --color-rd-ink: var(--rd-ink);
+  --color-rd-ink-2: var(--rd-ink-2);
+  --color-rd-ink-3: var(--rd-ink-3);
+  --color-rd-hair: var(--rd-hair);
+  --color-rd-hair-2: var(--rd-hair-2);
+  --color-rd-accent: var(--rd-accent);
+  --color-rd-accent-soft: var(--rd-accent-soft);
+  --color-st-established: var(--st-established);
+  --color-st-disputed: var(--st-disputed);
+  --color-st-disputed-text: var(--st-disputed-text);
+  --color-st-uncorroborated: var(--st-uncorroborated);
+  --color-st-doubtful: var(--st-doubtful);
+  --color-st-doubtful-text: var(--st-doubtful-text);
+}
+
+/* Type scale. Display sizes tighten as they grow, as optical sizing expects. */
+@utility rd-display {
+  font-size: 3.25rem;
+  line-height: 1.06;
+  font-weight: 700;
+  letter-spacing: -0.034em;
+}
+@utility rd-title-1 {
+  font-size: 2.25rem;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+@utility rd-title-2 {
+  font-size: 1.5rem;
+  line-height: 1.22;
+  font-weight: 650;
+  letter-spacing: -0.022em;
+}
+@utility rd-title-3 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.016em;
+}
+@utility rd-headline {
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+@utility rd-lede {
+  font-size: 1.3125rem;
+  line-height: 1.48;
+  font-weight: 400;
+  letter-spacing: -0.014em;
+}
+@utility rd-body {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  letter-spacing: -0.008em;
+}
+@utility rd-callout {
+  font-size: 0.9375rem;
+  line-height: 1.47;
+  letter-spacing: -0.006em;
+}
+@utility rd-footnote {
+  font-size: 0.8125rem;
+  line-height: 1.38;
+  letter-spacing: -0.003em;
+}
+@utility rd-label {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.003em;
+}
+@utility rd-figure {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.rd-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A name in prose: a faint line at rest, a clear doorway on hover or focus. */
+.rd-ref {
+  text-decoration-line: underline;
+  text-decoration-color: var(--rd-hair);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rd-ref:hover {
+    text-decoration-color: currentColor;
+  }
+}
+.rd-ref:focus-visible,
+.rd-focus:focus-visible {
+  outline: 2px solid var(--rd-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* A sentence lights up under the pointer, so its mark and peek read as belonging to it. */
+.rd-sentence {
+  border-radius: 3px;
+  transition: background-color 150ms ease;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.rd-sentence:has(.rd-mark:hover),
+.rd-sentence:has(.rd-mark:focus-visible) {
+  background-color: var(--rd-hair);
+}
+
+.rd-press {
+  transition:
+    transform 160ms var(--rd-ease),
+    background-color 150ms ease;
+}
+.rd-press:active {
+  transform: scale(0.985);
+}
+
+/* Tiles: flat, softly rounded, a touch darker on hover. */
+.rd-tile {
+  background: var(--rd-tile);
+  border-radius: 22px;
+  overflow: hidden;
+}
+.rd-tile-openable,
+a.rd-tile {
+  transition:
+    transform 160ms var(--rd-ease),
+    background-color 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .rd-tile-openable:hover,
+  a:hover .rd-tile,
+  a.rd-tile:hover {
+    background: var(--rd-tile-hover);
+  }
+}
+.rd-tile-openable:has(> button:active) {
+  transform: scale(0.99);
+}
+
+/* The press mark: a small round button in a pressable tile's bottom-right corner. Inset 8px, its
+   14px radius is concentric with the tile's 22px corner. It rests quietly; pointing at the tile
+   darkens its icon and lifts it a touch, "+" turning a quarter and "→" leaning forward. */
+.rd-notch {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 20;
+  display: flex;
+  width: 1.75rem;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--rd-bg);
+  color: var(--rd-ink-3);
+  box-shadow: 0 0 0 0.5px var(--rd-hair);
+  pointer-events: none;
+  transition:
+    color 160ms ease,
+    transform 220ms var(--rd-ease);
+}
+.rd-notch > svg {
+  transition: transform 260ms var(--rd-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rd-tile-openable:hover .rd-notch,
+  a:hover .rd-notch {
+    color: var(--rd-ink);
+    transform: scale(1.06);
+  }
+  .rd-tile-openable:hover .rd-notch[data-action="open"] > svg {
+    transform: rotate(90deg);
+  }
+  a:hover .rd-notch[data-action="go"] > svg {
+    transform: translateX(1.5px);
+  }
+}
+.rd-tile-openable:has(> button:focus-visible) .rd-notch,
+a:focus-visible .rd-notch {
+  color: var(--rd-ink);
+}
+/* Text in a tile's footer stays clear of the notch. */
+.rd-has-notch .rd-tile-foot {
+  padding-right: 1.5rem;
+}
+
+.rd-glass {
+  background: var(--rd-glass);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+.rd-peek {
+  background: var(--rd-bg);
+  box-shadow: var(--rd-shadow);
+  transform-origin: var(--peek-origin, top left);
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms var(--rd-ease);
+}
+@starting-style {
+  .rd-peek {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.rd-peek[data-instant] {
+  transition-duration: 0ms;
+}
+
+/* The sheet a tile opens into. */
+.rd-sheet {
+  background: var(--rd-bg);
+  box-shadow: var(--rd-shadow);
+  transition:
+    opacity 200ms ease-out,
+    transform 240ms var(--rd-ease);
+}
+.rd-sheet::backdrop {
+  background: rgb(0 0 0 / 28%);
+  backdrop-filter: blur(6px);
+  transition: opacity 200ms ease-out;
+}
+@starting-style {
+  .rd-sheet[open] {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  .rd-sheet[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* SVG labels over maps and graphs keep a halo of the surface behind them. */
+.rd-halo {
+  paint-order: stroke;
+  stroke: var(--rd-tile);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-peek,
+  .rd-press,
+  .rd-sheet,
+  .rd-sentence,
+  .rd-notch,
+  .rd-notch > svg {
+    transition: none;
+  }
+  .rd-notch,
+  .rd-notch > svg,
+  .rd-tile-openable:has(> button:active) {
+    transform: none !important;
+  }
+}

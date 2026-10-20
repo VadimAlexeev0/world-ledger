@@ -1,0 +1,528 @@
+# How World Ledger looks and behaves
+
+The design system for every reader surface, on web and native: what it looks like, how it behaves, how it is built, and how it is checked. [WRITING.md](WRITING.md) governs the words; this file governs everything around them. [AGENT-LOOP-PLAN.md](AGENT-LOOP-PLAN.md) §3 says what each screen is for and §11 how the UI gets built.
+
+Each rule carries its reason. Where the owner set a rule, the quote is given, because the quote is the test: a new element passes when it would not draw the same remark.
+
+The preview at `/next` is the reference implementation. File paths name where each part lives today.
+
+---
+
+## 1. Principles
+
+1. **Content first; the chrome recedes.** "Present it like an Apple product, with the care of a well-paid design studio" (owner, 20 Oct). Type and space carry the hierarchy, not boxes, rules or badges.
+2. **Detail on intent.** "Looks too busy." Nothing is shown twice at the same level, and each level shows only what its decision needs:
+   - a **card** shows the headline, a picture and one line;
+   - a **page** shows the story;
+   - a **peek** shows the sources behind a sentence or the gist of a name;
+   - a **sheet** shows everything a tile summarises.
+3. **Colour means something, or it is not used.** "Colours all around the page in different spots." Ink and greys do the work. Blue marks links and the current position. Orange and red mark disputed and doubtful, and nothing else.
+4. **One system, no one-offs.** "Not aligned." Every surface is assembled from the shared parts in §6, so edges line up across the product. A new need gets a new shared part, never a local exception.
+5. **Static and instant; motion answers the hand.** "Everything static and readable instantly … tasteful micro-animations." Nothing animates on its own. Hover, press, focus and opening get a short, quiet response.
+6. **Graphic first, never graphic only.** Every visual has its rows: a chart has a table, a map a list, a network its relations, all in the tile's sheet.
+7. **Fidelity is two interactions away.** Any statement leads to its claims, its parties and the source's own words within two interactions (§3).
+8. **Every element is clearly pressable or clearly not** (§4.1).
+9. **Same experience everywhere.** Web and native are at parity. Light and dark are both designed, not inverted. Desktop and phone are both designed, not squeezed.
+
+## 2. Foundations
+
+Tokens live in `apps/web/src/reader/reader.css`, scoped to `.reader`. Components use tokens and the type utilities; never raw colours, sizes or ad-hoc values, except the documented constants in §6.
+
+### 2.1 Colour
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `bg` | `#ffffff` | `#000000` | Page |
+| `tile` | `#f5f5f7` | `#161618` | Tiles, quiet buttons, inset panels |
+| `tile-hover` | `#f0f0f3` | `#1c1c1f` | Tile under the pointer |
+| `inset` | `#e8e8ed` | `#232326` | Avatar fallback, segmented-control track |
+| `ink` | `#1d1d1f` | `#f5f5f7` | Primary text, established glyph |
+| `ink-2` | `#5c5c61` | `#a1a1a6` | Secondary text: standfirst, labels, captions |
+| `ink-3` | `#6c6c71` | `#86868b` | Meta: dates, outlets, footers |
+| `hair` / `hair-2` | 8% / 14% black | 10% / 18% white | Hairlines, link underlines, quote rules |
+| `accent` | `#0066cc` | `#2997ff` | Action links, links on hover, topics, current position, focus ring |
+| `st-disputed` / `-text` | `#f56300` / `#b64400` | `#ff9f0a` / `#ffb340` | Disputed glyph / word |
+| `st-doubtful` / `-text` | `#e30000` / `#d70015` | `#ff453a` | Doubtful glyph / word |
+| `st-uncorroborated` | `#8e8e93` | `#98989d` | Hollow glyph |
+| `land`, `land-marked`, `border` | `#e3e3e8`, `#d2d6e0`, white | `#2a2a2e`, `#3a3f4b`, tile | Maps |
+| `series-a`, `series-b`, `series-c` | `#2a78d6`, `#1baf7a`, `ink-3` | `#3987e5`, `#199e70`, `ink-3` | Chart series (§7.1) |
+
+Rules:
+
+- **Every text colour reaches 4.5:1 on every surface it sits on, including hovered tiles.** Checked on 20 Oct: the light greys were re-stepped from `#6e6e73` and `#86868b` because `#86868b` gave 3.3:1 on tiles. Re-check any new token with the contrast script in §10.
+- **Accent is never a fill.** It appears only as text or an outline: an action link ("Open in graph", "Show earlier"), a link under the pointer, a topic label, the newest step on a timeline, the focus ring.
+- **Standing colour sits on the glyph.** It reaches a word only for disputed and doubtful.
+- **No colour for emphasis.** Emphasis comes from weight, size or position.
+- **Dark is designed, not inverted.** Each dark value is chosen for the black page and checked separately.
+
+### 2.2 Type
+
+One family, Inter, with optical sizing (`opsz` 14–32), loaded with weights 400–700. Large sizes tighten their tracking, as optical sizing expects.
+
+| Utility | Size / line | Weight | Tracking | Use |
+| --- | --- | --- | --- | --- |
+| `rd-display` | 52 / 1.06 | 700 | −0.034em | Page titles: story, entity, Today |
+| `rd-title-1` | 36 / 1.1 | 700 | −0.03em | Lead story; sheet titles, at 28 |
+| `rd-title-2` | 24 / 1.22 | 650 | −0.022em | Section titles; large quotes |
+| `rd-title-3` | 20 / 1.3 | 600 | −0.016em | Card headlines, event headlines, part labels, dispute questions |
+| `rd-headline` | 17 / 1.35 | 600 | −0.012em | Row titles, peek titles, timeline steps |
+| `rd-lede` | 21 / 1.48 | 400 | −0.014em | Standfirst |
+| `rd-body` | 17 / 1.6 | 400 | −0.008em | Prose, statements, claims in sheets |
+| `rd-callout` | 15 / 1.47 | 400 | −0.006em | Claims in lists, quotes, card ledes |
+| `rd-footnote` | 13 / 1.38 | 400 | −0.003em | Meta lines, captions, footers |
+| `rd-label` | 13 / 1.25 | 600 | −0.003em | Tile titles, eyebrows of weight, party names |
+| `rd-figure` | set per use | 700 | −0.035em | Headline numbers, tabular |
+
+Rules:
+
+- **Sentence case everywhere.** No all-caps labels; small caps read as shouting at a glance.
+- **Numbers in data are tabular** (`rd-num`, `rd-figure`), so columns of figures align.
+- **At most two weights in one element.**
+- **Headlines balance** (`text-balance`) and **paragraphs avoid widows** (`text-pretty`).
+- **Clamped text** ends in an ellipsis and has the full text one interaction away, in a peek or sheet.
+- **Quotes keep the source's text exactly.** Our curly marks wrap them, with "…" when they start mid-sentence (`quoted()`), and `dir="auto"` for right-to-left originals.
+
+### 2.3 Space
+
+The base unit is 4px. Every spacing is a multiple of it.
+
+| Where                                | Value                            |
+| ------------------------------------ | -------------------------------- |
+| Page gutter                          | 24px; content max 70rem (1120px) |
+| Header → glance grid; grid → reading | 56px; 80px                       |
+| Between reading parts                | 56px each side of a hairline     |
+| Tile padding                         | 20px                             |
+| Tile grid gap                        | 16px                             |
+| Sheet padding                        | 48px sides, 40px top             |
+| Peek padding                         | 20px                             |
+| Row padding                          | 20px in sheets, 12px in peeks    |
+
+### 2.4 Shape
+
+| Element                      | Radius |
+| ---------------------------- | ------ |
+| Tile                         | 22px   |
+| Sheet                        | 28px   |
+| Peek                         | 18px   |
+| Search palette               | 20px   |
+| Pill buttons, chips, avatars | full   |
+
+- **Concentric corners.** An element inset in a rounded container takes the container's radius minus the inset. The press mark is the model: a 22px tile, an 8px inset, a 14px-radius button.
+- **No borders on tiles.** Surfaces are separated by tone. Hairlines (0.5–1px, `hair`) divide rows, never box them.
+
+### 2.5 Elevation
+
+The page is flat. Only layers that float over it have depth: peeks, sheets, the palette, and the glass navigation bar. They share one shadow token, `--rd-shadow`: a 0.5px ring, a close soft shadow and a wide soft shadow. Nothing else casts a shadow.
+
+### 2.6 Motion
+
+| Interaction | Duration | Easing | What moves |
+| --- | --- | --- | --- |
+| Hover colour | 150ms | ease | Colour only |
+| Press | 160ms | ease-out curve | Scale to 0.985–0.99 |
+| Press mark on hover | 220 / 260ms | ease-out curve | Icon colour; scale 1.06; "+" turns 90°, "→" moves 1.5px |
+| Peek in | 150ms | ease-out curve | Opacity, scale from 0.97, from its trigger's side |
+| Sheet in | 200 / 240ms | ease-out curve | Opacity, rises 12px |
+| Graph focus | 150ms | ease | Opacity of the unfocused parts |
+
+The ease-out curve is `cubic-bezier(0.23, 1, 0.32, 1)` (`--rd-ease`).
+
+Rules:
+
+- **Nothing animates on load or on its own.** No fade-ins, shimmer, count-ups or auto-advancing carousels.
+- **Keyboard-opened UI appears at once.** The search palette has no animation.
+- **A warm peek** (one opened within 500ms of another) **appears at once**, so scanning names isn't slowed.
+- **Animate only transform, opacity and colour.**
+- **`prefers-reduced-motion` turns transforms and transitions off.**
+
+### 2.7 Icons and imagery
+
+- **Icons:** Lucide, stroke 2–2.25, at 14, 16 or 18px. An icon either carries meaning or is left out. In meta lines, icons sit inline with the text and take its colour.
+- **Images:**
+  - entity images come from Wikidata and Commons only: portraits, flags, logos and emblems;
+  - outlets' photos are never used;
+  - avatars are circles with a 0.5px ring; with no image, two initials on `inset`;
+  - images load lazily at the size drawn.
+
+## 3. The verification language
+
+What the reader sees about how sure a statement is: the product's core promise, so it's held to one vocabulary.
+
+**Standings and glyphs** (`marks.tsx`). Shapes work without colour:
+
+| Standing             | Glyph    | Meaning                    |
+| -------------------- | -------- | -------------------------- |
+| Established          | ● solid  | Independent sources agree  |
+| Disputed             | ◐ half   | Credible accounts conflict |
+| Not yet corroborated | ○ hollow | One origin so far          |
+| Doubtful             | ⊘ struck | Evidence weighs against it |
+
+**How loud, by place:**
+
+| Place | Shows |
+| --- | --- |
+| Prose (standfirst, statements, profile) | Disputed, uncorroborated and doubtful sentences end with their glyph. An established sentence shows a quiet dot only while pointed at. |
+| Glance (tiles, timelines, cards, feed) | Only disputed and doubtful. Most fresh news is not yet corroborated, so flagging it would flag everything. |
+| Detail rows (peeks, sheets) | The glyph always. The word for disputed and doubtful, or where nothing else follows the glyph (`MetaLine`). |
+| Peek title for a sentence | The word, always: it's what the peek is about. |
+| Sheets with glyphs | A key to the four glyphs at the foot (`StandingKey`). |
+
+**Coverage in words, not charts:** "10 outlets in 6 regions" and "2 points disputed". The disputed count is the only coloured meta.
+
+**The self-check is visible.** A revised sentence's peek shows "Revised on review", with the reason and the earlier wording struck through. The story's "How this was checked" part lists every revision.
+
+**Never:**
+
+- standing colour as a background or fill;
+- percentages or scores of "confidence";
+- verdict words in prose (see WRITING.md);
+- an exception mark without its sources one interaction away.
+
+## 4. Interaction
+
+### 4.1 What is pressable, and how it shows
+
+A reader should never wonder whether something does anything.
+
+| Element | At rest | Pointer over | Press | Does |
+| --- | --- | --- | --- | --- |
+| Tile that opens a sheet | Press mark "+" in the bottom-right corner | Tile tone deepens; mark darkens, lifts, "+" turns | Tile scales to 0.99 | Opens its sheet |
+| Card or cover that goes to a page | Press mark "→" on the cover | Headline underlines; mark darkens; "→" leans | — | Goes to the story |
+| Name in prose | Faint underline (`hair`) | Underline in full ink; peek after 320ms | — | Goes to its page |
+| Sentence mark | Glyph for exceptions; hidden otherwise | Sentence gets a grey wash; peek | — | Keeps the peek open for reading |
+| Row or headline link | Plain ink | Underline | — | Goes or opens |
+| Action link ("Open in graph", "Show earlier") | Accent text | Underline | — | Goes, expands or loads more |
+| Quiet link ("Source", "Original") | `ink-3` | Accent | — | Leaves the site / toggles |
+| Pill button | `tile` fill | `tile-hover` | Scales to 0.985 | Its label |
+| Chip toggle, segmented control | Off: plain text; on: raised `bg` with ring | — | — | Filters |
+| Navigation link | `ink-2` | `ink` | — | Goes; current page in `ink` |
+
+**The press mark** (`Notch` in `tiles/frame.tsx`):
+
+- a 28px circle inset 8px, concentric with the tile corner;
+- `bg` fill, a 0.5px ring and an `ink-3` icon;
+- "+" means opens here; "→" means goes elsewhere;
+- it is a picture of the action, and the whole tile is the hit target;
+- tile footers leave room for it.
+
+Rules:
+
+- **The whole surface is the target.** Links and peeks inside it stay pressable above it (`TileFrame`).
+- **One primary action per surface.**
+- **The pointer cursor** appears only on real actions.
+- **Hit targets** are at least 40px on touch and 24px on desktop, with spacing.
+- **Focus is always visible:** a 2px accent ring offset by 2px (`rd-focus`). A focused tile shows its press mark as if hovered.
+
+### 4.2 Peek
+
+A peek is a preview in place (`peek.tsx`, `peek-content.tsx`).
+
+- **Opens** on pointer rest (320ms), on keyboard focus, or at once when warm (within 500ms of another). Closes 140ms after the pointer leaves both trigger and card.
+- **Placement:**
+  - 360px wide, aligned so its text lines up with the trigger;
+  - below the trigger by preference, else above, on whichever side has room;
+  - a card taller than its side scrolls inside rather than covering the trigger;
+  - scrolling the page closes it.
+- **Anatomy:**
+  - eyebrow (kind or context);
+  - title;
+  - one line of context;
+  - rows between hairlines (at most three claims, then "N more");
+  - footer: coverage or the self-check.
+- **Contents by kind:**
+
+  | Kind | Shows |
+  | --- | --- |
+  | Sentence | Standing, the claims behind it, who asserts each, outlets, the self-check |
+  | Name | Face, type, Wikidata line, three relations, how many stories |
+  | Story | Topic, title, first line, latest development, coverage |
+  | Event | Date and place, headline, story, key claims, coverage |
+  | Claim | The claim, its meta, one source quote, coverage |
+  | Relation (to build) | The two parties, type and dates, backing and disputing claims |
+
+- **Touch:**
+  - a tap opens the peek as a bottom sheet with an "Open" button;
+  - a second tap on the same name goes to its page;
+  - a long press keeps text selection.
+
+### 4.3 Sheet
+
+A sheet is a block in full (`sheet.tsx`).
+
+- **Behaviour:**
+  - a native modal `<dialog>`, so focus is trapped and Escape works;
+  - up to 56rem wide and 88% of the viewport tall, scrolling inside;
+  - closes with ×, Escape or a backdrop click.
+- **Anatomy:**
+  - eyebrow: the story's title;
+  - title: the block's caption;
+  - note: measure or count;
+  - the visual at full size, if any;
+  - rows on the two-column grid;
+  - the glyph key.
+- **To build:**
+  - a sheet is addressable (`?open=<block>`), so it survives reload and can be shared;
+  - on phones it is a full-height card with a grabber.
+
+### 4.4 Other interactions
+
+- **Search palette** (`shell.tsx`):
+  - ⌘K or the search pill opens it at once;
+  - one field, results with kind icons, arrow keys and Enter;
+  - empty state: suggestions; no results: one plain sentence.
+- **Back link** (`BackLink`): one step back along the session trail, named for where it leads. It replaces a breadcrumb.
+- **Keyboard:**
+  - Tab follows reading order;
+  - Escape closes the topmost layer;
+  - ⌘K opens search;
+  - Enter on a focused tile opens it.
+- **Live updates** (to build): new material for an open page shows as a pill, "3 new updates", at the top of the affected part. Nothing reflows under the reader.
+
+## 5. Layout
+
+### 5.1 Grids
+
+| Grid | Desktop (≥1120px) | Tablet (720–1119px) | Phone (<720px) |
+| --- | --- | --- | --- |
+| Content | 70rem max, 24px gutters | Fluid, 24px | Fluid, 16px |
+| Glance tiles | 4 columns, 15rem rows, 16px gap | 4 columns, 13rem rows | 2 columns, rows as tall as a column is wide |
+| Reading parts | Label column + 42.5rem content (1 : 2.6), label sticky | Same | Label above content |
+| Home | Lead text beside a 2-column cover; four cards, 2 across; more stories in 2 columns; latest (2 parts) beside coming up (1 part) | Same cards; coming up below latest | One column |
+
+The packer (`packages/reader/src/tiles.ts`) takes the column count, so the same tiles pack for 4 or 2 columns with no holes.
+
+### 5.2 Screens
+
+The full scope; status is tracked in the plan's §3.13.
+
+- **Today (home):**
+  - date header, then the lead story (text beside a large cover), four story cards, and "More stories" as a two-column list;
+  - "Latest" (moments grouped by story) beside "Coming up" (a calendar list).
+- **Story:**
+  - back link; topic and status; title; standfirst with marks; a meta line (updated, coverage, disputed, open in graph);
+  - the glance grid;
+  - reading parts: what we know, event by event (newest first, earlier ones folded), analysis (folded, labelled as interpretation), how this was checked, connected stories.
+- **Entity:**
+  - face, name, Wikidata line, type, Wikidata and graph links;
+  - tiles: relations network, in the news, track record, timeline;
+  - parts: profile, relations as sentences, appearances.
+- **Topic** (to build):
+  - title, arc summary and status;
+  - tiles: the topic's stories on one timeline, topic figures over time, key actors' network, who's reporting;
+  - parts: stories (cards), recent moments.
+- **Graph:**
+  - full-bleed web; a glass side panel with the centre's face and line;
+  - reach (1–3 steps) and standing filters;
+  - relations as sentences, each a way to recentre.
+  - To build: relation-type filter, a time scrubber, focusing on a relation without leaving the page.
+- **Search results** (to build): the palette covers lookup. A full results page (`/next/search?q=`) groups stories, people and places, events and claims, with the same rows as sheets.
+- **Method** (to build): how verification works (the four standings, how labels are derived, blocs and regions, what track records mean), using the same parts and live examples.
+- **Owner console** (to build): sources, cost and models, audit runs, and the proposal queue. Built from the same rows, tiles and sheets; nothing looks "admin".
+- **Sign-in:** one centred column, using the same type and pill buttons.
+- **Not found and error:** a one-line explanation and a way back.
+
+## 6. Components
+
+The shared parts. Build new screens from these; extend these instead of writing lookalikes.
+
+| Part | File | Spec |
+| --- | --- | --- |
+| `ReaderShell`, nav bar | `shell.tsx` | 48px glass bar with hairline; wordmark, Today, Graph, search pill, theme |
+| `TileFrame`, `TileBody`, `TileTitle`, `Notch` | `tiles/frame.tsx` | Tile surface, padded column with title and footer, press mark |
+| `GlanceGrid`, `StillTile`, `TileContentView` | `tiles/tile.tsx` | Packs and draws tiles; a tile as a still card cover |
+| Tile kinds | `tiles/*.tsx` | One renderer per kind, a layout per size (below) |
+| `Rows`, `Row` | `detail.tsx` | Hairline-divided rows on a lead + content grid |
+| `Eyebrow`, `MetaLine`, `ClaimMeta`, `StandingMark`, `QuoteLine`, `StandingKey` | `detail.tsx` | The detail vocabulary |
+| `Prose`, `Statements`, `SentenceMark` | `prose.tsx` | Sentences with links and marks |
+| `PeekProvider`, `RefLink`, `usePeekTrigger` | `peek.tsx` | Peek behaviour; a link that peeks |
+| `PeekContent` | `peek-content.tsx` | Peek anatomy by kind |
+| `BlockSheet` | `sheet.tsx` | Sheet behaviour and detail by block |
+| `LeadStory`, `StoryCardView`, `MoreStories`, `Feed`, `ComingUp` | `cards.tsx` | Home parts |
+| `EventEntry`, `ClaimLine` | `events.tsx` | Event sections |
+| `Network`, `PlacesMap`, `SeriesChart` | `tiles/network.tsx`, `tiles/map.tsx`, `tiles/series.tsx` | Visuals used by tiles, sheets and pages |
+| `Avatar` | `avatar.tsx` | Face or initials |
+| `BackLink`, palette | `shell.tsx` | Navigation |
+
+**Tile kinds by size.** Each size has a designed layout, not a scaled one.
+
+| Kind | S | M | L | W / XL |
+| --- | --- | --- | --- | --- |
+| Figure | Number, label, who gives it | Number beside label and the claim | — | — |
+| Figures over time | — | Chart with legend | Chart, axis, measure | Chart, wide |
+| Timeline | — | Three steps, a line each (covers only) | Six steps, vertical | Five steps on a rail |
+| What's next | Next date large, its label | Up to three dates | Up to six | — |
+| Dispute | — | Question; two accounts side by side | Accounts stacked | Up to three accounts |
+| Quote | — | Quote, speaker, outlet | Quote large | Quote large, one line of meta |
+| Map | — | Map, three labels | Map, all labels that fit | — |
+| Network | — | — | Faces and lines | Faces and lines, wide |
+| Coverage | Count and regions | Region bars | Region bars with outlets | — |
+
+Card covers use quieter variants. A dispute shows its question large with the sides as chips; a timeline shows three one-line steps.
+
+**Parts still to design, in this system:**
+
+- **Owner controls:**
+  - a "⋯" menu on any record, offering hide, delete and audit this;
+  - hidden content stays visible to the owner, dimmed and labelled;
+  - an auditor proposal shows as a diff row: before struck, after in ink, accept or reject;
+  - a new relation type shows as a neutral "Flagged" chip.
+- **Skeletons and empty states** (§8).
+- **Relation peek; topic tiles; the time scrubber; the phone bottom sheet; the native tab bar.**
+
+## 7. Data visualisation
+
+### 7.1 Charts
+
+- **Choose the form by the job.** One number is a figure tile, not a chart. Change over time is a line. A comparison of a few values is a row of figures or bars.
+- **One y-axis, from zero.** Never two y-axes; two measures make two charts.
+- **Marks:** 2px lines, 3px point markers with a ring of the surface colour, and hairline horizontal gridlines only. The axis shows only the first and last dates at tile size.
+- **Direct labels at the line ends.** A legend appears only for two or more series, and identity is never by colour alone.
+- **Text never takes a series colour.**
+- **Palette:** series A blue, series B aqua, and a third series in neutral `ink-3`.
+  - Validated on 20 Oct with the dataviz checker on both tile surfaces: all pairs pass colour-blind and normal-vision separation.
+  - Light aqua is under 3:1, so direct labels and the sheet's table are required, and both are always present.
+  - A fourth series is split into a separate chart.
+  - Orange and red are never series colours; they mean disputed and doubtful.
+- **Colour follows the party, not the rank:** a filter never repaints the remaining series.
+- **Every chart's sheet has the table** of its points, with standing.
+
+### 7.2 Maps
+
+- **Projection:** a regional Mercator fitted to the places (`geometry/map.ts`), Natural Earth at 1:50m.
+- **Colours:** land in `land`; countries with events in `land-marked`; borders in `border` at 0.8px.
+- **Places:** 4.5px dots in ink, or the standing colour for disputed and doubtful, with a 2px ring of the surface.
+- **Labels:** 12px semibold with a surface halo. They are placed in the editor's order of importance, and a label that would cover another label or dot is dropped.
+- **Map sheet:** the large map plus a row per place. Candidate: mapcn (MapLibre with CARTO tiles) for pan, zoom and a real basemap, loaded only in the sheet.
+
+### 7.3 Networks
+
+- **Layout:** deterministic force layout scaled to fill the box, with a cap so small webs keep natural spacing (`geometry/graph.ts`).
+- **Faces:** avatars with names below, haloed. The centre has an accent ring.
+- **Edges:**
+  - 1.25px lines in `ink-3` at 45%; disputed edges are dashed;
+  - focusing a face lights its edges in accent with arrowheads and names them;
+  - the rest drop to 30% opacity.
+- **Labels:** relation labels show only on focus in a tile; all show in a sheet.
+
+### 7.4 Timelines
+
+- **Rail:** a hairline with 9px dots ringed in the surface colour. The newest step's dot is accent.
+- **Steps:** the date above a semibold headline.
+- **Content:** recent foreground events first; background events fill in only when there are fewer than three.
+
+## 8. States
+
+- **Loading:**
+  - draw the shell and the layout at once;
+  - tiles appear as flat `tile` blocks at their packed sizes, and text as `inset` bars at line height;
+  - no shimmer and no spinners for anything under 300ms;
+  - no layout shift when content arrives, which is why tile rows have fixed heights.
+- **Empty:** one plain sentence saying what will appear and when ("No scheduled events yet."), with no illustration.
+- **Error:** one sentence saying what failed, plus a retry pill. A failed peek says so inside the peek.
+- **Stale or offline:** a quiet line under the page meta, "Showing the ledger as of 10:42", with a reload link.
+- **Not found:** a title, a sentence and a way back.
+- **Hidden or deleted** (owner view): dimmed to 50%, with a "Hidden" chip and an undo.
+
+## 9. Phone and native
+
+- **One design at two sizes.** Phone layouts are designed per screen (§5.2), not reflowed by accident:
+  - the tile grid uses 2 columns;
+  - reading parts stack with the label above;
+  - home cards go one per row;
+  - the graph panel becomes a bottom sheet over the web.
+- **Touch replaces hover:**
+  - a tap peeks, and the peek opens as a bottom sheet;
+  - established sentences show their quiet dot when tapped;
+  - press marks are always visible;
+  - targets are at least 44pt.
+- **Native (Expo with Uniwind)** uses the same views from `packages/reader` and the same tokens. Token values move to one shared source, `packages/ui`, that both the CSS and the native theme read.
+  - Native renderers mirror the web components one to one, named the same.
+  - The native tab bar holds Today, Graph and Search.
+
+## 10. Accessibility
+
+- **Contrast:**
+  - text is at least 4.5:1 on its surface, including hovered tiles;
+  - glyphs and chart marks are at least 3:1, or relieved by labels;
+  - checked with the contrast script that set the greys in §2.1, and the dataviz validator for series.
+- **Colour-independent:** standing is a shape, and series are directly labelled.
+- **Screen readers:**
+  - glyphs carry hidden standing names, except beside a written standing;
+  - tiles are buttons named "Open {caption}";
+  - peeks are labelled complementary regions;
+  - sheets are labelled dialogs.
+- **Keyboard:** every action is reachable; focus is visible; Escape closes layers; the sheet traps focus.
+- **Motion:** `prefers-reduced-motion` is honoured (§2.6).
+- **Language:**
+  - quotes carry their language (`lang`) when original;
+  - `dir="auto"` covers right-to-left text;
+  - dates are written in full in accessible names.
+- **Zoom:** the layout holds at 200% text size. Clamped text has its full form one interaction away.
+
+## 11. Engineering the UI
+
+The preview proved the direction. The production build keeps its parts and holds them to these standards.
+
+### 11.1 Layers
+
+```
+D1 records ──► packages/reader (assembler, pure) ──► views (typed, platform-neutral)
+                                                        │
+                       apps/web/src/reader (React DOM) ◄┴► apps/native (React Native)
+```
+
+- **The assembler computes; renderers draw.**
+  - Standings, packing, covers, feed grouping, upcoming items, coverage lines and graph neighbourhoods are all computed in `packages/reader`, pure and unit-tested.
+  - A renderer never derives a standing or decides a layout size.
+- **Views are the API contract.** The server assembles views from D1 and serves them over oRPC: `home`, `story(id)`, `entity(id)`, `topic(id)`, `graph(center, depth, filters)`, `peek(ref)` and `search(q)`. The fixtures implement the same contract, so a screen can be built before its data is live.
+- **Geometry stays pure** (`packages/reader/src/geometry`). It can run on the server, which matters for large graphs, or on the client.
+
+### 11.2 The widget module contract
+
+Adding a tile kind means adding all of these:
+
+1. **The block schema** in `contract.ts` (with `size`), its view in `views.ts` and its assembly in `ledger.ts`.
+2. **Its tile entry** in `tiles.ts`: allowed sizes in order, how content changes the preferred size, and any splitting into several tiles.
+3. **A renderer per allowed size** in `apps/web/src/reader/tiles/<kind>.tsx`, plus its native twin.
+4. **Its sheet detail** in `sheet.tsx`, built from rows.
+5. **Fixtures** that exercise every size, and packer tests on both grids.
+6. **QA plan entries** for each size, at rest, hovered and opened, in light and dark (§12).
+
+### 11.3 Code rules
+
+- **Files** stay under about 250 lines, with one family of components per file. When a switch over kinds outgrows that, it becomes one module per kind.
+- **Types:** strict; no `any`; views typed from `packages/reader`; components take views, not records.
+- **Styling:**
+  - tokens and `rd-*` utilities only;
+  - arbitrary values only for the documented constants (tile row 15rem, sheet width, press-mark size);
+  - inline styles only for computed geometry and grid placement;
+  - `cn()` composes classes.
+- **Shared parts first.** Before writing a row, label, meta line, quote or tile, use the one in §6.
+- **Data access:**
+  - one hook per view (`useStory(id)`) over TanStack Query and oRPC;
+  - pages render on the server where the view is public to the session;
+  - peeks prefetch on hover intent and are cached by reference;
+  - cache keys carry the story's version.
+- **Performance budgets:**
+  - at most 200KB of gzipped JS per route;
+  - the world map data loads only with a map;
+  - images are requested at the size drawn;
+  - no layout shift;
+  - layout work under 50ms for a 60-node graph; past that, positions come from the server.
+- **Lint:** Ultracite must be clean. A rule disabled inline gives its reason in the same comment.
+- **Comments** say why, as in the rest of the repo.
+
+## 12. Definition of done
+
+A UI change is done when all of these hold. "Every element as polished as these" (owner, 20 Oct) is the standard.
+
+1. **Built from §6's parts**, with tokens and type utilities only, on the grid's edges and with spacing from the scale.
+2. **Pressable or not, at a glance** (§4.1). Hover, focus and press states exist and are quiet.
+3. **Colour follows §2.1 and §3**; nothing else is coloured.
+4. **Text fits its budget** (WRITING.md §7) at every size it can appear in, and clamps gracefully.
+5. **Light and dark, desktop and phone** have been looked at in screenshots, with hover and opened states.
+6. **Keyboard and screen reader** paths work, and reduced motion is honoured.
+7. **No console errors and no layout shift.** Lint, types and tests are clean.
+8. **The QA plan covers the new state.** Plans live in `packages/qa/plans/`; screenshots are reviewed before calling it done (`pnpm --filter @world-ledger/qa shot`).
+   - Headless Chrome reports no hover, so the tool lifts `(hover: hover)` rules out of their media query to check hover states.
+9. **This file is updated** if the change adds a part, a token or a rule.

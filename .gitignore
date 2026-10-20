@@ -56,3 +56,9 @@ coverage
 .cache
 tmp
 temp
+
+# Local QA state: account credentials, session cookies, screenshots
+packages/qa/.local/
+
+# Raw canary exports the reader fixtures are built from
+packages/reader/fixtures/raw/

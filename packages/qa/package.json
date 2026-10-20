@@ -1,0 +1,18 @@
+{
+  "name": "@world-ledger/qa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "account": "node src/account.ts",
+    "d1": "node src/d1.ts",
+    "shot": "node src/shot.ts",
+    "check-types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@world-ledger/config": "workspace:*",
+    "better-auth": "catalog:",
+    "puppeteer": "24.10.0",
+    "typescript": "^6.0.3"
+  }
+}

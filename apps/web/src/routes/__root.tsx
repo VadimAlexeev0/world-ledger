@@ -5,6 +5,7 @@ import {
   Outlet,
   Scripts,
   createRootRouteWithContext,
+  useRouterState,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
 import { Toaster } from "@world-ledger/ui/components/sonner";
@@ -22,7 +23,13 @@ export interface RouterAppContext {
 }
 
 const FONTS =
-  "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap";
+  "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:opsz,wght@14..32,400..700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&display=swap";
+
+// The reader preview at /next draws its own chrome.
+const ClassicHeader = () => {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  return path.startsWith("/next") ? null : <Header />;
+};
 
 const RootDocument = () => (
   <html lang="en" suppressHydrationWarning>
@@ -43,7 +50,7 @@ const RootDocument = () => (
           Skip to content
         </a>
         <div className="flex min-h-svh flex-col">
-          <Header />
+          <ClassicHeader />
           <div id="main" className="flex-1">
             <Outlet />
           </div>
