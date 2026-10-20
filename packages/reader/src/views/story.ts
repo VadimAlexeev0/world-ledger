@@ -1,0 +1,128 @@
+import {
+  storyLinkTypes,
+  storyStatuses,
+  updateKinds,
+} from "@world-ledger/ledger/vocabulary";
+import { z } from "zod";
+
+import { templates } from "../contract";
+import {
+  claimViewSchema,
+  sentenceViewSchema,
+  sourceChipSchema,
+  standingSchema,
+  standingStripSchema,
+  topicChipSchema,
+  whenSchema,
+} from "./base";
+import { blockViewSchema, nextItemSchema, tileSchema } from "./blocks";
+
+// A story as a peek shows it: what it is, its first line, its latest development, its coverage.
+export const storyGistSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  topics: z.array(topicChipSchema),
+  status: z.enum(storyStatuses),
+  updatedAt: z.number(),
+  lead: sentenceViewSchema,
+  latest: z
+    .object({ eventId: z.string(), headline: z.string(), at: z.number() })
+    .nullable(),
+  strip: standingStripSchema,
+});
+export type StoryGist = z.infer<typeof storyGistSchema>;
+
+// A story on a card: the gist, the tile drawn as its picture, and its weight among top stories.
+export const storyCardSchema = storyGistSchema.extend({
+  template: z.enum(templates),
+  cover: tileSchema.nullable(),
+  weight: z.number(),
+});
+export type StoryCard = z.infer<typeof storyCardSchema>;
+
+export const eventSectionSchema = z.object({
+  id: z.string(),
+  storyId: z.string(),
+  headline: z.string(),
+  when: whenSchema,
+  place: z.string().nullable(),
+  country: z.string().nullable(),
+  background: z.boolean(),
+  scheduled: z.boolean(),
+  claims: z.array(claimViewSchema),
+  strip: standingStripSchema,
+});
+export type EventSection = z.infer<typeof eventSectionSchema>;
+
+export const checksSummarySchema = z.object({
+  checked: z.number(),
+  revised: z.array(
+    z.object({ text: z.string(), before: z.string(), reason: z.string() })
+  ),
+});
+export type ChecksSummary = z.infer<typeof checksSummarySchema>;
+
+export const storyViewSchema = storyCardSchema.extend({
+  standfirst: z.array(sentenceViewSchema),
+  blocks: z.array(blockViewSchema),
+  // The visual blocks as tiles for the glance grid, in the editor's order.
+  glance: z.array(tileSchema),
+  events: z.array(eventSectionSchema),
+  checks: checksSummarySchema,
+  related: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      via: z.enum(storyLinkTypes),
+      // True when this story is the one that follows, is caused by or responds to the other.
+      outgoing: z.boolean(),
+    })
+  ),
+  // The entity to centre the graph on from this story, if its web has one.
+  graphCenter: z.string().nullable(),
+});
+export type StoryView = z.infer<typeof storyViewSchema>;
+
+export const feedItemSchema = z.object({
+  id: z.string(),
+  at: z.number(),
+  storyId: z.string(),
+  storyTitle: z.string(),
+  // A relation update belongs to no one event.
+  eventId: z.string().nullable(),
+  headline: z.string(),
+  change: z.enum(updateKinds),
+  figure: z.object({ value: z.string(), measure: z.string() }).nullable(),
+  standing: standingSchema,
+  sources: z.array(sourceChipSchema),
+});
+export type FeedItem = z.infer<typeof feedItemSchema>;
+
+// Updates to one story close together in time read as one moment.
+export const feedGroupSchema = z.object({
+  id: z.string(),
+  storyId: z.string(),
+  storyTitle: z.string(),
+  at: z.number(),
+  items: z.array(feedItemSchema),
+  // Claims newly corroborated in this moment: told as a count, not one line each.
+  corroborated: z.number(),
+});
+export type FeedGroup = z.infer<typeof feedGroupSchema>;
+
+export const upcomingItemSchema = nextItemSchema.extend({
+  storyId: z.string(),
+  storyTitle: z.string(),
+});
+export type UpcomingItem = z.infer<typeof upcomingItemSchema>;
+
+export const homeViewSchema = z.object({
+  now: z.number(),
+  // The lead and the stories beside it.
+  top: z.array(storyCardSchema),
+  // Further stories, told by headline only.
+  more: z.array(storyCardSchema),
+  feed: z.array(feedGroupSchema),
+  upcoming: z.array(upcomingItemSchema),
+});
+export type HomeView = z.infer<typeof homeViewSchema>;

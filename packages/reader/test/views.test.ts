@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest";
+
+import { fixtureReader } from "../fixtures/reader";
+import { holesIn, packTiles } from "../src/pack";
+import type { Tile } from "../src/tiles";
+import { entityViewSchema, graphViewSchema } from "../src/views/entity";
+import { peekSchema } from "../src/views/peek";
+import { searchViewSchema } from "../src/views/search";
+import { homeViewSchema, storyViewSchema } from "../src/views/story";
+import { topicViewSchema } from "../src/views/topic";
+
+// Every view the fixtures assemble must pass the schema the API validates its answers against.
+
+const SAUDI = "ent_0mve8zczvee4ec02174";
+
+const packsWhole = (tiles: Tile[]) => {
+  for (const columns of [4, 2]) {
+    expect(holesIn(packTiles(tiles, columns), columns)).toEqual([]);
+  }
+};
+
+describe("views", () => {
+  it("home matches its schema", () => {
+    expect(() => homeViewSchema.parse(fixtureReader.home())).not.toThrow();
+  });
+
+  for (const id of fixtureReader.storyIds()) {
+    it(`story ${id} matches its schema`, () => {
+      expect(() =>
+        storyViewSchema.parse(fixtureReader.story(id))
+      ).not.toThrow();
+    });
+  }
+
+  for (const id of fixtureReader.topicIds()) {
+    it(`topic ${id} matches its schema and packs whole`, () => {
+      const topic = fixtureReader.topic(id);
+      expect(() => topicViewSchema.parse(topic)).not.toThrow();
+      packsWhole(topic?.glance ?? []);
+    });
+  }
+
+  it("every entity in a story matches its schema and packs whole", () => {
+    const ids = new Set(
+      fixtureReader
+        .storyIds()
+        .flatMap(
+          (id) =>
+            fixtureReader
+              .story(id)
+              ?.events.flatMap((e) =>
+                e.claims.flatMap((c) =>
+                  c.asserters.flatMap((p) => (p.entityId ? [p.entityId] : []))
+                )
+              ) ?? []
+        )
+    );
+    expect(ids.size).toBeGreaterThan(10);
+    for (const id of ids) {
+      const entity = fixtureReader.entity(id);
+      expect(() => entityViewSchema.parse(entity)).not.toThrow();
+      packsWhole(entity?.glance ?? []);
+    }
+  });
+
+  it("graph, peeks and search match their schemas", () => {
+    expect(() =>
+      graphViewSchema.parse(fixtureReader.graph(SAUDI, 3))
+    ).not.toThrow();
+    const story = fixtureReader.story("st_houthi_strikes");
+    const [event] = story?.events ?? [];
+    const [claim] = event?.claims ?? [];
+    const relation = fixtureReader.entity(SAUDI)?.relations[0];
+    const targets = [
+      { type: "entity", id: SAUDI },
+      { type: "story", id: "st_houthi_strikes" },
+      { type: "event", id: event?.id ?? "" },
+      { type: "claim", id: claim?.id ?? "" },
+      { type: "relation", id: relation?.id ?? "" },
+      { type: "sentence", claimIds: story?.standfirst[0]?.claimIds ?? [] },
+    ] as const;
+    for (const target of targets) {
+      const peek = fixtureReader.peek(target);
+      expect(peek, target.type).not.toBeNull();
+      expect(() => peekSchema.parse(peek)).not.toThrow();
+    }
+    expect(() =>
+      searchViewSchema.parse(fixtureReader.search("saudi"))
+    ).not.toThrow();
+  });
+});
+
+describe("references", () => {
+  it("lead an event to its story and a claim to its event", () => {
+    const refs = fixtureReader
+      .storyIds()
+      .flatMap((id) => fixtureReader.story(id)?.standfirst ?? [])
+      .flatMap((s) => s.segments)
+      .flatMap((s) => (s.kind === "ref" ? [s.ref] : []));
+    expect(refs.length).toBeGreaterThan(0);
+    for (const ref of refs) {
+      if (ref.type === "event" || ref.type === "claim") {
+        expect(ref.storyId).toMatch(/^st_/u);
+      }
+    }
+  });
+});
+
+describe("entity", () => {
+  it("draws its relations, news, record and timeline as tiles", () => {
+    const kinds = fixtureReader
+      .entity(SAUDI)
+      ?.glance.map((t) => t.content.kind);
+    expect(kinds).toEqual(["actors", "news", "record", "timeline"]);
+  });
+
+  it("counts a track record by standing, with examples behind each count", () => {
+    const record = fixtureReader.entity(SAUDI)?.trackRecord;
+    expect(record).not.toBeNull();
+    const counted = Object.values(record?.counts ?? {}).reduce(
+      (a, b) => a + b,
+      0
+    );
+    expect(counted).toBe(record?.total);
+    for (const list of Object.values(record?.examples ?? {})) {
+      expect(list.length).toBeLessThanOrEqual(5);
+    }
+  });
+});
+
+describe("topic", () => {
+  it("lays its stories on one arc, oldest first", () => {
+    const arc = fixtureReader
+      .topic("tp_russia_ukraine")
+      ?.blocks.find((b) => b.kind === "arc");
+    const stories = arc?.kind === "arc" ? arc.stories : [];
+    expect(stories.length).toBe(3);
+    for (const [i, s] of stories.entries()) {
+      expect(s.start).toBeLessThanOrEqual(s.end);
+      expect(s.start).toBeGreaterThanOrEqual(stories[i - 1]?.start ?? 0);
+    }
+  });
+
+  it("merges figures over time across stories by measure and party", () => {
+    const series = fixtureReader
+      .topic("tp_russia_ukraine")
+      ?.blocks.filter((b) => b.kind === "figures_over_time");
+    expect(series?.length).toBeGreaterThan(0);
+    for (const block of series ?? []) {
+      if (block.kind === "figures_over_time") {
+        expect(block.series.length).toBeLessThanOrEqual(3);
+        const names = block.series.map((s) => s.name);
+        expect(new Set(names).size).toBe(names.length);
+      }
+    }
+  });
+
+  it("folds settled stories apart from developing ones", () => {
+    const topic = fixtureReader.topic("tp_canada_unity");
+    expect(topic?.status).toBe("settled");
+    expect(topic?.stories).toEqual([]);
+    expect(topic?.ended.length).toBe(1);
+  });
+
+  it("stands in the latest story's first line for a missing arc summary", () => {
+    expect(fixtureReader.topic("tp_saudi_houthi")?.summary.length).toBe(1);
+  });
+});
