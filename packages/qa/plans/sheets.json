@@ -1,55 +1,55 @@
 {
   "shots": [
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "sh-map",
       "click": "button[aria-label^='Open Where the strikes']",
       "wait": 900
     },
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "sh-figure",
       "click": ".rd-tile-openable:nth-child(2) > button",
       "wait": 900
     },
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "sh-dispute",
       "click": "button[aria-label^='Open How many died']",
       "wait": 900
     },
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "sh-timeline",
       "click": "button[aria-label='Open Escalation']",
       "wait": 900
     },
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "sh-quote",
       "click": "button[aria-label^='Open In their words']",
       "wait": 900
     },
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "sh-actors",
       "click": "button[aria-label='Open The parties']",
       "wait": 900
     },
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "sh-coverage",
       "click": "button[aria-label^='Open Who']",
       "wait": 900
     },
     {
-      "path": "/next/stories/st_energy_war",
+      "path": "/stories/st_energy_war",
       "name": "sh-series",
       "click": "button[aria-label^='Open Deaths reported']",
       "wait": 900
     },
     {
-      "path": "/next/stories/st_egypt_saudi",
+      "path": "/stories/st_egypt_saudi",
       "name": "sh-next",
       "click": "button[aria-label^='Open What']",
       "wait": 900

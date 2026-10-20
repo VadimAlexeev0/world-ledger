@@ -89,7 +89,9 @@ const DOCUMENT_COLUMNS = `d.id, d.url, d.title, d.language, d.published_at, d.di
 
 const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
 
-const recentDocuments = (database: string, options: Options) => {
+type Row = Record<string, unknown>;
+
+const recentDocuments = (database: string, options: Options): Row[] => {
   const since = Date.now() - options.hours * HOUR_MS;
   const rows = queryD1(
     database,
@@ -105,7 +107,7 @@ const recentDocuments = (database: string, options: Options) => {
     .map((row) => ({ ...row, cluster: null }));
 };
 
-const clusterDocuments = (database: string, options: Options) => {
+const clusterDocuments = (database: string, options: Options): Row[] => {
   const events = queryD1(
     database,
     `select e.id, e.title, count(distinct d.source_id) as sources from event e

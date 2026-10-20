@@ -1,14 +1,14 @@
 {
   "shots": [
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "mark-rest",
       "scale": 2,
       "y": 400,
       "element": ".rd-tile-openable:nth-child(2)"
     },
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "mark-hover",
       "scale": 2,
       "y": 400,

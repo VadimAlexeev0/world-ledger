@@ -1,35 +1,35 @@
 {
   "shots": [
-    { "path": "/next", "name": "home-top" },
-    { "path": "/next", "name": "home-cards", "y": 700 },
+    { "path": "/", "name": "home-top" },
+    { "path": "/", "name": "home-cards", "y": 700 },
     {
-      "path": "/next",
+      "path": "/",
       "name": "home-card-hover",
       "y": 700,
       "hover": "main section a[href*='st_energy_war']",
       "wait": 500
     },
-    { "path": "/next", "name": "home-feed", "y": 1640 },
-    { "path": "/next/stories/st_egypt_saudi", "name": "story-top" },
+    { "path": "/", "name": "home-feed", "y": 1640 },
+    { "path": "/stories/st_egypt_saudi", "name": "story-top" },
     {
-      "path": "/next/stories/st_egypt_saudi",
+      "path": "/stories/st_egypt_saudi",
       "name": "story-parts",
       "y": 1500
     },
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "story-glance",
       "y": 480
     },
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "story-glance-hover",
       "y": 480,
       "hover": "button[aria-label^='Open How many died']",
       "wait": 500
     },
-    { "path": "/next/stories/st_energy_war", "name": "story-series", "y": 900 },
-    { "path": "/next/entities/ent_0mve8zczvee4ec02174", "name": "entity-top" },
-    { "path": "/next/graph", "name": "graph" }
+    { "path": "/stories/st_energy_war", "name": "story-series", "y": 900 },
+    { "path": "/entities/ent_0mve8zczvee4ec02174", "name": "entity-top" },
+    { "path": "/graph", "name": "graph" }
   ]
 }
