@@ -511,23 +511,27 @@ const applyAssessment = async (
       where id = ${claimId}`),
   ]);
 
-  // A trust change on an assessed claim is a material update (D5).
+  // A trust change on an assessed claim is kept in the event's history, and is material (D5) only
+  // on a claim central to the event: supporting detail turning corroborated changes nothing a
+  // reader follows.
   if (previous && previous !== label) {
     await db.insert(eventUpdate).values({
       id: newId("up"),
       eventId: row.eventId,
       kind: "assessment",
-      material: true,
+      material: row.central,
       headline: `Now ${label}: ${row.proposition}`,
       detail: { claimId, from: previous, to: label },
       claimIds: [claimId],
       documentIds: [],
     });
-    await db
-      .update(event)
-      .set({ lastMaterialAt: now })
-      .where(eq(event.id, row.eventId));
-    await env.FEED_HUB.getByName("global", EUROPE).ping();
+    if (row.central) {
+      await db
+        .update(event)
+        .set({ lastMaterialAt: now })
+        .where(eq(event.id, row.eventId));
+      await env.FEED_HUB.getByName("global", EUROPE).ping();
+    }
     await flagFlapping(services, claimId);
   }
   if (row.highImpact && dimensions.independent_corroboration === "none") {
