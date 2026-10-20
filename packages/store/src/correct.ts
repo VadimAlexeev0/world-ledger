@@ -1,0 +1,241 @@
+import type { Database } from "@world-ledger/db";
+import { change, correction } from "@world-ledger/db/schema/ledger";
+import { newId } from "@world-ledger/ledger/ids";
+import type { SubjectKind, Visibility } from "@world-ledger/ledger/vocabulary";
+import { eq, sql } from "drizzle-orm";
+
+import { runBatch } from "./statements";
+import type { Statement } from "./statements";
+
+// Owner and auditor corrections (ARCHITECTURE.md §3; the plan's §3.12 and §5): hide or delete a
+// record, or undo the latest correction of one. One D1 batch sets the record's visibility and
+// appends the correction and its change row, keyed so a replay writes nothing. A hidden record still
+// counts toward standings; a deleted one counts nowhere.
+
+export const correctableKinds = [
+  "story",
+  "event",
+  "claim",
+  "assertion",
+  "entity",
+  "relation",
+  "topic",
+] as const satisfies readonly SubjectKind[];
+export type CorrectableKind = (typeof correctableKinds)[number];
+
+export interface CorrectionRequest {
+  // The caller's idempotency key: the same key never writes twice.
+  key: string;
+  // A user ID for the owner, a session ID for the auditor.
+  author: string;
+  subject: { kind: CorrectableKind; id: string };
+  action: "hide" | "delete" | "undo";
+  reason: string | null;
+}
+
+export interface CorrectionReceipt {
+  seq: number;
+  correction: string;
+  visibility: Visibility;
+  // The subject, and for anything inside a story, its story: what an editor should look at again.
+  touched: Partial<Record<SubjectKind, string[]>>;
+  replayed: boolean;
+}
+
+export type CorrectionOutcome =
+  | { receipt: CorrectionReceipt }
+  | { invalid: string[] };
+
+export const correctionKey = (key: string): string => `correct:${key}`;
+
+interface Before {
+  before: Visibility;
+}
+interface Undoes {
+  undoes: string;
+}
+
+const TARGET: Record<CorrectionRequest["action"], Visibility | null> = {
+  hide: "hidden",
+  delete: "deleted",
+  undo: null,
+};
+
+const subjectRow = (db: Database, kind: CorrectableKind, id: string) =>
+  db.get<{ visibility: Visibility; merged: string | null }>(sql`
+    select visibility, merged_into as merged from ${sql.identifier(kind)} where id = ${id}`);
+
+/** The story a record sits in, when it sits in one. */
+const storyOf = async (
+  db: Database,
+  kind: CorrectableKind,
+  id: string
+): Promise<string | null> => {
+  const queries: Partial<Record<CorrectableKind, ReturnType<typeof sql>>> = {
+    story: sql`select ${id} as story`,
+    event: sql`select story_id as story from event where id = ${id}`,
+    claim: sql`select e.story_id as story from claim c join event e on e.id = c.event_id where c.id = ${id}`,
+    assertion: sql`select e.story_id as story from assertion a join claim c on c.id = a.claim_id
+      join event e on e.id = c.event_id where a.id = ${id}`,
+  };
+  const query = queries[kind];
+  if (!query) {
+    return null;
+  }
+  const row = await db.get<{ story: string | null }>(query);
+  return row?.story ?? null;
+};
+
+const replayed = async (
+  db: Database,
+  key: string
+): Promise<CorrectionReceipt | null> => {
+  const [row] = await db
+    .select({
+      seq: change.seq,
+      touched: change.touched,
+      receipt: change.receipt,
+    })
+    .from(change)
+    .where(eq(change.key, correctionKey(key)))
+    .limit(1);
+  if (!row) {
+    return null;
+  }
+  const id = row.receipt?.ids.correction ?? "";
+  const [kept] = await db
+    .select({ kind: correction.subjectKind, subject: correction.subjectId })
+    .from(correction)
+    .where(eq(correction.id, id))
+    .limit(1);
+  const now = kept
+    ? await subjectRow(db, kept.kind as CorrectableKind, kept.subject)
+    : undefined;
+  return {
+    seq: row.seq,
+    correction: id,
+    visibility: now?.visibility ?? "visible",
+    touched: row.touched,
+    replayed: true,
+  };
+};
+
+interface Latest {
+  id: string;
+  action: string;
+  payload: unknown;
+}
+
+/** The subject's latest correction that has not been undone, if any. */
+const latestStanding = async (
+  db: Database,
+  kind: CorrectableKind,
+  id: string
+): Promise<Latest | null> => {
+  const rows = await db.all<Latest & { payload: string | null }>(sql`
+    select id, action, payload from correction
+    where subject_kind = ${kind} and subject_id = ${id} and status = 'applied'
+    order by created_at desc, id desc`);
+  const undone = new Set(
+    rows.flatMap((r) => {
+      const p = r.payload ? (JSON.parse(r.payload) as Partial<Undoes>) : {};
+      return r.action === "undo" && p.undoes ? [p.undoes] : [];
+    })
+  );
+  const standing = rows.find((r) => r.action !== "undo" && !undone.has(r.id));
+  return standing
+    ? {
+        id: standing.id,
+        action: standing.action,
+        payload: standing.payload ? JSON.parse(standing.payload) : null,
+      }
+    : null;
+};
+
+/** What the correction does, or why it cannot. */
+const plan = async (
+  db: Database,
+  request: CorrectionRequest,
+  current: Visibility
+): Promise<
+  { visibility: Visibility; payload: Before | Undoes } | { invalid: string[] }
+> => {
+  const { kind, id } = request.subject;
+  const target = TARGET[request.action];
+  if (target) {
+    if (current === target || current === "deleted") {
+      return { invalid: [`${kind} ${id} is already ${current}`] };
+    }
+    return { visibility: target, payload: { before: current } };
+  }
+  const latest = await latestStanding(db, kind, id);
+  const before = (latest?.payload as Partial<Before> | null)?.before;
+  if (!(latest && before)) {
+    return { invalid: [`${kind} ${id} has no correction to undo`] };
+  }
+  return { visibility: before, payload: { undoes: latest.id } };
+};
+
+/**
+ * Hides, deletes or undoes, as one batch: the subject's visibility, the correction, the change row.
+ * Called by the Ledger writer for the owner's tools and the auditor's safe fixes.
+ */
+export const correct = async (
+  db: Database,
+  request: CorrectionRequest
+): Promise<CorrectionOutcome> => {
+  const first = await replayed(db, request.key);
+  if (first) {
+    return { receipt: first };
+  }
+  const { kind, id } = request.subject;
+  const row = await subjectRow(db, kind, id);
+  if (!row) {
+    return { invalid: [`no ${kind} ${id}`] };
+  }
+  if (row.merged) {
+    return {
+      invalid: [
+        `${kind} ${id} was merged into ${row.merged}; correct that one`,
+      ],
+    };
+  }
+  const planned = await plan(db, request, row.visibility);
+  if ("invalid" in planned) {
+    return planned;
+  }
+  const story = await storyOf(db, kind, id);
+  const touched: Partial<Record<SubjectKind, string[]>> = {
+    [kind]: [id],
+    ...(story && kind !== "story" ? { story: [story] } : {}),
+  };
+  const correctionId = newId("cor");
+  const statements: Statement[] = [
+    db.run(sql`update ${sql.identifier(kind)} set visibility = ${planned.visibility}
+      where id = ${id}`) as Statement,
+    db.insert(correction).values({
+      id: correctionId,
+      subjectKind: kind,
+      subjectId: id,
+      action: request.action,
+      payload: planned.payload,
+      status: "applied",
+      author: request.author,
+      reason: request.reason,
+      decidedAt: new Date(),
+    }) as Statement,
+    db.insert(change).values({
+      kind: "correct",
+      actor: request.author,
+      key: correctionKey(request.key),
+      touched,
+      receipt: { ids: { correction: correctionId }, impact: {} },
+    }) as Statement,
+  ];
+  await runBatch(db, statements);
+  const done = await replayed(db, request.key);
+  if (!done) {
+    throw new Error("the correction was written but its change row is missing");
+  }
+  return { receipt: { ...done, replayed: false } };
+};

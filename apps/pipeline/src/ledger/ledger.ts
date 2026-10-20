@@ -1,5 +1,13 @@
 import { createDb } from "@world-ledger/db";
 import type { Impact } from "@world-ledger/ledger/vocabulary";
+import {
+  correct as applyCorrection,
+  correctionKey,
+} from "@world-ledger/store/correct";
+import type {
+  CorrectionOutcome,
+  CorrectionRequest,
+} from "@world-ledger/store/correct";
 import { fileDocument, filingKey } from "@world-ledger/store/filing/file";
 import type {
   FileOptions,
@@ -66,6 +74,27 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
       if ("receipt" in outcome) {
         await this.markTouched(filingKey(filing.doc.id), outcome.receipt);
         this.announce(outcome.receipt.touched.story ?? []);
+      }
+      return outcome;
+    });
+  }
+
+  /** Hides, deletes or undoes for the owner's tools and the auditor's safe fixes. */
+  correct(request: CorrectionRequest): Promise<CorrectionOutcome> {
+    return this.serial(async () => {
+      const outcome = await applyCorrection(createDb(this.env), request);
+      if ("receipt" in outcome && !outcome.receipt.replayed) {
+        const { seq, touched } = outcome.receipt;
+        // Its story goes back to its editor, as after a filing, at no new impact.
+        await this.markTouched(correctionKey(request.key), {
+          seq,
+          ids: {},
+          touched,
+          impact: {},
+          replayed: false,
+          notes: [],
+        });
+        this.announce(touched.story ?? []);
       }
       return outcome;
     });

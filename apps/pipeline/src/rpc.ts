@@ -1,5 +1,9 @@
 import type { WikidataHit } from "@world-ledger/agent/reader/ports";
 import type {
+  CorrectionOutcome,
+  CorrectionRequest,
+} from "@world-ledger/store/correct";
+import type {
   FileOptions,
   FileOutcome,
   Filing,
@@ -32,6 +36,7 @@ export interface SchedulingState {
 /** The single writer (ARCHITECTURE.md §4): every ledger write goes through it. */
 export interface LedgerRpc extends Rpc.DurableObjectBranded {
   file: (filing: Filing, options?: FileOptions) => Promise<FileOutcome>;
+  correct: (request: CorrectionRequest) => Promise<CorrectionOutcome>;
   scheduling: () => Promise<SchedulingState>;
 }
 

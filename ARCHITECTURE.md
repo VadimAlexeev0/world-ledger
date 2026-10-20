@@ -116,7 +116,7 @@ packages/ui      Shared components; tokens move here for web and native
 | `story_card` | Projection: the home card and ranking inputs per story |
 | `search` | FTS5 over names, aliases, titles, headlines and propositions |
 
-**Hide and delete** set the subject's visibility and append a correction. Undo appends another correction. A hidden record still counts toward standings; a deleted one doesn't count anywhere (§3.12 of the plan).
+**Hide and delete** set the subject's visibility and append a correction. Undo appends another correction and restores the visibility the latest standing correction found. A hidden record still counts toward standings; a deleted one doesn't count anywhere (§3.12 of the plan). `correct` in `packages/store` writes all three as one batch, idempotent by the caller's key; through `Ledger.correct` the story goes back to its editor and FeedHub pings open pages.
 
 ## 4. The write path
 
