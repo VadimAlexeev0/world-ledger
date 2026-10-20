@@ -1,4 +1,5 @@
 import { createDb } from "@world-ledger/db";
+import type { Database } from "@world-ledger/db";
 import { source } from "@world-ledger/db/schema/ingest";
 import { eq, notInArray, sql } from "drizzle-orm";
 
@@ -16,7 +17,7 @@ import {
   settleStuckProcessing,
 } from "./ingest/sweep";
 import { EUROPE } from "./placement";
-import { canRead } from "./reader/context";
+import { alertBudgetSpent, readingGate } from "./reader/gate";
 import { findUnreadDocuments, startReaders } from "./reader/start";
 
 export { FeedHub } from "./feed-hub";
@@ -83,6 +84,29 @@ const isDue = (definition: SourceDefinition, scheduledTime?: number) =>
   new Date(scheduledTime).getUTCMinutes() % RENDERED_LISTING_MINUTES <
     INGEST_MINUTES;
 
+/**
+ * Documents no reader can finish settle, and readers start on documents that capture missed or
+ * that waited for the gate (ARCHITECTURE.md §4, §8). The backlog expires only while readers can
+ * run, so documents waiting out a spent budget are read the next day, not skipped.
+ */
+const sweepReaders = async (env: Env, db: Database) => {
+  const gate = await readingGate(env, db);
+  await settleStuckProcessing(db, { canProcess: gate.open });
+  if (gate.open) {
+    await startReaders(env, await findUnreadDocuments(db, gate.since));
+  } else if (gate.budget) {
+    await alertBudgetSpent(env, db, gate.budget);
+  }
+};
+
+/** A freshly captured document gets its reader at once, when the gate is open. */
+const startReader = async (env: Env, db: Database, documentId: string) => {
+  const gate = await readingGate(env, db);
+  if (gate.open) {
+    await startReaders(env, [documentId]);
+  }
+};
+
 const runIngest = async (env: Env, scheduledTime?: number) => {
   await syncSources(env);
   const db = createDb(env);
@@ -108,12 +132,7 @@ const runIngest = async (env: Env, scheduledTime?: number) => {
   ]);
   await enqueueFetch(env, [...discovered.flat(), ...stranded]);
   await settleStuckCapture(db);
-  // Readers capture missed, and documents no reader can finish, settle (ARCHITECTURE.md §8).
-  const reading = canRead(env);
-  await settleStuckProcessing(db, { canProcess: reading });
-  if (reading) {
-    await startReaders(env, await findUnreadDocuments(db));
-  }
+  await sweepReaders(env, db);
 };
 
 const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
@@ -126,9 +145,9 @@ const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
   try {
     const captured = await captureDocument(deps, documentId);
     message.ack();
-    if (captured === "fetched" && canRead(env)) {
+    if (captured === "fetched") {
       // A reader that fails to start here is started by the cron sweep.
-      await startReaders(env, [documentId]).catch(() => null);
+      await startReader(env, deps.db, documentId).catch(() => null);
     }
   } catch (error) {
     if (message.attempts >= MAX_FETCH_ATTEMPTS) {

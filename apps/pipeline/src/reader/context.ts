@@ -101,6 +101,3 @@ export const readerModel = (env: Env): Model =>
       baseURL: env.ANTHROPIC_BASE_URL,
     }),
   });
-
-/** Whether reader sessions can run: without a model key every turn would fail. */
-export const canRead = (env: Env): boolean => Boolean(env.OPENROUTER_API_KEY);
