@@ -27,6 +27,8 @@ import type { Services } from "../services";
 import { suspectPair } from "../tasks/dedupe";
 import { queryVectors, upsertVectors } from "../vectors";
 import type { LoadedDocument } from "./document";
+import { searchLedgerTool } from "./ledger-search";
+import type { FoundEntity } from "./ledger-search";
 import { searchWikidata } from "./wikidata";
 import type { WikidataItem } from "./wikidata";
 
@@ -34,6 +36,8 @@ const VECTOR_CANDIDATES = 5;
 // Entities found by the mention's surface or by one word of its name.
 const NAME_CANDIDATES = 6;
 const CENTRAL_ROLES = new Set(["actor", "target"]);
+// A search and its answer, then perhaps a second look before deciding.
+const RESOLVE_TOOL_ROUNDS = 2;
 
 // A mention's name as the ledger files it, with any other name it gave in parentheses.
 type Mention = VerifiedExtraction["mentions"][number] & { aka: string | null };
@@ -300,21 +304,22 @@ interface PendingMention {
 }
 
 const decideMentions = async (
-  { llm }: Services,
+  services: Services,
   doc: LoadedDocument,
-  withCandidates: PendingMention[]
+  pending: PendingMention[],
+  found: Map<string, FoundEntity>
 ) => {
-  if (withCandidates.length === 0) {
+  if (pending.length === 0) {
     return [];
   }
-  const output = await llm.run({
+  const output = await services.llm.run({
     stage: "resolve",
     promptVersion: RESOLVE_PROMPT_VERSION,
     system: RESOLVE_SYSTEM,
     prompt: buildResolvePrompt({
       documentTitle: doc.title,
       sourceName: doc.sourceName,
-      mentions: withCandidates.map((p): ResolveMention => ({
+      mentions: pending.map((p): ResolveMention => ({
         key: p.mention.key,
         surface: p.mention.surface,
         name: p.mention.name,
@@ -325,6 +330,8 @@ const decideMentions = async (
     }),
     schema: resolutionSchema,
     refId: doc.id,
+    tools: [searchLedgerTool(services, { found })],
+    toolRounds: RESOLVE_TOOL_ROUNDS,
   });
   return output.decisions;
 };
@@ -507,15 +514,21 @@ export const resolveMentions = async (
   );
 
   const created: { id: string; m: Mention; description: string | null }[] = [];
-  const withCandidates = pending.filter((p) => p.candidates.length > 0);
-  const decisions = await decideMentions(services, doc, withCandidates);
+  // Mentions without candidates go to the model too, which can search the ledger for them.
+  const found = new Map<string, FoundEntity>();
+  const decisions = await decideMentions(services, doc, pending, found);
   const decisionByKey = new Map(decisions.map((d) => [d.mention, d]));
 
   for (const entry of pending) {
     const { mention: m } = entry;
     const decision = decisionByKey.get(m.key);
-    const allowed = new Set(entry.candidates.map((c) => c.id));
-    // Code rejects any choice that was not offered.
+    const allowed = new Set([
+      ...entry.candidates.map((c) => c.id),
+      ...[...found.values()]
+        .filter((e) => sameFamily(e.type, m.type))
+        .map((e) => e.id),
+    ]);
+    // Code rejects any choice that was neither offered nor found, or is of another family.
     const choice =
       decision && allowed.has(decision.choice) ? decision.choice : "new";
     confidence[m.key] = decision?.confidence ?? "medium";

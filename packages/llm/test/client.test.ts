@@ -16,6 +16,7 @@ import { createLlm } from "../src/client";
 import { BATCH_PRICE_SHARE, costOf } from "../src/config";
 import { bundleProposalSchema } from "../src/prompts/bundle";
 import { LlmRefusalError } from "../src/refusal-error";
+import { defineTool } from "../src/tools";
 
 const sse = (events: { event: string; data: unknown }[]): Response =>
   new Response(
@@ -318,6 +319,131 @@ describe("createLlm", () => {
     ).resolves.toEqual({ answer: "ok" });
     const second = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
     expect(second.reasoning).toEqual({ effort: "medium" });
+    vi.unstubAllGlobals();
+  });
+
+  it("answers a model's tool calls and lets the last round only answer", async () => {
+    const toolCall = {
+      id: "call_1",
+      type: "function",
+      function: { name: "search", arguments: '{"query":"Aram"}' },
+    };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({
+          choices: [
+            {
+              message: {
+                content: "",
+                tool_calls: [toolCall],
+                reasoning_details: [{ type: "reasoning.text", text: "look" }],
+              },
+              finish_reason: "tool_calls",
+            },
+          ],
+          usage: { prompt_tokens: 10, completion_tokens: 5 },
+        })
+      )
+      .mockResolvedValueOnce(reply("stop", '{"answer":"found"}'));
+    vi.stubGlobal("fetch", fetchMock);
+    const record = vi.fn(async () => {});
+    const llm = createLlm({
+      apiKey: "test",
+      openRouter: { apiKey: "or", baseURL: "https://gw/openrouter" },
+      profile: () =>
+        Promise.resolve({
+          all: {
+            provider: "openrouter",
+            model: "m:free",
+            effort: null,
+            output: "json",
+            price: null,
+          },
+        }),
+      record,
+    });
+    const searched: unknown[] = [];
+    const search = defineTool({
+      name: "search",
+      description: "Search the ledger",
+      schema: z.object({ query: z.string() }),
+      run: (input) => {
+        searched.push(input);
+        return Promise.resolve("evt_1: Strike on Aram");
+      },
+    });
+    await expect(
+      llm.run({
+        stage: "place",
+        promptVersion: "t",
+        system: "s",
+        prompt: "p",
+        schema,
+        tools: [search],
+        toolRounds: 1,
+      })
+    ).resolves.toEqual({ answer: "found" });
+    expect(searched).toEqual([{ query: "Aram" }]);
+    const first = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
+    expect(first.tools[0].function.name).toBe("search");
+    expect(first.tool_choice).toBe("auto");
+    const second = JSON.parse(fetchMock.mock.calls[1]?.[1]?.body as string);
+    expect(second.tool_choice).toBe("none");
+    expect(second.messages.slice(2)).toEqual([
+      {
+        role: "assistant",
+        content: "",
+        tool_calls: [toolCall],
+        reasoning_details: [{ type: "reasoning.text", text: "look" }],
+      },
+      {
+        role: "tool",
+        tool_call_id: "call_1",
+        content: "evt_1: Strike on Aram",
+      },
+    ]);
+    // Each round is a request of its own, recorded as one.
+    expect(record).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
+
+  it("offers no tools to a model that takes none", async () => {
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(reply("stop", '{"answer":"ok"}'))
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const llm = createLlm({
+      apiKey: "test",
+      openRouter: { apiKey: "or", baseURL: "https://gw/openrouter" },
+      profile: () =>
+        Promise.resolve({
+          all: {
+            provider: "openrouter",
+            model: "plain",
+            effort: null,
+            tools: false,
+            price: null,
+          },
+        }),
+    });
+    await llm.run({
+      stage: "resolve",
+      promptVersion: "t",
+      system: "s",
+      prompt: "p",
+      schema,
+      tools: [
+        defineTool({
+          name: "search",
+          description: "Search",
+          schema: z.object({ query: z.string() }),
+          run: () => Promise.resolve(""),
+        }),
+      ],
+    });
+    const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
+    expect(body.tools).toBeUndefined();
     vi.unstubAllGlobals();
   });
 

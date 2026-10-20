@@ -17,9 +17,13 @@ import {
   PLACE_PROMPT_VERSION,
   PLACE_SYSTEM,
   buildPlacePrompt,
+  formatPlaceCandidate,
 } from "@world-ledger/llm/prompts/place";
 import type { PlaceOccurrence } from "@world-ledger/llm/prompts/place";
+import { defineTool } from "@world-ledger/llm/tools";
+import type { LlmTool } from "@world-ledger/llm/tools";
 import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { z } from "zod";
 
 import type { Services } from "../services";
 import {
@@ -29,12 +33,16 @@ import {
   participantEntityIds,
 } from "./candidates";
 import type { LoadedDocument } from "./document";
+import { searchLedgerTool } from "./ledger-search";
 import type { MentionResolution } from "./resolve";
 
 // Existing claims shown per candidate event, most backed first.
 const CLAIMS_PER_EVENT = 40;
 // Characters per placement call: a roundup of many happenings is placed in several calls.
 const PLACE_PROMPT_BUDGET = 80_000;
+// Search, read what it found, and decide: the model's answer can wait for three rounds of calls.
+const PLACE_TOOL_ROUNDS = 3;
+const MAX_READ_EVENTS = 4;
 
 export type PlacedOccurrence = Placement["occurrences"][number];
 
@@ -58,6 +66,49 @@ export interface PlaceOptions {
 
 const extractedTime = (c: VerifiedExtraction["claims"][number]): ClaimTime =>
   claimTimeOf(c.time_start || null, c.time_precision);
+
+/** Candidate events with the claims they hold, most backed first, each with its time. */
+const withClaims = async (
+  services: Services,
+  ids: string[],
+  exclude: string | undefined
+): Promise<TimedCandidate[]> => {
+  const { db } = services;
+  const candidates = await loadEventCandidates(services, ids);
+  const otherDocuments = exclude
+    ? sql`exists (select 1 from ${assertion} where ${assertion.claimId} = ${claim.id} and ${assertion.documentId} != ${exclude})`
+    : undefined;
+  return await Promise.all(
+    candidates.map(async (c) => {
+      const rows = await db
+        .select({
+          id: claim.id,
+          proposition: claim.proposition,
+          timeStart: claim.timeStart,
+          timePrecision: claim.timePrecision,
+        })
+        .from(claim)
+        .where(
+          and(
+            eq(claim.eventId, c.id),
+            isNull(claim.supersededBy),
+            otherDocuments
+          )
+        )
+        .orderBy(desc(claim.assertionCount))
+        .limit(CLAIMS_PER_EVENT);
+      return {
+        ...c,
+        claims: rows.map((x) => ({
+          id: x.id,
+          proposition: x.proposition,
+          when: formatClaimTime(x),
+          time: { timeStart: x.timeStart, timePrecision: x.timePrecision },
+        })),
+      };
+    })
+  );
+};
 
 const candidatesFor = async (
   services: Services,
@@ -88,32 +139,6 @@ const candidatesFor = async (
     const visible = new Set(backed.map((r) => r.eventId));
     ids = ids.filter((id) => visible.has(id));
   }
-  const candidates = await loadEventCandidates(services, ids);
-  const otherDocuments = exclude
-    ? sql`exists (select 1 from ${assertion} where ${assertion.claimId} = ${claim.id} and ${assertion.documentId} != ${exclude})`
-    : undefined;
-  const withClaims = await Promise.all(
-    candidates.map(async (c) => ({
-      ...c,
-      claims: await db
-        .select({
-          id: claim.id,
-          proposition: claim.proposition,
-          timeStart: claim.timeStart,
-          timePrecision: claim.timePrecision,
-        })
-        .from(claim)
-        .where(
-          and(
-            eq(claim.eventId, c.id),
-            isNull(claim.supersededBy),
-            otherDocuments
-          )
-        )
-        .orderBy(desc(claim.assertionCount))
-        .limit(CLAIMS_PER_EVENT),
-    }))
-  );
   return {
     occurrence: occurrenceForMatch(extraction, o),
     claims: extraction.claims
@@ -123,17 +148,42 @@ const candidatesFor = async (
         proposition: c.proposition,
         when: formatClaimTime(extractedTime(c)),
       })),
-    candidates: withClaims.map((c) => ({
-      ...c,
-      claims: c.claims.map((x) => ({
-        id: x.id,
-        proposition: x.proposition,
-        when: formatClaimTime(x),
-        time: { timeStart: x.timeStart, timePrecision: x.timePrecision },
-      })),
-    })),
+    candidates: await withClaims(services, ids, exclude),
   };
 };
+
+/**
+ * Opens events a search found, as candidates show them: an event read this way can be chosen
+ * like a candidate, and its claims linked, since the model has seen them.
+ */
+const readEventTool = (
+  services: Services,
+  exclude: string | undefined,
+  read: Map<string, TimedCandidate>
+): LlmTool =>
+  defineTool({
+    name: "read_event",
+    description:
+      "Open ledger events by ID, as the candidates show them: title, time, place, entities, understanding and claims with their IDs. An event you open can be chosen for an occurrence like a candidate, and its claims linked.",
+    schema: z.object({
+      ids: z
+        .array(z.string())
+        .min(1)
+        .max(MAX_READ_EVENTS)
+        .describe("Event IDs, like ev_…"),
+    }),
+    run: async ({ ids }) => {
+      const events = await withClaims(services, ids, exclude);
+      for (const e of events) {
+        read.set(e.id, e);
+      }
+      const missing = ids.filter((id) => !events.some((e) => e.id === id));
+      return [
+        ...events.map(formatPlaceCandidate),
+        ...missing.map((id) => `No open event ${id}: it may have been merged.`),
+      ].join("\n");
+    },
+  });
 
 const created = (
   o: PlaceOccurrence,
@@ -212,6 +262,11 @@ export const placeDocument = async (
       add(o, false);
     }
   }
+  const read = new Map<string, TimedCandidate>();
+  const tools = [
+    searchLedgerTool(services, { excludeDocument }),
+    readEventTool(services, excludeDocument, read),
+  ];
   const decide = async (group: PlaceOccurrence[]) => {
     const [firstOccurrence, ...otherOccurrences] = group.map(
       (o) => o.occurrence.key
@@ -235,6 +290,8 @@ export const placeDocument = async (
       ),
       refId: doc.id,
       effort,
+      tools,
+      toolRounds: PLACE_TOOL_ROUNDS,
     });
     return output.occurrences;
   };
@@ -242,6 +299,11 @@ export const placeDocument = async (
   const decided = decidedGroups.flat();
   const placed = occurrences.map((o): PlacedOccurrence => {
     const decision = decided.find((d) => d.key === o.occurrence.key);
+    // An event the model opened joins the occurrence's candidates, so later stages know it was seen.
+    const opened = decision?.event_id ? read.get(decision.event_id) : undefined;
+    if (opened && !o.candidates.some((c) => c.id === opened.id)) {
+      o.candidates.push(opened);
+    }
     const event = o.candidates.find((c) => c.id === decision?.event_id);
     if (!(decision && decision.action === "attach" && event)) {
       return created(

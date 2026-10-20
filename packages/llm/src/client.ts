@@ -14,6 +14,8 @@ import type { Effort, Stage, TokenUsage } from "./config";
 import { callOpenRouter } from "./openrouter";
 import { outputSchema } from "./output-schema";
 import { LlmRefusalError } from "./refusal-error";
+import { answerCalls } from "./tools";
+import type { LlmTool, ToolCall, ToolResult } from "./tools";
 
 export class LlmOutputError extends Error {
   // Thinking used up the output budget: a retry at lower effort can fit, the same request cannot.
@@ -67,6 +69,11 @@ export interface LlmRequest<Schema extends z.ZodType> {
   effort?: Effort;
   // Overrides the version's model for this one request, e.g. to try a model.
   choice?: ModelChoice;
+  // Functions the model may call before it answers, such as a search of the ledger. Each round of
+  // calls is a request of its own; a model that takes no tools answers without them.
+  tools?: LlmTool[];
+  // Rounds of calls before the model must answer.
+  toolRounds?: number;
 }
 
 // A request sent through the Message Batches API, matched to its result by `customId`.
@@ -123,10 +130,23 @@ const usageOf = (usage: Anthropic.Usage | null): TokenUsage => ({
 const tooLong = (request: LlmRequest<z.ZodType>) =>
   request.system.length + request.prompt.length > MAX_PROMPT_CHARS;
 
+const DEFAULT_TOOL_ROUNDS = 2;
+
+/** The turns after the prompt, and the tools offered, in one round of a request. */
+interface Round {
+  turns: unknown[];
+  tools: LlmTool[];
+  // The last round answers without calling more tools.
+  final: boolean;
+}
+
+const NO_TOOLS: Round = { turns: [], tools: [], final: true };
+
 const paramsOf = (
   request: LlmRequest<z.ZodType>,
   effort: Effort | null,
-  model: string
+  model: string,
+  round: Round = NO_TOOLS
 ): Anthropic.MessageCreateParamsNonStreaming => {
   const config = stageConfig[request.stage];
   return {
@@ -139,7 +159,20 @@ const paramsOf = (
         cache_control: { type: "ephemeral" },
       },
     ],
-    messages: [{ role: "user", content: request.prompt }],
+    messages: [
+      { role: "user", content: request.prompt },
+      ...(round.turns as Anthropic.MessageParam[]),
+    ],
+    ...(round.tools.length > 0
+      ? {
+          tools: round.tools.map((tool) => ({
+            name: tool.name,
+            description: tool.description,
+            input_schema: tool.parameters as Anthropic.Tool.InputSchema,
+          })),
+          tool_choice: round.final ? { type: "none" } : { type: "auto" },
+        }
+      : {}),
     output_config: {
       ...(effort ? { effort } : {}),
       // Plain JSON schema: parsing happens below, after refusals are handled.
@@ -248,7 +281,19 @@ interface Answer<Schema extends z.ZodType> {
   // What the provider billed, when it says.
   costUsd: number | null;
   output: () => z.infer<Schema>;
+  toolCalls: ToolCall[];
+  // The turns that carry the conversation on once the calls are answered.
+  continuation: (results: ToolResult[]) => unknown[];
 }
+
+/** A round's outcome: the request's output, or tool calls to answer before the next round. */
+type Step<T> =
+  | { done: true; output: T }
+  | {
+      done: false;
+      calls: ToolCall[];
+      continuation: (results: ToolResult[]) => unknown[];
+    };
 
 /**
  * A fetch that notes every request of a marked call, so the record shows the retries the client
@@ -307,10 +352,11 @@ export const createLlm = (options: LlmOptions) => {
     request: LlmRequest<Schema>,
     effort: Effort | null,
     model: string,
+    round: Round,
     headers: Record<string, string>
   ): Promise<Answer<Schema>> => {
     const message = await client.messages
-      .stream(paramsOf(request, effort, model), { headers })
+      .stream(paramsOf(request, effort, model, round), { headers })
       .finalMessage();
     return {
       usage: usageOf(message.usage),
@@ -318,6 +364,23 @@ export const createLlm = (options: LlmOptions) => {
       outputChars: textOf(message).length,
       costUsd: null,
       output: () => readMessage(request, message),
+      toolCalls: message.content.flatMap((block) =>
+        block.type === "tool_use"
+          ? [{ id: block.id, name: block.name, input: block.input }]
+          : []
+      ),
+      // Thinking blocks go back as they came, as tool use requires.
+      continuation: (results) => [
+        { role: "assistant", content: message.content },
+        {
+          role: "user",
+          content: results.map((result) => ({
+            type: "tool_result",
+            tool_use_id: result.id,
+            content: result.content,
+          })),
+        },
+      ],
     };
   };
 
@@ -325,6 +388,7 @@ export const createLlm = (options: LlmOptions) => {
     request: LlmRequest<Schema>,
     effort: Effort | null,
     choice: ModelChoice,
+    round: Round,
     headers: Record<string, string>
   ): Promise<Answer<Schema>> => {
     if (!options.openRouter) {
@@ -342,6 +406,7 @@ export const createLlm = (options: LlmOptions) => {
         effort,
         maxTokens: outputBudget(request.stage, choice),
         headers,
+        ...round,
       }
     );
     return {
@@ -349,6 +414,8 @@ export const createLlm = (options: LlmOptions) => {
       stopReason: answer.stopReason,
       outputChars: answer.text.length,
       costUsd: answer.costUsd,
+      toolCalls: answer.toolCalls,
+      continuation: answer.continuation,
       output: () => {
         if (answer.stopReason === "length") {
           throw new LlmOutputError(
@@ -376,14 +443,22 @@ export const createLlm = (options: LlmOptions) => {
     });
   };
 
+  /** One request: the output, or the tool calls the model made in this round. */
   const attempt = async <Schema extends z.ZodType>(
     request: LlmRequest<Schema>,
     effort: Effort,
-    inputHash: string
-  ): Promise<z.infer<Schema>> => {
+    inputHash: string,
+    turns: unknown[],
+    final: boolean
+  ): Promise<Step<z.infer<Schema>>> => {
     const choice = await choiceFor(request);
     const model = choice?.model ?? stageConfig[request.stage].model;
     const sent = fitEffort(effort, choice);
+    const round: Round = {
+      turns,
+      tools: choice?.tools === false ? [] : (request.tools ?? []),
+      final,
+    };
     const started = Date.now();
     let usage: TokenUsage = usageOf(null);
     let stopReason: string | null = null;
@@ -398,16 +473,24 @@ export const createLlm = (options: LlmOptions) => {
       "cf-aig-metadata": JSON.stringify({
         stage: request.stage,
         ref: request.refId ?? null,
+        turns: turns.length,
       }),
     };
     try {
       const answer =
         choice?.provider === "openrouter"
-          ? await callRouted(request, sent, choice, headers)
-          : await callAnthropic(request, sent, model, headers);
+          ? await callRouted(request, sent, choice, round, headers)
+          : await callAnthropic(request, sent, model, round, headers);
       ({ usage, stopReason, outputChars } = answer);
       billed = answer.costUsd;
-      return answer.output();
+      if (answer.toolCalls.length > 0 && !final && round.tools.length > 0) {
+        return {
+          done: false,
+          calls: answer.toolCalls,
+          continuation: answer.continuation,
+        };
+      }
+      return { done: true, output: answer.output() };
     } catch (error) {
       failure = error instanceof Error ? error.message : String(error);
       throw error;
@@ -432,6 +515,33 @@ export const createLlm = (options: LlmOptions) => {
     }
   };
 
+  /** The rounds of one request at one effort: tool calls answered until the model answers. */
+  const converse = async <Schema extends z.ZodType>(
+    request: LlmRequest<Schema>,
+    effort: Effort,
+    inputHash: string
+  ): Promise<z.infer<Schema>> => {
+    const tools = request.tools ?? [];
+    const rounds =
+      tools.length > 0 ? (request.toolRounds ?? DEFAULT_TOOL_ROUNDS) : 0;
+    const turns: unknown[] = [];
+    for (let round = 0; ; round += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- each round reads the answers to the last
+      const step = await attempt(
+        request,
+        effort,
+        inputHash,
+        turns,
+        round >= rounds
+      );
+      if (step.done) {
+        return step.output;
+      }
+      // oxlint-disable-next-line no-await-in-loop -- the next round needs these answers
+      turns.push(...step.continuation(await answerCalls(tools, step.calls)));
+    }
+  };
+
   const run = async <Schema extends z.ZodType>(
     request: LlmRequest<Schema>
   ): Promise<z.infer<Schema>> => {
@@ -446,7 +556,7 @@ export const createLlm = (options: LlmOptions) => {
     for (;;) {
       try {
         // oxlint-disable-next-line no-await-in-loop -- each retry follows the one that ran out
-        return await attempt(request, current, inputHash);
+        return await converse(request, current, inputHash);
       } catch (error) {
         // Refusals are final (Haiku 5.5 usually refuses a resend), and so is any other output
         // error: the same request would fail the same way. A cut-off steps down an effort at a

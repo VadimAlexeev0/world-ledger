@@ -75,6 +75,7 @@ const choiceOf = (model: CatalogModel, effort: Effort | null): ModelChoice => ({
   effort,
   efforts: model.efforts,
   output: model.structuredOutputs ? "schema" : "json",
+  tools: model.tools,
   price: model.price,
 });
 

@@ -45,8 +45,9 @@ const HOURS_PER_DAY = 24;
 const FREE_HOURLY_SHARE = 0.8;
 const FREE_RESERVE = 100;
 // Requests one started document costs on average: triage for every one, then extraction,
-// placement, gating, integration and assessment for the half that is admitted (canary, Oct 2026).
-const REQUESTS_PER_DOCUMENT = 8;
+// placement, gating, integration and assessment for the half that is admitted (canary, Oct 2026),
+// and the rounds in which resolve and placement search the ledger.
+const REQUESTS_PER_DOCUMENT = 10;
 const QUOTA_TTL_MS = 60_000;
 
 const usesFreeModel = ({ all, stages = {} }: ModelProfile) =>

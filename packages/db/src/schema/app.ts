@@ -59,6 +59,8 @@ export interface ModelChoice {
   efforts?: string[];
   // How it is held to a stage's JSON schema: by the provider, or by the prompt and validation.
   output?: "schema" | "json";
+  // Whether it takes tools; a stage that offers some answers without them when it does not.
+  tools?: boolean;
   price: ModelPrice | null;
 }
 

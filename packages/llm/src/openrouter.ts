@@ -1,5 +1,6 @@
 import type { Effort, TokenUsage } from "./config";
 import { LlmRefusalError } from "./refusal-error";
+import type { LlmTool, ToolCall, ToolResult } from "./tools";
 
 const RETRIES = 3;
 const BASE_DELAY_MS = 1000;
@@ -21,6 +22,11 @@ export interface OpenRouterRequest {
   effort: Effort | null;
   maxTokens: number;
   headers: Record<string, string>;
+  // The turns so far after the prompt: the model's tool calls and their answers.
+  turns: unknown[];
+  tools: LlmTool[];
+  // The last round answers without calling more tools.
+  final: boolean;
 }
 
 export interface OpenRouterAnswer {
@@ -29,11 +35,26 @@ export interface OpenRouterAnswer {
   // What OpenRouter billed, in USD; free models report 0.
   costUsd: number | null;
   stopReason: string | null;
+  toolCalls: ToolCall[];
+  // The turns that carry the conversation on once the calls are answered.
+  continuation: (results: ToolResult[]) => unknown[];
+}
+
+interface CompletionMessage {
+  content?: string | null;
+  refusal?: string | null;
+  tool_calls?: {
+    id: string;
+    type: "function";
+    function: { name: string; arguments: string };
+  }[];
+  // Kept and sent back, so a reasoning model continues from its own thinking.
+  reasoning_details?: unknown;
 }
 
 interface CompletionBody {
   choices?: {
-    message?: { content?: string | null; refusal?: string | null };
+    message?: CompletionMessage;
     finish_reason?: string | null;
   }[];
   usage?: {
@@ -92,7 +113,21 @@ const bodyOf = (request: OpenRouterRequest) =>
             : jsonModeSystem(request),
       },
       { role: "user", content: request.prompt },
+      ...request.turns,
     ],
+    ...(request.tools.length > 0
+      ? {
+          tools: request.tools.map((tool) => ({
+            type: "function",
+            function: {
+              name: tool.name,
+              description: tool.description,
+              parameters: tool.parameters,
+            },
+          })),
+          tool_choice: request.final ? "none" : "auto",
+        }
+      : {}),
     max_tokens: request.maxTokens,
     response_format:
       request.output === "schema"
@@ -111,17 +146,48 @@ const bodyOf = (request: OpenRouterRequest) =>
     usage: { include: true },
   });
 
+// A model's arguments that are not JSON reach the tool as text, which answers that they fail.
+const parseArguments = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+};
+
 const answerOf = (body: CompletionBody): OpenRouterAnswer => {
   const choice = body.choices?.[0];
   const refusal = choice?.message?.refusal;
   if (refusal || choice?.finish_reason === "content_filter") {
     throw new LlmRefusalError(refusal ? "refusal" : "content_filter");
   }
+  const message = choice?.message ?? {};
+  const toolCalls = (message.tool_calls ?? []).map((call) => ({
+    id: call.id,
+    name: call.function.name,
+    input: parseArguments(call.function.arguments),
+  }));
   return {
-    text: choice?.message?.content ?? "",
+    text: message.content ?? "",
     usage: usageOf(body.usage),
     costUsd: body.usage?.cost ?? null,
     stopReason: choice?.finish_reason ?? null,
+    toolCalls,
+    continuation: (results) => [
+      {
+        role: "assistant",
+        content: message.content ?? "",
+        tool_calls: message.tool_calls,
+        ...(message.reasoning_details
+          ? { reasoning_details: message.reasoning_details }
+          : {}),
+      },
+      ...results.map((result) => ({
+        role: "tool",
+        tool_call_id: result.id,
+        content: result.content,
+      })),
+    ],
   };
 };
 

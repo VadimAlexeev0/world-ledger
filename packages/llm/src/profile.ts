@@ -13,6 +13,7 @@ export const modelChoiceSchema = z.object({
   effort: z.enum(efforts).nullable().default(null),
   efforts: z.array(z.string().max(20)).max(10).optional(),
   output: z.enum(["schema", "json"]).optional(),
+  tools: z.boolean().optional(),
   price: z
     .object({
       input: price,
