@@ -1,6 +1,39 @@
-// The Durable Objects' RPC surfaces, typed for the infra stack's bindings.
+import type {
+  FileOptions,
+  FileOutcome,
+  Filing,
+} from "@world-ledger/store/filing/types";
+
+import type { DirtyRow } from "./ledger/schedule";
+
+// The Durable Objects' RPC surfaces and the Workflows' parameters, typed for the infra stack's
+// bindings.
 
 export interface FeedHubRpc extends Rpc.DurableObjectBranded {
   fetch: (request: Request) => Response | Promise<Response>;
   ping: () => void;
+}
+
+export interface ReadyRow {
+  kind: DirtyRow["kind"];
+  id: string;
+  since: number;
+  quietAt: number;
+}
+
+export interface SchedulingState {
+  dirty: DirtyRow[];
+  // Quiet long enough for an editor, waiting for one to start.
+  ready: ReadyRow[];
+  alarm: number | null;
+}
+
+/** The single writer (ARCHITECTURE.md §4): every ledger write goes through it. */
+export interface LedgerRpc extends Rpc.DurableObjectBranded {
+  file: (filing: Filing, options?: FileOptions) => Promise<FileOutcome>;
+  scheduling: () => Promise<SchedulingState>;
+}
+
+export interface ReadDocumentParams {
+  documentId: string;
 }

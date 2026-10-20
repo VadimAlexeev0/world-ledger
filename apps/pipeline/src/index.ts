@@ -10,10 +10,18 @@ import { pruneSketches } from "./ingest/near-duplicate";
 import { createRenderPage } from "./ingest/render-page";
 import { listingPages, sources } from "./ingest/sources";
 import type { SourceDefinition } from "./ingest/sources";
-import { findStrandedDocuments, settleStuckCapture } from "./ingest/sweep";
+import {
+  findStrandedDocuments,
+  settleStuckCapture,
+  settleStuckProcessing,
+} from "./ingest/sweep";
 import { EUROPE } from "./placement";
+import { canRead } from "./reader/context";
+import { findUnreadDocuments, startReaders } from "./reader/start";
 
 export { FeedHub } from "./feed-hub";
+export { Ledger } from "./ledger/ledger";
+export { ReadDocument } from "./reader/read-document";
 
 const SEND_BATCH_LIMIT = 100;
 const FETCH_RETRY_SECONDS = 60;
@@ -100,6 +108,12 @@ const runIngest = async (env: Env, scheduledTime?: number) => {
   ]);
   await enqueueFetch(env, [...discovered.flat(), ...stranded]);
   await settleStuckCapture(db);
+  // Readers capture missed, and documents no reader can finish, settle (ARCHITECTURE.md §8).
+  const reading = canRead(env);
+  await settleStuckProcessing(db, { canProcess: reading });
+  if (reading) {
+    await startReaders(env, await findUnreadDocuments(db));
+  }
 };
 
 const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
@@ -110,8 +124,12 @@ const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
   };
   const { documentId } = message.body;
   try {
-    await captureDocument(deps, documentId);
+    const captured = await captureDocument(deps, documentId);
     message.ack();
+    if (captured === "fetched" && canRead(env)) {
+      // A reader that fails to start here is started by the cron sweep.
+      await startReaders(env, [documentId]).catch(() => null);
+    }
   } catch (error) {
     if (message.attempts >= MAX_FETCH_ATTEMPTS) {
       await markScrapeFailed(deps.db, documentId, (error as Error).message);
