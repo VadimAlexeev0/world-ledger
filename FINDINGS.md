@@ -109,7 +109,21 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - Skipping an entity whose one exact ledger match already holds a QID cuts the requests by 62–71% once the ledger knows the entities (decided 20 Oct).
   - The last column is a worst case, with every name missed by the roster. Normally the roster finds known names in the text, and they need no lookup at all.
 
+- **Wikidata's limits (read 20 Oct from Wikimedia's pages).** Reads are free and need no key. The limits are new in 2026, counted per minute, and may change:
+  - **A bot with a compliant User-Agent** gets 200 requests a minute. The count is keyed on the contact in the User-Agent, not on the IP. A compliant User-Agent names the bot and gives a website, an email or a wiki user, e.g. `WorldLedgerBot/0.1 (https://worldledger.co.uk)`.
+  - **Without one**, the limit is 10 a minute per IP. On Cloudflare that IP is shared with every other customer.
+  - **Logging in** helps only for an established editor (an account over 7 days old with more than 1,000 edits: 2,000 a minute) or a bot-flagged account (exempt, approved by the community).
+  - **The robot policy** asks an unauthenticated client to send one request at a time and stay under 5 a second, and to honour a 429's or 503's Retry-After, or wait at least 5 seconds without one.
+  - Sources:
+    - [Wikimedia APIs/Rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits)
+    - [API:Etiquette](https://www.mediawiki.org/wiki/API:Etiquette)
+    - [Robot policy](https://wikitech.wikimedia.org/wiki/Robot_policy)
+    - [User-Agent policy](https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy)
+- **So every session asks through one gate (20 Oct).** Without it, concurrent sessions spacing their own requests would add up to several clients at once.
+  - The `WikidataGate` Durable Object sends one request at a time, at most 150 a minute.
+  - It pauses for as long as a 429 or 503 asks, and keeps each answer for 30 days.
 - **Not yet measured:**
+  - how often the gate's cache answers, in production;
   - the same counts with real roster results, on the corpus documents;
   - how often the writer refuses a filing (a conflict or a gone reference), which needs concurrent sessions;
   - D1 latency of a filing batch: local timings on Miniflare don't predict it.
@@ -121,5 +135,4 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - file the Mada Masr document into an empty ledger, one filled by Muse, and one filled by Sonnet;
   - have the judge grade the filing: right joins, duplicates, wrong merges and entity matches.
   - The store's writer and local ports are ready for it: `readerPorts` and `fileDocument` in `packages/store` run on a local D1 (`localD1()`). The owner chooses how many documents to seed only if the trial shows seeding helps.
-- **Wikidata across sessions.** Each session spaces its own requests; nothing spaces them across concurrent sessions. At a few documents a minute that is several clients at once.
 - **Where a stronger model pays.** The reader shows no gain. Filing and the story editor's writing are untested and are the likeliest places.

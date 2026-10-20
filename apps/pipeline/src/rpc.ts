@@ -1,3 +1,4 @@
+import type { WikidataHit } from "@world-ledger/agent/reader/ports";
 import type {
   FileOptions,
   FileOutcome,
@@ -36,4 +37,9 @@ export interface LedgerRpc extends Rpc.DurableObjectBranded {
 
 export interface ReadDocumentParams {
   documentId: string;
+}
+
+/** Wikidata for every reader: one request at a time across the pipeline, each name asked once a month. */
+export interface WikidataRpc extends Rpc.DurableObjectBranded {
+  search: (query: string, language?: string) => Promise<WikidataHit[]>;
 }

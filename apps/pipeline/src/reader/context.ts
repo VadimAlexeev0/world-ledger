@@ -5,7 +5,6 @@ import type {
   ReaderContext,
   ReaderDocument,
 } from "@world-ledger/agent/reader/ports";
-import { createWikidata } from "@world-ledger/agent/wikidata";
 import type { Wikidata } from "@world-ledger/agent/wikidata";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
@@ -14,10 +13,10 @@ import { splitSentences } from "@world-ledger/ledger/sentences";
 import { readerPorts } from "@world-ledger/store/ports";
 import { eq } from "drizzle-orm";
 
+import { EUROPE } from "../placement";
+
 // What a reader session runs against in the pipeline: the captured document and its body, ports
 // over D1 and Wikidata, and the model clients, every call through AI Gateway.
-
-const USER_AGENT = "WorldLedger/0.1 (https://worldledger.co.uk) reader";
 
 /** The document as the reader reads it, or null when capture left no body. */
 export const loadDocument = async (
@@ -65,12 +64,11 @@ export const loadDocument = async (
   };
 };
 
-export const wikidataClient = (): Wikidata =>
-  createWikidata({
-    fetch: (input, init) => fetch(input, init),
-    userAgent: USER_AGENT,
-    wait: (ms) => scheduler.wait(ms),
-  });
+/** Wikidata through the one gate every session shares (`WikidataGate`). */
+export const wikidataClient = (env: Env): Wikidata => {
+  const gate = env.WIKIDATA.getByName("global", EUROPE);
+  return { search: (query, language) => gate.search(query, language) };
+};
 
 /** The session's context: the document split into sentences, and ports over the ledger. */
 export const readerContext = async (
@@ -83,7 +81,7 @@ export const readerContext = async (
     ? {
         doc,
         sentences: splitSentences(doc.body),
-        ports: readerPorts(db, wikidataClient()),
+        ports: readerPorts(db, wikidataClient(env)),
       }
     : null;
 };

@@ -1,4 +1,5 @@
 import type { WikidataHit } from "./reader/ports";
+import { WikidataBusyError } from "./wikidata-busy-error";
 
 // Wikidata entity search, for the ports that offer it to agents. Wikidata asks one client for
 // requests in series with a descriptive user agent; calls are spaced, so concurrent callers queue.
@@ -19,6 +20,23 @@ export interface Wikidata {
 const API = "https://www.wikidata.org/w/api.php";
 const DEFAULT_SPACING_MS = 1100;
 const DEFAULT_LIMIT = 3;
+const TOO_MANY_REQUESTS = 429;
+const UNAVAILABLE = 503;
+// Wikidata's rate limits (2026) are counted per minute: without a Retry-After, wait out the minute.
+const DEFAULT_PAUSE_MS = 60_000;
+const SECOND_MS = 1000;
+
+/** How long a 429 or 503 asks us to wait, from its Retry-After (seconds or a date). */
+const pauseOf = (retryAfter: string | null): number => {
+  const seconds = Number(retryAfter);
+  if (retryAfter && Number.isFinite(seconds)) {
+    return Math.max(seconds * SECOND_MS, SECOND_MS);
+  }
+  const at = retryAfter ? Date.parse(retryAfter) : Number.NaN;
+  return Number.isNaN(at)
+    ? DEFAULT_PAUSE_MS
+    : Math.max(at - Date.now(), SECOND_MS);
+};
 
 interface SearchResponse {
   search?: { id: string; label?: string; description?: string }[];
@@ -58,6 +76,12 @@ export const createWikidata = (options: WikidataOptions): Wikidata => {
     const response = await options.fetch(`${API}?${params}`, {
       headers: { "user-agent": options.userAgent },
     });
+    if (
+      response.status === TOO_MANY_REQUESTS ||
+      response.status === UNAVAILABLE
+    ) {
+      throw new WikidataBusyError(pauseOf(response.headers.get("retry-after")));
+    }
     return parse(await response.text());
   };
 

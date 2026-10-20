@@ -10,6 +10,7 @@ import type {
   FeedHubRpc,
   LedgerRpc,
   ReadDocumentParams,
+  WikidataRpc,
 } from "../../apps/pipeline/src/rpc";
 
 const ROOT_DOMAIN = "worldledger.co.uk";
@@ -88,6 +89,8 @@ export const pipeline = Cloudflare.Worker(
         FEED_HUB: Cloudflare.DurableObject<FeedHubRpc>("FeedHub"),
         // The single ledger writer (ARCHITECTURE.md §4), with its scheduling state in SQLite.
         LEDGER: Cloudflare.DurableObject<LedgerRpc>("Ledger"),
+        // Every Wikidata request of every session, one at a time, each name kept for a month.
+        WIKIDATA: Cloudflare.DurableObject<WikidataRpc>("WikidataGate"),
         // One reader session per captured document, keyed by document ID.
         READ_DOCUMENT: Cloudflare.Workflow<ReadDocumentParams>("ReadDocument", {
           className: "ReadDocument",

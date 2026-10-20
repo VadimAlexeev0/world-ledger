@@ -23,6 +23,7 @@ import { findUnreadDocuments, startReaders } from "./reader/start";
 export { FeedHub } from "./feed-hub";
 export { Ledger } from "./ledger/ledger";
 export { ReadDocument } from "./reader/read-document";
+export { WikidataGate } from "./wikidata/gate";
 
 const SEND_BATCH_LIMIT = 100;
 const FETCH_RETRY_SECONDS = 60;
