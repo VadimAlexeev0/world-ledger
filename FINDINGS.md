@@ -70,6 +70,9 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
     - details in a paragraph about one official's report put in the outlet's voice;
     - a relay left out when an official passes on another party's account;
     - new strike news marked background.
+- **The headline rule (rule 30, 21 Oct) lifted Kyiv again:** from 86.3 to 89.7 (88–91), Muse, 3 runs.
+  - The rule: headlines and key-development lists restate the body, so cite the body and never make a headline the outlet's assertion.
+  - A code count of the outlet's assertions citing the headline lines dropped from 0–7 per run to 0 in all three.
 - **The owner chose Muse for extraction (20 Oct)** on this evidence: as good as any reader measured, and the cheapest.
 - **A stronger model does not read better on this rubric.**
   - All four are within noise of each other.
