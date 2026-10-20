@@ -149,15 +149,22 @@ export const FILE_RULES = `Filing rules:
 7. Markers: anything you decided without confidence, such as two events equally likely, with the reason and a priority from 1 (look soon) to 3.
 8. Use only ledger IDs shown in the candidates or in tool answers.`;
 
-export const REVIEW_QUESTIONS = `Answer each question for yourself, then call submit_check:
-1. Does each claim say exactly what its cited text supports, no more? Check the verbs: postponed is not refused, asked is not ordered, says is not shows.
+const QUESTIONS = `1. Does each claim say exactly what its cited text supports, no more? Check the verbs: postponed is not refused, asked is not ordered, says is not shows.
 2. Is each assertion attributed to the right party: the outlet's own words kept apart from the speech it reports, the innermost speaker named in nested speech, relays in via, and confirmations and denials as stances on the claim they answer?
 3. Did any claim drop or soften a term the source used, or use a party's label in your own voice?
 4. Is a central development of the document missing, or a figure the document gives?
 5. Is each date the act's own (not the date of a report about it), resolved against the publisher's calendar, and each quantity bounded as the text gives it?
 6. Is everything the document reports as still to come its own scheduled occurrence?
-7. Is each attachment truly the same happening, and each same_as truly the same proposition at the same time?
+7. Is each attachment truly the same happening, and each same_as truly the same proposition at the same time?`;
+
+export const REVIEW_QUESTIONS = `Answer each question for yourself, then call submit_check:
+${QUESTIONS}
 If all is right, submit {"verdict":"confirm"}. Otherwise submit only the corrections, as objects: under read, the claims, occurrences or entities that change (each whole, by key) and the keys to remove; under file, the decisions that change. For example: {"verdict":"fix","reason":"c4 names the wrong speaker; c9 repeats c8","read":{"claims":[{"key":"c4", …every field of the corrected claim…}],"remove":["c9"]}}`;
+
+// The self-check as edits to the record, verified by code after every call.
+export const EDIT_QUESTIONS = `Answer each question for yourself:
+${QUESTIONS}
+Fix what is wrong with edit_record. Give every edit you need in one call: set a field by key and path (c4 with path assertions[0].actor_label, o2 with path when), add a whole item, remove one, or replace a filing decision. Code applies the call as a whole, checks the record again and answers with the items as they now stand and what its checks still notice; call edit_record again if something remains. When the record is right, call finish_check, with a one-sentence reason if you changed anything.`;
 
 export const EMPTY_FIX =
   'a fix must change something. If nothing needs changing, submit {"verdict":"confirm"}. Otherwise give each corrected item whole, with its key, as objects (not text), e.g. {"verdict":"fix","reason":"c4 names the wrong speaker","read":{"claims":[{"key":"c4", …the whole corrected claim…}]}}';

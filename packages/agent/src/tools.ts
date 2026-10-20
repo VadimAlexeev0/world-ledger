@@ -33,6 +33,9 @@ export interface SubmitTool<Ctx> {
   name: string;
   description: string;
   schema: z.ZodType;
+  // Code's safe corrections before the schema reads the input: synonyms mapped to the enum they
+  // mean, so a slip of wording costs no turn. The schema the model sees is unchanged.
+  prepare?: (value: unknown) => unknown;
   check: (
     input: never,
     ctx: Ctx,
@@ -52,6 +55,7 @@ export const submitTool = <Schema extends z.ZodType, Ctx>(tool: {
   name: string;
   description: string;
   schema: Schema;
+  prepare?: (value: unknown) => unknown;
   check: (
     input: z.infer<Schema>,
     ctx: Ctx,

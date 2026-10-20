@@ -150,6 +150,18 @@ export const variants: Variant[] = [
     options: haiku("low"),
   },
   {
+    name: "edit",
+    about: "Muse, self-check by edits verified after every call",
+    spec: makeReaderSpec({ check: "edit" }),
+  },
+  {
+    name: "haiku-low-edit",
+    about:
+      "Claude Haiku 5.5 low, self-check by edits verified after every call",
+    options: haiku("low"),
+    spec: makeReaderSpec({ check: "edit" }),
+  },
+  {
     name: "haiku-structured",
     about:
       "Claude Haiku 5.5, medium, phases without lookups as structured output",

@@ -3,7 +3,10 @@ import type {
   ReadContext,
   ResolvedTime,
 } from "@world-ledger/ledger/contracts/check-read";
-import type { ReadSubmission } from "@world-ledger/ledger/contracts/reader";
+import type {
+  FileSubmission,
+  ReadSubmission,
+} from "@world-ledger/ledger/contracts/reader";
 
 import type { Memory } from "../session";
 import type {
@@ -25,6 +28,9 @@ export interface ReaderMemory {
   shownEvents?: NonNullable<ToolAnswer["events"]>;
   // The read as submitted so far, before code resolves it.
   readRaw?: ReadSubmission;
+  // The record as the self-check's edits leave it, and how many edits it has had.
+  working?: { read: ReadSubmission; file: FileSubmission };
+  edits?: number;
 }
 
 export const readerMemory = (memory: Memory): ReaderMemory =>
