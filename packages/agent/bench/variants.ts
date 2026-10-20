@@ -8,6 +8,7 @@ import type { Tier } from "../src/tiers";
 import { READER_SYSTEM_V1, READ_V1 } from "./prompt-v1";
 import { READER_SYSTEM_V2, READ_V2 } from "./prompt-v2";
 import { READER_SYSTEM_V3, READ_V3 } from "./prompt-v3";
+import { READER_SYSTEM_V4, READ_V4 } from "./prompt-v4";
 
 export interface Variant {
   name: string;
@@ -59,7 +60,13 @@ export const variants: Variant[] = [
   {
     name: "base",
     about:
-      "As it ships: prompt reader-4, code's notices in the check, Muse at high effort",
+      "As it ships: prompt reader-5, code's notices in the check, Muse at high effort",
+  },
+  {
+    name: "v4",
+    about:
+      "Prompt reader-4, before the 21 Oct fixes to rules 11, 19, 27 and 29 (same notices)",
+    spec: makeReaderSpec({ system: READER_SYSTEM_V4, read: READ_V4 }),
   },
   {
     name: "v1",
