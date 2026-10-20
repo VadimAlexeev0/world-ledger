@@ -1,6 +1,6 @@
 # How World Ledger is built
 
-The system that turns captured documents into the ledger and the ledger into what a reader sees. [AGENT-LOOP-PLAN.md](AGENT-LOOP-PLAN.md) says what the product does and why. [DESIGN.md](DESIGN.md) governs the interface, [WRITING.md](WRITING.md) the words, and this file the machinery.
+The system that turns captured documents into the ledger and the ledger into what a reader sees. [AGENT-LOOP-PLAN.md](AGENT-LOOP-PLAN.md) says what the product does and why. [DESIGN.md](DESIGN.md) governs the interface, [WRITING.md](WRITING.md) the words, and this file the machinery. [FINDINGS.md](FINDINGS.md) records what trials have measured, and why the machinery is as it is.
 
 Written 20 Oct 2026 for the lean-loop rebuild. The owner asked for the system to be re-architected from scratch, with every legacy part removed: the classic pipeline, ledger versions, and the classic reader, console and native screens. Only parts that are fit for purpose were kept. They are named in §2.
 
@@ -296,7 +296,7 @@ An exact QID match merges in code; anything else goes to the auditor.
 
 ## 9. Local development and trials
 
-- **Trials run locally** against a Miniflare D1 that has the real migrations applied, with real model calls. They are read call by call (owner, 19 Oct).
+- **Trials run locally** against a Miniflare D1 that has the real migrations applied, with real model calls. They are read call by call (owner, 19 Oct). Whatever a trial settles goes into [FINDINGS.md](FINDINGS.md) (owner, 20 Oct).
   - `packages/agent/scripts/trial.ts` takes captured documents from canary, runs sessions, and saves each transcript.
   - Local writes go through the same `applyFiling` and `applyEdition` functions the DO calls.
 - **Canary is frozen until cut-over.** The owner confirms the cut-over deploy, which drops the classic tables and the slot databases.
