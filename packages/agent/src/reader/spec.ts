@@ -22,6 +22,7 @@ import {
 import { lookUp, noteCandidates, readerMemory } from "./memory";
 import type { ReaderContext } from "./ports";
 import { FILE_RULES, READ, READER_SYSTEM, SCOPE } from "./prompt";
+import { renderRecord } from "./record";
 import { renderCandidates, renderOpening, renderReview } from "./render";
 
 // The reader agent (ARCHITECTURE.md §6): scope, read, file, check. Code checks every submission;
@@ -111,11 +112,18 @@ export const makeReaderSpec = ({
     {
       name: "file",
       tier: "work",
+      fresh: true,
       enter: async (ctx, results, memory) => {
         const read = results.read as ResolvedRead;
         const candidates = await ctx.ports.candidates(read, ctx.doc);
         noteCandidates(memory, candidates);
-        return `Phase 3 of 4: file. Here is what the ledger holds that this document may belong to.
+        return `Phase 3 of 4: file. Your record of this document, accepted by code:
+
+<record>
+${renderRecord(read)}
+</record>
+
+Here is what the ledger holds that this document may belong to.
 
 <candidates>
 ${renderCandidates(read, candidates)}
@@ -162,6 +170,7 @@ Decide from the candidates where you can. When they leave you unsure, look up ev
     {
       name: "check",
       tier: "work",
+      fresh: true,
       enter: (ctx, results) => {
         const read = results.read as ResolvedRead;
         return Promise.resolve(

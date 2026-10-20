@@ -125,7 +125,7 @@ class Noticer {
   }
 
   /** Whether an assertion is the outlet's own: labelled with its name, or its entity. */
-  isOutlet(label: string, actor: string | null): boolean {
+  isOutlet(label: string, actor: string | null | undefined): boolean {
     const outlet = folded(this.ctx.outlet);
     const own = (text: string) => {
       const f = folded(text).replace(THE, "");

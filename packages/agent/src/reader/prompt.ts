@@ -133,11 +133,11 @@ Before you submit, check:
 9. Relations the document states (offices held, ownership, alliances, membership) and rival accounts (claim_links) are recorded.
 10. Roster entities carry their ref.
 
-The shape, in brief:
-{"entities":[{"key":"e1","ref":null,"surface":"Velorian defence ministry","name":"Ministry of Defence of Veloria","type":"organization","description":"Veloria's defence ministry"}],
- "occurrences":[{"key":"o1","headline":"Kestrian strike near Aram port kills two, Veloria says","type":"conflict.airstrike","when":{"date":"2026-03-02","precision":"day"},"place":"e2","country":"VE","part_of":null,"participants":[{"entity":"e3","role":"actor"}],"scheduled":false,"background":false,"impact":"medium"}],
- "claims":[{"key":"c1","occurrence":"o1","proposition":"Kestrian forces struck a fuel depot near Aram","modality":"fact","central":true,"self_attested":false,"high_impact":null,"quantity":null,"when":null,"assertions":[{"actor":"e1","actor_label":"the Velorian defence ministry","via":["Reuters"],"stance":"asserts","cite":{"sentences":[1],"quote":null},"english":null}]}],
- "claim_links":[],"relations":[],"done":true}`;
+The shape, in brief. Leave out every field that would be null, false or empty (ref for an entity the roster lacks, part_of, scheduled, background, self_attested, high_impact, quantity, when, quote, english, via, claim_links, relations): left out, it counts as null, false or empty, and a shorter answer is read the same.
+{"entities":[{"key":"e1","surface":"Velorian defence ministry","name":"Ministry of Defence of Veloria","type":"organization","description":"Veloria's defence ministry"}],
+ "occurrences":[{"key":"o1","headline":"Kestrian strike near Aram port kills two, Veloria says","type":"conflict.airstrike","when":{"date":"2026-03-02","precision":"day"},"place":"e2","country":"VE","participants":[{"entity":"e3","role":"actor"}],"impact":"medium"}],
+ "claims":[{"key":"c1","occurrence":"o1","proposition":"Kestrian forces struck a fuel depot near Aram","modality":"fact","central":true,"assertions":[{"actor":"e1","actor_label":"the Velorian defence ministry","via":["Reuters"],"stance":"asserts","cite":{"sentences":[1]}}]}],
+ "done":true}`;
 
 export const FILE_RULES = `Filing rules:
 1. Attach an occurrence to a ledger event only when it is the same happening: the same act, by the same parties, in the same place and time window, reported again. A later development, such as the next day's strike or a reaction days later, is a new event in the same story.

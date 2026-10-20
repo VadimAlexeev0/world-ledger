@@ -11,12 +11,13 @@ import type {
   RosterEntity,
 } from "./ports";
 import { REVIEW_QUESTIONS } from "./prompt";
+import { renderEntities, renderLinks } from "./record";
+import { escape } from "./render-text";
+
+export { escape } from "./render-text";
 
 // How the reader's material is laid out for the model. Source text is escaped, so it cannot open
 // or close the prompt's tags.
-
-export const escape = (text: string): string =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
@@ -239,10 +240,15 @@ export const renderReview = (
         ];
       }),
   ]);
+  const links = renderLinks(read);
   return [
     "Phase 4 of 4: check. Here is what you recorded, beside the sentences it rests on, and how you filed it.",
     "",
+    "Entities:",
+    ...renderEntities(read),
+    "",
     ...body,
+    ...(links.length > 0 ? ["", "Links and relations:", ...links] : []),
     ...(missed.length > 0 ? ["", renderCoverage(missed)] : []),
     ...(notices.length > 0 ? ["", renderNotices(notices)] : []),
     "",

@@ -189,7 +189,9 @@ The last content phase is always followed by the **self-check** (plan §6). Code
 
 **Rules:**
 
-- **The conversation only grows,** so the prompt prefix stays cached across turns.
+- **The prefix never changes:** the system prompt, the opening and the tool list (every phase's tools, offered on every turn) stay the same for the whole session, so they are cached once and read back at a tenth of the price or less. Code answers a call to another phase's tool with the tools this phase takes.
+- **A phase can start fresh.** The file and check phases begin from the opening alone, with the record rendered into their instructions; earlier turns are archived for the transcript. Each prompt then holds what the phase needs, which keeps it short: Claude Haiku 5.5 charges five times as much for a request past 100k prompt tokens, and a read of a long document with its thinking passed 140k before this.
+- **Reasoning goes back as each provider needs it:** Anthropic's thinking blocks return unchanged and in order (dropping old ones is allowed only oldest first, and a fresh phase drops them all); Muse's reasoning returns only within the exchange in progress.
 - **One turn budget per session.** A session over budget ends `failed` with a marker.
 - **Refusals and moderation stops are final.** They write a marker and are not retried.
 - **Output cut off by the token limit** is answered with a request to submit in smaller parts; effort is never lowered.

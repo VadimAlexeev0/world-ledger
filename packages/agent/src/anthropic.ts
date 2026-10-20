@@ -22,26 +22,31 @@ export interface AnthropicOptions {
   timeoutMs?: number;
 }
 
-// US dollars per million tokens, list prices (20 Oct 2026, as OpenRouter lists them); the API
-// reports no cost. A cache write costs 1.25 times input, a cache read a tenth or less.
-const PRICES: Record<
-  string,
-  { input: number; output: number; cacheRead: number; cacheWrite: number }
-> = {
-  "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
-  "claude-sonnet-5-5": {
-    input: 2,
-    output: 10,
-    cacheRead: 0.1,
-    cacheWrite: 2.5,
+interface Price {
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+}
+
+// US dollars per million tokens, list prices (20 Oct 2026); the API reports no cost. A cache write
+// costs 1.25 times input; a cache read a tenth (a twentieth on Opus 5.5).
+const PRICES: Record<string, { base: Price; long?: Price }> = {
+  "claude-opus-5-5": {
+    base: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
   },
+  "claude-sonnet-5-5": {
+    base: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  },
+  // Haiku 5.5 is priced by prompt length: past 100k tokens (cache reads and writes included),
+  // the whole request costs five times as much.
   "claude-haiku-5-5": {
-    input: 0.1,
-    output: 0.5,
-    cacheRead: 0.01,
-    cacheWrite: 0.125,
+    base: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
+    long: { input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 },
   },
 };
+const LONG_PROMPT = 100_000;
+const FREE: Price = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
 const PER_MILLION = 1_000_000;
 
 const EFFORT: Record<Effort, string> = {
@@ -147,16 +152,15 @@ interface MessagesBody {
 
 const usageOf = (model: string, body: MessagesBody): Usage => {
   const u = body.usage ?? {};
-  const price = PRICES[model] ?? {
-    input: 0,
-    output: 0,
-    cacheRead: 0,
-    cacheWrite: 0,
-  };
   const input = u.input_tokens ?? 0;
   const cached = u.cache_read_input_tokens ?? 0;
   const written = u.cache_creation_input_tokens ?? 0;
   const output = u.output_tokens ?? 0;
+  const prices = PRICES[model];
+  const price =
+    (input + cached + written > LONG_PROMPT ? prices?.long : undefined) ??
+    prices?.base ??
+    FREE;
   return {
     inputTokens: input + written,
     cachedTokens: cached,

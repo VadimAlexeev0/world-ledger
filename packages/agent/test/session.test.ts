@@ -294,6 +294,37 @@ describe("runSession", () => {
   });
 });
 
+describe("fresh phases", () => {
+  it("start from the opening, offer every tool throughout, and archive what came before", async () => {
+    const freshSpec: AgentSpec<Ctx> = {
+      ...spec,
+      phases: spec.phases.map((p) =>
+        p.name === "read" ? { ...p, fresh: true } : p
+      ),
+    };
+    const model = scripted([
+      call("submit_scope", { inScope: true, reason: "news" }),
+      call("submit_read", { claims: ["a"] }),
+    ]);
+    const state = await runSession(freshSpec, { lookups: [] }, model);
+    expect(state.status).toBe("done");
+    const read = model.requests[1];
+    expect(read?.messages.map((m) => m.role)).toEqual([
+      "system",
+      "user",
+      "user",
+    ]);
+    expect(read?.tools.map((t) => t.function.name)).toEqual(
+      model.requests[0]?.tools.map((t) => t.function.name)
+    );
+    expect(state.archive.map((m) => m.role)).toEqual([
+      "user",
+      "assistant",
+      "tool",
+    ]);
+  });
+});
+
 describe("forSending", () => {
   it("sends reasoning back only within the exchange in progress", async () => {
     const { forSending } = await import("../src/session");

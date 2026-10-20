@@ -25,6 +25,10 @@ export interface Phase<Ctx> {
   ) => Promise<string>;
   read?: ReadTool<Ctx>[];
   submit: SubmitTool<Ctx>;
+  // Starts from the opening alone: earlier turns are set aside, so the phase sees what its
+  // instructions give it and nothing it no longer needs. Keeps prompts short (and under a
+  // provider's long-prompt price), while the system prompt, tools and opening stay cached.
+  fresh?: boolean;
   // What the phase leaves when its submissions keep being rejected, instead of failing the
   // session: a self-check that cannot express its fixes keeps the record it was checking.
   giveUp?: (
@@ -54,6 +58,8 @@ export interface SessionState {
   // Sent with every turn, so the provider keeps its cache for this conversation.
   id: string;
   messages: Message[];
+  // Turns set aside when a fresh phase began, kept for the transcript.
+  archive: Message[];
   memory: Memory;
   phase: number;
   entered: boolean;
@@ -96,10 +102,13 @@ const ZERO: Usage = {
 };
 
 const MAX_NUDGES = 2;
+// The system prompt and the opening: what every phase keeps.
+const OPENING = 2;
 
 export const newSession = (id: string = crypto.randomUUID()): SessionState => ({
   id,
   messages: [],
+  archive: [],
   memory: {},
   phase: 0,
   entered: false,
@@ -425,6 +434,43 @@ const asCall = (name: string, content: string): ToolCall[] =>
       ]
     : [];
 
+/** One model turn: the conversation as it is sent, every tool of the session, the tier's settings. */
+const callModel = <Ctx>(
+  model: Model,
+  turn: {
+    spec: AgentSpec<Ctx>;
+    phase: Phase<Ctx>;
+    tier: Tier;
+    messages: Message[];
+    sessionId: string;
+    structured: boolean;
+    reasoning: RunOptions["reasoning"];
+  }
+): Promise<ModelReply> => {
+  const { spec, phase, tier, structured } = turn;
+  // Anthropic's models keep their thinking across the conversation and must get it back unchanged;
+  // Muse's reasoning is resent only within the exchange in progress (it runs to hundreds of KB).
+  const reasoning =
+    turn.reasoning ?? (tier.provider === "anthropic" ? "all" : "exchange");
+  return model({
+    provider: tier.provider,
+    model: tier.model,
+    effort: tier.effort,
+    maxTokens: tier.maxTokens,
+    messages: forSending(turn.messages, reasoning),
+    tools: sessionTools(spec),
+    sessionId: turn.sessionId,
+    ...(structured
+      ? {
+          responseFormat: {
+            name: phase.submit.name,
+            schema: toolSpec(phase.submit).function.parameters,
+          },
+        }
+      : {}),
+  });
+};
+
 /** Switches for trials that compare harness settings; production runs with none. */
 export interface RunOptions {
   // Tier settings by phase name, over the phase's own tier.
@@ -442,8 +488,9 @@ const prepare = async <Ctx>(
   current: SessionState,
   ctx: Ctx,
   memory: Memory
-): Promise<Message[]> => {
-  const messages = [...current.messages];
+): Promise<{ messages: Message[]; archived: Message[] }> => {
+  let messages = [...current.messages];
+  let archived: Message[] = [];
   if (messages.length === 0) {
     messages.push(
       { role: "system", content: spec.system },
@@ -451,12 +498,16 @@ const prepare = async <Ctx>(
     );
   }
   if (!current.entered) {
+    if (phase.fresh && messages.length > OPENING) {
+      archived = messages.slice(OPENING);
+      messages = messages.slice(0, OPENING);
+    }
     messages.push({
       role: "user",
       content: await phase.enter(ctx, current.results, memory),
     });
   }
-  return messages;
+  return { messages, archived };
 };
 
 /**
@@ -479,44 +530,43 @@ export const advance = async <Ctx>(
     };
   }
   const memory = structuredClone(current.memory);
-  const messages = await prepare(spec, phase, current, ctx, memory);
+  const { messages, archived } = await prepare(
+    spec,
+    phase,
+    current,
+    ctx,
+    memory
+  );
   const tier: Tier = { ...tiers[phase.tier], ...options.tiers?.[phase.name] };
   const structured = options.structured === true && !phase.read?.length;
-  // Anthropic's models keep their thinking across the conversation and must get it back unchanged;
-  // Muse's reasoning is resent only within the exchange in progress (it runs to hundreds of KB).
-  const reasoning =
-    options.reasoning ?? (tier.provider === "anthropic" ? "all" : "exchange");
-  let reply: ModelReply;
-  try {
-    reply = await model({
-      provider: tier.provider,
-      model: tier.model,
-      effort: tier.effort,
-      maxTokens: tier.maxTokens,
-      messages: forSending(messages, reasoning),
-      tools: sessionTools(spec),
-      sessionId: current.id,
-      ...(structured
-        ? {
-            responseFormat: {
-              name: phase.submit.name,
-              schema: toolSpec(phase.submit).function.parameters,
-            },
-          }
-        : {}),
-    });
-  } catch (error) {
+  const reply = await callModel(model, {
+    spec,
+    phase,
+    tier,
+    messages,
+    sessionId: current.id,
+    structured,
+    reasoning: options.reasoning,
+  }).catch((error: unknown) => {
     if (error instanceof RefusalError) {
-      return {
-        state: stop(
-          { ...current, messages, memory },
-          "failed",
-          `refused: ${error.message}`
-        ),
-        turn: null,
-      };
+      return error;
     }
     throw error;
+  });
+  if (reply instanceof RefusalError) {
+    return {
+      state: stop(
+        {
+          ...current,
+          archive: [...(current.archive ?? []), ...archived],
+          messages,
+          memory,
+        },
+        "failed",
+        `refused: ${reply.message}`
+      ),
+      turn: null,
+    };
   }
   const record = (outcome: TurnOutcome, errors: string[] = []): TurnRecord => ({
     n: current.turns + 1,
@@ -532,6 +582,7 @@ export const advance = async <Ctx>(
   });
   const base: SessionState = {
     ...current,
+    archive: [...(current.archive ?? []), ...archived],
     memory,
     messages: [...messages, reply.message],
     entered: true,

@@ -83,7 +83,15 @@ export const renderTranscript = (saved: Saved): string => {
     "",
   ];
   let turn = 0;
-  for (const m of saved.state.messages) {
+  // Turns set aside by fresh phases come first, after the system prompt and the opening.
+  const [system, opening, ...rest] = saved.state.messages;
+  const all = [
+    ...(system ? [system] : []),
+    ...(opening ? [opening] : []),
+    ...(saved.state.archive ?? []),
+    ...rest,
+  ];
+  for (const m of all) {
     if (m.role === "assistant") {
       out.push(...renderTurn(m, saved.turns[turn], turn + 1));
       turn += 1;

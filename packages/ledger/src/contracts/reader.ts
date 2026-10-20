@@ -56,7 +56,7 @@ export type ScopeSubmission = z.infer<typeof scopeSchema>;
 export const readEntitySchema = z.object({
   key: entityKey,
   // A roster ID when the document means that entity; null when it is not in the roster.
-  ref: z.string().nullable(),
+  ref: z.string().nullish(),
   surface: z
     .string()
     .min(1)
@@ -93,17 +93,18 @@ export const occurrenceSchema = z.object({
     .describe(
       "The occurrence this is a part, reaction or immediate follow-up of; code merges it there"
     ),
-  participants: z.array(participantSchema),
-  scheduled: z.boolean().describe("Planned and not yet begun"),
+  participants: z.array(participantSchema).default([]),
+  scheduled: z.boolean().default(false).describe("Planned and not yet begun"),
   background: z
     .boolean()
+    .default(false)
     .describe("Recalled as context, not reported as news in this document"),
   impact: z.enum(impacts),
 });
 
 export const assertionSchema = z.object({
   actor: entityKey
-    .nullable()
+    .nullish()
     .describe("The entity key of who asserts it, if it is an entity"),
   actor_label: z
     .string()
@@ -113,8 +114,9 @@ export const assertionSchema = z.object({
     ),
   via: z
     .array(z.string())
+    .default([])
     .describe(
-      "Who relayed it before this outlet, nearest the actor first, e.g. ['Reuters']; [] when none"
+      "Who relayed it before this outlet, nearest the actor first, e.g. ['Reuters']; left out when none"
     ),
   stance: z.enum(stances),
   cite: citeSchema,
@@ -146,9 +148,10 @@ export const readClaimSchema = z.object({
       "What is claimed, without who claims it, in the source's own terms"
     ),
   modality: z.enum(modalities),
-  central: z.boolean().describe("The document leads with it"),
+  central: z.boolean().default(false).describe("The document leads with it"),
   self_attested: z
     .boolean()
+    .default(false)
     .describe(
       "It is that the asserting party itself said, decided or did something"
     ),
