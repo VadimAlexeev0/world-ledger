@@ -94,11 +94,32 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
 - **Strict structured output on Anthropic doesn't fit our schemas.** Its limits are 24 optional fields and 16 unions, and it has no minimum or maximum.
 - **`session_id` on Muse requests:** the cache hit 11 of 12 turns with it and 8 of 12 without (probe, 20 Oct).
 
-## 4. Open questions
+## 4. The write path
+
+- **Wikidata requests per document (20 Oct).** Counted by code on the three store fixtures (`packages/store/test/fixtures/`), with a client that counts instead of calling Wikidata.
+  - For each entity the roster lacks, candidates ask Wikidata by its name, and again by the document's own wording when that differs.
+  - The client spaces requests 1.1 s apart, as Wikidata asks, so every request adds about a second before the file turn can start.
+
+  | Fixture | Entities | Requests, empty ledger | Requests, ledger already holding them |
+  | --- | --- | --- | --- |
+  | anadolu-haiku | 12 | 16 (about 18 s) | 6 |
+  | mada-masr-haiku | 33 | 42 (about 46 s) | 12 |
+  | mada-masr-muse | 55 | 79 (about 87 s) | 23 |
+  - In an empty ledger, a long document waits about a minute and a half on Wikidata.
+  - Skipping an entity whose one exact ledger match already holds a QID cuts the requests by 62–71% once the ledger knows the entities (decided 20 Oct).
+  - The last column is a worst case, with every name missed by the roster. Normally the roster finds known names in the text, and they need no lookup at all.
+
+- **Not yet measured:**
+  - the same counts with real roster results, on the corpus documents;
+  - how often the writer refuses a filing (a conflict or a gone reference), which needs concurrent sessions;
+  - D1 latency of a filing batch: local timings on Miniflare don't predict it.
+
+## 5. Open questions
 
 - **Does a populated ledger help, and does it matter which model filled it?** The owner asked on 20 Oct. The trial:
   - fill a local ledger with the eight other corpus documents on the Egypt–Saudi story;
   - file the Mada Masr document into an empty ledger, one filled by Muse, and one filled by Sonnet;
   - have the judge grade the filing: right joins, duplicates, wrong merges and entity matches.
-  - It waits for the store's writer and local ports. The owner chooses how many documents to seed only if the trial shows seeding helps.
+  - The store's writer and local ports are ready for it: `readerPorts` and `fileDocument` in `packages/store` run on a local D1 (`localD1()`). The owner chooses how many documents to seed only if the trial shows seeding helps.
+- **Wikidata across sessions.** Each session spaces its own requests; nothing spaces them across concurrent sessions. At a few documents a minute that is several clients at once.
 - **Where a stronger model pays.** The reader shows no gain. Filing and the story editor's writing are untested and are the likeliest places.
