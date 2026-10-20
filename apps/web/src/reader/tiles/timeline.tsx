@@ -1,56 +1,84 @@
-import type { TileContent } from "@world-ledger/reader/tiles";
-import type { TimelineEntry } from "@world-ledger/reader/views";
+import { formatWhen } from "@world-ledger/reader/format";
+import { isAlarm } from "@world-ledger/reader/standing";
+import { latestSteps } from "@world-ledger/reader/timeline";
+import type { TileOf, TimelineEntry } from "@world-ledger/reader/views/blocks";
 import { cn } from "@world-ledger/ui/lib/utils";
 
-import { reader } from "../data";
-import { formatWhen } from "../format";
-import { StandingGlyph, isAlarm } from "../marks";
-import { RefLink } from "../peek";
+import { useNow } from "../data/now";
+import { StandingGlyph } from "../marks";
+import { RefLink } from "../peek/ref-link";
 import { TileBody } from "./frame";
 import type { TileProps } from "./frame";
 
-type Content = Extract<TileContent, { kind: "timeline" }>;
-
 const WIDE_STEPS = 5;
 const TALL_STEPS = 6;
-const MIN_FOREGROUND = 3;
+const SHORT_STEPS = 3;
 
-/** The latest steps of a story, padded with background when little has happened yet. */
-export const latestSteps = (
-  entries: TimelineEntry[],
-  count: number
-): TimelineEntry[] => {
-  const fresh = entries.filter((e) => !e.background);
-  const pool = fresh.length >= MIN_FOREGROUND ? fresh : entries;
-  return pool.slice(-count);
+const Step = ({ entry, still }: { entry: TimelineEntry; still?: boolean }) => {
+  const now = useNow();
+  return (
+    <>
+      <div className="rd-footnote text-rd-ink-3 flex items-center gap-1.5">
+        {formatWhen(entry.when, now)}
+        {isAlarm(entry.standing) && (
+          <StandingGlyph standing={entry.standing} size={8} />
+        )}
+      </div>
+      <div className="rd-callout text-rd-ink mt-1 line-clamp-3 font-semibold tracking-[-0.01em]">
+        {still ? (
+          entry.headline
+        ) : (
+          <RefLink
+            target={{
+              type: "event",
+              id: entry.eventId,
+              storyId: entry.storyId,
+            }}
+            plain
+            className="hover:underline"
+          >
+            {entry.headline}
+          </RefLink>
+        )}
+      </div>
+    </>
+  );
 };
 
-const Step = ({ entry, still }: { entry: TimelineEntry; still?: boolean }) => (
-  <>
-    <div className="rd-footnote text-rd-ink-3 flex items-center gap-1.5">
-      {formatWhen(entry.when, reader.now)}
-      {isAlarm(entry.standing) && (
-        <StandingGlyph standing={entry.standing} size={8} />
-      )}
-    </div>
-    <div className="rd-callout text-rd-ink mt-1 line-clamp-3 font-semibold tracking-[-0.01em]">
-      {still ? (
-        entry.headline
-      ) : (
-        <RefLink
-          target={{ type: "event", id: entry.eventId }}
-          plain
-          className="hover:underline"
-        >
-          {entry.headline}
-        </RefLink>
-      )}
-    </div>
-  </>
-);
+// The rail's dots: the newest in accent, ringed in the tile's colour so the rail passes behind.
+const DOT = "absolute size-[9px] rounded-full ring-4 ring-[var(--rd-tile)]";
 
-export const TimelineTile = ({ content, size, still }: TileProps<Content>) => {
-  if (size === "W" || size === "XL") {
+/** Three steps, a line each, newest first: a timeline one row tall. */
+const ShortTimeline = ({ entries }: { entries: TimelineEntry[] }) => {
+  const now = useNow();
+  return (
+    <ol className="flex flex-1 flex-col justify-around">
+      {latestSteps(entries, SHORT_STEPS)
+        .toReversed()
+        .map((entry) => (
+          <li
+            key={entry.eventId}
+            className="grid grid-cols-[4rem_1fr] items-baseline gap-3"
+          >
+            <span className="rd-footnote text-rd-ink-3">
+              {formatWhen(entry.when, now)}
+            </span>
+            <span className="rd-callout text-rd-ink line-clamp-1 font-semibold tracking-[-0.01em]">
+              {entry.headline}
+            </span>
+          </li>
+        ))}
+    </ol>
+  );
+};
+
+export const TimelineTile = ({
+  content,
+  size,
+  still,
+  compact,
+}: TileProps<TileOf<"timeline">>) => {
+  if ((size === "W" || size === "XL") && !compact) {
     const steps = latestSteps(content.entries, WIDE_STEPS);
     return (
       <TileBody title={content.caption}>
@@ -69,7 +97,8 @@ export const TimelineTile = ({ content, size, still }: TileProps<Content>) => {
               <span
                 aria-hidden="true"
                 className={cn(
-                  "absolute top-0 left-0 size-[9px] rounded-full ring-4 ring-[var(--rd-tile)]",
+                  DOT,
+                  "top-0 left-0",
                   i === steps.length - 1 ? "bg-rd-accent" : "bg-rd-ink-3"
                 )}
               />
@@ -80,31 +109,17 @@ export const TimelineTile = ({ content, size, still }: TileProps<Content>) => {
       </TileBody>
     );
   }
-  if (size === "M") {
-    // One row tall: the latest three steps, a line each.
+  if (size === "M" || size === "W") {
     return (
       <TileBody title={content.caption}>
-        <ol className="flex flex-1 flex-col justify-around">
-          {latestSteps(content.entries, 3)
-            .toReversed()
-            .map((entry) => (
-              <li
-                key={entry.eventId}
-                className="grid grid-cols-[4rem_1fr] items-baseline gap-3"
-              >
-                <span className="rd-footnote text-rd-ink-3">
-                  {formatWhen(entry.when, reader.now)}
-                </span>
-                <span className="rd-callout text-rd-ink line-clamp-1 font-semibold tracking-[-0.01em]">
-                  {entry.headline}
-                </span>
-              </li>
-            ))}
-        </ol>
+        <ShortTimeline entries={content.entries} />
       </TileBody>
     );
   }
-  const steps = latestSteps(content.entries, TALL_STEPS);
+  const steps = latestSteps(
+    content.entries,
+    compact ? SHORT_STEPS : TALL_STEPS
+  );
   return (
     <TileBody title={content.caption}>
       <ol className="relative flex flex-1 flex-col justify-between">
@@ -117,7 +132,8 @@ export const TimelineTile = ({ content, size, still }: TileProps<Content>) => {
             <span
               aria-hidden="true"
               className={cn(
-                "absolute top-[5px] left-0 size-[9px] rounded-full ring-4 ring-[var(--rd-tile)]",
+                DOT,
+                "top-[5px] left-0",
                 i === steps.length - 1 ? "bg-rd-accent" : "bg-rd-ink-3"
               )}
             />

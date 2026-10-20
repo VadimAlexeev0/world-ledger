@@ -1,14 +1,18 @@
-import { standingNames, standings } from "@world-ledger/reader/standing";
+import { claimParties, quoted, sourceNames } from "@world-ledger/reader/format";
+import {
+  isAlarm,
+  standingNames,
+  standings,
+} from "@world-ledger/reader/standing";
 import type { Standing } from "@world-ledger/reader/standing";
-import type { ClaimView, Evidence } from "@world-ledger/reader/views";
+import type { ClaimView, Evidence } from "@world-ledger/reader/views/base";
 import { blocName } from "@world-ledger/reader/vocabulary";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { StandingGlyph, isAlarm, sourceNames } from "./marks";
-import { quoted } from "./tiles/text-tiles";
+import { StandingGlyph } from "./marks";
 
 // The shared language of sheets and peeks: an eyebrow, a title, rows on one grid, quotes set off by
 // a rule, and colour only in the standing glyphs. Links rest in grey and turn blue under the
@@ -41,24 +45,24 @@ export const Rows = ({
   </ul>
 );
 
-/** A row on the two-column grid: what it is on the left, what it says on the right. */
+/**
+ * A row on the two-column grid: what it is on the left (9rem, or 11rem when `wide`), what it says
+ * on the right. On a phone the lead sits above.
+ */
 export const Row = ({
   lead,
   children,
-  wide = "9rem",
+  wide = false,
   className,
 }: {
   lead?: ReactNode;
   children: ReactNode;
-  wide?: string;
+  wide?: boolean;
   className?: string;
 }) => (
   <li
-    className={cn("grid gap-x-8 py-5", className)}
-    style={{
-      gridTemplateColumns:
-        lead === undefined ? "minmax(0,1fr)" : `${wide} minmax(0,1fr)`,
-    }}
+    className={cn("rd-row", wide && "[--rd-row-lead:11rem]", className)}
+    data-lead={lead === undefined ? undefined : ""}
   >
     {lead !== undefined && <div className="min-w-0">{lead}</div>}
     <div className="min-w-0">{children}</div>
@@ -86,7 +90,7 @@ export const StandingMark = ({
 };
 
 // Parts joined so a line can only break after a separator, never before one.
-const SEPARATOR = "\u00A0· ";
+const SEPARATOR = " · ";
 
 export const joinParts = (
   parts: readonly (string | null | undefined)[]
@@ -135,11 +139,6 @@ export const ClaimMeta = ({
   claim: ClaimView;
   className?: string;
 }) => {
-  const outletNames = new Set(claim.sources.map((s) => s.name));
-  const parties = claim.asserters
-    .map((p) => p.label)
-    .filter((label) => !outletNames.has(label))
-    .slice(0, 2);
   const denied =
     claim.deniers.length > 0
       ? `denied by ${claim.deniers.map((d) => d.label).join(", ")}`
@@ -147,7 +146,11 @@ export const ClaimMeta = ({
   return (
     <MetaLine
       standing={claim.standing}
-      parts={[parties.join(", "), sourceNames(claim.sources, 2), denied]}
+      parts={[
+        claimParties(claim).join(", "),
+        sourceNames(claim.sources, 2),
+        denied,
+      ]}
       className={className}
     />
   );
@@ -170,12 +173,19 @@ export const QuoteLine = ({
     showSpeaker && evidence.party.label !== outlet
       ? evidence.party.label
       : null;
-  const text =
-    original || !evidence.translation ? evidence.quote : evidence.translation;
+  const showOriginal = original || !evidence.translation;
   return (
     <figure className={cn("border-rd-hair-2 border-l-2 pl-4", className)}>
-      <blockquote className="rd-callout text-rd-ink-2">
-        {quoted(text)}
+      <blockquote
+        className="rd-callout text-rd-ink-2"
+        dir="auto"
+        lang={showOriginal ? (evidence.language ?? undefined) : "en"}
+      >
+        {quoted(
+          showOriginal
+            ? evidence.quote
+            : (evidence.translation ?? evidence.quote)
+        )}
       </blockquote>
       <figcaption className="rd-footnote text-rd-ink-3 mt-1.5">
         {joinParts([speaker, `${outlet}, ${blocName(evidence.source.bloc)}`])}
@@ -203,6 +213,7 @@ export const QuoteLine = ({
         >
           Source
           <ArrowUpRightIcon className="size-3" aria-hidden="true" />
+          <span className="sr-only">: {outlet}, opens in a new tab</span>
         </a>
       </figcaption>
     </figure>

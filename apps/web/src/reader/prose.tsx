@@ -1,8 +1,10 @@
-import type { SentenceView } from "@world-ledger/reader/views";
+import { isException } from "@world-ledger/reader/standing";
+import type { SentenceView } from "@world-ledger/reader/views/base";
 import { cn } from "@world-ledger/ui/lib/utils";
 
-import { StandingGlyph, isException } from "./marks";
-import { RefLink, usePeekTrigger } from "./peek";
+import { StandingGlyph } from "./marks";
+import { usePeekTrigger } from "./peek/peek";
+import { RefLink } from "./peek/ref-link";
 
 /**
  * The mark after a sentence. An exception (disputed, not yet corroborated, doubtful) always shows
@@ -27,7 +29,7 @@ export const SentenceMark = ({ sentence }: { sentence: SentenceView }) => {
           ? "ml-[0.3em] w-[1em]"
           : "-mr-[0.5em] ml-[0.1em] w-[0.5em] opacity-0 group-hover/sentence:opacity-100 focus-visible:opacity-100"
       )}
-      aria-label={`Sources for this sentence: ${sentence.sources.length} outlets`}
+      aria-label={`Sources for this sentence: ${sentence.sources.length} ${sentence.sources.length === 1 ? "outlet" : "outlets"}`}
     >
       <StandingGlyph
         standing={sentence.standing}

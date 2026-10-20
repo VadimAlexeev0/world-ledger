@@ -1,8 +1,9 @@
-import { Link } from "@tanstack/react-router";
 import type { Check } from "@world-ledger/reader/contract";
+import { PEEK_METRICS, placePeek } from "@world-ledger/reader/geometry/peek";
+import type { PeekPlacement } from "@world-ledger/reader/geometry/peek";
 import type { Standing } from "@world-ledger/reader/standing";
-import type { Ref } from "@world-ledger/reader/views";
-import { cn } from "@world-ledger/ui/lib/utils";
+import type { Ref } from "@world-ledger/reader/views/base";
+import type { PeekTarget as ApiTarget } from "@world-ledger/reader/views/peek";
 import {
   createContext,
   use,
@@ -15,12 +16,21 @@ import {
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { reader } from "./data";
+import { usePrefetchPeek } from "../data/views";
+
+// A peek is a preview in place (DESIGN.md §4.2): it opens after a short rest on a name, a mark or
+// a row, at once when warm, and closes soon after the pointer leaves both trigger and card.
 
 // What a peek shows: a record by reference, or the claims behind one sentence with its self-check.
 export type PeekTarget =
   | Ref
   | { type: "sentence"; claimIds: string[]; standing: Standing; check: Check };
+
+/** What the server is asked for to draw a peek. */
+export const apiTarget = (target: PeekTarget): ApiTarget =>
+  target.type === "sentence"
+    ? { type: "sentence", claimIds: target.claimIds }
+    : { type: target.type, id: target.id };
 
 interface PeekState {
   target: PeekTarget;
@@ -46,11 +56,6 @@ const OPEN_DELAY_MS = 320;
 const CLOSE_DELAY_MS = 140;
 // A second peek soon after the first opens at once: the reader is already scanning.
 const WARM_MS = 500;
-const CARD_WIDTH = 360;
-// The card's text lines up with the trigger's: its padding hangs to the left.
-const PAD = 20;
-const EDGE = 12;
-const GAP = 8;
 
 export const usePeek = (): PeekApi => {
   const api = use(PeekContext);
@@ -60,52 +65,23 @@ export const usePeek = (): PeekApi => {
   return api;
 };
 
-/** Hover, focus and pointer handlers that open a peek on any element. */
+/** Hover, focus and pointer handlers that open a peek on any element, loading it on approach. */
 export const usePeekTrigger = (target: PeekTarget) => {
   const { show, hide } = usePeek();
+  const prefetch = usePrefetchPeek();
   return {
     onPointerEnter: (e: React.PointerEvent<HTMLElement>) => {
       if (e.pointerType === "mouse") {
+        prefetch(apiTarget(target));
         show(target, e.currentTarget);
       }
     },
     onPointerLeave: hide,
-    onFocus: (e: React.FocusEvent<HTMLElement>) =>
-      show(target, e.currentTarget),
+    onFocus: (e: React.FocusEvent<HTMLElement>) => {
+      prefetch(apiTarget(target));
+      show(target, e.currentTarget);
+    },
     onBlur: hide,
-  };
-};
-
-interface Placement {
-  top: number;
-  left: number;
-  maxHeight: number;
-  origin: string;
-}
-
-// On whichever side of the trigger has room, below by preference. A card taller than that side
-// scrolls inside itself rather than covering what it describes.
-const placeCard = (rect: DOMRect, height: number): Placement => {
-  const left = Math.min(
-    Math.max(EDGE, rect.left - PAD),
-    window.innerWidth - CARD_WIDTH - EDGE
-  );
-  const roomBelow = window.innerHeight - EDGE - (rect.bottom + GAP);
-  const roomAbove = rect.top - GAP - EDGE;
-  if (height <= roomBelow || roomBelow >= roomAbove) {
-    return {
-      top: rect.bottom + GAP,
-      left,
-      maxHeight: roomBelow,
-      origin: "top left",
-    };
-  }
-  const shown = Math.min(height, roomAbove);
-  return {
-    top: rect.top - GAP - shown,
-    left,
-    maxHeight: roomAbove,
-    origin: "bottom left",
   };
 };
 
@@ -119,36 +95,48 @@ const PeekLayer = ({
   render: (target: PeekTarget) => ReactNode;
 }) => {
   const ref = useRef<HTMLElement>(null);
-  const [placement, setPlacement] = useState<Placement | null>(null);
-  // Measured before paint, so the card lands where it fits on its first frame.
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (el) {
-      setPlacement(placeCard(state.rect, el.offsetHeight));
-    }
-  }, [state]);
-  const style: CSSProperties = placement
-    ? ({
-        top: placement.top,
-        left: placement.left,
-        width: CARD_WIDTH,
-        maxHeight: placement.maxHeight,
-        "--peek-origin": placement.origin,
-      } as CSSProperties)
-    : { top: 0, left: 0, width: CARD_WIDTH, visibility: "hidden" };
   const handleKeep = api.keep;
   const handleHide = api.hide;
+  const [placement, setPlacement] = useState<PeekPlacement | null>(null);
+  // Measured before paint, so the card lands where it fits on its first frame, and again when its
+  // content arrives and changes its height.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) {
+      return;
+    }
+    const place = () =>
+      setPlacement(
+        placePeek(state.rect, el.scrollHeight, {
+          width: window.innerWidth,
+          height: window.innerHeight,
+        })
+      );
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(el.firstElementChild ?? el);
+    return () => observer.disconnect();
+  }, [state]);
+  const style: CSSProperties = placement
+    ? {
+        top: placement.top,
+        left: placement.left,
+        width: PEEK_METRICS.width,
+        maxHeight: placement.maxHeight,
+        transformOrigin: placement.origin,
+      }
+    : { top: 0, left: 0, width: PEEK_METRICS.width, visibility: "hidden" };
   return createPortal(
     <aside
       ref={ref}
       aria-label="Preview"
-      className="reader rd-peek fixed z-50 overflow-y-auto overscroll-contain rounded-[1.125rem] p-5"
+      className="reader rd-peek rounded-rd-peek fixed z-50 overflow-y-auto overscroll-contain"
       style={style}
       data-instant={state.instant ? "" : undefined}
       onPointerEnter={handleKeep}
       onPointerLeave={handleHide}
     >
-      {render(state.target)}
+      <div className="p-5">{render(state.target)}</div>
     </aside>,
     document.body
   );
@@ -211,57 +199,5 @@ export const PeekProvider = ({
       {children}
       {state && <PeekLayer state={state} api={api} render={render} />}
     </PeekContext>
-  );
-};
-
-export const linkProps = (ref: Ref) => {
-  switch (ref.type) {
-    case "entity": {
-      return { to: "/next/entities/$id", params: { id: ref.id } } as const;
-    }
-    case "story": {
-      return { to: "/next/stories/$id", params: { id: ref.id } } as const;
-    }
-    case "event": {
-      return {
-        to: "/next/stories/$id",
-        params: { id: reader.storyOfEvent(ref.id) ?? "" },
-        hash: ref.id,
-      } as const;
-    }
-    default: {
-      const claim = reader.claim(ref.id);
-      return {
-        to: "/next/stories/$id",
-        params: { id: claim?.storyId ?? "" },
-        hash: claim?.eventId ?? "",
-      } as const;
-    }
-  }
-};
-
-/** A reference: peeks on hover or focus, opens its page on click. */
-export const RefLink = ({
-  target,
-  children,
-  className,
-  plain = false,
-}: {
-  target: Ref;
-  children: ReactNode;
-  className?: string;
-  plain?: boolean;
-}) => {
-  const trigger = usePeekTrigger(target);
-  const { hide } = usePeek();
-  return (
-    <Link
-      {...linkProps(target)}
-      {...trigger}
-      onClick={hide}
-      className={cn(plain ? "rd-focus" : "rd-ref", className)}
-    >
-      {children}
-    </Link>
   );
 };

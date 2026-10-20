@@ -1,14 +1,14 @@
+import { formatDay } from "@world-ledger/reader/format";
 import { layoutSeries } from "@world-ledger/reader/geometry/chart";
-import type { TileContent } from "@world-ledger/reader/tiles";
+import type { TileOf } from "@world-ledger/reader/views/blocks";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { useMemo } from "react";
 
-import { formatDay } from "../format";
 import { TileBody } from "./frame";
 import type { TileProps } from "./frame";
 import { useSize } from "./use-size";
 
-type Content = Extract<TileContent, { kind: "figures_over_time" }>;
+type Content = TileOf<"figures_over_time">;
 
 // Fixed order, so a party keeps its colour wherever the story draws it.
 export const SERIES_COLOURS = [
