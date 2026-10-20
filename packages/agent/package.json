@@ -2,7 +2,9 @@
   "name": "@world-ledger/agent",
   "type": "module",
   "exports": {
-    "./*": "./src/*.ts"
+    "./*": "./src/*.ts",
+    "./bench/*": "./bench/*.ts",
+    "./scripts/*": "./scripts/*.ts"
   },
   "scripts": {
     "check-types": "tsc -b",

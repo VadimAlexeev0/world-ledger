@@ -1,7 +1,13 @@
 // What local trials share: keys from packages/infra/.env, model clients through the dev AI Gateway
 // (owner: every model call goes through the gateway), corpus documents, and ports over an empty
 // ledger with Wikidata searched live and cached on disk.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -84,6 +90,17 @@ interface CorpusDoc {
   source: ReaderDocument["source"] & { language: string };
   body: string;
 }
+
+/** The corpus file of a document, from whichever corpus folder holds it. */
+export const corpusFile = (id: string): string => {
+  for (const dir of readdirSync(CORPUS)) {
+    const file = path.join(CORPUS, dir, `${id}.json`);
+    if (existsSync(file)) {
+      return file;
+    }
+  }
+  throw new Error(`document ${id} is not in ${CORPUS}`);
+};
 
 export const readCorpusDoc = (
   file: string
