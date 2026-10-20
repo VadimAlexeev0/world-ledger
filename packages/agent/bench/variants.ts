@@ -7,6 +7,7 @@ import type { AgentSpec, RunOptions } from "../src/session";
 import type { Tier } from "../src/tiers";
 import { READER_SYSTEM_V1, READ_V1 } from "./prompt-v1";
 import { READER_SYSTEM_V2, READ_V2 } from "./prompt-v2";
+import { READER_SYSTEM_V3, READ_V3 } from "./prompt-v3";
 
 export interface Variant {
   name: string;
@@ -51,7 +52,7 @@ export const variants: Variant[] = [
   {
     name: "base",
     about:
-      "As it ships: prompt reader-3, code's notices in the check, Muse at high effort",
+      "As it ships: prompt reader-4, code's notices in the check, Muse at high effort",
   },
   {
     name: "v1",
@@ -71,6 +72,17 @@ export const variants: Variant[] = [
       system: READER_SYSTEM_V2,
       read: READ_V2,
     }),
+  },
+  {
+    name: "v3",
+    about: "Prompt reader-3, with notices (the round 4 base)",
+    spec: makeReaderSpec({ system: READER_SYSTEM_V3, read: READ_V3 }),
+  },
+  {
+    name: "haiku-low-v3",
+    about: "Claude Haiku 5.5, low effort, prompt reader-3",
+    options: haiku("low"),
+    spec: makeReaderSpec({ system: READER_SYSTEM_V3, read: READ_V3 }),
   },
   {
     name: "v3-plain",

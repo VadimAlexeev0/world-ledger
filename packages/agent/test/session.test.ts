@@ -308,14 +308,14 @@ describe("fresh phases", () => {
     ]);
     const state = await runSession(freshSpec, { lookups: [] }, model);
     expect(state.status).toBe("done");
-    const read = model.requests[1];
+    const [scope, read] = model.requests;
     expect(read?.messages.map((m) => m.role)).toEqual([
       "system",
       "user",
       "user",
     ]);
     expect(read?.tools.map((t) => t.function.name)).toEqual(
-      model.requests[0]?.tools.map((t) => t.function.name)
+      scope?.tools.map((t) => t.function.name)
     );
     expect(state.archive.map((m) => m.role)).toEqual([
       "user",
