@@ -20,11 +20,14 @@ import type { LlmTool, ToolCall, ToolResult } from "./tools";
 export class LlmOutputError extends Error {
   // Thinking used up the output budget: a retry at lower effort can fit, the same request cannot.
   readonly truncated: boolean;
+  // The answer is not JSON in the schema: a slip a model held only by its prompt can make once.
+  readonly malformed: boolean;
 
-  constructor(message: string, truncated = false) {
+  constructor(message: string, { truncated = false, malformed = false } = {}) {
     super(message);
     this.name = "LlmOutputError";
     this.truncated = truncated;
+    this.malformed = malformed;
   }
 }
 
@@ -201,12 +204,15 @@ const parseOutput = <Schema extends z.ZodType>(
   try {
     json = JSON.parse(FENCED.exec(text)?.groups?.body ?? text);
   } catch {
-    throw new LlmOutputError(`${request.stage} returned invalid JSON`);
+    throw new LlmOutputError(`${request.stage} returned invalid JSON`, {
+      malformed: true,
+    });
   }
   const parsed = request.schema.safeParse(json);
   if (!parsed.success) {
     throw new LlmOutputError(
-      `${request.stage} output failed validation: ${parsed.error.message}`
+      `${request.stage} output failed validation: ${parsed.error.message}`,
+      { malformed: true }
     );
   }
   return parsed.data;
@@ -221,7 +227,9 @@ const readMessage = <Schema extends z.ZodType>(
     throw new LlmRefusalError(message.stop_details?.category ?? null);
   }
   if (message.stop_reason === "max_tokens") {
-    throw new LlmOutputError(`${request.stage} output hit max_tokens`, true);
+    throw new LlmOutputError(`${request.stage} output hit max_tokens`, {
+      truncated: true,
+    });
   }
   return parseOutput(request, textOf(message));
 };
@@ -421,17 +429,16 @@ export const createLlm = (options: LlmOptions) => {
       continuation: answer.continuation,
       output: () => {
         if (answer.stopReason === "length") {
-          throw new LlmOutputError(
-            `${request.stage} output hit max_tokens`,
-            true
-          );
+          throw new LlmOutputError(`${request.stage} output hit max_tokens`, {
+            truncated: true,
+          });
         }
         // The provider gave up mid-answer, with an error or no reason at all, as free endpoints do
         // after about three minutes: like a cut-off, a lower effort can finish where this cannot.
         if (answer.stopReason === "error" || answer.stopReason === null) {
           throw new LlmOutputError(
             `${request.stage} provider stopped before answering`,
-            true
+            { truncated: true }
           );
         }
         return parseOutput(request, answer.text);
@@ -556,19 +563,29 @@ export const createLlm = (options: LlmOptions) => {
       request.effort ?? choice?.effort ?? stageConfig[request.stage].effort;
     const inputHash = await sha256(`${request.system}\n${request.prompt}`);
     let current = effort;
+    // A model held to the schema only by its prompt slips now and then, a quote or a comma; the
+    // same request usually comes back whole. A provider that enforces the schema fails alike.
+    let resends = choice?.output === "json" ? 1 : 0;
     for (;;) {
       try {
         // oxlint-disable-next-line no-await-in-loop -- each retry follows the one that ran out
         return await converse(request, current, inputHash);
       } catch (error) {
         // Refusals are final (Haiku 5.5 usually refuses a resend), and so is any other output
-        // error: the same request would fail the same way. A cut-off steps down an effort at a
-        // time, since less thinking leaves room for the answer.
+        // error. A cut-off steps down an effort at a time, since less thinking leaves room for
+        // the answer.
         const lower = lowerEffort(current);
-        if (!(error instanceof LlmOutputError && error.truncated && lower)) {
+        if (error instanceof LlmOutputError && error.malformed && resends > 0) {
+          resends -= 1;
+        } else if (
+          error instanceof LlmOutputError &&
+          error.truncated &&
+          lower
+        ) {
+          current = lower;
+        } else {
           throw error;
         }
-        current = lower;
       }
     }
   };

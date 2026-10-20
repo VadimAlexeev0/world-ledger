@@ -442,6 +442,48 @@ describe("createLlm", () => {
     vi.unstubAllGlobals();
   });
 
+  it("resends a malformed answer once when only the prompt holds the schema", async () => {
+    const run = async (output: "schema" | "json") => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(reply("stop", '{"answer":"slip}'))
+        .mockResolvedValueOnce(reply("stop", '{"answer":"whole"}'));
+      vi.stubGlobal("fetch", fetchMock);
+      const llm = createLlm({
+        apiKey: "test",
+        openRouter: { apiKey: "or", baseURL: "https://gw/openrouter" },
+        profile: () =>
+          Promise.resolve({
+            all: {
+              provider: "openrouter",
+              model: "m",
+              effort: null,
+              output,
+              price: null,
+            },
+          }),
+      });
+      const result = await llm
+        .run({
+          stage: "assess",
+          promptVersion: "t",
+          system: "s",
+          prompt: "p",
+          schema,
+        })
+        .catch((error: unknown) => error);
+      vi.unstubAllGlobals();
+      return { result, calls: fetchMock.mock.calls.length };
+    };
+    await expect(run("json")).resolves.toEqual({
+      result: { answer: "whole" },
+      calls: 2,
+    });
+    const enforced = await run("schema");
+    expect(enforced.calls).toBe(1);
+    expect(enforced.result).toBeInstanceOf(Error);
+  });
+
   it("offers no tools to a model that takes none", async () => {
     const fetchMock = vi.fn(() =>
       Promise.resolve(reply("stop", '{"answer":"ok"}'))
