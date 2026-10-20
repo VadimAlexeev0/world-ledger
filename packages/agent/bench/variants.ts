@@ -20,6 +20,8 @@ export interface Variant {
 
 const HEALING = { plugins: [{ id: "response-healing" }] };
 const HAIKU = "claude-haiku-5-5";
+const SONNET = "claude-sonnet-5-5";
+const OPUS = "claude-opus-5-5";
 
 const withoutCheck = (
   spec: AgentSpec<ReaderContext>
@@ -28,25 +30,30 @@ const withoutCheck = (
   phases: spec.phases.filter((p) => p.name !== "check"),
 });
 
-const onHaiku = (effort: Effort, maxTokens: number): Partial<Tier> => ({
+const onClaude = (
+  model: string,
+  effort: Effort,
+  maxTokens: number
+): Partial<Tier> => ({
   provider: "anthropic",
-  model: HAIKU,
+  model,
   effort,
   maxTokens,
 });
 
 /**
- * Every phase on Claude Haiku 5.5, direct through the gateway, at one effort for the session: a
+ * Every phase on one Claude model, direct through the gateway, at one effort for the session: a
  * change of effort between requests drops the cached conversation.
  */
-const haiku = (effort: Effort): RunOptions => ({
+const claude = (model: string, effort: Effort): RunOptions => ({
   tiers: {
-    scope: onHaiku(effort, 16_000),
-    read: onHaiku(effort, 64_000),
-    file: onHaiku(effort, 32_000),
-    check: onHaiku(effort, 64_000),
+    scope: onClaude(model, effort, 16_000),
+    read: onClaude(model, effort, 64_000),
+    file: onClaude(model, effort, 32_000),
+    check: onClaude(model, effort, 64_000),
   },
 });
+const haiku = (effort: Effort): RunOptions => claude(HAIKU, effort);
 
 export const variants: Variant[] = [
   {
@@ -160,6 +167,18 @@ export const variants: Variant[] = [
       "Claude Haiku 5.5 low, self-check by edits verified after every call",
     options: haiku("low"),
     spec: makeReaderSpec({ check: "edit" }),
+  },
+  {
+    name: "sonnet-medium",
+    about:
+      "Claude Sonnet 5.5 for every phase, medium effort: a candidate for seeding the ledger",
+    options: claude(SONNET, "medium"),
+  },
+  {
+    name: "opus-medium",
+    about:
+      "Claude Opus 5.5 for every phase, medium effort: the ceiling, and a candidate for seeding",
+    options: claude(OPUS, "medium"),
   },
   {
     name: "haiku-structured",
