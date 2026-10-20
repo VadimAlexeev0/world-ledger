@@ -9,6 +9,7 @@ import {
   isLiveProcessing,
   liveSince,
   setLiveProcessing,
+  thesesPaused,
 } from "@world-ledger/db/settings";
 import { newId } from "@world-ledger/ledger/ids";
 import { PLAN_VERSION } from "@world-ledger/ledger/plan";
@@ -390,6 +391,7 @@ const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
   }
 };
 
+// Thesis work: it pauses first when the budget runs short, and whenever the owner pauses theses.
 const OPTIONAL_TASKS = new Set<TaskMessage["kind"]>([
   "match_thesis",
   "assess_thesis",
@@ -426,6 +428,11 @@ const handleTask = async (baseEnv: Env, message: Message<TaskMessage>) => {
   }
   const env = ledgerEnv(baseEnv, key);
   const services = createServices(env);
+  if (OPTIONAL_TASKS.has(task.kind) && (await thesesPaused(services.db))) {
+    // Dropped, not delayed: nothing piles up to spend the quota when theses resume.
+    message.ack();
+    return;
+  }
   if (
     OPTIONAL_TASKS.has(task.kind) &&
     (await isOverBudget(services, OPTIONAL_BUDGET_SHARE))

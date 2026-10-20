@@ -6,15 +6,23 @@ import { setting } from "./schema/app";
 // The owner's switch for unattended spend, flipped in the admin console (§6.9). Off by default:
 // a new stage processes nothing on its own until the owner turns it on.
 const LIVE_PROCESSING = "live_processing";
+// Theses run unless the owner pauses them, to spend a scarce quota on the event feed.
+const THESES = "theses";
 
-export const isLiveProcessing = async (db: Database): Promise<boolean> => {
+const settingValue = async (db: Database, key: string) => {
   const [row] = await db
     .select({ value: setting.value })
     .from(setting)
-    .where(eq(setting.key, LIVE_PROCESSING))
+    .where(eq(setting.key, key))
     .limit(1);
-  return row?.value === "on";
+  return row?.value ?? null;
 };
+
+export const isLiveProcessing = async (db: Database): Promise<boolean> =>
+  (await settingValue(db, LIVE_PROCESSING)) === "on";
+
+export const thesesPaused = async (db: Database): Promise<boolean> =>
+  (await settingValue(db, THESES)) === "off";
 
 // The time it last changed is kept: turned on, only what is captured from then on starts by itself.
 export const setLiveProcessing = async (db: Database, on: boolean) => {
