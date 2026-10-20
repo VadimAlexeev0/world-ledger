@@ -1,0 +1,233 @@
+/* Generated from packages/ui/src/tokens by `pnpm --filter @world-ledger/ui tokens`.
+   Edit the TypeScript, not this file. */
+
+@theme {
+  --breakpoint-tablet: 45rem;
+  --breakpoint-desktop: 70rem;
+}
+
+.reader {
+  --rd-bg: #ffffff;
+  --rd-tile: #f5f5f7;
+  --rd-tile-hover: #f0f0f3;
+  --rd-inset: #e8e8ed;
+  --rd-ink: #1d1d1f;
+  --rd-ink-2: #5c5c61;
+  --rd-ink-3: #6c6c71;
+  --rd-hair: rgb(0 0 0 / 8%);
+  --rd-hair-2: rgb(0 0 0 / 14%);
+  --rd-accent: #0066cc;
+  --rd-accent-soft: rgb(0 113 227 / 10%);
+  --rd-glass: rgb(255 255 255 / 78%);
+  --rd-scrim: rgb(0 0 0 / 20%);
+  --st-established: #1d1d1f;
+  --st-one-bloc: #1d1d1f;
+  --st-disputed: #f56300;
+  --st-disputed-text: #b64400;
+  --st-uncorroborated: #8e8e93;
+  --st-doubtful: #e30000;
+  --st-doubtful-text: #d70015;
+  --rd-land: #e3e3e8;
+  --rd-land-marked: #d2d6e0;
+  --rd-border: #ffffff;
+  --series-a: #2a78d6;
+  --series-b: #1baf7a;
+  --series-c: var(--rd-ink-3);
+  --rd-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 7%), 0 2px 6px rgb(0 0 0 / 5%),
+    0 16px 40px rgb(0 0 0 / 12%);
+  --rd-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --rd-content-max: 70rem;
+  --rd-text-column: 42.5rem;
+  --rd-gutter: 1.5rem;
+  --rd-gutter-phone: 1rem;
+  --rd-tile-gap: 1rem;
+  --rd-tile-row: 15rem;
+  --rd-tile-row-tablet: 13rem;
+  --rd-sheet-width: 56rem;
+  --rd-peek-width: 360px;
+  --rd-palette-width: 38rem;
+  --rd-nav-height: 3rem;
+  --rd-graph-panel: 22rem;
+  --rd-radius-tile: 22px;
+  --rd-radius-sheet: 28px;
+  --rd-radius-palette: 20px;
+  --rd-radius-peek: 18px;
+  --rd-radius-panel: 16px;
+  --rd-radius-mark: 14px;
+  --rd-page-gutter: 1rem;
+}
+
+@media (width >= 45rem) {
+  .reader {
+    --rd-page-gutter: 1.5rem;
+  }
+}
+
+.dark .reader {
+  --rd-bg: #000000;
+  --rd-tile: #161618;
+  --rd-tile-hover: #1c1c1f;
+  --rd-inset: #232326;
+  --rd-ink: #f5f5f7;
+  --rd-ink-2: #a1a1a6;
+  --rd-ink-3: #86868b;
+  --rd-hair: rgb(255 255 255 / 10%);
+  --rd-hair-2: rgb(255 255 255 / 18%);
+  --rd-accent: #2997ff;
+  --rd-accent-soft: rgb(41 151 255 / 16%);
+  --rd-glass: rgb(0 0 0 / 72%);
+  --rd-scrim: rgb(0 0 0 / 50%);
+  --st-established: #f5f5f7;
+  --st-one-bloc: #f5f5f7;
+  --st-disputed: #ff9f0a;
+  --st-disputed-text: #ffb340;
+  --st-uncorroborated: #98989d;
+  --st-doubtful: #ff453a;
+  --st-doubtful-text: #ff453a;
+  --rd-land: #2a2a2e;
+  --rd-land-marked: #3a3f4b;
+  --rd-border: #161618;
+  --series-a: #3987e5;
+  --series-b: #199e70;
+  --series-c: var(--rd-ink-3);
+  --rd-shadow:
+    0 0 0 0.5px rgb(255 255 255 / 12%), 0 2px 6px rgb(0 0 0 / 40%),
+    0 16px 40px rgb(0 0 0 / 60%);
+}
+
+@theme inline {
+  --color-rd-bg: var(--rd-bg);
+  --color-rd-tile: var(--rd-tile);
+  --color-rd-tile-hover: var(--rd-tile-hover);
+  --color-rd-inset: var(--rd-inset);
+  --color-rd-ink: var(--rd-ink);
+  --color-rd-ink-2: var(--rd-ink-2);
+  --color-rd-ink-3: var(--rd-ink-3);
+  --color-rd-hair: var(--rd-hair);
+  --color-rd-hair-2: var(--rd-hair-2);
+  --color-rd-accent: var(--rd-accent);
+  --color-rd-accent-soft: var(--rd-accent-soft);
+  --color-rd-glass: var(--rd-glass);
+  --color-rd-scrim: var(--rd-scrim);
+  --color-st-established: var(--st-established);
+  --color-st-one-bloc: var(--st-one-bloc);
+  --color-st-disputed: var(--st-disputed);
+  --color-st-disputed-text: var(--st-disputed-text);
+  --color-st-uncorroborated: var(--st-uncorroborated);
+  --color-st-doubtful: var(--st-doubtful);
+  --color-st-doubtful-text: var(--st-doubtful-text);
+  --color-rd-land: var(--rd-land);
+  --color-rd-land-marked: var(--rd-land-marked);
+  --color-rd-border: var(--rd-border);
+  --color-series-a: var(--series-a);
+  --color-series-b: var(--series-b);
+  --color-series-c: var(--series-c);
+  --radius-rd-tile: var(--rd-radius-tile);
+  --radius-rd-sheet: var(--rd-radius-sheet);
+  --radius-rd-palette: var(--rd-radius-palette);
+  --radius-rd-peek: var(--rd-radius-peek);
+  --radius-rd-panel: var(--rd-radius-panel);
+  --radius-rd-mark: var(--rd-radius-mark);
+  --text-figure-xl: 3.5rem;
+  --text-figure-l: 3.25rem;
+  --text-figure-m: 2.75rem;
+  --text-figure-s: 2rem;
+  --text-figure-xs: 1.375rem;
+}
+
+@utility rd-display {
+  font-size: 2.25rem;
+  @media (width >= 45rem) {
+    font-size: 3.25rem;
+  }
+  line-height: 1.06;
+  font-weight: 700;
+  letter-spacing: -0.034em;
+}
+
+@utility rd-title-1 {
+  font-size: 1.75rem;
+  @media (width >= 45rem) {
+    font-size: 2.25rem;
+  }
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+@utility rd-sheet-title {
+  font-size: 1.375rem;
+  @media (width >= 45rem) {
+    font-size: 1.75rem;
+  }
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.028em;
+}
+
+@utility rd-title-2 {
+  font-size: 1.5rem;
+  line-height: 1.22;
+  font-weight: 650;
+  letter-spacing: -0.022em;
+}
+
+@utility rd-title-3 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.016em;
+}
+
+@utility rd-headline {
+  font-size: 1.0625rem;
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+@utility rd-lede {
+  font-size: 1.1875rem;
+  @media (width >= 45rem) {
+    font-size: 1.3125rem;
+  }
+  line-height: 1.48;
+  font-weight: 400;
+  letter-spacing: -0.014em;
+}
+
+@utility rd-body {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  font-weight: 400;
+  letter-spacing: -0.008em;
+}
+
+@utility rd-callout {
+  font-size: 0.9375rem;
+  line-height: 1.47;
+  font-weight: 400;
+  letter-spacing: -0.006em;
+}
+
+@utility rd-footnote {
+  font-size: 0.8125rem;
+  line-height: 1.38;
+  font-weight: 400;
+  letter-spacing: -0.003em;
+}
+
+@utility rd-label {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.003em;
+}
+
+@utility rd-figure {
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
