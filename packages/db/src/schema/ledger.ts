@@ -395,6 +395,8 @@ export const relation = sqliteTable(
     // Why a type outside the v1 list was used; set means flagged for the owner's second look.
     proposedReason: text("proposed_reason"),
     label: text("label", { enum: trustLabels }),
+    // A duplicate folded into another, as when two entities it joins are merged.
+    mergedInto: text("merged_into"),
     visibility: visibility(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -519,6 +521,13 @@ export const correction = sqliteTable(
   ]
 );
 
+// What a write returned beyond the IDs it touched: the ledger ID each of the writer's input keys
+// became, and the impact it brought each story it touched.
+export interface ChangeReceipt {
+  ids: Record<string, string>;
+  impact: Record<string, (typeof impacts)[number]>;
+}
+
 // The write log: one row per Ledger write, numbered by the ledger clock.
 export const change = sqliteTable(
   "change",
@@ -532,6 +541,7 @@ export const change = sqliteTable(
     touched: text("touched", { mode: "json" })
       .$type<Partial<Record<(typeof subjectKinds)[number], string[]>>>()
       .notNull(),
+    receipt: text("receipt", { mode: "json" }).$type<ChangeReceipt>(),
     createdAt: createdAt(),
   },
   (table) => [index("change_created_idx").on(table.createdAt)]
