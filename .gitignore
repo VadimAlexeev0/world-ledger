@@ -60,5 +60,8 @@ temp
 # Local QA state: account credentials, session cookies, screenshots
 packages/qa/.local/
 
+# The local reader stack: its D1 and anything else kept on this machine
+/.local/
+
 # Raw canary exports the reader fixtures are built from
 packages/reader/fixtures/raw/

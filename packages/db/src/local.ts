@@ -11,6 +11,19 @@ import { createDb } from "./index";
 const MIGRATIONS = path.join(import.meta.dirname, "migrations");
 const BREAKPOINT = "--> statement-breakpoint";
 
+/**
+ * Where the local reader stack keeps its database: the seed writes it, the local server and the QA
+ * tool read it. Under the repository's `.local/`, which git ignores.
+ */
+export const LOCAL_D1_DIR = path.join(
+  import.meta.dirname,
+  "..",
+  "..",
+  "..",
+  ".local",
+  "d1"
+);
+
 const migrationStatements = (): string[] =>
   readdirSync(MIGRATIONS)
     .toSorted()

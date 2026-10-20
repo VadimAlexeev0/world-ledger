@@ -1,6 +1,107 @@
-import { protectedProcedure } from "../index";
+import { ORPCError } from "@orpc/server";
+import {
+  entityViewSchema,
+  graphViewSchema,
+} from "@world-ledger/reader/views/entity";
+import { peekSchema, peekTargetSchema } from "@world-ledger/reader/views/peek";
+import { searchViewSchema } from "@world-ledger/reader/views/search";
+import {
+  homeViewSchema,
+  storyViewSchema,
+} from "@world-ledger/reader/views/story";
+import { topicViewSchema } from "@world-ledger/reader/views/topic";
+import { z } from "zod";
 
-// The reader's views, served from projections (ARCHITECTURE.md §7).
+import { protectedProcedure } from "../index";
+import {
+  loadBusiestEntity,
+  loadEntityView,
+  loadGraphView,
+} from "../views/entity";
+import { loadHomeView } from "../views/home";
+import { loadPeek } from "../views/peek";
+import { loadSearchView } from "../views/search";
+import { loadStoryView } from "../views/story";
+import { loadTopicView } from "../views/topic";
+
+// The reader's views (ARCHITECTURE.md §7): one procedure per view, each answering with a view the
+// reader's assembler drew from the D1 records it needs, checked against the view's schema.
+
+const MAX_DEPTH = 3;
+const DEFAULT_DEPTH = 2;
+const MAX_QUERY = 200;
+const PALETTE_HITS = 5;
+const PAGE_HITS = 25;
+
+const byId = z.object({ id: z.string().min(1).max(64) });
+
+const found = <T>(view: T | null, what: string): T => {
+  if (view === null) {
+    throw new ORPCError("NOT_FOUND", { message: `No ${what} with that ID` });
+  }
+  return view;
+};
+
 export const readerRouter = {
-  status: protectedProcedure.handler(() => ({ ok: true })),
+  home: protectedProcedure
+    .output(homeViewSchema)
+    .handler(({ context }) => loadHomeView(context.db)),
+
+  story: protectedProcedure
+    .input(byId)
+    .output(storyViewSchema)
+    .handler(async ({ context, input }) =>
+      found(await loadStoryView(context.db, input.id), "story")
+    ),
+
+  entity: protectedProcedure
+    .input(byId)
+    .output(entityViewSchema)
+    .handler(async ({ context, input }) =>
+      found(await loadEntityView(context.db, input.id), "entity")
+    ),
+
+  topic: protectedProcedure
+    .input(byId)
+    .output(topicViewSchema)
+    .handler(async ({ context, input }) =>
+      found(await loadTopicView(context.db, input.id), "topic")
+    ),
+
+  graph: protectedProcedure
+    .input(
+      z.object({
+        // Without a centre, the graph opens on the entity with the most relations.
+        center: z.string().min(1).max(64).optional(),
+        depth: z.number().int().min(1).max(MAX_DEPTH).default(DEFAULT_DEPTH),
+      })
+    )
+    .output(graphViewSchema)
+    .handler(async ({ context, input }) => {
+      const center = input.center ?? (await loadBusiestEntity(context.db));
+      return found(
+        center ? await loadGraphView(context.db, center, input.depth) : null,
+        "entity"
+      );
+    }),
+
+  peek: protectedProcedure
+    .input(peekTargetSchema)
+    .output(peekSchema)
+    .handler(async ({ context, input }) =>
+      found(await loadPeek(context.db, input), input.type)
+    ),
+
+  search: protectedProcedure
+    .input(
+      z.object({
+        q: z.string().max(MAX_QUERY),
+        // The palette shows a few of each kind; the results page more.
+        full: z.boolean().default(false),
+      })
+    )
+    .output(searchViewSchema)
+    .handler(({ context, input }) =>
+      loadSearchView(context.db, input.q, input.full ? PAGE_HITS : PALETTE_HITS)
+    ),
 };

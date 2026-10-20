@@ -1,0 +1,127 @@
+import { loadEntityView, loadGraphView } from "@world-ledger/api/views/entity";
+import { loadHomeView } from "@world-ledger/api/views/home";
+import { loadPeek } from "@world-ledger/api/views/peek";
+import { loadSearchView } from "@world-ledger/api/views/search";
+import { loadStoryView } from "@world-ledger/api/views/story";
+import { loadTopicView } from "@world-ledger/api/views/topic";
+import { localD1 } from "@world-ledger/db/local";
+import type { LocalD1 } from "@world-ledger/db/local";
+import { fixtureReader } from "@world-ledger/reader/fixtures/reader";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { capturedAt, seedLedger } from "../src/seed-ledger.ts";
+
+// The read path end to end: the fixture ledger seeded into a local D1 with the real migrations,
+// each view loaded from D1 by the API's loaders, must equal the same view assembled from the
+// fixtures in memory. A view that differs is a view whose loader leaves a record out.
+
+const SAUDI = "ent_0mve8zczvee4ec02174";
+const SEARCH_PER_GROUP = 25;
+let local: LocalD1;
+
+beforeAll(async () => {
+  local = await localD1();
+  await seedLedger(local, 0);
+}, 60_000);
+
+afterAll(async () => {
+  await local.dispose();
+});
+
+describe("views loaded from D1 equal the fixtures' views", () => {
+  it("home", async () => {
+    expect(await loadHomeView(local.db, capturedAt)).toEqual(
+      fixtureReader.home()
+    );
+  });
+
+  it.each(fixtureReader.storyIds())("story %s", async (id) => {
+    expect(await loadStoryView(local.db, id, capturedAt)).toEqual(
+      fixtureReader.story(id)
+    );
+  });
+
+  it.each(fixtureReader.topicIds())("topic %s", async (id) => {
+    expect(await loadTopicView(local.db, id, capturedAt)).toEqual(
+      fixtureReader.topic(id)
+    );
+  });
+
+  it("entities in the news", { timeout: 60_000 }, async () => {
+    const ids = fixtureReader
+      .entityIds()
+      .filter((id) => (fixtureReader.entity(id)?.stories.length ?? 0) > 0)
+      .slice(0, 40);
+    const views = await Promise.all(
+      ids.map((id) => loadEntityView(local.db, id, capturedAt))
+    );
+    expect(views).toEqual(ids.map((id) => fixtureReader.entity(id)));
+  });
+
+  it.each([1, 2, 3])("the graph at reach %i", async (depth) => {
+    const view = await loadGraphView(local.db, SAUDI, depth, capturedAt);
+    const expected = fixtureReader.graph(SAUDI, depth);
+    expect(view?.edges.map((e) => e.id).toSorted()).toEqual(
+      expected?.edges.map((e) => e.id).toSorted()
+    );
+    expect(view?.nodes.map((n) => n.id).toSorted()).toEqual(
+      expected?.nodes.map((n) => n.id).toSorted()
+    );
+  });
+
+  const story = fixtureReader.story("st_houthi_strikes");
+  const event = story?.events.at(-1);
+  const peekTargets = [
+    { type: "entity", id: SAUDI },
+    { type: "story", id: "st_houthi_strikes" },
+    { type: "event", id: event?.id ?? "" },
+    { type: "claim", id: event?.claims[0]?.id ?? "" },
+    {
+      type: "relation",
+      id: fixtureReader.entity(SAUDI)?.relations[0]?.id ?? "",
+    },
+    { type: "sentence", claimIds: story?.standfirst[1]?.claimIds ?? [] },
+  ] as const;
+
+  it.each(peekTargets)("the $type peek", async (target) => {
+    expect(await loadPeek(local.db, target, capturedAt)).toEqual(
+      fixtureReader.peek(target)
+    );
+  });
+});
+
+describe("search over FTS5", () => {
+  it.each(["saudi", "Houthi strike", "zelensky", "energy grid"])(
+    "finds what the fixtures' word search finds for %s, grouped the same way",
+    async (q) => {
+      const view = await loadSearchView(
+        local.db,
+        q,
+        SEARCH_PER_GROUP,
+        capturedAt
+      );
+      // Everything the in-memory search finds, to check FTS5's best against.
+      const all = fixtureReader.search(q, Number.MAX_SAFE_INTEGER);
+      expect(view.groups.map((g) => g.kind)).toEqual(
+        all.groups.map((g) => g.kind)
+      );
+      for (const group of view.groups) {
+        const expected = all.groups.find((g) => g.kind === group.kind);
+        const ids = new Set(expected?.hits.map((h) => h.ref.id));
+        expect(
+          group.hits.every((h) => ids.has(h.ref.id)),
+          group.kind
+        ).toBe(true);
+        expect(group.hits.length).toBe(Math.min(SEARCH_PER_GROUP, ids.size));
+        expect(group.total, `${group.kind} total`).toBe(ids.size);
+      }
+    }
+  );
+
+  it("answers nothing for a query with no words", async () => {
+    expect(await loadSearchView(local.db, " * ", 5)).toEqual({
+      query: " * ",
+      groups: [],
+    });
+  });
+});
