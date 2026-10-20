@@ -157,6 +157,9 @@ class FilingPlanner {
   // Entities this filing creates or names a QID for, so two mentions meet on one.
   readonly byQid = new Map<string, KnownEntity>();
   readonly byKey = new Map<string, KnownEntity[]>();
+  // Ledger entities that learn a QID from this filing, and those already flagged as ambiguous.
+  readonly learned = new Map<string, string>();
+  readonly flagged = new Set<string>();
   readonly opened = new Set<string>();
 
   constructor(filing: Filing, view: LedgerView, idOf: (p: string) => string) {
@@ -192,14 +195,18 @@ class FilingPlanner {
       return byQid;
     }
     const key = identityKey(filedName(e.name));
-    const fits = (k: KnownEntity) =>
-      k.type === e.type && !(qid && k.qid && k.qid !== qid);
+    // An entity with another QID, held or learned in this filing, is another thing of that name.
+    const fits = (k: KnownEntity) => {
+      const held = this.qidOf(k);
+      return k.type === e.type && !(qid && held && held !== qid);
+    };
     const matches = [
       ...(this.view.byKey.get(key) ?? []),
       ...(this.byKey.get(key) ?? []),
     ].filter(fits);
     const [first] = matches;
-    if (first && matches.length > 1) {
+    if (first && matches.length > 1 && !this.flagged.has(first.id)) {
+      this.flagged.add(first.id);
       this.rows.markers.push({
         id: this.idOf("mk"),
         subjectKind: "entity",
@@ -248,11 +255,16 @@ class FilingPlanner {
       }
       return id;
     }
-    if (qid && !found.qid && !this.byQid.has(qid)) {
+    if (qid && !this.qidOf(found) && !this.byQid.has(qid)) {
       this.qids.push({ id: found.id, qid });
+      this.learned.set(found.id, qid);
       this.byQid.set(qid, { ...found, qid });
     }
     return found.id;
+  }
+
+  qidOf(k: KnownEntity): string | null {
+    return k.qid ?? this.learned.get(k.id) ?? null;
   }
 
   entities() {
