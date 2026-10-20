@@ -1,6 +1,6 @@
 {
-  "id": "60047a29-eca1-42ae-a8a5-f3050d4ee51b",
-  "prevIds": ["27140c3b-1317-4a7d-b82d-bc22ade3ef49"],
+  "id": "a8100b0c-6dd7-40fc-8bb1-866af4c73052",
+  "prevIds": ["c9346392-df80-42e1-8b6e-eaecde638203"],
   "version": "7",
   "dialect": "sqlite",
   "ddl": [
@@ -2956,36 +2956,6 @@
       "autoincrement": false,
       "default": null,
       "generated": null,
-      "name": "dirty_since",
-      "entityType": "columns",
-      "table": "story"
-    },
-    {
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "dirty_impact",
-      "entityType": "columns",
-      "table": "story"
-    },
-    {
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "name": "editing_since",
-      "entityType": "columns",
-      "table": "story"
-    },
-    {
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
       "name": "last_material_at",
       "entityType": "columns",
       "table": "story"
@@ -4454,20 +4424,6 @@
       "where": null,
       "origin": "manual",
       "name": "story_updated_idx",
-      "entityType": "indexes",
-      "table": "story"
-    },
-    {
-      "columns": [
-        {
-          "value": "dirty_since",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "name": "story_dirty_idx",
       "entityType": "indexes",
       "table": "story"
     },

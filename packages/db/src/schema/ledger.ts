@@ -138,22 +138,13 @@ export const story = sqliteTable(
     significance: integer("significance").notNull().default(2),
     // The current edition's revision; 0 before the first.
     revision: integer("revision").notNull().default(0),
-    // Set when a write touches the story and cleared when its editor commits; the editor runs
-    // once the story has been quiet for a while.
-    dirtySince: integer("dirty_since", { mode: "timestamp_ms" }),
-    // The most impactful change since the editor last ran, to run it sooner for high impact.
-    dirtyImpact: text("dirty_impact", { enum: impacts }),
-    editingSince: integer("editing_since", { mode: "timestamp_ms" }),
     lastMaterialAt: integer("last_material_at", { mode: "timestamp_ms" }),
     mergedInto: text("merged_into"),
     visibility: visibility(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [
-    index("story_updated_idx").on(table.updatedAt),
-    index("story_dirty_idx").on(table.dirtySince),
-  ]
+  (table) => [index("story_updated_idx").on(table.updatedAt)]
 );
 
 export const storyTopic = sqliteTable(

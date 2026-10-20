@@ -1,0 +1,106 @@
+{
+  "doc": "e7bf0f90-b942-42e6-a574-82af82dff8c7",
+  "why": "Holdout: a live-blog roundup of five unrelated items, with nested speech, report dates against act dates, scale words in figures, confirmations and denials. Published Sunday 18 Oct 2026, 19:27 Kyiv time.",
+  "checkpoints": [
+    {
+      "id": "stp-attack",
+      "expect": "Ukrainian forces struck an oil terminal, a data center and a bridge in St. Petersburg overnight on 18 Oct: attributed to Russian officials and media, not stated in the outlet's own voice."
+    },
+    {
+      "id": "vk",
+      "expect": "VK confirmed a drone attacked its data center and said its services remained operational (VK's own statement); users reported disruptions, according to Downdetector (attributed to users via Downdetector). The two accounts are kept apart, ideally linked as competing."
+    },
+    {
+      "id": "ozon",
+      "expect": "Ozon reported a drone attack on one of its logistics centers and said some orders may be canceled: attributed to Ozon."
+    },
+    {
+      "id": "drozdenko",
+      "expect": "127 Ukrainian drones shot down over Leningrad Oblast: attributed to Governor Aleksandr Drozdenko, quantity 127."
+    },
+    {
+      "id": "beglov",
+      "expect": "Governor Beglov confirmed the attack (a supporting stance on the attack, not a separate fact), with fires at the oil terminal, the Ruchyi oil depot and warehouses in the Kolpinsky District; one killed, five injured, 12 apartment buildings and two houses damaged: all attributed to Beglov."
+    },
+    {
+      "id": "unverified",
+      "expect": "The Kyiv Independent's statement that it could not independently verify the targets or the damage is kept as the outlet's own, not dropped."
+    },
+    {
+      "id": "start-time",
+      "expect": "The 'massive' attack began at 2:50 a.m. local time: attributed to the monitoring channels Exilenova+ and Supernova+, with 'massive' as their word."
+    },
+    {
+      "id": "terminal",
+      "expect": "The St. Petersburg Oil Terminal is in the city's port, one of Russia's largest fuel storage and export facilities, with a reported annual throughput of 12.5 million tons (value 12,500,000, not 12.5): the outlet's background."
+    },
+    {
+      "id": "intel-resumed",
+      "expect": "The US resumed sharing intelligence on incoming Russian ballistic missiles after a pause of several days: attributed to Zelensky, relayed by NBC's Meet the Press (interview published 18 Oct)."
+    },
+    {
+      "id": "three-days",
+      "expect": "'We didn't receive it during ballistic attacks for three days' and only the US has this intelligence: Zelensky's words, attributed to him."
+    },
+    {
+      "id": "talks",
+      "expect": "Zelensky's hope that talks with the US could take place next week, and his estimate of a meeting on 20–21 Oct, are attributed to him as prediction or hope, not as a scheduled fact."
+    },
+    {
+      "id": "kyiv-oct12",
+      "expect": "The Russian missile attack on Kyiv on 12 Oct (five S-400 missiles, 'massive explosions', sirens only after the attack) is background dated 12 Oct."
+    },
+    {
+      "id": "official",
+      "expect": "A senior Ukrainian official previously told the Kyiv Independent that the military asked US counterparts what happened; the Americans' account ('they didn't cut it off', 'just didn't see the launch') is theirs, passed on by the official; 'That's a weak excuse' is the official's evaluation. Not dated to publication day."
+    },
+    {
+      "id": "roboavia",
+      "expect": "Ukraine's General Staff reported on 17 Oct that forces struck Roboavia's drone plant near Lenina in Rostov Oblast the day before: the strike is dated 16 Oct (not 17), attributed to the General Staff."
+    },
+    {
+      "id": "roboavia-drones",
+      "expect": "Roboavia makes the Sarych and Klin drones: attributed to Ukraine's military intelligence agency."
+    },
+    {
+      "id": "latyshi",
+      "expect": "The strike on a missile brigade's logistics warehouse near Latyshi in Bryansk Oblast is its own occurrence dated 12 Oct, attributed to the military."
+    },
+    {
+      "id": "starlink-cap",
+      "expect": "Speed caps on Starlink in Ukraine remain, hindering interception of jet-powered drones, and a 161 km/h limit remains: attributed to Zelensky (17 Oct)."
+    },
+    {
+      "id": "starshield",
+      "expect": "Starshield terminals began losing connectivity on 14 Oct (background dated 14 Oct); Ukraine reported connectivity restored the next day (15 Oct)."
+    },
+    {
+      "id": "planned-operation",
+      "expect": "Zelensky called the restrictions a 'planned operation' targeting Ukraine (his evaluation or allegation, quoted) and dismissed the 'technical issues' explanation (a denial of it, attributed to him)."
+    },
+    {
+      "id": "musk",
+      "expect": "Media reports linked the throttling decision to SpaceX owner Elon Musk or the White House: attributed to media reports, not stated as fact."
+    },
+    {
+      "id": "toll",
+      "expect": "Russian attacks killed seven and injured around 90 over the past day: attributed to regional authorities on 17 Oct; 90 is approximate (about), not exact."
+    },
+    {
+      "id": "air-force",
+      "expect": "Ukraine downed 289 of 332 drones overnight, and 22 locations were struck: attributed to the Air Force."
+    },
+    {
+      "id": "energy",
+      "expect": "Attacks on energy facilities left some homes without power: attributed to the Energy Ministry (17 Oct)."
+    },
+    {
+      "id": "zelensky-energy",
+      "expect": "Zelensky called it 'one of the largest strikes on Ukraine's energy infrastructure' (his evaluation, quoted) and said more than 15 key facilities were targeted (at least 15, attributed to him)."
+    },
+    {
+      "id": "graham",
+      "expect": "Zelensky said a decision was 'unfortunately' made in America to disregard the Lindsey Graham Act, and called on Washington to pressure Moscow through a 'sanctions blackout': attributed to him, with his wording kept."
+    }
+  ]
+}

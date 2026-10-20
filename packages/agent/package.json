@@ -1,0 +1,24 @@
+{
+  "name": "@world-ledger/agent",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "check-types": "tsc -b",
+    "test": "vitest run",
+    "trial": "tsx scripts/trial-reader.ts"
+  },
+  "dependencies": {
+    "@world-ledger/ledger": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@types/node": "catalog:",
+    "@world-ledger/config": "workspace:*",
+    "tsx": "4.20.6",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.10"
+  }
+}

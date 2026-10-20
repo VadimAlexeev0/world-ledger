@@ -60,7 +60,7 @@ describe("identityKey", () => {
     expect(identityKey("Party for Freedom")).not.toBe(
       identityKey("Freedom Party")
     );
-    expect(identityKey("U.S.")).toBe("s u");
+    expect(identityKey("U.S.")).toBe(identityKey("US"));
     expect(identityKey("The")).toBe("");
   });
 });

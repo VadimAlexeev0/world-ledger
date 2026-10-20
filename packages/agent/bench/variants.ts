@@ -1,0 +1,156 @@
+// The settings the benchmark compares. Each changes one thing from `base` (the reader as it ships),
+// so a difference in cost or quality has one cause.
+import type { Effort } from "../src/model";
+import type { ReaderContext } from "../src/reader/ports";
+import { makeReaderSpec } from "../src/reader/spec";
+import type { AgentSpec, RunOptions } from "../src/session";
+import type { Tier } from "../src/tiers";
+import { READER_SYSTEM_V1, READ_V1 } from "./prompt-v1";
+import { READER_SYSTEM_V2, READ_V2 } from "./prompt-v2";
+
+export interface Variant {
+  name: string;
+  about: string;
+  options?: RunOptions;
+  // More OpenRouter request fields: plugins, provider preferences.
+  extra?: Record<string, unknown>;
+  spec?: AgentSpec<ReaderContext>;
+}
+
+const HEALING = { plugins: [{ id: "response-healing" }] };
+const HAIKU = "claude-haiku-5-5";
+
+const withoutCheck = (
+  spec: AgentSpec<ReaderContext>
+): AgentSpec<ReaderContext> => ({
+  ...spec,
+  phases: spec.phases.filter((p) => p.name !== "check"),
+});
+
+const onHaiku = (effort: Effort, maxTokens: number): Partial<Tier> => ({
+  provider: "anthropic",
+  model: HAIKU,
+  effort,
+  maxTokens,
+});
+
+/**
+ * Every phase on Claude Haiku 5.5, direct through the gateway, at one effort for the session: a
+ * change of effort between requests drops the cached conversation.
+ */
+const haiku = (effort: Effort): RunOptions => ({
+  tiers: {
+    scope: onHaiku(effort, 16_000),
+    read: onHaiku(effort, 64_000),
+    file: onHaiku(effort, 32_000),
+    check: onHaiku(effort, 64_000),
+  },
+});
+
+export const variants: Variant[] = [
+  {
+    name: "base",
+    about:
+      "As it ships: prompt reader-3, code's notices in the check, Muse at high effort",
+  },
+  {
+    name: "v1",
+    about:
+      "Prompt reader-1, no notices (the check layout and questions are the new ones)",
+    spec: makeReaderSpec({
+      notices: false,
+      system: READER_SYSTEM_V1,
+      read: READ_V1,
+    }),
+  },
+  {
+    name: "v2",
+    about: "Prompt reader-2, no notices",
+    spec: makeReaderSpec({
+      notices: false,
+      system: READER_SYSTEM_V2,
+      read: READ_V2,
+    }),
+  },
+  {
+    name: "v3-plain",
+    about: "Prompt reader-3, no notices",
+    spec: makeReaderSpec({ notices: false }),
+  },
+  {
+    name: "read-medium",
+    about: "Read at medium effort",
+    options: { tiers: { read: { effort: "medium" } } },
+  },
+  {
+    name: "read-xhigh",
+    about: "Read at xhigh effort",
+    options: { tiers: { read: { effort: "xhigh" } } },
+  },
+  {
+    name: "light-tail",
+    about: "Read high; file and check at medium",
+    options: {
+      tiers: { file: { effort: "medium" }, check: { effort: "medium" } },
+    },
+  },
+  {
+    name: "no-check",
+    about: "No self-check phase: what the check adds",
+    spec: withoutCheck(makeReaderSpec()),
+  },
+  {
+    name: "reasoning-none",
+    about:
+      "No reasoning sent back at all: the most stable prefix for the cache",
+    options: { reasoning: "none" },
+  },
+  {
+    name: "reasoning-all",
+    about: "All earlier reasoning sent back every turn",
+    options: { reasoning: "all" },
+  },
+  {
+    name: "structured",
+    about:
+      "Phases without lookups answer as JSON (response_format), not tool calls",
+    options: { structured: true },
+  },
+  {
+    name: "structured-healing",
+    about: "Structured, with OpenRouter's response-healing plugin",
+    options: { structured: true },
+    extra: HEALING,
+  },
+  {
+    name: "haiku-medium",
+    about: "Claude Haiku 5.5 for every phase, medium effort",
+    options: haiku("medium"),
+  },
+  {
+    name: "haiku-high",
+    about: "Claude Haiku 5.5 for every phase, high effort",
+    options: haiku("high"),
+  },
+  {
+    name: "haiku-low",
+    about: "Claude Haiku 5.5 for every phase, low effort",
+    options: haiku("low"),
+  },
+  {
+    name: "haiku-structured",
+    about:
+      "Claude Haiku 5.5, medium, phases without lookups as structured output",
+    options: { ...haiku("medium"), structured: true },
+  },
+];
+
+export const variantNamed = (name: string): Variant => {
+  const found = variants.find((v) => v.name === name);
+  if (!found) {
+    throw new Error(
+      `no variant ${name}; known: ${variants.map((v) => v.name).join(", ")}`
+    );
+  }
+  return found;
+};

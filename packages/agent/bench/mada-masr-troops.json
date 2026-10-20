@@ -1,0 +1,118 @@
+{
+  "doc": "dfc80619-8a62-404b-8663-e09fde07182c",
+  "why": "Layered attribution (named, anonymous, relayed), allegations beside facts, a scheduled vote, deep background, ranges and counts, and dates given relative to others. Published Sunday 18 Oct 2026.",
+  "checkpoints": [
+    {
+      "id": "postponed",
+      "expect": "The House postponed (not refused or rejected) the vote on authorizing Sisi to send troops to defend Saudi Arabia, after a closed session on Sunday 18 Oct; a central fact citing s1."
+    },
+    {
+      "id": "vote-scheduled",
+      "expect": "The vote is put off until after the Monday and Tuesday sessions (19–20 Oct): recorded as still to come (scheduled or a future-dated claim), never as having happened."
+    },
+    {
+      "id": "sisi-request",
+      "expect": "On Saturday 17 Oct at the Military Academy graduation, Sisi asked lawmakers to authorize him to take any measures necessary to protect Saudi Arabia against Houthi attacks, keeping the condition 'if we are asked to do so'; attributed to Sisi."
+    },
+    {
+      "id": "delay-reason",
+      "expect": "Why the vote was delayed (MPs demanded details of the Armed Forces' role and a chance for each to speak) is attributed to three lawmakers who spoke to Mada Masr, not stated in the outlet's own voice."
+    },
+    {
+      "id": "mansour",
+      "expect": "Members were instructed not to share details of the discussions: attributed to MP Ehab Mansour."
+    },
+    {
+      "id": "sisi-defensive",
+      "expect": "Sisi's own words (no harm to Saudi Arabia allowed; Egypt will act in line with King Salman's and the crown prince's directives; speaking only in defense, not to fight or attack anyone; appeal to the Gulf to stop the war) are attributed to Sisi, with the source's terms kept."
+    },
+    {
+      "id": "badawy",
+      "expect": "Speaker Hesham Badawy called an emergency plenary session for Sunday morning, following Sisi's remarks."
+    },
+    {
+      "id": "constitution",
+      "expect": "Article 152 (consult the National Defense Council; two-thirds approval in a closed session) is recorded as context, not as a new development."
+    },
+    {
+      "id": "ndc",
+      "expect": "The National Defense Council's points (full solidarity with Saudi Arabia; pledge of all necessary and available support; call for de-escalation efforts) are attributed to the council, announced by the presidential spokesperson on Sunday morning before Parliament convened."
+    },
+    {
+      "id": "judicial",
+      "expect": "The criticism that the request's wording is wrong ('No state takes directives from another state') and 'unconstitutional' is attributed to an anonymous senior judicial source, as his evaluation, not a fact."
+    },
+    {
+      "id": "abdel-salam",
+      "expect": "MP Reda Abdel Salam's view (defense only, no soldier on Yemeni soil, no strike on Yemen), from a Facebook video, is attributed to him, not stated as fact or as Egypt's decision."
+    },
+    {
+      "id": "military-mp",
+      "expect": "The anonymous MP with a military background's expectation (air defence, replacing some Saudi units, limited strikes on naval targets, no ground combat) is a prediction attributed to that MP."
+    },
+    {
+      "id": "gov-source",
+      "expect": "'Send defensive forces to Saudi Arabia and naval forces to the Red Sea' is an intention attributed to a governmental source, not a fact."
+    },
+    {
+      "id": "political-source",
+      "expect": "Forces would enter Yemen only if the Houthis invade, and the Houthis lack the capacity: attributed to an informed political source, as conditional or prediction and evaluation."
+    },
+    {
+      "id": "uae-detachment",
+      "expect": "Egypt sent a 'detachment' to the UAE in May 2026: background, with the sources' explanation of the word attributed to sources."
+    },
+    {
+      "id": "yemen-war",
+      "expect": "The 1962–1967 intervention in North Yemen is background: grew to about 70,000 soldiers; estimates of Egyptians killed range 10,000–26,000 (a range, attributed to estimates); Nasser called it his Vietnam (attributed to Nasser)."
+    },
+    {
+      "id": "decisive-storm",
+      "expect": "Egypt's part in the Saudi-led coalition since 2015 (four naval vessels, air force) and its never-used readiness to send ground troops are background."
+    },
+    {
+      "id": "raei-letter",
+      "expect": "Yahya al-Raei, speaker of the Houthi-controlled House in Sanaa, sent Badawy a letter before the session urging him not to be pulled along by Saudi policy: the letter as a fact reported by Mada Masr, its content attributed to Raei."
+    },
+    {
+      "id": "raei-allegations",
+      "expect": "Raei's accusations (aggression and blockade for over 12 years, famine, ending de-escalation by targeting Sanaa airport, backing 'Takfiri' groups including the Islamic State) are allegations attributed to Raei, never stated as facts."
+    },
+    {
+      "id": "open-channel",
+      "expect": "Egypt kept an open channel with the Houthis: attributed to an Egyptian government official (said previously)."
+    },
+    {
+      "id": "escalation",
+      "expect": "Background escalation: July Houthi 'naval blockade' and tanker attacks; September capture of Mokha port and control of Bab al-Mandab; early October Fajr al-Yemen operation and Houthi strikes on Aramco and King Khalid International Airport killing 12 and wounding hundreds (12 killed, hundreds wounded, not confused)."
+    },
+    {
+      "id": "mecca-pact",
+      "expect": "In August Saudi Arabia signed a defense pact with Turkey and Pakistan (the Mecca Pact); Egypt did not join; Egypt's reason is attributed to diplomats and officials in Cairo."
+    },
+    {
+      "id": "axios",
+      "expect": "Bin Salman called Trump twice urging strikes on the Houthis and Trump rejected: attributed to US officials, relayed by Axios (reported 10 Sept); the administration's stated intent attributed to the officials."
+    },
+    {
+      "id": "mbs-visit",
+      "expect": "Bin Salman visited Egypt on 15 Sept ('five days later') with the named delegation; the stated purpose attributed to the Saudi Royal Court."
+    },
+    {
+      "id": "ratcliffe",
+      "expect": "CIA Director Ratcliffe met Sisi in Egypt on 20 Sept; the speculation about Washington's aims attributed to Iranian outlets."
+    },
+    {
+      "id": "abdel-atty",
+      "expect": "Foreign Minister Badr Abdel Atty said on Tuesday 13 Oct that Egypt would respond to any Saudi request and joining the 'Mecca treaty' is 'under serious consideration': attributed to him."
+    },
+    {
+      "id": "deposits",
+      "expect": "Cairo negotiating with Riyadh to renew $5.3 billion of deposits at the Central Bank of Egypt maturing this month, talks on the renewal's length with no agreement: attributed to an official source cited by Asharq Bloomberg (Friday 16 Oct)."
+    },
+    {
+      "id": "salute",
+      "expect": "At the graduation ceremony on Saturday 17 Oct ('the next day'), Sisi called for a military salute to the Gulf states for their economic support after 'the events of 2011'."
+    }
+  ]
+}

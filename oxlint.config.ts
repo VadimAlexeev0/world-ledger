@@ -13,8 +13,13 @@ export default defineConfig({
   ],
   overrides: [
     {
-      // QA scripts drive one browser page after another and report on the console.
-      files: ["packages/qa/src/**"],
+      // QA and trial scripts work through pages and documents one after another and report on the
+      // console.
+      files: [
+        "packages/qa/src/**",
+        "packages/agent/scripts/**",
+        "packages/agent/bench/**",
+      ],
       rules: {
         "no-await-in-loop": "off",
         "no-console": "off",

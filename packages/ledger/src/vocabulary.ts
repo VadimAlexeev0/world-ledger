@@ -43,14 +43,16 @@ export const stances = [
 ] as const;
 export type Stance = (typeof stances)[number];
 
-// What kind of proposition a claim is. A plan or prediction is about the future; an allegation
-// accuses a party; a statement is a party's own words or position.
+// What kind of proposition a claim is (tuned through extract-20): something that happened or is the
+// case, an accusation of wrongdoing, a stated plan, a conditional warning of harm, a forecast, or a
+// judgement or characterization.
 export const modalities = [
   "fact",
   "allegation",
-  "statement",
-  "plan",
+  "intention",
+  "threat",
   "prediction",
+  "evaluation",
 ] as const;
 export type Modality = (typeof modalities)[number];
 
@@ -60,6 +62,8 @@ export const highImpactKinds = [
   "attack_attribution",
   "wmd",
   "leadership_change",
+  "territorial_change",
+  "nuclear",
 ] as const;
 export type HighImpactKind = (typeof highImpactKinds)[number];
 

@@ -31,6 +31,10 @@ const MIN_QUOTE_CHARS = 3;
 // Shown in an error, so a model sees what the sentence says without the whole document again.
 const EXCERPT_CHARS = 240;
 
+// Quotation marks around a quote are the model's, not the document's: a sentence that opens
+// inside someone's speech has no opening mark of its own.
+const EDGE_MARKS = /^["'“”‘’«»„‹›]+|["'“”‘’«»„‹›]+$/gu;
+
 const excerpt = (text: string): string =>
   text.length > EXCERPT_CHARS ? `${text.slice(0, EXCERPT_CHARS)}…` : text;
 
@@ -39,6 +43,27 @@ const isConsecutive = (numbers: number[]): boolean =>
 
 const label = (numbers: number[]): string =>
   numbers.length === 1 ? `s${numbers[0]}` : `s${numbers[0]}–s${numbers.at(-1)}`;
+
+/** Where a quote sits in a passage, as offsets into it: exactly, or with a slip or two. */
+const locate = (
+  range: string,
+  quote: string
+): { start: number; end: number } | null => {
+  const needle = normalizeForMatch(quote).text;
+  const haystack = normalizeForMatch(range);
+  const exact =
+    needle.length >= MIN_QUOTE_CHARS ? haystack.text.indexOf(needle) : -1;
+  if (exact !== -1) {
+    const start = haystack.origin[exact] ?? 0;
+    const lastIndex = haystack.origin[exact + needle.length - 1] ?? 0;
+    const end =
+      lastIndex + ((range.codePointAt(lastIndex) ?? 0) > 0xff_ff ? 2 : 1);
+    return { start, end };
+  }
+  // A long quote copied with a slip or two still names one passage; it is cut as written.
+  const near = createSpanVerifier(range)(quote);
+  return near ? { start: near.start, end: near.end } : null;
+};
 
 export const createCitationChecker = (
   body: string,
@@ -89,43 +114,23 @@ export const createCitationChecker = (
         },
       };
     }
-    const needle = normalizeForMatch(quote).text;
-    const haystack = normalizeForMatch(range);
-    const exact =
-      needle.length >= MIN_QUOTE_CHARS ? haystack.text.indexOf(needle) : -1;
-    if (exact !== -1) {
-      const start = haystack.origin[exact] ?? 0;
-      const lastIndex = haystack.origin[exact + needle.length - 1] ?? 0;
-      const end =
-        lastIndex + ((range.codePointAt(lastIndex) ?? 0) > 0xff_ff ? 2 : 1);
+    const found =
+      locate(range, quote) ?? locate(range, quote.replace(EDGE_MARKS, ""));
+    if (!found) {
       return {
-        ok: true,
-        span: {
-          sentences: numbers,
-          start: first.start + start,
-          end: first.start + end,
-          text: range.slice(start, end),
-          quoted: true,
-        },
-      };
-    }
-    // A long quote copied with a slip or two still names one passage; it is cut as written.
-    const near = createSpanVerifier(range)(quote);
-    if (near) {
-      return {
-        ok: true,
-        span: {
-          sentences: numbers,
-          start: first.start + near.start,
-          end: first.start + near.end,
-          text: near.text,
-          quoted: true,
-        },
+        ok: false,
+        error: `the quote "${excerpt(quote)}" is not in ${label(numbers)}, which reads: "${excerpt(range)}". Quote the words exactly as written, or cite without a quote`,
       };
     }
     return {
-      ok: false,
-      error: `the quote "${excerpt(quote)}" is not in ${label(numbers)}, which reads: "${excerpt(range)}". Quote the words exactly as written, or cite without a quote`,
+      ok: true,
+      span: {
+        sentences: numbers,
+        start: first.start + found.start,
+        end: first.start + found.end,
+        text: range.slice(found.start, found.end),
+        quoted: true,
+      },
     };
   };
 };

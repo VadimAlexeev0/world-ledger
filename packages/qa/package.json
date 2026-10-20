@@ -6,7 +6,8 @@
     "account": "node src/account.ts",
     "d1": "node src/d1.ts",
     "shot": "node src/shot.ts",
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "corpus": "node src/corpus.ts"
   },
   "devDependencies": {
     "@types/node": "catalog:",

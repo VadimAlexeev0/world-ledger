@@ -85,6 +85,18 @@ describe("createCitationChecker", () => {
     }
   });
 
+  it("forgives quotation marks the sentence does not open with", () => {
+    const quoted = 'She said: "It failed. That was the excuse." He left.';
+    const result = createCitationChecker(
+      quoted,
+      splitSentences(quoted)
+    )({
+      sentences: [2],
+      quote: '"That was the excuse."',
+    });
+    expect(result.ok && result.span.text).toBe("That was the excuse.");
+  });
+
   it("says what a missing sentence is", () => {
     const result = check({ sentences: [9] });
     expect(!result.ok && result.error).toContain("s9 does not exist");

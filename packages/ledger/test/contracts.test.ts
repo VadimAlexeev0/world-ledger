@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+
+import { checkFile } from "../src/contracts/check-file";
+import { checkRead } from "../src/contracts/check-read";
+import type { ResolvedRead } from "../src/contracts/check-read";
+import type { FileSubmission, ReadSubmission } from "../src/contracts/reader";
+import { tidyFile } from "../src/contracts/tidy-file";
+import { splitSentences } from "../src/sentences";
+
+const body =
+  "Kestrian drones struck a Velorian depot on Monday. Velorian officials said the fire was out by evening.";
+const sentences = splitSentences(body);
+
+const occurrence = (key: string, part_of: string | null = null) => ({
+  key,
+  headline: "Kestria strikes Velorian depot",
+  type: "conflict.drone",
+  when: { date: "2026-10-19", precision: "day" as const },
+  part_of,
+  participants: [{ entity: "e1", role: "actor" as const }],
+  scheduled: false,
+  background: false,
+  impact: "medium" as const,
+});
+
+const claim = (key: string, occurrenceKey: string, n: number) => ({
+  key,
+  occurrence: occurrenceKey,
+  proposition: "Kestrian drones struck a Velorian depot",
+  modality: "fact" as const,
+  central: true,
+  self_attested: false,
+  assertions: [
+    {
+      actor: null,
+      actor_label: "the outlet",
+      via: [],
+      stance: "asserts" as const,
+      cite: { sentences: [n] },
+    },
+  ],
+});
+
+const resolve = (): ResolvedRead => {
+  const read: ReadSubmission = {
+    entities: [
+      {
+        key: "e1",
+        ref: null,
+        surface: "Kestrian",
+        name: "Kestria",
+        type: "state",
+      },
+    ],
+    occurrences: [occurrence("o1"), occurrence("o2", "o1")],
+    claims: [claim("c1", "o1", 1), claim("c2", "o2", 2)],
+    claim_links: [],
+    relations: [],
+  };
+  const checked = checkRead(read, {
+    final: true,
+    body,
+    sentences,
+    roster: new Set(),
+    publishedAt: new Date("2026-10-20T00:00:00Z"),
+  });
+  if (!checked.ok) {
+    throw new Error(checked.errors.join("; "));
+  }
+  return checked.read;
+};
+
+const emptyFile: FileSubmission = {
+  entities: [],
+  occurrences: [],
+  claims: [],
+  relations: [],
+  updates: [],
+  markers: [],
+};
+
+const ctx = {
+  seen: new Set<string>(),
+  eventTimes: new Map(),
+  eventClaims: new Map(),
+};
+
+describe("tidyFile", () => {
+  const read = resolve();
+
+  it("records which occurrences code merged", () => {
+    expect(read.merged).toEqual({ o2: "o1" });
+  });
+
+  it("moves a decision on a merged occurrence to where it went, and says so", () => {
+    const { file, notes } = tidyFile(
+      {
+        ...emptyFile,
+        entities: [{ key: "e1", decision: "new", qid: null }],
+        occurrences: [
+          { key: "o2", decision: "new_story", story_title: "Strikes" },
+        ],
+      },
+      read
+    );
+    expect(file.occurrences).toEqual([
+      { key: "o1", decision: "new_story", story_title: "Strikes" },
+    ]);
+    expect(notes).toEqual([
+      "moved the decision for o2 to o1, which it was merged into",
+    ]);
+    expect(checkFile(file, read, ctx).ok).toBe(true);
+  });
+
+  it("drops stray and repeated decisions but leaves conflicting ones to the checker", () => {
+    const decision = {
+      key: "o1",
+      decision: "new_story" as const,
+      story_title: "A",
+    };
+    const { file, notes } = tidyFile(
+      {
+        ...emptyFile,
+        entities: [
+          { key: "e1", decision: "new", qid: null },
+          { key: "e9", decision: "new", qid: null },
+        ],
+        occurrences: [decision, decision, { ...decision, story_title: "B" }],
+      },
+      read
+    );
+    expect(file.entities).toHaveLength(1);
+    expect(file.occurrences).toHaveLength(2);
+    expect(notes).toHaveLength(2);
+    const checked = checkFile(file, read, ctx);
+    expect(!checked.ok && checked.errors).toEqual([
+      "occurrences: o1 is decided 2 times; decide it once",
+    ]);
+  });
+
+  it("keeps an update to its own claims", () => {
+    const { file } = tidyFile(
+      {
+        ...emptyFile,
+        updates: [
+          { occurrence: "o2", headline: "Depot hit", claims: ["c1", "c9"] },
+        ],
+      },
+      read
+    );
+    expect(file.updates).toEqual([
+      { occurrence: "o1", headline: "Depot hit", claims: ["c1"] },
+    ]);
+  });
+});

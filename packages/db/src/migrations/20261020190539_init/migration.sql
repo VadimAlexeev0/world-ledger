@@ -402,9 +402,6 @@ CREATE TABLE `story` (
 	`status` text DEFAULT 'developing' NOT NULL,
 	`significance` integer DEFAULT 2 NOT NULL,
 	`revision` integer DEFAULT 0 NOT NULL,
-	`dirty_since` integer,
-	`dirty_impact` text,
-	`editing_since` integer,
 	`last_material_at` integer,
 	`merged_into` text,
 	`visibility` text DEFAULT 'visible' NOT NULL,
@@ -490,7 +487,6 @@ CREATE UNIQUE INDEX `relation_unique` ON `relation` (`subject_id`,`type`,`object
 CREATE INDEX `relation_object_idx` ON `relation` (`object_id`);--> statement-breakpoint
 CREATE INDEX `relation_claim_claim_idx` ON `relation_claim` (`claim_id`);--> statement-breakpoint
 CREATE INDEX `story_updated_idx` ON `story` (`updated_at`);--> statement-breakpoint
-CREATE INDEX `story_dirty_idx` ON `story` (`dirty_since`);--> statement-breakpoint
 CREATE INDEX `story_card_material_idx` ON `story_card` (`last_material_at`);--> statement-breakpoint
 CREATE INDEX `story_link_to_idx` ON `story_link` (`to_story_id`);--> statement-breakpoint
 CREATE INDEX `story_topic_topic_idx` ON `story_topic` (`topic_id`);

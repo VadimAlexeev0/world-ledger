@@ -11,6 +11,8 @@ export const nameKey = (name: string): string =>
     .trim();
 
 const POSSESSIVE = /['’]s\b/gu;
+// The dots of an acronym: "U.S." is "US".
+const ACRONYM_DOT = /(?<=(?:^|[^\p{L}])(?:\p{Lu}\.)*\p{Lu})\./gu;
 // Words a name carries or drops without naming something else: "the", and "of" in "Ministry of Defence".
 const FILLER = new Set(["the", "of"]);
 // British and American spellings of one word.
@@ -27,7 +29,7 @@ const SPELLINGS: Record<string, string> = {
  * Ministry of Defense" in the same hour.
  */
 export const identityKey = (name: string): string =>
-  nameKey(name.replace(POSSESSIVE, ""))
+  nameKey(name.replace(POSSESSIVE, "").replace(ACRONYM_DOT, ""))
     .split(" ")
     .filter((word) => word && !FILLER.has(word))
     .map((word) => SPELLINGS[word] ?? word)
