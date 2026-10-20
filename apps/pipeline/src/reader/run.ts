@@ -49,10 +49,15 @@ export interface ReaderEnding {
   receipt: FilingReceipt | null;
 }
 
-// A clock no ledger reaches: the filing after a second conflict writes regardless.
+// A clock no ledger reaches: the filing past the last conflict turn writes regardless.
 const ANY_CLOCK = Number.MAX_SAFE_INTEGER;
-// An invalid filing, a conflict, a last filing past a second conflict, and the one that lands.
-const MAX_FILINGS = 4;
+// How many times a session is shown events filed while it worked before it files regardless.
+// Sessions filing at once can overtake each other more than once: in a trial of 17 documents six
+// at a time, two background events were filed twice past a single turn (FINDINGS.md §4). A turn
+// costs a little; a duplicate costs an editor's merge, or stays.
+export const CONFLICT_TURNS = 3;
+// An invalid filing, each conflict, a last filing past the conflicts, and the one that lands.
+const MAX_FILINGS = CONFLICT_TURNS + 3;
 const SHOWN_ERRORS = 3;
 
 // How a session continues from the state it stopped in, inside its next turn's step.
@@ -172,10 +177,10 @@ export const runReader = async (deps: ReaderDeps): Promise<ReaderEnding> => {
     return JSON.parse(text) as FileOutcome;
   };
 
-  /** Files the result; each kind of refusal gets one more turn, and a second conflict is overridden. */
+  /** Files the result; an invalid filing gets one more turn, a conflict up to CONFLICT_TURNS. */
   const settle = async (): Promise<ReaderEnding> => {
     let acknowledged: number | undefined;
-    const reopened = { invalid: false, conflict: false };
+    const reopened = { invalid: false, conflicts: 0 };
     for (let attempt = 1; attempt <= MAX_FILINGS; attempt += 1) {
       // oxlint-disable-next-line no-await-in-loop -- each filing follows the turn that answered the last
       const outcome = await file(attempt, acknowledged);
@@ -190,11 +195,11 @@ export const runReader = async (deps: ReaderDeps): Promise<ReaderEnding> => {
           const current = await ctx.ports.candidates(read, ctx.doc);
           return reopenForInvalid(readerSpec, at, outcome, current);
         });
-      } else if (reopened.conflict) {
+      } else if (reopened.conflicts >= CONFLICT_TURNS) {
         acknowledged = ANY_CLOCK;
         continue;
       } else {
-        reopened.conflict = true;
+        reopened.conflicts += 1;
         acknowledged = outcome.conflict.clock;
         // oxlint-disable-next-line no-await-in-loop -- the session answers before it files again
         await run((_ctx, at) =>

@@ -11,7 +11,7 @@ import { readerPorts } from "@world-ledger/store/ports";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { runReader } from "../src/reader/run";
+import { CONFLICT_TURNS, runReader } from "../src/reader/run";
 import type { ReaderDeps, StepRunner } from "../src/reader/run";
 
 // The reader session as the Workflow runs it, with a scripted model: the real reader spec, the
@@ -428,6 +428,29 @@ describe("a reader session as Workflow steps", () => {
       (m) => m.role === "user" && m.content.startsWith("Before your filing")
     );
     expect(conflictTurn?.content).toContain(ids["o1"]);
+  });
+
+  it("gives a conflict up to three turns, then files regardless", async () => {
+    await seed("doc-c", "outlet-c");
+    const acknowledged: (number | undefined)[] = [];
+    const file: ReaderDeps["file"] = (_filing, options) => {
+      acknowledged.push(options?.acknowledgedClock);
+      return Promise.resolve(
+        acknowledged.length <= CONFLICT_TURNS + 1
+          ? { conflict: { byOccurrence: {}, clock: acknowledged.length } }
+          : { receipt: HELD }
+      );
+    };
+    const confirm = { tool: "submit_check", input: { verdict: "confirm" } };
+    const model = scripted([
+      ...reads(NEW_STORY),
+      ...Array.from({ length: CONFLICT_TURNS }, () => confirm),
+    ]);
+    const ending = await runReader(
+      depsFor("doc-c", "outlet-c", model, steps(), file)
+    );
+    expect(ending.status).toBe("done");
+    expect(acknowledged).toEqual([undefined, 1, 2, 3, Number.MAX_SAFE_INTEGER]);
   });
 
   it("gives the session one more turn when what it filed against is gone, with the ledger as it is now", async () => {

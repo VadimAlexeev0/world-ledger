@@ -628,15 +628,16 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
 14. The owner reviews the dry run and production's QA, and approves.
 15. Switch on from the console. Read the first 50 documents call by call; the auditor samples after the first day.
 16. Decide the frozen canary stage: tear it down, or keep it as staging.
+17. Review the sources and drop those that fail more than they are worth. On 21 Oct, KCNA failed every run (HTTP 530) and China's foreign ministry 4 runs in 10 (HTTP 403). The owner deferred this to before the switch.
 
 **Phase 5: after launch** (step 12).
 
-17. The rest of the UI scope:
+18. The rest of the UI scope:
     - phone bottom sheets;
     - the map sheet with pan and zoom;
     - the stale state;
     - account screens in the reader's style.
-18. The native app at parity (UI milestone 9).
+19. The native app at parity (UI milestone 9).
 
 **Who does what:**
 
