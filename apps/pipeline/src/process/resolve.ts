@@ -387,11 +387,12 @@ const persistMentions = async (
   byKey: Map<string, ExistingEntity[]>
 ) => {
   const { db } = services;
-  // A low-confidence link files the mention but teaches the ledger no name: as an alias it would
-  // decide every later mention of that name outright, as "Lithuania" once filed under Russia did.
+  // Only a sure link teaches the ledger a name: as an alias it decides every later mention of that
+  // name outright, as "Lithuania" once filed under Russia did and "Russia sanctions" under one US
+  // act. A link the model was less sure of files the mention; the next report is judged afresh.
   const aliasRows = mentions.flatMap((m) => {
     const entityId = resolution[m.key];
-    return entityId && confidence[m.key] !== "low"
+    return entityId && confidence[m.key] === "high"
       ? aliasesOf(m, entityId, byKey, doc.language)
       : [];
   });
