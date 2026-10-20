@@ -115,6 +115,26 @@
 .rd-sentence:has(.rd-mark:focus-visible) {
   background-color: var(--rd-hair);
 }
+/* On touch, a tapped sentence shows its mark (DESIGN.md §9). */
+.rd-sentence[data-tapped] .rd-mark {
+  opacity: 1;
+}
+/* A finger needs a bigger target than the glyph: the mark takes 44px across and its line's height,
+   so it never covers a name on the line above or below. */
+@media (pointer: coarse) {
+  .rd-mark {
+    position: relative;
+  }
+  .rd-mark::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 1.6em;
+    translate: -50% -50%;
+  }
+}
 
 .rd-press {
   transition:
@@ -258,6 +278,15 @@ a:focus-visible .rd-notch {
   }
   .rd-sheet[open]::backdrop {
     opacity: 0;
+  }
+}
+/* On a phone a sheet rests on the foot of the screen, so it rises from there. */
+@media (width < 45rem) {
+  @starting-style {
+    .rd-sheet[open] {
+      opacity: 1;
+      transform: translateY(100%);
+    }
   }
 }
 

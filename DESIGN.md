@@ -122,7 +122,7 @@ The page is flat. Only layers that float over it have depth: peeks, sheets, the 
 | Press | 160ms | ease-out curve | Scale to 0.985–0.99 |
 | Press mark on hover | 220 / 260ms | ease-out curve | Icon colour; scale 1.06; "+" turns 90°, "→" moves 1.5px |
 | Peek in | 150ms | ease-out curve | Opacity, scale from 0.97, from its trigger's side |
-| Sheet in | 200 / 240ms | ease-out curve | Opacity, rises 12px |
+| Sheet in | 200 / 240ms | ease-out curve | Opacity, rises 12px; on a phone, rises from the foot of the screen |
 | Graph focus | 150ms | ease | Opacity of the unfocused parts |
 
 The ease-out curve is `cubic-bezier(0.23, 1, 0.32, 1)` (`--rd-ease`).
@@ -241,10 +241,12 @@ A peek is a preview in place (`peek/peek.tsx`; anatomy by kind in `peek/content.
   | Claim | The claim, its meta, one source quote, coverage |
   | Relation (to build) | The two parties, type and dates, backing and disputing claims |
 
-- **Touch:**
-  - a tap opens the peek as a bottom sheet with an "Open" button;
-  - a second tap on the same name goes to its page;
-  - a long press keeps text selection.
+- **Touch** (`peek/sheet.tsx`, `peek/trigger.ts`):
+  - a tap opens the peek as a bottom sheet (a modal dialog with a grabber), with an "Open" button named for where it goes and a Close button; a sentence's sheet has only Close;
+  - a second tap on the same name goes to its page; a tap anywhere else outside, a swipe down on the grabber or Escape closes it;
+  - a link inside the sheet peeks in its place;
+  - a long press fires no click, so it keeps text selection;
+  - the last press decides: focus that follows a tap, or returns to the name when its sheet closes, opens no card, while focus from the keyboard does.
 
 ### 4.3 Sheet
 
@@ -262,7 +264,7 @@ A sheet is a block in full (`sheets/sheet.tsx`, with one module per block kind i
   - the visual at full size, if any;
   - rows on the two-column grid;
   - the glyph key.
-- **To build:** on phones it is a full-height card with a grabber.
+- **On a phone** it is a full-height card resting on the foot of the screen, with a grabber (`grabber.tsx`); a swipe down on the grabber closes it.
 
 ### 4.4 Other interactions
 
@@ -338,8 +340,9 @@ The shared parts. Build new screens from these; extend these instead of writing 
 | `Rows`, `Row` | `detail.tsx` | Hairline-divided rows on a lead + content grid |
 | `Eyebrow`, `MetaLine`, `ClaimMeta`, `StandingMark`, `QuoteLine`, `StandingKey` | `detail.tsx` | The detail vocabulary |
 | `Prose`, `Statements`, `SentenceMark` | `prose.tsx` | Sentences with links and marks |
-| `PeekProvider`, `usePeekTrigger` | `peek/peek.tsx` | Peek behaviour |
-| `RefLink`, `linkProps` | `peek/ref-link.tsx` | A link that peeks; where each kind of record lives |
+| `PeekProvider`, `usePeekTrigger` | `peek/peek.tsx`, `peek/trigger.ts` | Peek behaviour: a card from a mouse or the keyboard, a sheet from a tap |
+| `PeekSheet`, `Grabber` | `peek/sheet.tsx`, `grabber.tsx` | The bottom sheet a tap opens; the bar a phone sheet is pulled away by |
+| `RefLink`, `linkProps`, `openLabel` | `peek/ref-link.tsx`, `peek/links.ts` | A link that peeks; where each kind of record lives |
 | `PeekContent` | `peek/content.tsx`, `peek/record-peeks.tsx`, `peek/parts.tsx` | Peek anatomy by kind |
 | `BlockSheet` | `sheets/sheet.tsx`, `sheets/<kind>.tsx` | Sheet behaviour; detail by block, one module per kind |
 | `LeadStory`, `StoryCardView`, `MoreStories` | `home/cards.tsx` | Home cards |
@@ -380,7 +383,7 @@ Card covers use quieter variants. A dispute shows its question large with the si
   - an auditor proposal shows as a diff row: before struck, after in ink, accept or reject;
   - a new relation type shows as a neutral "Flagged" chip.
 - **Skeletons and empty states** (§8).
-- **The phone bottom sheet (peeks and sheets); the native tab bar.**
+- **The native tab bar.**
 
 ## 7. Data visualisation
 

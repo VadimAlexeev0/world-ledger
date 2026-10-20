@@ -10,6 +10,7 @@ import {
   quoted,
   storyLinkPhrase,
 } from "../src/format";
+import { hitsAny } from "../src/geometry/peek";
 import {
   activeAt,
   dateBound,
@@ -139,6 +140,25 @@ const q = (
   measure = "people"
 ) => ({
   quantity: { value, upper: null, bound, measure },
+});
+
+describe("second tap on a name", () => {
+  // A name wrapped over two lines: the end of one line and the start of the next.
+  const lines = [
+    { top: 100, right: 380, bottom: 120, left: 300 },
+    { top: 124, right: 60, bottom: 144, left: 16 },
+  ];
+
+  it("lands on the name on either of its lines", () => {
+    expect(hitsAny(lines, 340, 110)).toBe(true);
+    expect(hitsAny(lines, 20, 130)).toBe(true);
+  });
+
+  it("misses between the lines and beside them", () => {
+    expect(hitsAny(lines, 340, 122)).toBe(false);
+    expect(hitsAny(lines, 200, 110)).toBe(false);
+    expect(hitsAny([], 0, 0)).toBe(false);
+  });
 });
 
 describe("format", () => {

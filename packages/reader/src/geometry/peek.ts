@@ -1,6 +1,6 @@
 // Where a peek card lands (DESIGN.md §4.2): aligned so its text lines up with the trigger's, below
 // the trigger by preference, else above, on whichever side has room. A card taller than its side
-// scrolls inside itself rather than covering what it describes.
+// is cut to the room it has (and fades out at its foot) rather than covering what it describes.
 
 export interface Box {
   top: number;
@@ -59,4 +59,28 @@ export const placePeek = (
     maxHeight: roomAbove,
     origin: "bottom left",
   };
+};
+
+export interface Rect {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/**
+ * Whether a point falls on any of an element's boxes. A name that wraps has one box per line, so a
+ * second tap on its second line counts as a tap on the name.
+ */
+export const hitsAny = (
+  boxes: Iterable<Rect>,
+  x: number,
+  y: number
+): boolean => {
+  for (const box of boxes) {
+    if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) {
+      return true;
+    }
+  }
+  return false;
 };

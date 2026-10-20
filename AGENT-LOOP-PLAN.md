@@ -338,7 +338,7 @@ Everything the reader product must do at launch.
 | Sheets | Map sheet with pan and zoom (mapcn) | Design |
 | Peeks | Sentence, name, story, event, claim | Live |
 | Peeks | Relation peek | Live |
-| Peeks | Phone bottom-sheet peeks | Design |
+| Peeks | Phone bottom-sheet peeks: a tap peeks, the sheet or a second tap goes on | Live |
 | Claims | "Why this label": judged dimensions and rationale, one tap from any claim | Design + pipeline |
 | Entity | Profile, relations, in the news, track record, appearances | Live |
 | Topic | Header, arc, figures, actors, coverage, stories, latest | Live |
@@ -354,7 +354,7 @@ Everything the reader product must do at launch.
 | States | Loading, empty, error and not found, per DESIGN.md §8 | Live |
 | States | Stale | Design |
 | Account | Sign-in, invite, verification, settings in the reader's style | Design |
-| Platforms | Phone and tablet layouts on the web | Live at phone width, checked at 390px; bottom sheets still Design |
+| Platforms | Phone and tablet layouts on the web | Live at phone width, checked at 390px, with bottom-sheet peeks, full-height sheets and touch targets on marks; the graph panel's sheet is still Design |
 | Platforms | Native app (Expo, Uniwind) at parity | Design |
 | Data | Views served over oRPC from D1, replacing fixtures | Live locally; real data waits on the Ledger writer |
 

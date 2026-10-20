@@ -22,7 +22,7 @@ The reader runs on this machine against a local D1 in the repository's `.local/d
   - `--relay <stage>` shoots the dev server but answers its API calls from that stage's API. It is off by default; don't use it with canary.
   - `--dark` shoots dark mode. `--width 390` shoots at that width, and `--phone` is short for it. Named shots get a `-dark` or `-<width>` suffix, so each run keeps its own files.
 - Every shot is also checked with axe-core against WCAG 2.1 A and AA, after its scrolls, clicks and hovers. Each violation prints as one line, full results go to `.local/axe/<shot>.json`, and a summary by rule ends the run. Any violation makes the exit code 1. `--no-axe` skips the check. The dev server's devtools are left out.
-- Plans in `plans/` are the committed QA set. Each covers one surface (pages, peeks, sheets, press mark), and flags apply on top of a plan. Headless Chrome reports no hover, so the tool lifts `(hover: hover)` rules out of their media query before shooting. DESIGN.md §12 says when a change needs a plan entry.
+- Plans in `plans/` are the committed QA set. Each covers one surface (pages, peeks, sheets, press mark, the live views, touch), and flags apply on top of a plan. A shot that taps runs on an emulated touch screen. Headless Chrome reports no hover, so the tool lifts `(hover: hover)` rules out of their media query before shooting. DESIGN.md §12 says when a change needs a plan entry.
 - `pnpm --filter @world-ledger/qa d1 "<sql>" [stage]`: runs a query against a deployed stage's D1.
 
 Wrangler uses the Alchemy profile's token; an auth error means run `pnpm exec alchemy profile refresh` in `packages/infra`.

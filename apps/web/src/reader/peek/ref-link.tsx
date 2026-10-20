@@ -3,44 +3,14 @@ import type { Ref } from "@world-ledger/reader/views/base";
 import { cn } from "@world-ledger/ui/lib/utils";
 import type { ReactNode } from "react";
 
-import { usePeek, usePeekTrigger } from "./peek";
+import { linkProps } from "./links";
+import { usePeek } from "./peek";
+import { usePeekTrigger } from "./trigger";
 
 /**
- * Where a reference leads: its own page, or its anchor on the story page that holds it. A
- * relation opens the graph around its subject, focused on it.
+ * A reference: peeks on hover or focus and opens its page on click. On touch, the first tap peeks
+ * (as a bottom sheet), and the sheet's button or a second tap on the name goes on to the page.
  */
-export const linkProps = (ref: Ref) => {
-  switch (ref.type) {
-    case "entity": {
-      return { to: "/entities/$id", params: { id: ref.id } } as const;
-    }
-    case "story": {
-      return { to: "/stories/$id", params: { id: ref.id } } as const;
-    }
-    case "event": {
-      return {
-        to: "/stories/$id",
-        params: { id: ref.storyId },
-        hash: ref.id,
-      } as const;
-    }
-    case "claim": {
-      return {
-        to: "/stories/$id",
-        params: { id: ref.storyId },
-        hash: ref.eventId,
-      } as const;
-    }
-    default: {
-      return {
-        to: "/graph",
-        search: { center: ref.subjectId, relation: ref.id },
-      } as const;
-    }
-  }
-};
-
-/** A reference: peeks on hover or focus, opens its page on click. */
 export const RefLink = ({
   target,
   children,
@@ -52,13 +22,18 @@ export const RefLink = ({
   className?: string;
   plain?: boolean;
 }) => {
-  const trigger = usePeekTrigger(target);
-  const { hide } = usePeek();
+  const { onClick, ...trigger } = usePeekTrigger(target);
+  const { close } = usePeek();
   return (
     <Link
       {...linkProps(target)}
       {...trigger}
-      onClick={hide}
+      onClick={(e) => {
+        onClick(e);
+        if (!e.defaultPrevented) {
+          close();
+        }
+      }}
       className={cn(plain ? "rd-focus" : "rd-ref", className)}
     >
       {children}

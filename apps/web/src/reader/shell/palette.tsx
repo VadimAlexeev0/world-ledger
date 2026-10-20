@@ -18,7 +18,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { orpc } from "@/utils/orpc";
 
 import { useSearchView } from "../data/views";
-import { linkProps } from "../peek/ref-link";
+import { linkProps } from "../peek/links";
 
 const HIT_ICONS: Record<RefType, typeof SearchIcon> = {
   story: NewspaperIcon,

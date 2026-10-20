@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 
 import { useNow } from "../data/now";
 import { Eyebrow, StandingKey } from "../detail";
+import { Grabber } from "../grabber";
 import { actorsDetail } from "./actors";
 import { arcDetail } from "./arc";
 import { coverageDetail } from "./coverage";
@@ -102,9 +103,11 @@ export const BlockSheet = ({
         }
       }}
       aria-label={detail.title}
-      className="reader rd-sheet rounded-rd-sheet m-auto max-h-[88vh] w-[min(var(--rd-sheet-width),calc(100vw-2rem))] overflow-y-auto p-0"
+      // On a phone, a card the full height of the screen with a grabber; elsewhere, centred.
+      className="reader rd-sheet rounded-t-rd-sheet tablet:m-auto tablet:h-auto tablet:max-h-[88vh] tablet:w-[min(var(--rd-sheet-width),calc(100vw-2rem))] tablet:rounded-rd-sheet m-0 mt-auto h-[calc(100svh-0.75rem)] max-h-none w-full max-w-none overflow-y-auto overscroll-contain p-0"
     >
-      <div className="tablet:px-12 tablet:pt-10 tablet:pb-12 px-5 pt-6 pb-10">
+      <Grabber onClose={onClose} />
+      <div className="tablet:px-12 tablet:pt-10 tablet:pb-12 px-5 pt-2 pb-10">
         <header className="mb-8 flex items-start justify-between gap-6">
           <div className="min-w-0">
             {context && <Eyebrow className="mb-1.5">{context}</Eyebrow>}

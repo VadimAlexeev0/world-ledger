@@ -63,6 +63,9 @@ interface Shot {
   // Hovers this element, e.g. to open a peek.
   hover?: string;
   click?: string;
+  // Taps this element with a finger, e.g. to open a peek as a bottom sheet; a list taps each in
+  // turn, letting what the last tap opened settle between them.
+  tap?: string | string[];
   // Types this text into whatever has focus after the click, e.g. the search palette.
   type?: string;
   // Presses these keys in turn after typing, e.g. ["ArrowDown", "Enter"].
@@ -368,6 +371,8 @@ const openPage = async (
     width: shot.width ?? DEFAULT_WIDTH,
     height: shot.height ?? DEFAULT_HEIGHT,
     deviceScaleFactor: shot.scale ?? 1,
+    // A shot that taps is a touch screen.
+    hasTouch: shot.tap !== undefined,
   });
   await page.evaluateOnNewDocument(KEEP_NAMES_SHIM);
   await page.evaluateOnNewDocument(
@@ -397,6 +402,14 @@ const interact = async (page: Page, shot: Shot): Promise<void> => {
   }
   if (shot.click) {
     await page.click(shot.click);
+  }
+  for (const [i, selector] of [shot.tap ?? []].flat().entries()) {
+    if (i > 0) {
+      // oxlint-disable-next-line no-await-in-loop -- each tap acts on what the last one opened
+      await sleep(SETTLE_MS);
+    }
+    // oxlint-disable-next-line no-await-in-loop -- taps land in order
+    await page.tap(selector);
   }
   if (shot.type) {
     await page.keyboard.type(shot.type, { delay: TYPE_DELAY_MS });
