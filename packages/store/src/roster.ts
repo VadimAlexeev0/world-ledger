@@ -131,6 +131,7 @@ interface AliasRow {
   name: string;
   type: EntityType;
   description: string | null;
+  qid: string | null;
 }
 
 /** Entities known by any of these identity keys, live ones only. */
@@ -141,7 +142,7 @@ export const entitiesByKeys = (
   keys.length === 0
     ? Promise.resolve([])
     : db.all<AliasRow>(sql`
-        select a.alias_key as key, e.id, e.name, e.type, e.description
+        select a.alias_key as key, e.id, e.name, e.type, e.description, e.qid
         from entity_alias a join entity e on e.id = a.entity_id
         where a.alias_key in ${inList(keys)}
           and e.merged_into is null and e.visibility != 'deleted'`);

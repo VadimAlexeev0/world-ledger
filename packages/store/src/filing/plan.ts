@@ -72,7 +72,7 @@ export interface FilingPlan {
 
 export type PlanResult =
   | { ok: true; plan: FilingPlan }
-  | { ok: false; errors: string[] };
+  | { ok: false; errors: string[]; gone: string[] };
 
 type ReadEntity = ResolvedRead["entities"][number];
 type Occurrence = ResolvedRead["occurrences"][number];
@@ -142,6 +142,7 @@ class FilingPlanner {
   readonly file: FileSubmission;
   readonly idOf: (prefix: string) => string;
   readonly errors: string[] = [];
+  readonly gone = new Set<string>();
   readonly notes: string[] = [];
   readonly rows = emptyRows();
   readonly qids: { id: string; qid: string }[] = [];
@@ -179,6 +180,7 @@ class FilingPlanner {
     const live = this.view.live.get(id);
     if (!live) {
       this.fail(`${where}: ${id} is no longer in the ledger`);
+      this.gone.add(id);
       return null;
     }
     return live;
@@ -341,6 +343,7 @@ class FilingPlanner {
         this.fail(
           `${o.key}: the story of ${d.event} is no longer in the ledger`
         );
+        this.gone.add(d.event);
       }
       return eventId && storyId ? { eventId, storyId } : null;
     }
@@ -691,7 +694,7 @@ class FilingPlanner {
     this.feed();
     this.markers();
     if (this.errors.length > 0) {
-      return { ok: false, errors: this.errors };
+      return { ok: false, errors: this.errors, gone: [...this.gone] };
     }
     return {
       ok: true,

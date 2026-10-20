@@ -79,6 +79,7 @@ describe("planning a filing", () => {
       errors: expect.arrayContaining([
         "o1: ev_gone is no longer in the ledger",
       ]),
+      gone: ["ev_gone"],
     });
   });
 });
