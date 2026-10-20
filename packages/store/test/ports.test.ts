@@ -124,18 +124,46 @@ describe("candidates", () => {
     expect(found.newEntities).toEqual({});
   });
 
-  it("matches an unrostered entity in the ledger and on Wikidata", async () => {
+  it("matches unrostered entities in the ledger, and asks Wikidata only about unsettled ones", async () => {
     const read = rostered();
-    const trump = read.entities.find((e) => e.key === "e1");
-    if (trump) {
-      trump.ref = null;
+    for (const e of read.entities.filter((x) =>
+      ["e1", "e2", "e7"].includes(x.key)
+    )) {
+      e.ref = null;
     }
+    // A namesake of another type: not an exact match for the organization the ledger holds.
+    const agency = read.entities.find((e) => e.key === "e7");
+    if (agency) {
+      agency.type = "person";
+    }
+    wikidata.asked.length = 0;
     const ports = readerPorts(local.db, wikidata);
     const found = await ports.candidates(read, readerDocument(base));
-    const matches = found.newEntities["e1"];
-    expect(matches?.ledger.map((m) => m.id)).toContain(first.ids["e1"]);
-    expect(matches?.ledger[0]?.matched.length).toBeGreaterThan(0);
-    expect(matches?.wikidata).toEqual([TRUMP]);
+
+    // Trump's one exact match holds a QID: Wikidata is not asked.
+    const trump = found.newEntities["e1"];
+    expect(trump?.ledger.map((m) => m.id)).toContain(first.ids["e1"]);
+    expect(trump?.ledger[0]?.matched.length).toBeGreaterThan(0);
+    expect(trump?.wikidata).toEqual([]);
+    // Netanyahu's match has no QID, and the agency's has another type: both are asked about.
+    expect(found.newEntities["e2"]?.ledger.map((m) => m.id)).toContain(
+      first.ids["e2"]
+    );
+    expect(wikidata.asked).toEqual(
+      expect.arrayContaining(["Benjamin Netanyahu", "Anadolu Agency"])
+    );
+    expect(wikidata.asked).not.toContain("Donald Trump");
+
+    // With no ledger match, Wikidata answers.
+    const fresh = rostered();
+    const stranger = fresh.entities.find((e) => e.key === "e1");
+    if (stranger) {
+      stranger.ref = null;
+      stranger.name = "Donald Trump Junior";
+      stranger.surface = "Donald Trump Junior";
+    }
+    const unknown = await ports.candidates(fresh, readerDocument(base));
+    expect(unknown.newEntities["e1"]?.wikidata).toEqual([TRUMP]);
   });
 });
 

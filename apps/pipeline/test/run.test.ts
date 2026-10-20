@@ -162,6 +162,23 @@ const NEW_STORY = {
   ],
 };
 
+// A writer that refuses every filing.
+const refuse = () =>
+  Promise.resolve({
+    invalid: ["o1: ev_x is no longer in the ledger"],
+    gone: ["ev_x"],
+  });
+
+// What a filing held back for a test answers in its place.
+const HELD: FilingReceipt = {
+  seq: 0,
+  ids: {},
+  touched: {},
+  impact: {},
+  replayed: false,
+  notes: [],
+};
+
 type Reply =
   | { tool: string; input: unknown }
   | (() => Promise<{ tool: string; input: unknown }>);
@@ -341,11 +358,11 @@ describe("a reader session as Workflow steps", () => {
         steps(),
         (filing) => {
           held = filing;
-          return Promise.resolve({ invalid: ["held for the test"] });
+          return Promise.resolve({ receipt: HELD });
         }
       )
     );
-    expect(first.status).toBe("failed");
+    expect(first.status).toBe("done");
     let landed: FilingReceipt | null = null;
     const land = async () => {
       if (!held) {
@@ -399,7 +416,7 @@ describe("a reader session as Workflow steps", () => {
       "turn 4",
       "file",
       "turn 5",
-      "file again",
+      "file 2",
     ]);
     const ids = (landed as FilingReceipt | null)?.ids ?? {};
     expect(ending.receipt?.ids["o1"]).toBe(ids["o1"]);
@@ -411,5 +428,96 @@ describe("a reader session as Workflow steps", () => {
       (m) => m.role === "user" && m.content.startsWith("Before your filing")
     );
     expect(conflictTurn?.content).toContain(ids["o1"]);
+  });
+
+  it("gives the session one more turn when what it filed against is gone, with the ledger as it is now", async () => {
+    await seed("doc-a", "outlet-a");
+    await seed("doc-b", "outlet-b");
+    const first = await runReader(
+      depsFor("doc-a", "outlet-a", scripted(reads(NEW_STORY)), steps())
+    );
+    const ids = first.receipt?.ids ?? {};
+    const attach = {
+      // The ledger already holds the document's entities, so each needs a decision.
+      entities: ["e1", "e2", "e3"].map((key) => ({
+        key,
+        decision: "existing",
+        ref: ids[key],
+      })),
+      occurrences: [{ key: "o1", decision: "attach", event: ids["o1"] }],
+      claims: [
+        { key: "c1", decision: "same_as", claim: ids["c1"] },
+        { key: "c2", decision: "same_as", claim: ids["c2"] },
+      ],
+    };
+    const model = scripted([
+      { tool: "submit_scope", input: { in_scope: true, reason: "a strike" } },
+      { tool: "submit_read", input: READ },
+      { tool: "submit_file", input: attach },
+      // The owner deletes the event while the second report is in its self-check.
+      async () => {
+        await local.db.run(
+          sql`update event set visibility = 'deleted' where id = ${ids["o1"] ?? ""}`
+        );
+        return { tool: "submit_check", input: { verdict: "confirm" } };
+      },
+      {
+        tool: "submit_check",
+        input: {
+          verdict: "fix",
+          reason:
+            "the event I attached to was deleted; this opens its own story",
+          file: {
+            occurrences: [
+              {
+                key: "o1",
+                decision: "new_story",
+                story_title: "Kestria strikes Aram",
+              },
+            ],
+            claims: [
+              { key: "c1", decision: "new" },
+              { key: "c2", decision: "new" },
+            ],
+          },
+        },
+      },
+    ]);
+    const step = steps();
+    const ending = await runReader(depsFor("doc-b", "outlet-b", model, step));
+
+    expect([ending.status, ending.outcome]).toEqual([
+      "done",
+      expect.stringMatching(/^filed/u),
+    ]);
+    expect(step.names.slice(-3)).toEqual(["file", "turn 5", "file 2"]);
+    expect(ending.receipt?.ids["o1"]).not.toBe(ids["o1"]);
+    const reopened = ending.state.messages.find(
+      (m) => m.role === "user" && m.content.startsWith("The ledger writer")
+    );
+    expect(reopened?.content).toContain(
+      `o1: ${ids["o1"]} is no longer in the ledger`
+    );
+    expect(reopened?.content).toContain("<candidates>");
+    const seen = (ending.state.memory as { seen?: string[] }).seen ?? [];
+    expect(seen).not.toContain(ids["o1"]);
+  });
+
+  it("fails the document when the filing is refused a second time", async () => {
+    await seed("doc-a", "outlet-a");
+    const model = scripted([
+      ...reads(NEW_STORY),
+      { tool: "submit_check", input: { verdict: "confirm" } },
+    ]);
+    const step = steps();
+    const ending = await runReader(
+      depsFor("doc-a", "outlet-a", model, step, refuse)
+    );
+    expect(ending).toMatchObject({
+      status: "failed",
+      outcome:
+        "the filing no longer holds: o1: ev_x is no longer in the ledger",
+    });
+    expect(step.names.slice(-3)).toEqual(["file", "turn 5", "file 2"]);
   });
 });

@@ -11,14 +11,14 @@ import type {
   FilingReceipt,
 } from "@world-ledger/store/filing/types";
 
-import { reopenForConflict } from "./conflict";
+import { reopenForConflict, reopenForInvalid } from "./reopen";
 import { applySessionDelta, sessionDelta } from "./session-delta";
 import type { SessionDelta } from "./session-delta";
 
 // A reader session as durable steps (ARCHITECTURE.md §1.4, §6): one model turn per step, each
-// returning only what its turn changed, then the filing through the Ledger writer. A freshness
-// conflict gives the session one more turn with the new events shown. Runtime-free: the Workflow
-// supplies real steps and bindings, a test supplies functions.
+// returning only what its turn changed, then the filing through the Ledger writer. When the writer
+// refuses a filing, the session gets one more turn: once for a freshness conflict, once for an
+// invalid filing. Runtime-free: the Workflow supplies real steps and bindings, a test functions.
 
 export type StepKind = "turn" | "quick";
 
@@ -49,9 +49,17 @@ export interface ReaderEnding {
   receipt: FilingReceipt | null;
 }
 
-// A clock no ledger reaches: the last filing after a second conflict writes regardless.
+// A clock no ledger reaches: the filing after a second conflict writes regardless.
 const ANY_CLOCK = Number.MAX_SAFE_INTEGER;
+// An invalid filing, a conflict, a last filing past a second conflict, and the one that lands.
+const MAX_FILINGS = 4;
 const SHOWN_ERRORS = 3;
+
+// How a session continues from the state it stopped in, inside its next turn's step.
+type Reopen = (
+  ctx: ReaderContext,
+  at: SessionState
+) => SessionState | Promise<SessionState>;
 
 const ended = (
   state: SessionState,
@@ -91,7 +99,7 @@ const filed = (state: SessionState, outcome: FileOutcome): ReaderEnding => {
       `the filing no longer holds: ${outcome.invalid.slice(0, SHOWN_ERRORS).join("; ")}`
     );
   }
-  return ended(state, "failed", "events kept arriving after the extra turn");
+  return ended(state, "failed", "the writer kept refusing the filing");
 };
 
 const filingOf = (
@@ -119,38 +127,85 @@ export const runReader = async (deps: ReaderDeps): Promise<ReaderEnding> => {
     return ctx;
   };
 
-  /** One model turn from `from`, saved as its change from the last saved state. */
-  const turn = async (from: SessionState): Promise<SessionState> => {
+  /** One model turn, from the saved state or from it reopened, saved as its change from the saved state. */
+  const turn = async (reopen?: Reopen) => {
     turns += 1;
     const base = state;
     const text = await deps.step(`turn ${turns}`, "turn", async () => {
-      const next = await advance(readerSpec, from, await context(), deps.model);
+      const ctx = await context();
+      const from = reopen ? await reopen(ctx, base) : base;
+      const next = await advance(readerSpec, from, ctx, deps.model);
       if (next.turn) {
         await deps.record(next.turn, next.state.usage);
       }
       return JSON.stringify(sessionDelta(base, next.state));
     });
-    return applySessionDelta(base, JSON.parse(text) as SessionDelta);
+    state = applySessionDelta(base, JSON.parse(text) as SessionDelta);
   };
 
-  const run = async () => {
+  /** Turns until the session stops, the first from a reopening when there is one. */
+  const run = async (reopen?: Reopen) => {
+    if (reopen) {
+      await turn(reopen);
+    }
     while (state.status === "running") {
       // oxlint-disable-next-line no-await-in-loop -- each turn continues the conversation
-      state = await turn(state);
+      await turn();
     }
   };
 
-  const file = async (name: string, options?: FileOptions) => {
+  const file = async (attempt: number, acknowledgedClock?: number) => {
     const result = state.results.check as ReaderResult;
-    const text = await deps.step(name, "quick", async () =>
-      JSON.stringify(
-        await deps.file(
-          filingOf(await context(), deps.sessionId, result),
-          options
+    const options =
+      acknowledgedClock === undefined ? undefined : { acknowledgedClock };
+    const text = await deps.step(
+      attempt === 1 ? "file" : `file ${attempt}`,
+      "quick",
+      async () =>
+        JSON.stringify(
+          await deps.file(
+            filingOf(await context(), deps.sessionId, result),
+            options
+          )
         )
-      )
     );
     return JSON.parse(text) as FileOutcome;
+  };
+
+  /** Files the result; each kind of refusal gets one more turn, and a second conflict is overridden. */
+  const settle = async (): Promise<ReaderEnding> => {
+    let acknowledged: number | undefined;
+    const reopened = { invalid: false, conflict: false };
+    for (let attempt = 1; attempt <= MAX_FILINGS; attempt += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- each filing follows the turn that answered the last
+      const outcome = await file(attempt, acknowledged);
+      if ("receipt" in outcome || ("invalid" in outcome && reopened.invalid)) {
+        return filed(state, outcome);
+      }
+      if ("invalid" in outcome) {
+        reopened.invalid = true;
+        // oxlint-disable-next-line no-await-in-loop -- the session answers before it files again
+        await run(async (ctx, at) => {
+          const { read } = at.results.check as ReaderResult;
+          const current = await ctx.ports.candidates(read, ctx.doc);
+          return reopenForInvalid(readerSpec, at, outcome, current);
+        });
+      } else if (reopened.conflict) {
+        acknowledged = ANY_CLOCK;
+        continue;
+      } else {
+        reopened.conflict = true;
+        acknowledged = outcome.conflict.clock;
+        // oxlint-disable-next-line no-await-in-loop -- the session answers before it files again
+        await run((_ctx, at) =>
+          reopenForConflict(readerSpec, at, outcome.conflict)
+        );
+      }
+      if (state.status !== "done") {
+        return stopped(state);
+      }
+    }
+    return ended(state, "failed", "the writer kept refusing the filing");
   };
 
   try {
@@ -161,28 +216,7 @@ export const runReader = async (deps: ReaderDeps): Promise<ReaderEnding> => {
       return ended(state, "failed", "the document has no captured body");
     }
     await run();
-    if (state.status !== "done") {
-      return stopped(state);
-    }
-    const first = await file("file");
-    if (!("conflict" in first)) {
-      return filed(state, first);
-    }
-    const { conflict } = first;
-    state = await turn(reopenForConflict(readerSpec, state, conflict));
-    await run();
-    if (state.status !== "done") {
-      return stopped(state);
-    }
-    const second = await file("file again", {
-      acknowledgedClock: conflict.clock,
-    });
-    return filed(
-      state,
-      "conflict" in second
-        ? await file("file anyway", { acknowledgedClock: ANY_CLOCK })
-        : second
-    );
+    return state.status === "done" ? await settle() : stopped(state);
   } catch (error) {
     return ended(
       state,

@@ -122,10 +122,16 @@ const liveEntities = async (
 type ReadEntity = ResolvedRead["entities"][number];
 
 /** Ledger entities each unrostered entity may be: by identity key of its name and surface, then by its name's words. */
+export interface LedgerMatches {
+  matches: RosterEntity[];
+  // One exact match, by name and type, that already holds a QID: Wikidata has nothing to add.
+  settled: boolean;
+}
+
 export const ledgerMatches = async (
   db: Database,
   entities: ReadEntity[]
-): Promise<Record<string, RosterEntity[]>> => {
+): Promise<Record<string, LedgerMatches>> => {
   const keysOf = (e: ReadEntity) =>
     [
       [identityKey(e.name), e.name],
@@ -145,8 +151,12 @@ export const ledgerMatches = async (
   return Object.fromEntries(
     entities.map((e, i) => {
       const found = new Map<string, RosterEntity>();
+      const exact = new Map<string, string | null>();
       for (const [key, phrase] of keysOf(e)) {
         for (const row of byKey.filter((r) => r.key === key)) {
+          if (row.type === e.type) {
+            exact.set(row.id, row.qid);
+          }
           const entry = found.get(row.id) ?? {
             id: row.id,
             name: row.name,
@@ -166,7 +176,14 @@ export const ledgerMatches = async (
           found.set(id, { ...row, matched: [e.name] });
         }
       }
-      return [e.key, [...found.values()].slice(0, MAX_MATCHES)];
+      const [only] = [...exact.values()];
+      return [
+        e.key,
+        {
+          matches: [...found.values()].slice(0, MAX_MATCHES),
+          settled: exact.size === 1 && Boolean(only),
+        },
+      ];
     })
   );
 };
@@ -189,15 +206,17 @@ export const candidates = async (
     doc.title ?? "",
     ...read.occurrences.map((o) => o.headline),
   ].join(" ");
-  const [picks, names, storyHits, relations, ledger, wikidataHits] =
-    await Promise.all([
-      findEvents(db, probes),
-      entityNames(db, refs),
-      searchIds(db, "story", ftsQuery(storyText, "any"), STORY_HITS),
-      relationsAmong(db, refs),
-      ledgerMatches(db, unrostered),
-      wikidataMatches(wikidata, unrostered, doc.language),
-    ]);
+  // Wikidata is asked only about entities the ledger has not already settled (owner's call, 20
+  // Oct): its requests are spaced a second apart, so each one skipped saves a second.
+  const ledger = await ledgerMatches(db, unrostered);
+  const unsettled = unrostered.filter((e) => !ledger[e.key]?.settled);
+  const [picks, names, storyHits, relations, wikidataHits] = await Promise.all([
+    findEvents(db, probes),
+    entityNames(db, refs),
+    searchIds(db, "story", ftsQuery(storyText, "any"), STORY_HITS),
+    relationsAmong(db, refs),
+    wikidataMatches(wikidata, unsettled, doc.language),
+  ] as const);
   const events = await describeEvents(db, probes, picks, { names });
   const storyIds = [
     ...new Set([
@@ -212,7 +231,10 @@ export const candidates = async (
     newEntities: Object.fromEntries(
       unrostered.map((e) => [
         e.key,
-        { ledger: ledger[e.key] ?? [], wikidata: wikidataHits[e.key] ?? [] },
+        {
+          ledger: ledger[e.key]?.matches ?? [],
+          wikidata: wikidataHits[e.key] ?? [],
+        },
       ])
     ),
     clock,

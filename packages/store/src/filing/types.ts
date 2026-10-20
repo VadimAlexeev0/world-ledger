@@ -45,8 +45,9 @@ export interface FilingConflict {
 export type FileOutcome =
   | { receipt: FilingReceipt }
   | { conflict: FilingConflict }
-  // References that no longer hold, such as an event deleted since the session saw it.
-  | { invalid: string[] };
+  // References that no longer hold, such as an event deleted since the session saw it: why, and
+  // the ledger IDs that are gone.
+  | { invalid: string[]; gone: string[] };
 
 /** The name an entity is filed under: "Houthis (Ansar Allah)" is filed as Houthis. */
 export const filedName = (name: string): string => splitName(name).name;

@@ -18,6 +18,7 @@ import type { ReadDocumentParams } from "../rpc";
 import { readerContext, readerModel } from "./context";
 import { runReader } from "./run";
 import type { ReaderEnding, StepKind } from "./run";
+import { bucketStore, spilling } from "./spill";
 
 // The ReadDocument Workflow (ARCHITECTURE.md §6): one reader session per captured document, keyed
 // by the document's ID. Each model turn is a step retried on its own; a crash resumes at the last
@@ -71,7 +72,12 @@ export class ReadDocument extends WorkflowEntrypoint<Env, ReadDocumentParams> {
     });
     const ending = await runReader({
       sessionId,
-      step: (name, kind, work) => step.do(name, CONFIG[kind], work),
+      // A turn's output past the step limit is kept in R2 beside the transcript.
+      step: spilling(
+        (name, kind, work) => step.do(name, CONFIG[kind], work),
+        bucketStore(this.env.DOCUMENTS),
+        `sessions/${sessionId}/steps`
+      ),
       context,
       model: readerModel(this.env),
       file: (filing, options) =>

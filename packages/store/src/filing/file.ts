@@ -143,7 +143,7 @@ export const fileDocument = async (
   }
   const planned = planFiling(filing, await loadView(db, filing));
   if (!planned.ok) {
-    return { invalid: planned.errors };
+    return { invalid: planned.errors, gone: planned.gone };
   }
   const { plan } = planned;
   const since = Math.max(filing.result.clock, options.acknowledgedClock ?? 0);
