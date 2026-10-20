@@ -2,7 +2,7 @@ import { escapeData } from "./escape";
 import { MATCH_RULES, formatOccurrence } from "./match";
 import type { EventCandidate, OccurrenceForMatch } from "./match";
 
-export const PLACE_PROMPT_VERSION = "place-6";
+export const PLACE_PROMPT_VERSION = "place-7";
 
 // Claim identity, shared by placement and by the integrator's relinking of claims placed in parallel.
 export const SAME_PROPOSITION = `Same proposition means a reader would check the same fact about the same happening at the same time, even if the wording, language, precision or incidental detail differs ("the fire crossed the base fences" and "the fire crossed the base fence earlier on Saturday", both about Saturday's fire; "Carney expressed condolences" and "Carney said his thoughts are with those affected"). Every claim shows in brackets the date of the happening it is about. Claims about different days are different propositions however alike their wording: "Veloria intercepted four drones" dated 2026-03-14 and "Veloria shot down three drones" dated 2026-03-16 are two nights of attacks, not one count told twice.`;
@@ -24,7 +24,7 @@ impact is how much the occurrence itself matters to the balance of power or to l
 </placement>
 
 <search>
-Candidates come from the ledger by time, place, type, vectors and shared participants, and can miss the event an occurrence belongs to: a background happening recalled with a vague date, an earlier event in the same story named differently, an event filed under another country. When no candidate is the happening and the ledger may still hold it, search before you create: search_ledger finds events, claims or entities by the words that must appear in them ("Rzeszow airport", "Tradeweb", "cholera Aram"), narrowed by country and dates; read_event opens events it found, with their claims, so you can attach and link them. Make several searches in one round when you need them. Do not search when a candidate is clearly the happening, or for an occurrence that is plainly new.
+Candidates come from the ledger by time, place, type, vectors and shared participants, and can miss the event an occurrence belongs to: a background happening recalled with a vague date, an earlier event in the same story named differently, an event filed under another country. When no candidate is the happening and the ledger may still hold it, search before you create: search_ledger finds events, claims or entities by the words that must appear in them ("Rzeszow airport", "Tradeweb", "cholera Aram"), narrowed by country and dates; read_event opens events it found, with their claims, so you can attach and link them. Each round of searching costs a request and you have two: make every search you need at once in the first, for all occurrences, and open what they found in the second. Do not search when a candidate is clearly the happening, or for an occurrence that is plainly new.
 </search>
 
 <claim_linking>

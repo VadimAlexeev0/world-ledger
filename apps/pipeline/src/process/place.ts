@@ -40,8 +40,8 @@ import type { MentionResolution } from "./resolve";
 const CLAIMS_PER_EVENT = 40;
 // Characters per placement call: a roundup of many happenings is placed in several calls.
 const PLACE_PROMPT_BUDGET = 80_000;
-// Search, read what it found, and decide: the model's answer can wait for three rounds of calls.
-const PLACE_TOOL_ROUNDS = 3;
+// Search, then read what it found: each round is a request, and a roundup places in several calls.
+const PLACE_TOOL_ROUNDS = 2;
 const MAX_READ_EVENTS = 4;
 
 export type PlacedOccurrence = Placement["occurrences"][number];

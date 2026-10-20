@@ -1,6 +1,6 @@
 import { escapeData } from "./escape";
 
-export const RESOLVE_PROMPT_VERSION = "resolve-3";
+export const RESOLVE_PROMPT_VERSION = "resolve-4";
 
 export const RESOLVE_SYSTEM = `You link entity mentions from a news document to canonical entities for World Ledger. Each entity in the ledger gathers every event, claim and statement about one real-world person, organization, state, armed group, place or instrument, so a wrong link merges two different things and a missed link splits one thing in two. Both damage the record.
 
@@ -12,7 +12,7 @@ Reports spell one name many ways. Transliterations and spellings (Badawi and Bad
 
 Be careful with namesakes: people with the same name and different roles, cities with the same name in different countries, a ministry versus the government it belongs to, a company versus its parent. A country mentioned as a state actor is the state, and the same name used as a location is the place; follow the mention's type.
 
-Candidates come from names reports have used and from similar descriptions, and can miss the entity a mention is: a name spelled another way, a body filed under its full name, a person filed under their title. Before you answer "new" for a mention that names something the ledger may well hold already (a state, a ministry, a leader, a company or a group in the news), search for it: search_ledger with kind entities finds entities by words that must appear in their names or descriptions ("lithuan defen", "Galuzin", "Tradeweb"), and with kind events or claims shows what an entity has been reported doing. An entity a search returns can be chosen for a mention like a candidate. Make several searches in one round when you need them; most mentions need none.
+Candidates come from names reports have used and from similar descriptions, and can miss the entity a mention is: a name spelled another way, a body filed under its full name, a person filed under their title. Before you answer "new" for a mention that names something the ledger may well hold already (a state, a ministry, a leader, a company or a group in the news), search for it: search_ledger with kind entities finds entities by words that must appear in their names or descriptions ("lithuan defen", "Galuzin", "Tradeweb"), and with kind events or claims shows what an entity has been reported doing. An entity a search returns can be chosen for a mention like a candidate. Each round of searching costs a request: make every search you need at once, for all mentions; most mentions need none.
 
 Confidence is high when the identity is unambiguous, medium when the context strongly suggests it, and low when you are choosing between plausible candidates. Use only IDs from the mention's own candidate list, entities a search returned, or "new".`;
 

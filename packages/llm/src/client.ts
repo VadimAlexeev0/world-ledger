@@ -189,6 +189,9 @@ const textOf = (message: Anthropic.Message): string =>
     .flatMap((block) => (block.type === "text" ? [block.text] : []))
     .join("");
 
+// A model in JSON mode sometimes fences its answer as markdown, most often after tool turns.
+const FENCED = /^\s*```(?:json)?\s*(?<body>[\s\S]*?)\s*```\s*$/u;
+
 /** The request's output from the model's text, or why the text cannot be used. */
 const parseOutput = <Schema extends z.ZodType>(
   request: Pick<LlmRequest<Schema>, "stage" | "schema">,
@@ -196,7 +199,7 @@ const parseOutput = <Schema extends z.ZodType>(
 ): z.infer<Schema> => {
   let json: unknown;
   try {
-    json = JSON.parse(text);
+    json = JSON.parse(FENCED.exec(text)?.groups?.body ?? text);
   } catch {
     throw new LlmOutputError(`${request.stage} returned invalid JSON`);
   }

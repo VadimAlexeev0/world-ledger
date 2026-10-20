@@ -410,6 +410,38 @@ describe("createLlm", () => {
     vi.unstubAllGlobals();
   });
 
+  it("reads an answer fenced as markdown", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(reply("stop", '```json\n{"answer":"fenced"}\n```'))
+      )
+    );
+    const llm = createLlm({
+      apiKey: "test",
+      openRouter: { apiKey: "or", baseURL: "https://gw/openrouter" },
+      profile: () =>
+        Promise.resolve({
+          all: {
+            provider: "openrouter",
+            model: "m",
+            effort: null,
+            price: null,
+          },
+        }),
+    });
+    await expect(
+      llm.run({
+        stage: "place",
+        promptVersion: "t",
+        system: "s",
+        prompt: "p",
+        schema,
+      })
+    ).resolves.toEqual({ answer: "fenced" });
+    vi.unstubAllGlobals();
+  });
+
   it("offers no tools to a model that takes none", async () => {
     const fetchMock = vi.fn(() =>
       Promise.resolve(reply("stop", '{"answer":"ok"}'))

@@ -42,7 +42,7 @@ export const searchInput = z.object({
     .min(1)
     .max(200)
     .describe(
-      'One to three distinctive words, since every word must appear: more words find less. Matching ignores case and finds parts of words ("lithuan" finds Lithuania and Lithuanian); a phrase in double quotes must appear whole'
+      'A few distinctive words: names, places, acts. One or two words must all appear; of more, at least half, and results holding the most come first. Matching ignores case and finds parts of words ("lithuan" finds Lithuania and Lithuanian); a phrase in double quotes counts as one word and must appear whole'
     ),
   country: z
     .string()
@@ -87,6 +87,22 @@ const contains = (term: string) => `%${term.replaceAll(LIKE_SPECIAL, "\\$&")}%`;
 const like = (column: SQL | AnyColumn, term: string) =>
   sql`${column} like ${contains(term)} escape '\\'`;
 
+// One or two words must all appear; of more, at least half, so a query worded as a sentence
+// still finds what holds its names. Results holding the most words come first.
+const ALL_WORDS_UP_TO = 2;
+
+const matching = (tests: SQL[]) => {
+  const score = sql<number>`(${sql.join(
+    tests.map((test) => sql`(case when ${test} then 1 else 0 end)`),
+    sql` + `
+  )})`;
+  const needed =
+    tests.length <= ALL_WORDS_UP_TO
+      ? tests.length
+      : Math.ceil(tests.length / 2);
+  return { score, enough: sql`${score} >= ${needed}` };
+};
+
 // An alias key is lowercase without accents or punctuation, so each word of a term is looked for
 // in one of the entity's names: "Erdoğan" finds "erdogan", "defence ministry" finds both orders.
 const aliasHas = (entityId: SQL | AnyColumn, term: string) => {
@@ -127,6 +143,12 @@ const searchEntities = async (
 ): Promise<string> => {
   // Spelled out: in a select list drizzle drops the table name, and "id" would be ambiguous.
   const eventCount = sql<number>`(select count(*) from event_entity where event_entity.entity_id = entity.id)`;
+  const { score, enough } = matching(
+    terms.map(
+      (term) =>
+        sql`(${like(entity.name, term)} or ${like(sql`coalesce(${entity.description}, '')`, term)} or ${aliasHas(entity.id, term)})`
+    )
+  );
   const rows = await db
     .select({
       id: entity.id,
@@ -137,15 +159,8 @@ const searchEntities = async (
       events: eventCount,
     })
     .from(entity)
-    .where(
-      and(
-        ...terms.map(
-          (term) =>
-            sql`(${like(entity.name, term)} or ${like(sql`coalesce(${entity.description}, '')`, term)} or ${aliasHas(entity.id, term)})`
-        )
-      )
-    )
-    .orderBy(desc(eventCount))
+    .where(enough)
+    .orderBy(desc(score), desc(eventCount))
     .limit(ENTITY_RESULTS);
   if (rows.length === 0) {
     return "No entities match.";
@@ -198,6 +213,12 @@ const searchEvents = async (
 ): Promise<string> => {
   const from = dateOf(input.from, false);
   const to = dateOf(input.to, true);
+  const { score, enough } = matching(
+    terms.map(
+      (term) =>
+        sql`(${like(event.title, term)} or ${like(event.summary, term)} or ${like(sql`coalesce(${event.placeName}, '')`, term)} or exists (select 1 from ${eventEntity} where ${eventEntity.eventId} = ${event.id} and ${aliasHas(eventEntity.entityId, term)}))`
+    )
+  );
   const rows = await db
     .select({
       id: event.id,
@@ -221,13 +242,10 @@ const searchEvents = async (
         exclude
           ? sql`exists (select 1 from ${eventDocument} where ${eventDocument.eventId} = ${event.id} and ${eventDocument.documentId} != ${exclude})`
           : undefined,
-        ...terms.map(
-          (term) =>
-            sql`(${like(event.title, term)} or ${like(event.summary, term)} or ${like(sql`coalesce(${event.placeName}, '')`, term)} or exists (select 1 from ${eventEntity} where ${eventEntity.eventId} = ${event.id} and ${aliasHas(eventEntity.entityId, term)}))`
-        )
+        enough
       )
     )
-    .orderBy(desc(event.timeStart))
+    .orderBy(desc(score), desc(event.timeStart))
     .limit(EVENT_RESULTS);
   if (rows.length === 0) {
     return "No events match.";
@@ -249,6 +267,9 @@ const searchClaims = async (
   const from = dateOf(input.from, false);
   const to = dateOf(input.to, true);
   const when = sql`coalesce(${claim.timeStart}, ${event.timeStart})`;
+  const { score, enough } = matching(
+    terms.map((term) => like(claim.proposition, term))
+  );
   const rows = await db
     .select({
       id: claim.id,
@@ -271,10 +292,10 @@ const searchClaims = async (
         exclude
           ? sql`exists (select 1 from ${assertion} where ${assertion.claimId} = ${claim.id} and ${assertion.documentId} != ${exclude})`
           : undefined,
-        ...terms.map((term) => like(claim.proposition, term))
+        enough
       )
     )
-    .orderBy(desc(claim.assertionCount), desc(when))
+    .orderBy(desc(score), desc(claim.assertionCount), desc(when))
     .limit(CLAIM_RESULTS);
   if (rows.length === 0) {
     return "No claims match.";
@@ -299,7 +320,7 @@ export const searchLedgerTool = (
   defineTool({
     name: "search_ledger",
     description:
-      "Search World Ledger's records the way ripgrep searches files. kind entities looks in entity names, every name reports have given them, and descriptions; kind events in event titles, summaries, places and participants' names; kind claims in claim propositions. Events and claims are written in English; entity names include other languages. Results give IDs, newest or most reported first. Several searches can be made at once.",
+      "Search World Ledger's records the way ripgrep searches files. kind entities looks in entity names, every name reports have given them, and descriptions; kind events in event titles, summaries, places and participants' names; kind claims in claim propositions. Events and claims are written in English; entity names include other languages. Results give IDs; those holding the most query words come first, then the newest or most reported. Several searches can be made at once.",
     schema: searchInput,
     run: async (input) => {
       const terms = termsOf(input.query);
