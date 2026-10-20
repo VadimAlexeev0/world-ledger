@@ -41,6 +41,21 @@ All on the Mada Masr rubric with prompt reader-4 and the current harness, 20 Oct
 | Sonnet 5.5, medium effort | 1 | 91 | — | $0.26 | 69 s |
 | Opus 5.5, medium effort | 1 | 92 | — | $1.06 | 4 min |
 
+On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt and harness (20 Oct):
+
+| Model | Runs | Mean | Range | Cost per document | Time |
+| --- | --- | --- | --- | --- | --- |
+| Muse, high effort | 3 | 80.3 | 78–83 | $0.020–0.033 | 6–7.5 min |
+| Haiku 5.5, low effort | 3 | 79.0 | 73–87 | $0.029–0.037 | ~3 min |
+| Sonnet 5.5, medium effort | 2 | 81 | 76–86 | $0.32–0.37 | ~1.5 min |
+
+- **The holdout confirms the tie, about 11 points lower.**
+  - All three models are again within noise.
+  - Every model scores about 11 points below its Mada Masr score. Part of the reader-4 prompt is fitted to the article it was tuned on, or round-ups are harder; probably both.
+  - The commonest errors are the same kinds as on Mada Masr in every model: misattribution and speech put in the outlet's voice.
+  - Every model failed the checkpoint for Beglov's confirmation in all 8 runs. The rubric wants a confirmation recorded as a stance on the attack, not as a separate fact. Prompt rule 29 is not working.
+  - Muse made no malformed tool calls on this document.
+- **The owner chose Muse for extraction (20 Oct)** on this evidence: as good as any reader measured, and the cheapest.
 - **A stronger model does not read better on this rubric.**
   - All four are within noise of each other.
   - Opus missed nothing the document reported. Sonnet dropped four background items.
@@ -54,8 +69,8 @@ All on the Mada Masr rubric with prompt reader-4 and the current harness, 20 Oct
   - a report's date cut to the month;
   - a conditional forecast written as fact.
 - **Muse is the cheapest and the slowest.**
-  - Its tool calls are malformed in most sessions: stringified arrays, stray brackets, empty arguments, missing fields.
-  - The harness repairs or rejects them, and every round-5 session finished.
+  - Its tool calls were malformed in every round-5 session on Mada Masr: stringified arrays, stray brackets, empty arguments, missing fields. It made none on the round-up.
+  - The harness repairs or rejects them, and every session finished.
 - **Haiku 5.5 effort (round 3, older harness):** medium 86.3, high 84 at about $0.25 a document, low 81. High effort is not worth it.
 - **Prompt history on Muse:**
   - first baseline 77;

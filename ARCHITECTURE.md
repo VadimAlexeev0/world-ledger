@@ -213,6 +213,8 @@ The last content phase is always followed by the **self-check** (plan §6). Code
 | 2 | `meta/muse-spark-1.3-contributor` on OpenRouter through the gateway, high effort | Read, file, judge, write |
 | 3 | The same, low effort | Scope |
 
+The owner chose Muse for extraction on 20 Oct: on two rubrics it read as well as Haiku, Sonnet and Opus, at the lowest cost ([FINDINGS.md](FINDINGS.md) §2). The story editor's writing will be benchmarked on Muse, Haiku and Sonnet before its tier is set. The owner has Anthropic credit to put there if a Claude model writes measurably better.
+
 Each tier names its provider, and one model function routes each request to that provider's client (`routeModels`). The Anthropic client speaks the Messages API behind the same interface: thinking blocks travel as reasoning, the prefix is cached, and cost is computed from list prices because the API returns none.
 
 **Caching.** Muse is served by one provider (Meta), which caches prompts implicitly; a cached read costs 2% of fresh input. Every request carries the session's ID as `session_id`: in a probe (20 Oct) the cache hit 11 of 12 turns with it and 8 of 12 without.
