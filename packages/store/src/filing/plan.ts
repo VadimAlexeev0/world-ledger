@@ -23,6 +23,7 @@ import type { Impact, SubjectKind } from "@world-ledger/ledger/vocabulary";
 
 import { probesOf } from "../events";
 import type { OccurrenceProbe } from "../events";
+import { contentWords } from "../text";
 import { filedName } from "./types";
 import type { Filing, Touched } from "./types";
 import { relationKey } from "./view";
@@ -114,6 +115,12 @@ const namesOf = (e: ReadEntity): string[] => {
 };
 
 const unique = (ids: Iterable<string>): string[] => [...new Set(ids)];
+
+/** Whether a name shares a content word with any of an entity's names. */
+const sharesWord = (name: string, names: string[]): boolean => {
+  const words = new Set(names.flatMap((n) => contentWords(n)));
+  return contentWords(name).some((w) => words.has(w));
+};
 
 /** 1 for an occurrence joining another's new story, which is placed after the one opening it. */
 const joinsAnother = (d: OccurrenceDecision | undefined): number =>
@@ -274,11 +281,13 @@ class FilingPlanner {
     for (const e of this.read.entities) {
       const d = decisions.get(e.key);
       let id: string | null = null;
+      let referred = true;
       if (e.ref) {
         id = this.live(e.ref, e.key);
       } else if (d?.decision === "existing") {
         id = this.live(d.ref, e.key);
       } else {
+        referred = false;
         id = this.newEntity(e, d?.decision === "new" ? d.qid : null);
       }
       if (!id) {
@@ -286,7 +295,14 @@ class FilingPlanner {
       }
       this.entityOf.set(e.key, id);
       this.ids[e.key] = id;
-      for (const alias of namesOf(e)) {
+      // A reference by ID can be wrong, or a metonym ("Washington" for the US government): its
+      // wording becomes an alias only when it shares a word with a name the entity already has,
+      // or the roster would offer the entity for every later mention of that word.
+      const known = referred ? this.view.names.get(id) : undefined;
+      const aliases = known
+        ? namesOf(e).filter((n) => sharesWord(n, known))
+        : namesOf(e);
+      for (const alias of aliases) {
         this.rows.aliases.push({
           aliasKey: identityKey(alias),
           entityId: id,

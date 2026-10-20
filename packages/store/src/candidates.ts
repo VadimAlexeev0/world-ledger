@@ -147,7 +147,19 @@ export const ledgerMatches = async (
       )
     ),
   ]);
-  const rows = await liveEntities(db, [...new Set(byWords.flat())]);
+  // Spellings differ ("Bab al-Mandab Strait", "Bab al-Mandeb"; "Badr Abdel Atty", "Badr
+  // Abdelatty"), so an entity every word of whose name found nothing is also shown the entities of
+  // its type that share any word: the reader decides whether one is the same thing.
+  const byAnyWord = await Promise.all(
+    entities.map((e, i) =>
+      (byWords[i]?.length ?? 0) >= MAX_MATCHES
+        ? Promise.resolve([])
+        : searchIds(db, "entity", ftsQuery(e.name, "any"), NAME_HITS)
+    )
+  );
+  const rows = await liveEntities(db, [
+    ...new Set([...byWords.flat(), ...byAnyWord.flat()]),
+  ]);
   return Object.fromEntries(
     entities.map((e, i) => {
       const found = new Map<string, RosterEntity>();
@@ -173,6 +185,12 @@ export const ledgerMatches = async (
       for (const id of byWords[i] ?? []) {
         const row = rows.get(id);
         if (row && !found.has(id)) {
+          found.set(id, { ...row, matched: [e.name] });
+        }
+      }
+      for (const id of byAnyWord[i] ?? []) {
+        const row = rows.get(id);
+        if (row && row.type === e.type && !found.has(id)) {
           found.set(id, { ...row, matched: [e.name] });
         }
       }

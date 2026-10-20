@@ -7,7 +7,7 @@ import type { ResolvedRead } from "@world-ledger/ledger/contracts/check-read";
 import type { TimePrecision } from "@world-ledger/ledger/vocabulary";
 import { sql } from "drizzle-orm";
 
-import { windowMs } from "./clock";
+import { nearInTime } from "./clock";
 import { liveIds } from "./live";
 import { inList } from "./statements";
 import { apart, contentWords, formatTime, ftsQuery, overlap } from "./text";
@@ -93,7 +93,6 @@ export const eventsSharing = async (
   if (probe.entityIds.length === 0 || filter.among?.length === 0) {
     return [];
   }
-  const span = windowMs(probe.precision);
   const ids = inList(probe.entityIds);
   const among = filter.among
     ? sql`and e.id in ${inList(filter.among)}`
@@ -111,7 +110,7 @@ export const eventsSharing = async (
     ) x
     join event e on e.id = x.event_id
     where e.merged_into is null and e.visibility != 'deleted'
-      and e.time_start between ${probe.start - span} and ${probe.start + span}
+      and ${nearInTime(probe.start, probe.precision)}
       ${among} ${after}
     group by e.id
     order by count(distinct x.entity_id) desc, abs(e.time_start - ${probe.start}), e.id
@@ -132,7 +131,6 @@ const eventsByWords = async (
   if (!query) {
     return [];
   }
-  const span = windowMs(probe.precision);
   const rows = await db.all<{ id: string }>(sql`
     with hits as (
       select kind, id, rank from search
@@ -145,7 +143,7 @@ const eventsByWords = async (
       when 'event' then h.id
       else (select c.event_id from claim c where c.id = h.id) end
     where e.merged_into is null and e.visibility != 'deleted'
-      and e.time_start between ${probe.start - span} and ${probe.start + span}
+      and ${nearInTime(probe.start, probe.precision)}
     group by e.id
     order by best
     limit ${MAX_LEXICAL}`);

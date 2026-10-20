@@ -32,6 +32,8 @@ export interface LedgerView {
   eventOfClaim: ReadonlyMap<string, string>;
   // Live relations among the entities the filing may resolve to, by "subject type object".
   relations: ReadonlyMap<string, string>;
+  // The names and aliases of the live entities the filing refers to by ID.
+  names: ReadonlyMap<string, string[]>;
 }
 
 export const relationKey = (subject: string, type: string, object: string) =>
@@ -189,6 +191,24 @@ const relationsAmong = async (
   );
 };
 
+const namesOf = async (
+  db: Database,
+  ids: string[]
+): Promise<Map<string, string[]>> => {
+  if (ids.length === 0) {
+    return new Map();
+  }
+  const rows = await db.all<{ id: string; name: string }>(sql`
+    select id, name from entity where id in ${inList(ids)}
+    union all
+    select entity_id, alias from entity_alias where entity_id in ${inList(ids)}`);
+  const names = new Map<string, string[]>();
+  for (const row of rows) {
+    names.set(row.id, [...(names.get(row.id) ?? []), row.name]);
+  }
+  return names;
+};
+
 /** The ledger as it is, as far as this filing is concerned. */
 export const loadView = async (
   db: Database,
@@ -207,7 +227,7 @@ export const loadView = async (
     [...new Set(ids.map((id) => live.get(id)))].filter(
       (id): id is string => typeof id === "string"
     );
-  const [byQid, byKey, storyOfEvent, eventOfClaim] = await Promise.all([
+  const [byQid, byKey, storyOfEvent, eventOfClaim, names] = await Promise.all([
     entitiesByQid(db, [...new Set(qids)]),
     entitiesByKey(db, [
       ...new Set(
@@ -216,6 +236,7 @@ export const loadView = async (
     ]),
     parentsOf(db, "event", liveOf(referenced(filing).event)),
     parentsOf(db, "claim", liveOf(referenced(filing).claim)),
+    namesOf(db, liveOf(referenced(filing).entity)),
   ]);
   const entities = new Set([
     ...liveOf(referenced(filing).entity),
@@ -229,5 +250,6 @@ export const loadView = async (
     storyOfEvent,
     eventOfClaim,
     relations: await relationsAmong(db, [...entities]),
+    names,
   };
 };
