@@ -6,10 +6,11 @@
     "./fixtures/*": "./fixtures/*.ts"
   },
   "scripts": {
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc -b",
     "test": "vitest run"
   },
   "dependencies": {
+    "@world-ledger/ledger": "workspace:*",
     "d3-force": "3.0.0",
     "d3-geo": "3.1.1",
     "d3-scale": "4.0.2",

@@ -1,12 +1,11 @@
 import { standingNames, standings } from "@world-ledger/reader/standing";
 import type { Standing } from "@world-ledger/reader/standing";
 import type { ClaimView, Evidence } from "@world-ledger/reader/views";
+import { blocName } from "@world-ledger/reader/vocabulary";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { ArrowUpRightIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
-
-import { blocName } from "@/lib/labels";
 
 import { StandingGlyph, isAlarm, sourceNames } from "./marks";
 import { quoted } from "./tiles/text-tiles";

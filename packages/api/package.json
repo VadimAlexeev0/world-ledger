@@ -6,7 +6,6 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "build": "tsc -b",
     "check-types": "tsc -b"
   },
   "dependencies": {
@@ -16,12 +15,12 @@
     "@orpc/zod": "catalog:",
     "@world-ledger/auth": "workspace:*",
     "@world-ledger/db": "workspace:*",
-    "@world-ledger/ledger": "workspace:*",
-    "@world-ledger/llm": "workspace:*",
+    "@world-ledger/reader": "workspace:*",
     "drizzle-orm": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
     "@world-ledger/config": "workspace:*",
     "typescript": "^6.0.3"
   }

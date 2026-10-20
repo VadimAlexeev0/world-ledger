@@ -6,7 +6,7 @@ const MEDIA_SEGMENT =
   /^(?:videos?|photos?|gallery|galleries|podcasts?|audio|live-tv|tv-shows)$/iu;
 
 // Sections outside the ledger's scope (sport, entertainment, lifestyle, culture, opinion), in
-// the feeds' languages. Dropping them at discovery is free; triage catches what slips through.
+// the feeds' languages. Dropping them at discovery is free; the scope check catches what slips through.
 const OFF_SCOPE_SEGMENT =
   /^(?:sports?|football|soccer|cricket|tennis|golf|rugby|formula-?1|olympics|entertainment|celebrit(?:y|ies)|showbiz|lifestyle|life-?style|life-and-style|travel|food|recipes|fashion|style|beauty|wellness|horoscopes?|astrology|movies|film|music|books|arts|culture|games|gaming|puzzles|crosswords?|shopping|deals|opinions?|editorials?|comment|commentisfree|columns?|columnists|letters|blogs|opinionista|deportes?|cultura|estilo|gastronomia|opiniao|esportes?|ilustrada|colunas|kultur|stil|meinung|reise|spor|sporarena|kelebek|yazarlar|seyahat)$/iu;
 

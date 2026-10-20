@@ -10,9 +10,6 @@
   "dependencies": {
     "@mozilla/readability": "^0.6.0",
     "@world-ledger/db": "workspace:*",
-    "@world-ledger/evals": "workspace:*",
-    "@world-ledger/ledger": "workspace:*",
-    "@world-ledger/llm": "workspace:*",
     "drizzle-orm": "catalog:",
     "fast-xml-parser": "^5.11.2",
     "linkedom": "^0.18.13",

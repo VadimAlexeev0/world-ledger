@@ -1,7 +1,6 @@
-import { entityTypes } from "@world-ledger/db/schema/ledger";
-import type { EntityType } from "@world-ledger/db/schema/ledger";
-
 import { identityKey } from "./keys";
+import { entityTypes } from "./vocabulary";
+import type { EntityType } from "./vocabulary";
 
 // Extractions type one body as an organization in one report and an armed group in the next
 // (a military coalition, a navy of a guard corps), so identity is matched across that pair. People,

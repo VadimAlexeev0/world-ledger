@@ -1,9 +1,8 @@
 import type { BlockView } from "@world-ledger/reader/views";
+import { blocName } from "@world-ledger/reader/vocabulary";
 import { XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
-
-import { blocName } from "@/lib/labels";
 
 import { Avatar } from "./avatar";
 import { reader } from "./data";

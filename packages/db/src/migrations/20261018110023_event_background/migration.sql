@@ -1,1 +1,0 @@
-ALTER TABLE `event` ADD `background` integer DEFAULT false NOT NULL;

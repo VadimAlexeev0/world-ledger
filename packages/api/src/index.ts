@@ -19,11 +19,12 @@ const requireAuth = o.middleware(({ context, next }) => {
 
 export const protectedProcedure = publicProcedure.use(requireAuth);
 
-const requireAdmin = o.middleware(({ context, next }) => {
+// The owner signs in with the admin role (BASELINE §7.3).
+const requireOwner = o.middleware(({ context, next }) => {
   if (context.session?.user.role !== "admin") {
     throw new ORPCError("FORBIDDEN");
   }
   return next({ context: { session: context.session } });
 });
 
-export const adminProcedure = protectedProcedure.use(requireAdmin);
+export const ownerProcedure = protectedProcedure.use(requireOwner);

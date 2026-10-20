@@ -5,7 +5,7 @@
   "scripts": {
     "build": "tsc -b ../../packages/api && vite build",
     "serve": "vite preview",
-    "check-types": "tsc -b ../../packages/api && vite build && tsc --noEmit",
+    "check-types": "tsc -b ../../packages/api && tsc --noEmit",
     "dev:bare": "vite dev",
     "env:generate": "varlock codegen",
     "test": "vitest run"

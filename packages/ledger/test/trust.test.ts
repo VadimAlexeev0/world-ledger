@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   clampCorroboration,
-  deriveThesisLabel,
+  deriveRelationLabel,
   deriveTrustLabel,
   speakerKey,
 } from "../src/trust";
@@ -101,20 +101,76 @@ describe("deriveTrustLabel", () => {
   });
 });
 
-describe("deriveThesisLabel", () => {
-  it("contests theses with strong evidence on both sides", () => {
+describe("rules-5: one bloc", () => {
+  it("shows support from one bloc only as one_bloc", () => {
+    expect(deriveTrustLabel(base)).toBe("one_bloc");
     expect(
-      deriveThesisLabel([
-        { relation: "supports", label: "corroborated" },
-        { relation: "challenges", label: "confirmed" },
+      deriveTrustLabel({ ...base, independent_corroboration: "cross_bloc" })
+    ).toBe("corroborated");
+  });
+
+  it("exempts a party's own statement or act, which any reporter can witness", () => {
+    expect(deriveTrustLabel({ ...base, self_attested: true })).toBe(
+      "corroborated"
+    );
+  });
+
+  it("lets a credible admission against interest stand above one bloc", () => {
+    expect(
+      deriveTrustLabel({
+        ...base,
+        incentive_alignment: "against_interest",
+        evidence_proximity: "official",
+      })
+    ).toBe("corroborated");
+  });
+
+  it("keeps disputes and doubts above one bloc", () => {
+    expect(deriveTrustLabel({ ...base, contestation: "material" })).toBe(
+      "contested"
+    );
+  });
+});
+
+describe("deriveRelationLabel", () => {
+  it("holds with established backing and no established dispute", () => {
+    expect(
+      deriveRelationLabel([
+        { stance: "backs", label: "corroborated" },
+        { stance: "disputes", label: "unverified" },
+      ])
+    ).toBe("corroborated");
+  });
+
+  it("is contested when established claims back and dispute it", () => {
+    expect(
+      deriveRelationLabel([
+        { stance: "backs", label: "confirmed" },
+        { stance: "disputes", label: "corroborated" },
       ])
     ).toBe("contested");
   });
 
-  it("starts unverified", () => {
+  it("is doubtful when an established dispute outweighs its backing", () => {
     expect(
-      deriveThesisLabel([{ relation: "supports", label: "unverified" }])
-    ).toBe("unverified");
+      deriveRelationLabel([
+        { stance: "backs", label: "unverified" },
+        { stance: "disputes", label: "corroborated" },
+      ])
+    ).toBe("doubtful");
+  });
+
+  it("follows its best backing otherwise", () => {
+    expect(
+      deriveRelationLabel([
+        { stance: "backs", label: "unverified" },
+        { stance: "backs", label: "one_bloc" },
+      ])
+    ).toBe("one_bloc");
+    expect(deriveRelationLabel([{ stance: "backs", label: "contested" }])).toBe(
+      "contested"
+    );
+    expect(deriveRelationLabel([])).toBe("unverified");
   });
 });
 

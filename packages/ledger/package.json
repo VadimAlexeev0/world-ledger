@@ -5,15 +5,14 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "build": "tsc -b",
     "check-types": "tsc -b",
     "test": "vitest run"
   },
   "dependencies": {
-    "@world-ledger/db": "workspace:*",
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
     "@world-ledger/config": "workspace:*",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"

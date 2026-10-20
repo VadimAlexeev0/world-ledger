@@ -5,13 +5,22 @@
     "declaration": true,
     "declarationMap": true,
     "emitDeclarationOnly": true,
-    "outDir": "dist"
+    "outDir": "dist",
+    "types": ["@cloudflare/workers-types"]
   },
   "include": ["src/**/*.ts"],
   "references": [
-    { "path": "../db" },
-    { "path": "../auth" },
-    { "path": "../ledger" },
-    { "path": "../llm" }
+    {
+      "path": "../db"
+    },
+    {
+      "path": "../auth"
+    },
+    {
+      "path": "../ledger"
+    },
+    {
+      "path": "../reader"
+    }
   ]
 }

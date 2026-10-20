@@ -56,12 +56,7 @@ export const useFeed = (enabled: boolean) => {
     let stopped = false;
 
     const refresh = () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: orpc.ledger.stream.key() }),
-        queryClient.invalidateQueries({
-          queryKey: orpc.ledger.briefing.key(),
-        }),
-      ]);
+      queryClient.invalidateQueries({ queryKey: orpc.reader.key() });
 
     const scheduleReconnect = (connect: () => Promise<void>) => {
       clearInterval(pinger);

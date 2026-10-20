@@ -1,1 +1,0 @@
-ALTER TABLE `claim` ADD `self_attested` integer DEFAULT false NOT NULL;

@@ -40,11 +40,11 @@ export const source = sqliteTable("source", {
     .notNull(),
 });
 
+// Capture moves a document from discovered to fetched (or scrape_failed); the reader agent's
+// session from fetched to processed, skipped (with the reason) or failed.
 export const documentStatuses = [
   "discovered",
   "fetched",
-  // Claimed by a backlog run: triage and extraction go through the Message Batches API.
-  "queued",
   "scrape_failed",
   "processing",
   "processed",
@@ -53,13 +53,6 @@ export const documentStatuses = [
 ] as const;
 
 export type DocumentStatus = (typeof documentStatuses)[number];
-
-export interface DocumentTriage {
-  newsworthy: boolean;
-  reason: string;
-  family: string;
-  impact: "low" | "medium" | "high" | "critical";
-}
 
 export const document = sqliteTable(
   "document",
@@ -88,8 +81,6 @@ export const document = sqliteTable(
       .default(now)
       .notNull(),
     fetchedAt: integer("fetched_at", { mode: "timestamp_ms" }),
-    // Triage output: newsworthiness, family and impact hint.
-    triage: text("triage", { mode: "json" }).$type<DocumentTriage>(),
     processedAt: integer("processed_at", { mode: "timestamp_ms" }),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .default(now)
@@ -99,8 +90,6 @@ export const document = sqliteTable(
   (table) => [
     index("document_source_idx").on(table.sourceId, table.discoveredAt),
     index("document_status_idx").on(table.status, table.discoveredAt),
-    // Replication into ledger versions walks changes in this order (apps/pipeline/src/ingest/replicate.ts).
-    index("document_updated_idx").on(table.updatedAt, table.id),
   ]
 );
 

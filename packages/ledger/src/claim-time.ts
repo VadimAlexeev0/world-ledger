@@ -1,6 +1,4 @@
-import type { timePrecisions } from "@world-ledger/db/schema/ledger";
-
-type TimePrecision = (typeof timePrecisions)[number];
+import type { TimePrecision } from "./vocabulary";
 
 export interface ClaimTime {
   timeStart: Date | null;

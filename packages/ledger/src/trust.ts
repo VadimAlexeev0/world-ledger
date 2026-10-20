@@ -1,9 +1,11 @@
-import type { TrustLabel } from "@world-ledger/db/schema/ledger";
 import { z } from "zod";
 
 import { nameKey } from "./keys";
+import type { RelationStance, TrustLabel } from "./vocabulary";
 
-export const TRUST_RULES_VERSION = "rules-4";
+// rules-5 (owner, 20 Oct 2026): rules-4 unchanged, plus one_bloc for claims about the world whose
+// independent support all comes from one bloc, and relation labels derived from their claims.
+export const TRUST_RULES_VERSION = "rules-5";
 
 export const corroborationValues = [
   "none",
@@ -135,6 +137,49 @@ const isStrongEvidence = (d: Dimensions): boolean =>
 const isUndisputed = (d: Dimensions): boolean =>
   d.contestation === "none" || d.contestation === "minor";
 
+const isDoubtful = (d: Dimensions): boolean =>
+  (d.incentive_alignment === "self_serving" &&
+    d.independent_corroboration !== "cross_bloc" &&
+    d.plausibility === "low") ||
+  d.contradicted_against_interest;
+
+const isContested = (d: Dimensions): boolean =>
+  d.contestation === "material" || d.contestation === "high";
+
+// That a party said or did something is never more than corroborated: the record of its own
+// statement is not independent confirmation (owner's call, rules-4).
+const isConfirmed = (d: Dimensions): boolean =>
+  !d.self_attested &&
+  d.independent_corroboration === "cross_bloc" &&
+  isStrongEvidence(d) &&
+  isUndisputed(d) &&
+  d.specificity === "high" &&
+  d.plausibility !== "low";
+
+// A statement against interest from a party able to know is a signal on its own.
+const isCredibleAdmission = (d: Dimensions): boolean =>
+  d.incentive_alignment === "against_interest" &&
+  (isStrongEvidence(d) || d.evidence_proximity === "official") &&
+  d.plausibility !== "low";
+
+// What independent support makes of a claim that is neither doubtful, contested nor confirmed.
+const supportedLabel = (d: Dimensions): TrustLabel => {
+  const admission = isCredibleAdmission(d);
+  if (d.independent_corroboration === "none") {
+    return admission ? "corroborated" : "unverified";
+  }
+  // Support from one camp only is shown as such (owner, 20 Oct 2026). Whether a party said or did
+  // something is checkable by any reporter, so a self-attested claim is exempt.
+  if (
+    d.independent_corroboration === "single_bloc" &&
+    !d.self_attested &&
+    !admission
+  ) {
+    return "one_bloc";
+  }
+  return "corroborated";
+};
+
 // Pure and versioned. Order matters: the most informative label wins. A party's own statement
 // or act is primary evidence that it happened, whatever the party gains from it.
 export const deriveTrustLabel = (judged: Dimensions): TrustLabel => {
@@ -148,71 +193,66 @@ export const deriveTrustLabel = (judged: Dimensions): TrustLabel => {
   if (d.provenance_health === "broken") {
     return "unverified";
   }
-  const selfServingAndImplausible =
-    d.incentive_alignment === "self_serving" &&
-    d.independent_corroboration !== "cross_bloc" &&
-    d.plausibility === "low";
-  if (selfServingAndImplausible || d.contradicted_against_interest) {
+  if (isDoubtful(d)) {
     return "doubtful";
   }
-  if (d.contestation === "material" || d.contestation === "high") {
+  if (isContested(d)) {
     return "contested";
   }
-  // That a party said or did something is never more than corroborated: the record of its
-  // own statement is not independent confirmation (owner's call, rules-4).
-  if (
-    !d.self_attested &&
-    d.independent_corroboration === "cross_bloc" &&
-    isStrongEvidence(d) &&
-    isUndisputed(d) &&
-    d.specificity === "high" &&
-    d.plausibility !== "low"
-  ) {
+  if (isConfirmed(d)) {
     return "confirmed";
   }
-  if (d.independent_corroboration === "none") {
-    // A statement against interest from a party able to know is a signal on its own.
-    const credibleAdmission =
-      d.incentive_alignment === "against_interest" &&
-      (isStrongEvidence(d) || d.evidence_proximity === "official") &&
-      d.plausibility !== "low";
-    return credibleAdmission ? "corroborated" : "unverified";
-  }
-  return "corroborated";
+  return supportedLabel(d);
 };
 
-export interface ThesisEvidence {
-  relation: "supports" | "challenges" | "contextualizes";
+export interface RelationEvidence {
+  stance: RelationStance;
   label: TrustLabel | null;
 }
 
-const SUPPORTIVE_LABELS: ReadonlySet<TrustLabel | null> = new Set([
+const LABEL_RANK: Record<TrustLabel, number> = {
+  confirmed: 5,
+  corroborated: 4,
+  one_bloc: 3,
+  contested: 2,
+  unverified: 1,
+  doubtful: 0,
+};
+
+const ESTABLISHED: ReadonlySet<TrustLabel | null> = new Set([
   "confirmed",
   "corroborated",
 ]);
 
-// A thesis label summarizes its linked claims: strong support without strong challenge.
-export const deriveThesisLabel = (evidence: ThesisEvidence[]): TrustLabel => {
-  const strongSupport = evidence.filter(
-    (e) => e.relation === "supports" && SUPPORTIVE_LABELS.has(e.label)
-  ).length;
-  const strongChallenge = evidence.filter(
-    (e) => e.relation === "challenges" && SUPPORTIVE_LABELS.has(e.label)
-  ).length;
-  const confirmedSupport = evidence.some(
-    (e) => e.relation === "supports" && e.label === "confirmed"
+/**
+ * A relation's label follows from the claims that back or dispute it (owner, 20 Oct 2026):
+ * established backing with no established dispute holds; established claims on both sides
+ * contest it; an established dispute outweighs weaker backing; otherwise it is as strong as its
+ * best backing. Deleted claims are left out by the caller; hidden ones still count.
+ */
+export const deriveRelationLabel = (
+  evidence: RelationEvidence[]
+): TrustLabel => {
+  const backing = evidence.filter((e) => e.stance === "backs");
+  const establishedBacking = backing.some((e) => ESTABLISHED.has(e.label));
+  const establishedDispute = evidence.some(
+    (e) => e.stance === "disputes" && ESTABLISHED.has(e.label)
   );
-  if (strongSupport > 0 && strongChallenge > 0) {
+  if (establishedBacking && establishedDispute) {
     return "contested";
   }
-  if (strongChallenge > 0) {
+  if (establishedDispute) {
     return "doubtful";
   }
-  if (confirmedSupport && strongSupport >= 2) {
-    return "confirmed";
+  const labels = backing.flatMap((e) => (e.label ? [e.label] : []));
+  if (labels.length === 0) {
+    return "unverified";
   }
-  if (strongSupport > 0) {
-    return "corroborated";
+  let best: TrustLabel = "doubtful";
+  for (const label of labels) {
+    if (LABEL_RANK[label] > LABEL_RANK[best]) {
+      best = label;
+    }
   }
-  return "unverified";
+  return best;
 };

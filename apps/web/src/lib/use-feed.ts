@@ -10,17 +10,6 @@ const BACKOFF_MAX_MS = 30_000;
 const HTTP = /^http/u;
 const TRAILING_SLASH = /\/$/u;
 
-const STREAM_PATH = ["ledger", "stream"];
-
-const isStreamKey = (key: readonly unknown[]): boolean => {
-  const [path] = key;
-  return (
-    Array.isArray(path) &&
-    path[0] === STREAM_PATH[0] &&
-    path[1] === STREAM_PATH[1]
-  );
-};
-
 type Listener = () => void;
 
 const changeListeners = new Set<Listener>();
@@ -73,7 +62,7 @@ const isChanged = (data: unknown): boolean => {
 
 /**
  * Holds one WebSocket to the server's /feed for the signed-in session.
- * Every ping marks ledger reads stale: open pages refetch, the stream decides for itself.
+ * Every ping marks the reader's views stale, so open pages refetch.
  */
 export const useFeed = (): void => {
   const queryClient = useQueryClient();
@@ -87,14 +76,7 @@ export const useFeed = (): void => {
     let stopped = false;
 
     const notify = () => {
-      queryClient.invalidateQueries({
-        queryKey: orpc.ledger.key(),
-        predicate: (query) => !isStreamKey(query.queryKey),
-      });
-      queryClient.invalidateQueries({
-        queryKey: orpc.ledger.stream.key(),
-        refetchType: "none",
-      });
+      queryClient.invalidateQueries({ queryKey: orpc.reader.key() });
       for (const listener of changeListeners) {
         listener();
       }

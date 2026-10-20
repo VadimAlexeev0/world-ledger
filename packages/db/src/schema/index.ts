@@ -2,5 +2,4 @@
 export * from "./app";
 export * from "./auth";
 export * from "./ingest";
-export * from "./eval";
 export * from "./ledger";

@@ -1,35 +1,8 @@
-import { router, Tabs } from "expo-router";
+import { Tabs } from "expo-router";
 import { useThemeColor } from "heroui-native";
-import { Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 
-import { Kicker, serifFamily } from "@/components/type";
-
-const SearchButton = () => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel="Search"
-    hitSlop={8}
-    onPress={() => router.push("/search")}
-    className="px-4 py-2 active:opacity-60"
-  >
-    <Kicker className="text-foreground">Search</Kicker>
-  </Pressable>
-);
-
-const GuideButton = () => (
-  <Pressable
-    accessibilityRole="button"
-    accessibilityLabel="How to read World Ledger"
-    hitSlop={8}
-    onPress={() => router.push("/method")}
-    className="px-4 py-2 active:opacity-60"
-  >
-    <Kicker className="text-foreground">Guide</Kicker>
-  </Pressable>
-);
-
-const renderSearch = () => <SearchButton />;
-const renderGuide = () => <GuideButton />;
+import { serifFamily } from "@/components/type";
 
 const TabLayout = () => {
   const foreground = useThemeColor("foreground");
@@ -44,7 +17,6 @@ const TabLayout = () => {
         headerShadowVisible: false,
         headerTintColor: foreground,
         headerTitleStyle: { fontFamily: serifFamily, color: foreground },
-        headerRight: renderSearch,
         tabBarActiveTintColor: foreground,
         tabBarInactiveTintColor: muted,
         // Typographic tabs, no icon font.
@@ -65,19 +37,8 @@ const TabLayout = () => {
         sceneStyle: { backgroundColor: background },
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{ title: "Stream", headerLeft: renderGuide }}
-      />
-      <Tabs.Screen name="theses" options={{ title: "Theses" }} />
-      <Tabs.Screen name="topics" options={{ title: "Topics" }} />
-      <Tabs.Screen
-        name="account"
-        options={{
-          title: "Account",
-          headerRight: undefined,
-        }}
-      />
+      <Tabs.Screen name="index" options={{ title: "Today" }} />
+      <Tabs.Screen name="account" options={{ title: "Account" }} />
     </Tabs>
   );
 };

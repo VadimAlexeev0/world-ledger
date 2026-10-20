@@ -1,9 +1,8 @@
 import { formatQuantity } from "@world-ledger/reader/ledger";
 import type { TileContent } from "@world-ledger/reader/tiles";
 import type { ClaimView } from "@world-ledger/reader/views";
+import { blocName } from "@world-ledger/reader/vocabulary";
 import { cn } from "@world-ledger/ui/lib/utils";
-
-import { blocName } from "@/lib/labels";
 
 import { Avatar } from "../avatar";
 import { reader } from "../data";
