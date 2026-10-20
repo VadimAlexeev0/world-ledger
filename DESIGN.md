@@ -4,7 +4,7 @@ The design system for every reader surface, on web and native: what it looks lik
 
 Each rule carries its reason. Where the owner set a rule, the quote is given, because the quote is the test: a new element passes when it would not draw the same remark.
 
-The preview at `/next` is the reference implementation. File paths name where each part lives today.
+The reader at `/` is the reference implementation; it replaced the `/next` preview, whose addresses now redirect. File paths name where each part lives today, under `apps/web/src/reader` unless they say otherwise.
 
 ---
 
@@ -26,7 +26,7 @@ The preview at `/next` is the reference implementation. File paths name where ea
 
 ## 2. Foundations
 
-Tokens live in `apps/web/src/reader/reader.css`, scoped to `.reader`. Components use tokens and the type utilities; never raw colours, sizes or ad-hoc values, except the documented constants in §6.
+Token values live in `packages/ui/src/tokens` as TypeScript, so web and native read one source. `tokens.css` is generated from them (`pnpm --filter @world-ledger/ui tokens`), and a test fails while the two disagree or while any text colour falls under 4.5:1 on any surface. Component styles live in `reader.css`, scoped to `.reader`. Components use tokens and the type utilities; never raw colours, sizes or ad-hoc values, except the documented constants in §6.
 
 ### 2.1 Colour
 
@@ -216,13 +216,13 @@ Rules:
 
 ### 4.2 Peek
 
-A peek is a preview in place (`peek.tsx`, `peek-content.tsx`).
+A peek is a preview in place (`peek/peek.tsx`; anatomy by kind in `peek/content.tsx` and `peek/record-peeks.tsx`). Its record loads from the server when the pointer reaches the trigger, so it is usually there when the card opens.
 
 - **Opens** on pointer rest (320ms), on keyboard focus, or at once when warm (within 500ms of another). Closes 140ms after the pointer leaves both trigger and card.
 - **Placement:**
   - 360px wide, aligned so its text lines up with the trigger;
   - below the trigger by preference, else above, on whichever side has room;
-  - a card taller than its side scrolls inside rather than covering the trigger;
+  - a card taller than its side fades out at its foot rather than covering the trigger; it never scrolls, since the keyboard, which stays on the trigger, could not scroll it, and the full record is one click away;
   - scrolling the page closes it.
 - **Anatomy:**
   - eyebrow (kind or context);
@@ -248,12 +248,13 @@ A peek is a preview in place (`peek.tsx`, `peek-content.tsx`).
 
 ### 4.3 Sheet
 
-A sheet is a block in full (`sheet.tsx`).
+A sheet is a block in full (`sheets/sheet.tsx`, with one module per block kind in `sheets/`).
 
 - **Behaviour:**
   - a native modal `<dialog>`, so focus is trapped and Escape works;
   - up to 56rem wide and 88% of the viewport tall, scrolling inside;
-  - closes with ×, Escape or a backdrop click.
+  - closes with ×, Escape or a backdrop click;
+  - addressable (`?open=<block>`) on story, entity and topic pages, so it survives reload and can be shared.
 - **Anatomy:**
   - eyebrow: the story's title;
   - title: the block's caption;
@@ -261,16 +262,16 @@ A sheet is a block in full (`sheet.tsx`).
   - the visual at full size, if any;
   - rows on the two-column grid;
   - the glyph key.
-- **To build:**
-  - a sheet is addressable (`?open=<block>`), so it survives reload and can be shared;
-  - on phones it is a full-height card with a grabber.
+- **To build:** on phones it is a full-height card with a grabber.
 
 ### 4.4 Other interactions
 
-- **Search palette** (`shell.tsx`):
+- **Search palette** (`shell/palette.tsx`):
   - ⌘K or the search pill opens it at once;
   - one field, results with kind icons, arrow keys and Enter;
-  - empty state: suggestions; no results: one plain sentence.
+  - results come from the server's full-text index, five per kind, then a last row to all results;
+  - empty state: the day's top stories; no results: one plain sentence;
+  - on a phone each result's subtitle goes under its title.
 - **Back link** (`BackLink`): one step back along the session trail, named for where it leads. It replaces a breadcrumb.
 - **Keyboard:**
   - Tab follows reading order;
@@ -290,7 +291,7 @@ A sheet is a block in full (`sheet.tsx`).
 | Reading parts | Label column + 42.5rem content (1 : 2.6), label sticky | Same | Label above content |
 | Home | Lead text beside a 2-column cover; four cards, 2 across; more stories in 2 columns; latest (2 parts) beside coming up (1 part) | Same cards; coming up below latest | One column |
 
-The packer (`packages/reader/src/tiles.ts`) takes the column count, so the same tiles pack for 4 or 2 columns with no holes.
+Tiles come from blocks in `packages/reader/src/tiles.ts`; the packer (`packages/reader/src/pack.ts`) takes the column count, so the same tiles pack for 4 or 2 columns with no holes.
 
 ### 5.2 Screens
 
@@ -307,16 +308,18 @@ The full scope; status is tracked in the plan's §3.13.
   - face, name, Wikidata line, type, Wikidata and graph links;
   - tiles: relations network, in the news, track record, timeline;
   - parts: profile, relations as sentences, appearances.
-- **Topic** (to build):
-  - title, arc summary and status;
-  - tiles: the topic's stories on one timeline, topic figures over time, key actors' network, who's reporting;
-  - parts: stories (cards), recent moments.
+- **Topic:**
+  - title, arc summary and status (developing while any story is; else settled);
+  - tiles: the arc (the topic's stories on one time axis, drawn from two stories up), topic figures over time (merged by measure and party, at most three series a chart), key actors' network (only when relations join them), who's reporting;
+  - parts: stories (cards, developing first, settled ones folded), recent moments.
 - **Graph:**
   - full-bleed web; a glass side panel with the centre's face and line;
   - reach (1–3 steps) and standing filters;
-  - relations as sentences, each a way to recentre.
-  - To build: relation-type filter, a time scrubber, focusing on a relation without leaving the page.
-- **Search results** (to build): the palette covers lookup. A full results page (`/next/search?q=`) groups stories, people and places, events and claims, with the same rows as sheets.
+  - relations as sentences, each a way to recentre;
+  - a relation-type filter (chips with counts) and a time scrubber (the relations in force on one date; undated ones stay);
+  - focusing a relation without leaving the page: its line lights, the rest steps back with every name still readable, and the panel shows its backing claims;
+  - each relation's name on the web peeks its claims.
+- **Search results** (`/search?q=`): stories, people and places, events and claims in groups, the best 25 of each with its total, in the same rows as sheets. The address follows the field as you type.
 - **Method** (to build): how verification works (the four standings, how labels are derived, blocs and regions, what track records mean), using the same parts and live examples.
 - **Owner console** (to build): sources, cost and models, audit runs, and the proposal queue. Built from the same rows, tiles and sheets; nothing looks "admin".
 - **Sign-in:** one centred column, using the same type and pill buttons.
@@ -328,21 +331,27 @@ The shared parts. Build new screens from these; extend these instead of writing 
 
 | Part | File | Spec |
 | --- | --- | --- |
-| `ReaderShell`, nav bar | `shell.tsx` | 48px glass bar with hairline; wordmark, Today, Graph, search pill, theme |
+| `ReaderShell`, nav bar | `shell/shell.tsx` | 48px glass bar with hairline; wordmark, Today, Graph, search pill, theme |
 | `TileFrame`, `TileBody`, `TileTitle`, `Notch` | `tiles/frame.tsx` | Tile surface, padded column with title and footer, press mark |
 | `GlanceGrid`, `StillTile`, `TileContentView` | `tiles/tile.tsx` | Packs and draws tiles; a tile as a still card cover |
 | Tile kinds | `tiles/*.tsx` | One renderer per kind, a layout per size (below) |
 | `Rows`, `Row` | `detail.tsx` | Hairline-divided rows on a lead + content grid |
 | `Eyebrow`, `MetaLine`, `ClaimMeta`, `StandingMark`, `QuoteLine`, `StandingKey` | `detail.tsx` | The detail vocabulary |
 | `Prose`, `Statements`, `SentenceMark` | `prose.tsx` | Sentences with links and marks |
-| `PeekProvider`, `RefLink`, `usePeekTrigger` | `peek.tsx` | Peek behaviour; a link that peeks |
-| `PeekContent` | `peek-content.tsx` | Peek anatomy by kind |
-| `BlockSheet` | `sheet.tsx` | Sheet behaviour and detail by block |
-| `LeadStory`, `StoryCardView`, `MoreStories`, `Feed`, `ComingUp` | `cards.tsx` | Home parts |
+| `PeekProvider`, `usePeekTrigger` | `peek/peek.tsx` | Peek behaviour |
+| `RefLink`, `linkProps` | `peek/ref-link.tsx` | A link that peeks; where each kind of record lives |
+| `PeekContent` | `peek/content.tsx`, `peek/record-peeks.tsx`, `peek/parts.tsx` | Peek anatomy by kind |
+| `BlockSheet` | `sheets/sheet.tsx`, `sheets/<kind>.tsx` | Sheet behaviour; detail by block, one module per kind |
+| `LeadStory`, `StoryCardView`, `MoreStories` | `home/cards.tsx` | Home cards |
+| `Feed`, `ComingUp` | `home/feed.tsx` | Moments and the calendar list (home and topic) |
+| `Fold`, `Part` | `fold.tsx` | A labelled reading part; folded content |
+| `ViewState`, `Loading`, `ErrorState`, `NotFoundState`, `EmptyLine` | `states.tsx` | Loading, empty, error and not-found for every view |
+| `useHomeView` and the other view hooks | `data/views.ts` | One TanStack Query hook per oRPC view procedure |
+| Graph controls and panel | `pages/graph-filters.tsx`, `pages/graph-panel.tsx` | Reach, standing, relation type, time; the centre and its relations |
 | `EventEntry`, `ClaimLine` | `events.tsx` | Event sections |
 | `Network`, `PlacesMap`, `SeriesChart` | `tiles/network.tsx`, `tiles/map.tsx`, `tiles/series.tsx` | Visuals used by tiles, sheets and pages |
 | `Avatar` | `avatar.tsx` | Face or initials |
-| `BackLink`, palette | `shell.tsx` | Navigation |
+| `BackLink`, `Palette` | `shell/shell.tsx`, `shell/palette.tsx` | Navigation |
 
 **Tile kinds by size.** Each size has a designed layout, not a scaled one.
 
@@ -357,6 +366,9 @@ The shared parts. Build new screens from these; extend these instead of writing 
 | Map | — | Map, three labels | Map, all labels that fit | — |
 | Network | — | — | Faces and lines | Faces and lines, wide |
 | Coverage | Count and regions | Region bars | Region bars with outlets | — |
+| Arc (topic) | — | — | — | Stories as bars on one time axis, three (W) or seven (XL) |
+| In the news (entity) | — | Three stories, each with role and time | Up to six | Three, wide |
+| Track record (entity) | — | Count, standing bar and the standings spelled out | — | The same, with what the count means |
 
 Card covers use quieter variants. A dispute shows its question large with the sides as chips; a timeline shows three one-line steps.
 
@@ -368,7 +380,7 @@ Card covers use quieter variants. A dispute shows its question large with the si
   - an auditor proposal shows as a diff row: before struck, after in ink, accept or reject;
   - a new relation type shows as a neutral "Flagged" chip.
 - **Skeletons and empty states** (§8).
-- **Relation peek; topic tiles; the time scrubber; the phone bottom sheet; the native tab bar.**
+- **The phone bottom sheet (peeks and sheets); the native tab bar.**
 
 ## 7. Data visualisation
 
@@ -482,10 +494,10 @@ D1 records ──► packages/reader (assembler, pure) ──► views (typed, p
 
 Adding a tile kind means adding all of these:
 
-1. **The block schema** in `contract.ts` (with `size`), its view in `views.ts` and its assembly in `ledger.ts`.
+1. **The block schema** in `contract.ts` (with `size`), its view in `views/blocks.ts` and its assembly in `assemble/blocks.ts` (or the page's assembler).
 2. **Its tile entry** in `tiles.ts`: allowed sizes in order, how content changes the preferred size, and any splitting into several tiles.
 3. **A renderer per allowed size** in `apps/web/src/reader/tiles/<kind>.tsx`, plus its native twin.
-4. **Its sheet detail** in `sheet.tsx`, built from rows.
+4. **Its sheet detail** in `apps/web/src/reader/sheets/<kind>.tsx`, built from rows.
 5. **Fixtures** that exercise every size, and packer tests on both grids.
 6. **QA plan entries** for each size, at rest, hovered and opened, in light and dark (§12).
 
