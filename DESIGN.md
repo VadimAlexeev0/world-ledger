@@ -150,18 +150,19 @@ What the reader sees about how sure a statement is: the product's core promise, 
 
 **Standings and glyphs** (`marks.tsx`). Shapes work without colour:
 
-| Standing             | Glyph    | Meaning                    |
-| -------------------- | -------- | -------------------------- |
-| Established          | ● solid  | Independent sources agree  |
-| Disputed             | ◐ half   | Credible accounts conflict |
-| Not yet corroborated | ○ hollow | One origin so far          |
-| Doubtful             | ⊘ struck | Evidence weighs against it |
+| Standing | Glyph | Meaning |
+| --- | --- | --- |
+| Established | ● solid | Independent sources in more than one bloc agree, or a party admits something against its interest |
+| Within one bloc | ◉ ringed | Independent sources agree, all in one bloc (rules-5, owner 20 Oct) |
+| Disputed | ◐ half | Credible accounts conflict |
+| Not yet corroborated | ○ hollow | One origin so far |
+| Doubtful | ⊘ struck | Evidence weighs against it |
 
 **How loud, by place:**
 
 | Place | Shows |
 | --- | --- |
-| Prose (standfirst, statements, profile) | Disputed, uncorroborated and doubtful sentences end with their glyph. An established sentence shows a quiet dot only while pointed at. |
+| Prose (standfirst, statements, profile) | Within-one-bloc, disputed, uncorroborated and doubtful sentences end with their glyph. An established sentence shows a quiet dot only while pointed at. |
 | Glance (tiles, timelines, cards, feed) | Only disputed and doubtful. Most fresh news is not yet corroborated, so flagging it would flag everything. |
 | Detail rows (peeks, sheets) | The glyph always. The word for disputed and doubtful, or where nothing else follows the glyph (`MetaLine`). |
 | Peek title for a sentence | The word, always: it's what the peek is about. |
