@@ -1,6 +1,7 @@
 import type { ModelProfile } from "@world-ledger/db/schema/app";
+import { document } from "@world-ledger/db/schema/ingest";
 import { llmCall } from "@world-ledger/db/schema/ledger";
-import { and, eq, gte, like, sql } from "drizzle-orm";
+import { and, eq, gte, like, ne, sql } from "drizzle-orm";
 
 import { openRouterKey } from "../openrouter";
 import type { Services } from "../services";
@@ -44,10 +45,10 @@ const FREE_MODEL = "%:free";
 const HOURS_PER_DAY = 24;
 const FREE_HOURLY_SHARE = 0.8;
 const FREE_RESERVE = 100;
-// Requests one started document costs by the time it is done: triage for every one, then for the
-// four in five admitted, extraction, resolution and placement with their search rounds, gating,
-// narration and assessment (canary live, Oct 2026: about 16, and 9 more while theses run).
-const REQUESTS_PER_DOCUMENT = 18;
+// Requests a document costs once triage admits it: extraction, resolution and placement with their
+// search rounds, gating, narration and assessment (canary live, Oct 2026: about 21, and about 12
+// more while theses run). Triage turns away about half, at a request each.
+const REQUESTS_PER_ADMITTED = 22;
 const QUOTA_TTL_MS = 60_000;
 
 const usesFreeModel = ({ all, stages = {} }: ModelProfile) =>
@@ -91,18 +92,20 @@ const freeRequestsLastHour = async ({ db }: Services): Promise<number> => {
   return row?.requests ?? 0;
 };
 
-/** Documents this version started in the last hour, each counted once by its triage. */
-const startedLastHour = async ({ db }: Services): Promise<number> => {
+/** Documents this version admitted in the last hour: triaged, and not turned away. */
+const admittedLastHour = async ({ db }: Services): Promise<number> => {
   const [row] = await db
-    .select({ started: sql<number>`count(distinct ${llmCall.refId})` })
+    .select({ admitted: sql<number>`count(distinct ${llmCall.refId})` })
     .from(llmCall)
+    .innerJoin(document, eq(document.id, llmCall.refId))
     .where(
       and(
         eq(llmCall.stage, "triage"),
-        gte(llmCall.createdAt, new Date(Date.now() - HOUR_MS))
+        gte(llmCall.createdAt, new Date(Date.now() - HOUR_MS)),
+        ne(document.status, "skipped")
       )
     );
-  return row?.started ?? 0;
+  return row?.admitted ?? 0;
 };
 
 /**
@@ -125,20 +128,20 @@ export const documentAllowance = async (
   if (!usesFreeModel(await services.models())) {
     return Number.POSITIVE_INFINITY;
   }
-  const [day, sent, started] = await Promise.all([
+  const [day, sent, admitted] = await Promise.all([
     freeQuota(services.env),
     freeRequestsLastHour(services),
-    startedLastHour(services),
+    admittedLastHour(services),
   ]);
   if (!day) {
     return 0;
   }
   // A document sends most of its requests after the next sweep looks, so the hour holds the
-  // larger of what was sent and what the documents started in it will cost.
-  const hour = Math.max(sent, started * REQUESTS_PER_DOCUMENT);
+  // larger of what was sent and what the documents admitted in it will cost.
+  const hour = Math.max(sent, admitted * REQUESTS_PER_ADMITTED);
   const room = Math.min(
     (day.limit / HOURS_PER_DAY) * FREE_HOURLY_SHARE - hour,
     day.remaining - FREE_RESERVE
   );
-  return Math.max(0, Math.floor(room / REQUESTS_PER_DOCUMENT));
+  return Math.max(0, Math.floor(room / REQUESTS_PER_ADMITTED));
 };
