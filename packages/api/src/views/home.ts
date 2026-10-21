@@ -1,16 +1,16 @@
 import type { Database } from "@world-ledger/db";
 import { feedEntry, story } from "@world-ledger/db/schema/ledger";
 import type { HomeView } from "@world-ledger/reader/views/story";
-import { and, desc, eq, gt, gte, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 
 import { updateRecord } from "./rows";
 import { inList, readerOf, viewState } from "./state";
 import type { ViewState } from "./state";
 import { loadStoriesToDraw } from "./story";
 
-// Home ranks the stories that moved most recently. Until the projections land (story_card,
-// ARCHITECTURE.md §7), cards are assembled from the stories' records on each read, so the number
-// of stories considered is bounded.
+// Home ranks the stories that moved most recently, written up or still on their working titles.
+// Until the projections land (story_card, ARCHITECTURE.md §7), cards are assembled from the
+// stories' records on each read, so the number of stories considered is bounded.
 const HOME_STORIES = 40;
 // The feed reads three days back; the assembler groups and trims what comes.
 const FEED_WINDOW_MS = 72 * 3_600_000;
@@ -46,13 +46,7 @@ export const loadHomeView = async (
   const recent = await db
     .select({ id: story.id })
     .from(story)
-    .where(
-      and(
-        gt(story.revision, 0),
-        eq(story.visibility, "visible"),
-        isNull(story.mergedInto)
-      )
-    )
+    .where(and(eq(story.visibility, "visible"), isNull(story.mergedInto)))
     .orderBy(desc(sql`coalesce(${story.lastMaterialAt}, ${story.updatedAt})`))
     .limit(HOME_STORIES);
   const feedClaims = await loadFeed(state);

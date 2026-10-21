@@ -5,6 +5,7 @@ import type { TopicView } from "../views/topic";
 import { storyClaims } from "./blocks";
 import { entityChip, sentenceView } from "./claims";
 import { feedOf } from "./home";
+import { storyTitle } from "./ledger-index";
 import type { LedgerIndex } from "./ledger-index";
 import { relationViews } from "./relations";
 import { mergeSeries } from "./series";
@@ -29,20 +30,22 @@ export const arcOf = (
 ): BlockOf<"arc">["stories"] =>
   storyIds
     .flatMap((id) => {
-      const story = ix.stories.get(id);
+      const title = storyTitle(ix, id);
+      const status =
+        ix.stories.get(id)?.status ?? ix.storyRecords.get(id)?.status;
       const times = (ix.eventsByStory.get(id) ?? [])
         .filter((e) => !(e.background || e.scheduled))
         .map((e) => e.timeStart);
-      if (!story || times.length === 0) {
+      if (!(title && status) || times.length === 0) {
         return [];
       }
       return [
         {
           id,
-          title: story.title,
+          title,
           start: Math.min(...times),
           end: Math.max(...times),
-          status: story.status,
+          status,
           events: times.length,
         },
       ];
@@ -111,15 +114,16 @@ export const topicView = (ix: LedgerIndex, id: string): TopicView | null => {
     return null;
   }
   const storyIds = [...ix.storyRecords.values()]
-    .filter((s) => s.topicIds.includes(id) && ix.stories.has(s.id))
+    .filter((s) => s.topicIds.includes(id))
     .map((s) => s.id);
   const cards = storyIds
     .flatMap((sid) => {
-      const story = ix.stories.get(sid);
-      return story ? [storyCard(ix, story)] : [];
+      const card = storyCard(ix, sid);
+      return card ? [card] : [];
     })
     .toSorted((a, b) => b.weight - a.weight);
   const [newest] = latestFirst(cards);
+  const newestLead = latestFirst(cards).find((c) => c.lead)?.lead;
   const edition = ix.topicEditions.get(id);
   const series = mergeSeries(
     cards.flatMap((card) => ix.stories.get(card.id)?.blocks ?? []),
@@ -144,8 +148,9 @@ export const topicView = (ix: LedgerIndex, id: string): TopicView | null => {
     )
   );
   const inTopic = new Set(storyIds);
-  // The arc summary is its editor's; until there is one, the latest story's first line stands in.
-  let summary = newest ? [newest.lead] : [];
+  // The arc summary is its editor's; until there is one, the first line of the latest story with
+  // one stands in.
+  let summary = newestLead ? [newestLead] : [];
   if (edition) {
     summary = edition.summary.map((s) => sentenceView(ix, s));
   }

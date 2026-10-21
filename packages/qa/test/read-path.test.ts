@@ -6,7 +6,12 @@ import { loadStoryView } from "@world-ledger/api/views/story";
 import { loadTopicView } from "@world-ledger/api/views/topic";
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
-import { fixtureReader } from "@world-ledger/reader/fixtures/reader";
+import {
+  fixtureEditorial,
+  fixtureReader,
+  fixtureRecords,
+} from "@world-ledger/reader/fixtures/reader";
+import { createReader } from "@world-ledger/reader/reader";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { capturedAt, seedLedger } from "../src/seed-ledger.ts";
@@ -22,6 +27,12 @@ let local: LocalD1;
 beforeAll(async () => {
   local = await localD1();
   await seedLedger(local, 0);
+  // The Ledger writer keeps a search row per name and alias; the fixtures have no aliases, so one
+  // is added here, and every search below must still find Saudi Arabia once.
+  await local.d1
+    .prepare("insert into search (kind, id, text) values ('entity', ?, ?)")
+    .bind(SAUDI, "Kingdom of Saudi Arabia")
+    .run();
 }, 60_000);
 
 afterAll(async () => {
@@ -113,6 +124,9 @@ describe("search over FTS5", () => {
           group.kind
         ).toBe(true);
         expect(group.hits.length).toBe(Math.min(SEARCH_PER_GROUP, ids.size));
+        expect(new Set(group.hits.map((h) => h.ref.id)).size).toBe(
+          group.hits.length
+        );
         expect(group.total, `${group.kind} total`).toBe(ids.size);
       }
     }
@@ -123,5 +137,57 @@ describe("search over FTS5", () => {
       query: " * ",
       groups: [],
     });
+  });
+});
+
+describe("a story before its first edition, loaded from D1", () => {
+  // The Egypt story as the reader files it: its records and a working title, no edition yet.
+  const ID = "st_egypt_saudi";
+  const WORKING_TITLE = "Egypt offers to defend Saudi Arabia";
+  const expected = createReader(
+    {
+      ...fixtureRecords,
+      stories: fixtureRecords.stories.map((s) =>
+        s.id === ID
+          ? { ...s, title: WORKING_TITLE, edited: false, eventHeadlines: {} }
+          : s
+      ),
+    },
+    {
+      ...fixtureEditorial,
+      stories: fixtureEditorial.stories.filter((s) => s.id !== ID),
+    }
+  );
+  let unedited: LocalD1;
+
+  beforeAll(async () => {
+    unedited = await localD1();
+    await seedLedger(unedited, 0);
+    await unedited.d1.batch([
+      unedited.d1
+        .prepare(
+          "delete from edition where subject_kind = 'story' and subject_id = ?"
+        )
+        .bind(ID),
+      unedited.d1
+        .prepare("update story set revision = 0, title = ? where id = ?")
+        .bind(WORKING_TITLE, ID),
+    ]);
+  }, 60_000);
+
+  afterAll(async () => {
+    await unedited.dispose();
+  });
+
+  it("draws its page, its card on home and its peek as the assembler does", async () => {
+    expect(await loadStoryView(unedited.db, ID, capturedAt)).toEqual(
+      expected.story(ID)
+    );
+    expect(await loadHomeView(unedited.db, capturedAt)).toEqual(
+      expected.home()
+    );
+    expect(
+      await loadPeek(unedited.db, { type: "story", id: ID }, capturedAt)
+    ).toEqual(expected.peek({ type: "story", id: ID }));
   });
 });

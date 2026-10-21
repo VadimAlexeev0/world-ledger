@@ -5,7 +5,7 @@ import { searchKinds } from "../views/search";
 import type { SearchHit, SearchKind, SearchView } from "../views/search";
 import { headlineOf } from "./blocks";
 import { centralStanding, resolveRef } from "./claims";
-import { hasPage, storyTitle } from "./ledger-index";
+import { hasPage, storyIdsOf, storyTitle } from "./ledger-index";
 import type { LedgerIndex } from "./ledger-index";
 
 type Row = Omit<SearchHit, "ref">;
@@ -22,7 +22,9 @@ const storyRow = (ix: LedgerIndex, id: string): Row | null => {
     subtitle: topic ? `Story · ${topic.name}` : "Story",
     image: null,
     standing: null,
-    at: record?.lastMaterialAt ?? null,
+    when: record?.lastMaterialAt
+      ? { at: record.lastMaterialAt, precision: "day" }
+      : null,
   };
 };
 
@@ -39,7 +41,7 @@ const entityRow = (ix: LedgerIndex, id: string): Row | null => {
       entity.type.replaceAll("_", " "),
     image: entity.image?.url ?? null,
     standing: null,
-    at: null,
+    when: null,
   };
 };
 
@@ -54,7 +56,7 @@ const eventRow = (ix: LedgerIndex, id: string): Row | null => {
     subtitle: story,
     image: null,
     standing: centralStanding(ix.claimsByEvent.get(event.id) ?? []),
-    at: event.timeStart,
+    when: { at: event.timeStart, precision: event.timePrecision },
   };
 };
 
@@ -70,7 +72,10 @@ const claimRow = (ix: LedgerIndex, id: string): Row | null => {
     subtitle: story,
     image: null,
     standing: standingOf(claim.label),
-    at: claim.timeStart,
+    when:
+      claim.timeStart === null
+        ? null
+        : { at: claim.timeStart, precision: claim.timePrecision ?? "day" },
   };
 };
 
@@ -130,9 +135,9 @@ export const matchRecords = (ix: LedgerIndex, query: string): SearchMatch[] => {
   }
   const hit = (text: string) => matchesWords(text, words);
   return [
-    ...[...ix.stories.values()]
-      .filter((s) => hit(s.title))
-      .map((s) => ({ kind: "story" as const, id: s.id })),
+    ...storyIdsOf(ix)
+      .filter((id) => hit(storyTitle(ix, id) ?? ""))
+      .map((id) => ({ kind: "story" as const, id })),
     ...ix.records.entities
       .filter((e) => hit(e.name))
       .map((e) => ({ kind: "entity" as const, id: e.id })),

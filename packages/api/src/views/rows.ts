@@ -40,6 +40,7 @@ export const storyRecord = (
 ): StoryRecord => ({
   id: row.id,
   status: row.status,
+  significance: row.significance,
   lastMaterialAt: msOrNull(row.lastMaterialAt),
   edited: row.revision > 0,
   ...fromEdition,

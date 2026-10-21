@@ -1,5 +1,5 @@
 import { formatQuantity } from "../format";
-import type { UpdateRecord } from "../records";
+import type { EventRecord, UpdateRecord } from "../records";
 import { combineStandings, standingOf } from "../standing";
 import type {
   FeedGroup,
@@ -8,21 +8,23 @@ import type {
   StoryCard,
   UpcomingItem,
 } from "../views/story";
-import { chipOf, claimStanding } from "./claims";
-import { unique } from "./ledger-index";
+import { centralStanding, chipOf, claimStanding } from "./claims";
+import { hasPage, storyIdsOf, storyTitle, unique } from "./ledger-index";
 import type { LedgerIndex } from "./ledger-index";
-import { FEED_WINDOW_MS, storyCard } from "./stories";
+import { FEED_WINDOW_MS, hasNews, storyCard } from "./stories";
 
 const DAY_MS = 86_400_000;
+// "2026-10-27": the length of a day in an ISO timestamp.
+const ISO_DAY = 10;
 const TOP_STORIES = 5;
 export const FEED_ITEMS = 60;
 // Updates to one story within this span read as one moment in the feed.
 const FEED_MOMENT_MS = 6 * 3_600_000;
 
 export const feedItem = (ix: LedgerIndex, u: UpdateRecord): FeedItem | null => {
-  const story = ix.stories.get(u.storyId);
+  const title = hasPage(ix, u.storyId) ? storyTitle(ix, u.storyId) : null;
   const event = u.eventId ? ix.events.get(u.eventId) : undefined;
-  if (!story || event?.background || (u.eventId && !event)) {
+  if (!title || event?.background || (u.eventId && !event)) {
     return null;
   }
   const updateClaims = u.claimIds.flatMap((id) => {
@@ -41,8 +43,8 @@ export const feedItem = (ix: LedgerIndex, u: UpdateRecord): FeedItem | null => {
   return {
     id: u.id,
     at: u.at,
-    storyId: story.id,
-    storyTitle: story.title,
+    storyId: u.storyId,
+    storyTitle: title,
     eventId: event?.id ?? null,
     headline: u.headline,
     change: u.kind,
@@ -111,34 +113,86 @@ export const feedOf = (
       .slice(0, FEED_ITEMS)
   );
 
-/** Scheduled happenings from every story's "what's next", from yesterday on. */
-export const upcomingOf = (ix: LedgerIndex): UpcomingItem[] =>
-  [...ix.stories.values()]
-    .flatMap((story) =>
-      story.blocks.flatMap((b) =>
-        b.kind === "whats_next"
-          ? b.items.map((item) => ({
-              at: item.at,
-              precision: item.precision,
-              label: item.label,
-              standing: combineStandings(
-                item.cites.map((id) => claimStanding(ix, id))
-              ),
-              claimIds: item.cites,
-              storyId: story.id,
-              storyTitle: story.title,
-            }))
-          : []
-      )
+// The calendar is kept to the day, week or month; a date known only to its year is not listed.
+const CALENDAR_PRECISION: Partial<
+  Record<EventRecord["timePrecision"], UpcomingItem["precision"]>
+> = { minute: "day", hour: "day", day: "day", week: "week", month: "month" };
+
+/**
+ * A story without an edition has no "what's next" yet; its scheduled events stand in, headlined as
+ * filed and resting on their central claims.
+ */
+const scheduledOf = (ix: LedgerIndex, storyId: string): UpcomingItem[] =>
+  (ix.eventsByStory.get(storyId) ?? []).flatMap((event) => {
+    const precision = CALENDAR_PRECISION[event.timePrecision];
+    const title = storyTitle(ix, storyId);
+    if (!(event.scheduled && precision && title)) {
+      return [];
+    }
+    const central = (ix.claimsByEvent.get(event.id) ?? []).filter(
+      (c) => c.central
+    );
+    return [
+      {
+        at: new Date(event.timeStart).toISOString().slice(0, ISO_DAY),
+        precision,
+        label: event.headline,
+        standing: centralStanding(central),
+        claimIds: central.map((c) => c.id),
+        storyId,
+        storyTitle: title,
+      },
+    ];
+  });
+
+/** What the editors put in each story's "what's next". */
+const whatsNextOf = (ix: LedgerIndex): UpcomingItem[] =>
+  [...ix.stories.values()].flatMap((story) =>
+    story.blocks.flatMap((b) =>
+      b.kind === "whats_next"
+        ? b.items.map((item) => ({
+            at: item.at,
+            precision: item.precision,
+            label: item.label,
+            standing: combineStandings(
+              item.cites.map((id) => claimStanding(ix, id))
+            ),
+            claimIds: item.cites,
+            storyId: story.id,
+            storyTitle: story.title,
+          }))
+        : []
     )
+  );
+
+/**
+ * Scheduled happenings from yesterday on: every story's "what's next", and the scheduled events of
+ * stories not yet written up.
+ */
+export const upcomingOf = (ix: LedgerIndex): UpcomingItem[] =>
+  [
+    ...whatsNextOf(ix),
+    ...storyIdsOf(ix)
+      .filter((id) => !ix.stories.has(id))
+      .flatMap((id) => scheduledOf(ix, id)),
+  ]
     .filter((item) => Date.parse(item.at) >= ix.now - DAY_MS)
     .toSorted((a, b) => a.at.localeCompare(b.at));
 
-/** Every story the view holds, as cards, heaviest first. */
+/**
+ * Every story the view holds, as cards: those written up first, heaviest first. A story still on
+ * its working title follows them, so it never leads the day without a first line to lead with, and
+ * only once something has happened in it.
+ */
 export const rankedCards = (ix: LedgerIndex): StoryCard[] =>
-  [...ix.stories.values()]
-    .map((s) => storyCard(ix, s))
-    .toSorted((a, b) => b.weight - a.weight);
+  storyIdsOf(ix)
+    .flatMap((id) => {
+      const card = storyCard(ix, id);
+      return card && (card.edited || hasNews(ix, id)) ? [card] : [];
+    })
+    .toSorted(
+      (a, b) => Number(b.edited) - Number(a.edited) || b.weight - a.weight
+    );
 
 export const homeView = (ix: LedgerIndex): HomeView => {
   const cards = rankedCards(ix);

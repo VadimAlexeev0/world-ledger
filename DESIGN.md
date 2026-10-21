@@ -436,6 +436,11 @@ Card covers use quieter variants. A dispute shows its question large with the si
 - **Empty:** one plain sentence saying what will appear and when ("No scheduled events yet."), with no illustration.
 - **Error:** one sentence saying what failed, plus a retry pill. A failed peek says so inside the peek.
 - **Stale or offline:** a quiet line under the page meta, "Showing the ledger as of 10:42", with a reload link.
+- **Not written up** (a story before its first edition):
+  - its page shows the working title, one line saying it is not written up yet, the coverage tile, and its events and claims as filed; there is no standfirst, no chosen blocks and no checks part;
+  - its card has no picture or first line, and on home it follows the stories that are written up, and only once something has happened in it (background alone is not news);
+  - its scheduled events stand in for "what's next" in Coming up;
+  - its claims show as not yet corroborated until the editor judges them.
 - **Not found:** a title, a sentence and a way back.
 - **Hidden or deleted** (owner view): dimmed to 50%, with a "Hidden" chip and an undo.
 

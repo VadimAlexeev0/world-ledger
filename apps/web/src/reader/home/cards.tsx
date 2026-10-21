@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { StoryCard } from "@world-ledger/reader/views/story";
+import { cn } from "@world-ledger/ui/lib/utils";
 
 import { RefLink } from "../peek/ref-link";
 import { plainText } from "../plain";
@@ -10,7 +11,13 @@ import { StoryMeta, TopicLabel } from "./story-meta";
 /** The lead: the day's most significant story, its picture large beside it. */
 export const LeadStory = ({ card }: { card: StoryCard }) => (
   <section className="tablet:grid-cols-4 tablet:gap-4 grid gap-6">
-    <div className="tablet:col-span-2 tablet:py-6 tablet:pr-10 flex flex-col justify-center">
+    {/* Without a picture (no edition yet) the text takes three columns and still leads. */}
+    <div
+      className={cn(
+        "tablet:py-6 tablet:pr-10 flex flex-col justify-center",
+        card.cover ? "tablet:col-span-2" : "tablet:col-span-3"
+      )}
+    >
       <TopicLabel story={card} linked />
       <Link
         to="/stories/$id"
@@ -21,10 +28,12 @@ export const LeadStory = ({ card }: { card: StoryCard }) => (
           {card.title}
         </h2>
       </Link>
-      <Prose
-        sentences={[card.lead]}
-        className="rd-lede text-rd-ink-2 mt-5 text-pretty"
-      />
+      {card.lead && (
+        <Prose
+          sentences={[card.lead]}
+          className="rd-lede text-rd-ink-2 mt-5 text-pretty"
+        />
+      )}
       {card.latest && (
         <div className="border-rd-hair mt-8 border-t pt-5">
           <div className="rd-label text-rd-ink-3">Latest</div>
@@ -79,9 +88,11 @@ export const StoryCardView = ({ card }: { card: StoryCard }) => (
       <h3 className="rd-title-3 mt-2 text-balance group-hover:underline">
         {card.title}
       </h3>
-      <p className="rd-callout text-rd-ink-2 mt-2 line-clamp-2">
-        {plainText(card.lead)}
-      </p>
+      {card.lead && (
+        <p className="rd-callout text-rd-ink-2 mt-2 line-clamp-2">
+          {plainText(card.lead)}
+        </p>
+      )}
       <StoryMeta story={card} className="mt-3" />
     </div>
   </Link>

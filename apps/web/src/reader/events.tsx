@@ -47,7 +47,11 @@ export const EventEntry = ({ event }: { event: EventSection }) => {
   return (
     <article id={event.id} className="scroll-mt-20">
       <div className="rd-footnote text-rd-ink-3">
-        {joinParts([formatWhen(event.when, now), event.place])}
+        {joinParts([
+          formatWhen(event.when, now),
+          event.place,
+          event.scheduled ? "Scheduled" : null,
+        ])}
       </div>
       <h3 className="rd-title-3 mt-1">{event.headline}</h3>
       <ul className="mt-4 space-y-3">

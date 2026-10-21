@@ -12,8 +12,9 @@ import { loadStories } from "./load-stories";
 import { readerOf, viewState } from "./state";
 
 // Server search over the FTS5 `search` table (ARCHITECTURE.md §3): words, each a prefix, all
-// required, ranked by bm25 within each kind of record. The best few of each kind are loaded and
-// drawn as result rows by the assembler; the counts are of every match.
+// required, ranked by bm25 within each kind of record. A record can have several rows (an entity
+// has one per alias), so each counts once, at its best row. The best few of each kind are loaded
+// and drawn as result rows by the assembler; the counts are of every record that matched.
 
 const rowSchema = z.object({
   kind: z.string(),
@@ -37,9 +38,13 @@ export const loadSearchView = async (
   const rows = await db.all(sql`
     select kind, id, total from (
       select kind, id,
-        row_number() over (partition by kind order by rank) as n,
+        row_number() over (partition by kind order by best, id) as n,
         count(*) over (partition by kind) as total
-      from search where search match ${match}
+      from (
+        select kind, id, min(rank) as best
+        from search where search match ${match}
+        group by kind, id
+      )
     )
     where n <= ${perGroup}
     order by kind, n`);

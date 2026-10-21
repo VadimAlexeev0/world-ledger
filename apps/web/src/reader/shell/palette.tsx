@@ -45,7 +45,7 @@ const useSuggestions = (): SearchHit[] => {
     subtitle: card.topics[0]?.name ?? "Story",
     image: null,
     standing: null,
-    at: card.updatedAt,
+    when: { at: card.updatedAt, precision: "day" },
   }));
 };
 

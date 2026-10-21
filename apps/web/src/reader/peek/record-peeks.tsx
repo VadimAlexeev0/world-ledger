@@ -68,7 +68,7 @@ export const StoryPeek = ({ peek }: { peek: Of<"story"> }) => {
       <Head
         eyebrow={story.topics[0]?.name ?? "Story"}
         title={story.title}
-        sub={plainText(story.lead)}
+        sub={story.lead ? plainText(story.lead) : undefined}
       />
       {story.latest && (
         <PeekRows>

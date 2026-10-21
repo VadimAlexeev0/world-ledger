@@ -30,8 +30,7 @@ const TYPE_DELAY_MS = 250;
 
 const HitRow = ({ hit }: { hit: SearchHit }) => {
   const now = useNow();
-  const when =
-    hit.at === null ? null : formatWhen({ at: hit.at, precision: "day" }, now);
+  const when = hit.when === null ? null : formatWhen(hit.when, now);
   return (
     <Row
       lead={

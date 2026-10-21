@@ -1,7 +1,7 @@
 import { entityView } from "./assemble/entities";
 import { graphView } from "./assemble/graph";
 import { homeView } from "./assemble/home";
-import { indexLedger } from "./assemble/ledger-index";
+import { indexLedger, storyIdsOf } from "./assemble/ledger-index";
 import { peekOf } from "./assemble/peeks";
 import { matchRecords, searchView } from "./assemble/search";
 import { storyView } from "./assemble/stories";
@@ -41,7 +41,7 @@ export const createReader = (records: LedgerRecords, editorial: Editorial) => {
     /** Search over the records in memory, as the fixtures do. */
     search: (query: string, perGroup = SEARCH_PER_GROUP) =>
       searchView(ix, query, matchRecords(ix, query), perGroup),
-    storyIds: () => [...ix.stories.keys()],
+    storyIds: () => storyIdsOf(ix),
     entityIds: () => [...ix.entities.keys()],
     topicIds: () => [...ix.topics.keys()],
   };

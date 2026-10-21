@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { refSchema, standingSchema } from "./base";
+import { refSchema, standingSchema, whenSchema } from "./base";
 
 // What search finds, in the order the results page groups it.
 export const searchKinds = ["story", "entity", "event", "claim"] as const;
@@ -14,7 +14,8 @@ export const searchHitSchema = z.object({
   image: z.string().nullable(),
   // Claims and events show how they stand.
   standing: standingSchema.nullable(),
-  at: z.number().nullable(),
+  // When it happened or last moved, no finer than the record knows it.
+  when: whenSchema.nullable(),
 });
 export type SearchHit = z.infer<typeof searchHitSchema>;
 

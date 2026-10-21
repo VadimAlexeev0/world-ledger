@@ -37,6 +37,8 @@ export interface StoryRecord {
   // The editor's title once there is an edition; the working title before.
   title: string;
   status: StoryStatus;
+  // Weight among top stories, 1 (minor) to 5 (defining): the editor's, or the writer's default.
+  significance: number;
   topicIds: string[];
   lastMaterialAt: number | null;
   // Whether the editor has written its first edition: only then does the story have a page.

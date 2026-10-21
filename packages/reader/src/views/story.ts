@@ -18,13 +18,16 @@ import {
 import { blockViewSchema, nextItemSchema, tileSchema } from "./blocks";
 
 // A story as a peek shows it: what it is, its first line, its latest development, its coverage.
+// Before its first edition a story shows its working title, and has no first line.
 export const storyGistSchema = z.object({
   id: z.string(),
   title: z.string(),
+  // Whether the editor has written it up; until then its page shows its events and claims alone.
+  edited: z.boolean(),
   topics: z.array(topicChipSchema),
   status: z.enum(storyStatuses),
   updatedAt: z.number(),
-  lead: sentenceViewSchema,
+  lead: sentenceViewSchema.nullable(),
   latest: z
     .object({ eventId: z.string(), headline: z.string(), at: z.number() })
     .nullable(),
@@ -34,7 +37,7 @@ export type StoryGist = z.infer<typeof storyGistSchema>;
 
 // A story on a card: the gist, the tile drawn as its picture, and its weight among top stories.
 export const storyCardSchema = storyGistSchema.extend({
-  template: z.enum(templates),
+  template: z.enum(templates).nullable(),
   cover: tileSchema.nullable(),
   weight: z.number(),
 });

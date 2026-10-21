@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { fixtureReader } from "../fixtures/reader";
+import {
+  fixtureEditorial,
+  fixtureReader,
+  fixtureRecords,
+} from "../fixtures/reader";
 import { holesIn, packTiles } from "../src/pack";
+import { createReader } from "../src/reader";
 import type { Tile } from "../src/tiles";
 import { entityViewSchema, graphViewSchema } from "../src/views/entity";
 import { peekSchema } from "../src/views/peek";
@@ -169,5 +174,94 @@ describe("topic", () => {
 
   it("stands in the latest story's first line for a missing arc summary", () => {
     expect(fixtureReader.topic("tp_saudi_houthi")?.summary.length).toBe(1);
+  });
+});
+
+/** The fixtures with one story as the reader filed it: a working title, its records, no edition. */
+const withoutEdition = (id: string, workingTitle: string) =>
+  createReader(
+    {
+      ...fixtureRecords,
+      stories: fixtureRecords.stories.map((s) =>
+        s.id === id
+          ? { ...s, title: workingTitle, edited: false, eventHeadlines: {} }
+          : s
+      ),
+    },
+    {
+      ...fixtureEditorial,
+      stories: fixtureEditorial.stories.filter((s) => s.id !== id),
+    }
+  );
+
+describe("a story before its first edition", () => {
+  const ID = "st_egypt_saudi";
+  const WORKING_TITLE =
+    "Egypt offers to defend Saudi Arabia against Houthi attacks";
+  const reader = withoutEdition(ID, WORKING_TITLE);
+
+  it("has a page: its working title, its events and claims, and who reports it", () => {
+    const story = reader.story(ID);
+    expect(() => storyViewSchema.parse(story)).not.toThrow();
+    expect(story).toMatchObject({
+      title: WORKING_TITLE,
+      edited: false,
+      lead: null,
+      template: null,
+      standfirst: [],
+      checks: { checked: 0, revised: [] },
+    });
+    // The same events and claims, headlined as filed: the editor's shorter headlines come with
+    // an edition.
+    const edited = fixtureReader.story(ID)?.events ?? [];
+    expect(story?.events.map((e) => e.id)).toEqual(edited.map((e) => e.id));
+    expect(story?.events.map((e) => e.claims)).toEqual(
+      edited.map((e) => e.claims)
+    );
+    expect(story?.events.map((e) => e.headline)).not.toEqual(
+      edited.map((e) => e.headline)
+    );
+    expect(story?.blocks.map((b) => b.kind)).toEqual(["sources"]);
+    expect(story?.graphCenter).not.toBeNull();
+  });
+
+  it("follows the stories that are written up on the home page", () => {
+    const home = reader.home();
+    expect(() => homeViewSchema.parse(home)).not.toThrow();
+    const cards = [...home.top, ...home.more];
+    expect(cards.at(-1)?.id).toBe(ID);
+    expect(cards.filter((c) => !c.edited).map((c) => c.id)).toEqual([ID]);
+    expect(
+      home.feed.filter((g) => g.storyId === ID).map((g) => g.storyTitle)
+    ).not.toHaveLength(0);
+  });
+
+  it("peeks, is found by its working title, and counts in its parties' news", () => {
+    expect(reader.peek({ type: "story", id: ID })).toMatchObject({
+      type: "story",
+      story: { title: WORKING_TITLE, edited: false, lead: null },
+    });
+    const found = reader.search("Egypt offers");
+    expect(found.groups.find((g) => g.kind === "story")?.hits[0]?.ref).toEqual({
+      type: "story",
+      id: ID,
+    });
+    expect(reader.entity(SAUDI)?.stories.map((s) => s.id)).toContain(ID);
+  });
+
+  it("puts its scheduled events in the calendar, as no one has written its what's next", () => {
+    const { upcoming } = withoutEdition(
+      "st_sanctions_thaw",
+      "Sanctions eased"
+    ).home();
+    expect(upcoming).toContainEqual(
+      expect.objectContaining({
+        at: "2026-11-01",
+        precision: "month",
+        label: "Putin, Trump and Xi could meet at APEC summit in November",
+        storyId: "st_sanctions_thaw",
+        storyTitle: "Sanctions eased",
+      })
+    );
   });
 });

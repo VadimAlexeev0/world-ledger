@@ -73,10 +73,18 @@ const StoryHeader = ({ story }: { story: StoryView }) => {
         )}
       </div>
       <h1 className="rd-display mt-3 text-balance">{story.title}</h1>
-      <Prose
-        sentences={story.standfirst}
-        className="rd-lede text-rd-ink-2 mt-6 text-pretty"
-      />
+      {story.edited ? (
+        <Prose
+          sentences={story.standfirst}
+          className="rd-lede text-rd-ink-2 mt-6 text-pretty"
+        />
+      ) : (
+        // Before its first edition a story has a working title and its records, and says so.
+        <p className="rd-callout text-rd-ink-3 mt-6 text-pretty">
+          Not written up yet. Its events and claims follow as the ledger records
+          them.
+        </p>
+      )}
       <p className="rd-footnote text-rd-ink-3 mt-7 flex flex-wrap gap-x-2">
         <span>Updated {formatAgo(story.updatedAt, now)}</span>
         <span aria-hidden="true">·</span>
@@ -198,7 +206,7 @@ const StoryBody = ({
             <FoldedProse block={block} />
           </Part>
         ))}
-        <Checks checks={story.checks} />
+        {story.checks.checked > 0 && <Checks checks={story.checks} />}
         {story.related.length > 0 && (
           <Part label="Connected stories">
             <ul className="space-y-4">

@@ -41,8 +41,8 @@ export const peekOf = (ix: LedgerIndex, target: PeekTarget): Peek | null => {
       };
     }
     case "story": {
-      const story = ix.stories.get(id);
-      return story ? { type: "story", story: storyGist(ix, story) } : null;
+      const story = storyGist(ix, id);
+      return story ? { type: "story", story } : null;
     }
     case "event": {
       const event = ix.events.get(id);

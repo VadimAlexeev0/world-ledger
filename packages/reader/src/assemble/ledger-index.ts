@@ -63,7 +63,7 @@ export interface LedgerIndex {
   records: LedgerRecords;
   topics: Map<string, TopicRecord>;
   storyRecords: Map<string, StoryRecord>;
-  // Current editions: a story without one has no page yet.
+  // Current editions. A story without one still has a page: its working title, events and claims.
   stories: Map<string, StoryEditorial>;
   entityEditions: Map<string, EntityEditorial>;
   topicEditions: Map<string, TopicEditorial>;
@@ -183,6 +183,14 @@ export const indexLedger = (
 export const storyTitle = (ix: LedgerIndex, id: string): string | null =>
   ix.stories.get(id)?.title ?? ix.storyRecords.get(id)?.title ?? null;
 
-/** Whether a story has a page: an edition the view holds, or one the loader saw exists. */
+/**
+ * Whether the view holds a story to link to: every visible story has a page, written up or not.
+ * A story merged away or hidden is not loaded, so it has none.
+ */
 export const hasPage = (ix: LedgerIndex, id: string): boolean =>
-  ix.stories.has(id) || (ix.storyRecords.get(id)?.edited ?? false);
+  ix.stories.has(id) || ix.storyRecords.has(id);
+
+/** Every story the view holds, edited or still on its working title. */
+export const storyIdsOf = (ix: LedgerIndex): string[] => [
+  ...new Set([...ix.stories.keys(), ...ix.storyRecords.keys()]),
+];

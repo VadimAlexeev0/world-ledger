@@ -7,7 +7,7 @@ import { claimGist, emptyCounts, entityChip, sentenceView } from "./claims";
 import { hasPage, storyTitle, unique } from "./ledger-index";
 import type { LedgerIndex } from "./ledger-index";
 import { relationsOf } from "./relations";
-import { latestEvent } from "./stories";
+import { storyUpdatedAt } from "./stories";
 
 // Parties that make claims get a track record; places and instruments do not.
 const CLAIMANT_TYPES = new Set([
@@ -87,10 +87,7 @@ const storiesOf = (
   return [...roles]
     .flatMap(([storyId, role]) => {
       const title = storyTitle(ix, storyId);
-      const updatedAt =
-        ix.storyRecords.get(storyId)?.lastMaterialAt ??
-        latestEvent(ix, storyId)?.createdAt ??
-        ix.now;
+      const updatedAt = storyUpdatedAt(ix, storyId);
       return title && hasPage(ix, storyId)
         ? [{ id: storyId, title, role, updatedAt }]
         : [];

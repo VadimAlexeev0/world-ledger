@@ -273,6 +273,7 @@ export const fromFixture = (
         id: s.id,
         title: stories.get(s.id)?.title ?? s.id,
         status: stories.get(s.id)?.status ?? "developing",
+        significance: stories.get(s.id)?.significance ?? 2,
         topicIds: s.topicIds,
         lastMaterialAt: latest.get(s.id) ?? null,
         edited: stories.has(s.id),
