@@ -56,6 +56,8 @@ export const sources: SourceDefinition[] = [
       "https://moxie.foxnews.com/google-publisher/world.xml",
       "https://moxie.foxnews.com/google-publisher/politics.xml",
     ],
+    // Switched off by the owner on 21 Oct 2026 in pruning the Western sources: its world coverage mostly relays wire copy, about 4 a day.
+    active: false,
   },
   // Politico and Politico Europe share an owner, so they count as one origin.
   {
@@ -515,6 +517,8 @@ export const sources: SourceDefinition[] = [
     country: "TW",
     language: "en",
     feeds: ["https://www.taipeitimes.com/xml/index.rss"],
+    // Switched off by the owner on 21 Oct 2026 in pruning the Western sources: HTTP 403 on 14 of 170 capture runs and nothing captured on 21 Oct; Taiwan's presidency and foreign ministry stay.
+    active: false,
   },
   {
     id: "agenciabrasil",
@@ -595,6 +599,8 @@ export const sources: SourceDefinition[] = [
     country: "US",
     language: "en",
     feeds: ["https://responsiblestatecraft.org/feeds/feed.rss"],
+    // Switched off by the owner on 21 Oct 2026 in pruning the Western sources: the Quincy Institute's site is mostly argument, which scope excludes as opinion.
+    active: false,
   },
   {
     id: "bellingcat",
@@ -767,6 +773,8 @@ export const sources: SourceDefinition[] = [
     language: "en",
     feeds: ["https://www.science.org/rss/news_current.xml"],
     fetchMode: "browser",
+    // Switched off by the owner on 21 Oct 2026 in pruning the Western sources: its feed returned HTTP 403 and captured nothing on 21 Oct; New Scientist covers science.
+    active: false,
   },
   // Governments and multilateral bodies in their own words: statements, readouts, briefings and
   // transcripts (owner picks, 2026-10-18). Each joins its state's origin group, so a ministry and
