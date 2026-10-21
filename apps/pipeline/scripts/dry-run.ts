@@ -6,7 +6,7 @@
 // included, with failures and timings, and keeps every session for reading call by call.
 //
 // usage: tsx scripts/dry-run.ts --out <dir> (--dir <corpus folder> | --match <regex> | --docs <ids>)
-//          [--limit 100] [--parallel 6] [--editors 3] [--skip-entities]
+//          [--skip 0] [--limit 100] [--parallel 6] [--editors 3] [--skip-entities]
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -96,12 +96,13 @@ const main = async () => {
       "usage: --out <dir> (--dir <corpus folder> | --match <regex> | --docs <ids>)"
     );
   }
+  const skip = Number(flag("skip") ?? "0");
   const limit = Number(flag("limit") ?? "100");
   const entries = chosen({
     docs: flag("docs")?.split(",").filter(Boolean),
     match: flag("match"),
     dir: flag("dir"),
-  }).slice(0, limit);
+  }).slice(skip, skip + limit);
   const parallel = Number(flag("parallel") ?? "6");
   const editors = Number(flag("editors") ?? "3");
   for (const stage of ["reader", "story", "entity"]) {
