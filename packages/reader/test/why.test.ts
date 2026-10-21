@@ -63,6 +63,13 @@ describe("why this label", () => {
     expect(lines.some((l) => l.key === "contradicted_against_interest")).toBe(
       false
     );
+    expect(
+      dimensionLines({
+        ...base,
+        self_attested: true,
+        incentive_alignment: "self_serving",
+      }).find((l) => l.key === "incentive_alignment")?.value
+    ).toMatch(/set aside/u);
   });
 
   it("shows an unjudged claim as not yet corroborated, with nothing judged", () => {

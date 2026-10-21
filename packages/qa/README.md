@@ -22,7 +22,7 @@ The reader runs on this machine against a local D1 in the repository's `.local/d
 1. `cp -a apps/pipeline/.local/seed-1/d1 .local/seed-1/`
 2. `LOCAL_D1_DIR=$PWD/.local/seed-1/d1 pnpm --filter @world-ledger/qa account local`
 3. `LOCAL_D1_DIR=$PWD/.local/seed-1/d1 pnpm --filter server dev:local`, with the web app as above.
-4. `pnpm --filter @world-ledger/qa shot plans/seed-1.json [--dark] [--phone]`. Its paths name records in seed-1, so it needs that ledger. `plans/dry-1.json` does the same for the dry run's ledger (`apps/pipeline/.local/dry-1/`), which has editions from both editors.
+4. `pnpm --filter @world-ledger/qa shot plans/seed-1.json [--dark] [--phone]`. Its paths name records in seed-1, so it needs that ledger. `plans/dry-1.json` does the same for the dry run's ledger (`apps/pipeline/.local/dry-1/`), which has editions from both editors; `plans/why.json` shoots the method page and "why this label" on it, by mouse and by touch.
 
 A ledger kept on disk takes any migration it lacks when it is opened.
 

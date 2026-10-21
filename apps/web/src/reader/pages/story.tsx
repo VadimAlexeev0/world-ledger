@@ -146,6 +146,12 @@ const Checks = ({ checks }: { checks: StoryView["checks"] }) => (
         ))}
       </ul>
     )}
+    <Link
+      to="/method"
+      className="rd-footnote rd-focus text-rd-accent mt-6 inline-block rounded hover:underline"
+    >
+      How verification works
+    </Link>
   </Part>
 );
 

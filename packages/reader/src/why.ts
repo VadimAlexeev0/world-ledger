@@ -108,7 +108,10 @@ export const dimensionLines = (d: StoredDimensions): DimensionLine[] => {
       ? {
           key: "incentive_alignment",
           name: "The speaker’s interest",
-          value: INCENTIVE[d.incentive_alignment],
+          // The rules set it aside for a party's own statement or act (rules-5).
+          value: d.self_attested
+            ? `${INCENTIVE[d.incentive_alignment]}; set aside, since the claim is its own statement or act`
+            : INCENTIVE[d.incentive_alignment],
         }
       : null,
     d.contestation
@@ -195,8 +198,11 @@ export const labelReason = (label: TrustLabel, d: StoredDimensions): string => {
         : "Its speaker gains by it, it is implausible, and no sources across blocs support it.";
     }
     default: {
-      return d.provenance_health === "broken"
-        ? "The chain from the speaker to the outlet is broken, so nothing can be said for it yet."
+      if (d.provenance_health === "broken") {
+        return "The chain from the speaker to the outlet is broken, so nothing can be said for it yet.";
+      }
+      return d.self_attested
+        ? "No independent reporter carries it yet: only the speaker’s own account attests it."
         : "No independent source supports it yet.";
     }
   }

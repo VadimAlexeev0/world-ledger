@@ -339,7 +339,7 @@ Everything the reader product must do at launch.
 | Peeks | Sentence, name, story, event, claim | Live |
 | Peeks | Relation peek | Live |
 | Peeks | Phone bottom-sheet peeks: a tap peeks, the sheet or a second tap goes on | Live |
-| Claims | "Why this label": judged dimensions and rationale, one tap from any claim | Design + pipeline |
+| Claims | "Why this label": judged dimensions and rationale, one tap from any claim | Live: the standing in every claim's meta line opens the sheet, from the claim's assessments |
 | Entity | Profile, relations, in the news, track record, appearances | Live |
 | Topic | Header, arc, figures, actors, coverage, stories, latest | Live |
 | Graph | Centre, reach 1–3, standing filter, relations as sentences | Live |
@@ -347,7 +347,7 @@ Everything the reader product must do at launch.
 | Graph | Phone bottom sheet (the panel sits under the web on phones, not yet draggable) | Design |
 | Search | ⌘K palette | Live (server FTS5) |
 | Search | Results page; server search across stories, entities, events and claims | Live; the Ledger writer fills the `search` table, one row per name and alias, and each record counts once |
-| Method | How verification works, with live examples | Design |
+| Method | How verification works, with live examples | Live at `/method`: standings with counts and a recent claim each, the judged questions, the rules in order, blocs |
 | Corrections | Correction entries in the feed; corrected sentences show their history in the peek | Design + pipeline |
 | Owner | Hide, delete, audit this; proposal diffs; flagged relation types | Live: the "⋯" menu on stories, events and entities; "audit this" starts the Audit Workflow; proposals approve or reject through `Ledger.decide`. Hidden records dimmed in the owner's views and a "Flagged" chip are still design |
 | Owner | Console: sources, cost and models, audit runs, proposals | Live at `/console`: the live switch (asks first), cost by day, agent and model, proposals as diffs, audits since and sample with the last score, corrections with undo, flagged markers, sources with pause |

@@ -10,6 +10,7 @@ import { PeekContent } from "../peek/content";
 import { PeekProvider } from "../peek/peek";
 import type { PeekTarget } from "../peek/peek";
 import { useTrail } from "../trail";
+import { WhySheetHost } from "../why/why-sheet";
 import { Palette } from "./palette";
 
 /** One step back along the reader's trail, named for where it leads. */
@@ -117,6 +118,7 @@ export const ReaderShell = ({ children }: { children: ReactNode }) => {
         <main id="reader-main">{children}</main>
       </div>
       {searching && <Palette onClose={() => setSearching(false)} />}
+      <WhySheetHost />
     </PeekProvider>
   );
 };
