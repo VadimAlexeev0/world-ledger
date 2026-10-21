@@ -201,6 +201,38 @@ class Noticer {
     return out;
   }
 
+  /**
+   * An outlet's own evaluation, allegation or prediction told as fact: rule 15 names the outlet for
+   * these. In the writing benchmark Muse stated Global Times' and Scroll.in's judgements plainly.
+   */
+  outletJudgementUnnamed(p: string, text: string, cited: string[]) {
+    const own = text.replaceAll(QUOTED, " ").toLowerCase();
+    return cited.flatMap((id) => {
+      const claim = this.claims.get(id);
+      const backers = this.backers(id);
+      const judgement =
+        claim &&
+        ["evaluation", "allegation", "prediction"].includes(claim.modality);
+      if (
+        !judgement ||
+        backers.length === 0 ||
+        !backers.every((a) => this.ownReporting(a))
+      ) {
+        return [];
+      }
+      const outlets = [
+        ...new Set(
+          backers.map((a) => this.sources.get(a.sourceId)?.name ?? "")
+        ),
+      ].filter(Boolean);
+      return outlets.some((o) => own.includes(o.toLowerCase()))
+        ? []
+        : [
+            `${p} tells ${this.keyOf(id)}, ${outlets.slice(0, 2).join(" and ")}'s own ${claim.modality}, as fact: name the outlet, since the judgement is its own (rule 15).`,
+          ];
+    });
+  }
+
   strongVerbs(p: string, text: string, cited: string[]) {
     const own = text.replaceAll(QUOTED, " ");
     const basis = cited
@@ -370,6 +402,25 @@ const backgroundLeads = (
   });
 };
 
+/** Two sentences of one section citing the same claims: one repeats the other (rule 24). */
+const repeatedInBlock = (draft: WriteSubmission): string[] => {
+  const seen = new Map<string, string>();
+  const out: string[] = [];
+  for (const slot of proseSlots(draft)) {
+    const cites = [...new Set(slot.prose.cites)].toSorted().join(",");
+    const place = `${slot.list} ${slot.index} ${cites}`;
+    const earlier = seen.get(place);
+    if (earlier) {
+      out.push(
+        `${slot.p} cites the same claims as ${earlier} in the same section: say it once, or cite what each adds`
+      );
+    } else {
+      seen.set(place, slot.p);
+    }
+  }
+  return out;
+};
+
 export interface WriteNotices {
   // One line per thing noticed, by sentence number.
   notices: string[];
@@ -400,9 +451,13 @@ export const noticeWrite = (
       ...n.toldAsFact(slot.p, text, links, cited),
       ...n.strongVerbs(slot.p, text, cited),
       ...n.outletNamed(slot.p, text, cited),
+      ...n.outletJudgementUnnamed(slot.p, text, cited),
       ...n.echoes(slot.p, text, new Set(cited))
     );
   }
-  notices.push(...backgroundLeads(draft, ctx, (k) => n.idOf(k)));
+  notices.push(
+    ...backgroundLeads(draft, ctx, (k) => n.idOf(k)),
+    ...repeatedInBlock(draft)
+  );
   return { notices, unused: n.unused(draft) };
 };

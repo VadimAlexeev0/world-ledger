@@ -529,6 +529,36 @@ describe("notices", () => {
     expect(text).not.toContain("background only");
   });
 
+  it("notices an outlet's own judgement told as fact, and a sentence repeated in its section", () => {
+    const fixture = storyView();
+    const view = {
+      ...fixture,
+      claims: fixture.claims.map((c) =>
+        c.id === "cl_postponed" ? { ...c, modality: "evaluation" as const } : c
+      ),
+    };
+    const draft = goodDraft();
+    draft.blocks = [
+      {
+        kind: "facts",
+        title: "What happened",
+        sentences: [
+          { text: "The vote was a mistake.", cites: ["cl6"] },
+          { text: "Postponing the vote was wrong.", cites: ["cl6"] },
+        ],
+      },
+    ];
+    const text = noticeWrite(draft, {
+      view,
+      keys: keyStory(view),
+      labels: new Map(),
+    }).notices.join("\n");
+    expect(text).toContain("own evaluation, as fact: name the outlet");
+    expect(text).toContain(
+      "p4 cites the same claims as p3 in the same section"
+    );
+  });
+
   it("notices a first facts block that opens with background", () => {
     const fixture = storyView();
     const view = {
