@@ -77,6 +77,16 @@ const CURRENCIES: [RegExp, string][] = [
   [/^(?:Chinese )?(?:yuan|renminbi)\b/iu, "CN¥"],
   [/^(?:Indian )?rupees?\b/iu, "₹"],
   [/^(?:Russian )?(?:roubles?|rubles?)\b/iu, "₽"],
+  // The fourth dry run gave Tera's 300 billion lira as a bare "300bn+".
+  [/^(?:Turkish )?liras?\b/iu, "₺"],
+  [/^(?:Nigerian )?nairas?\b/iu, "₦"],
+  [/^(?:Israeli )?(?:new )?shekels?\b/iu, "₪"],
+  [/^(?:South Korean )?won\b/iu, "₩"],
+  [/^(?:Ukrainian )?hryvnias?\b/iu, "₴"],
+  [/^(?:Brazilian )?reais\b/iu, "R$"],
+  [/^Canadian dollars?\b/iu, "C$"],
+  [/^Australian dollars?\b/iu, "A$"],
+  [/^Hong Kong dollars?\b/iu, "HK$"],
 ];
 const PERCENT = /^(?:percent|per cent|%)(?!age)/iu;
 const BOUND_SIGN = /^(?<sign>[~≤]?)/u;

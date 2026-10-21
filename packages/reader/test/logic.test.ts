@@ -247,6 +247,17 @@ describe("format", () => {
     expect(figureText(q(2, "exact", "percentage points cut"))).toBe("2");
     expect(figureText(q(500, "exact", "Indian rupees per litre"))).toBe("₹500");
     expect(
+      figureText(
+        q(
+          300_000_000_000,
+          "at_least",
+          "Turkish lira in unmet redemption demands"
+        )
+      )
+    ).toBe("₺300bn+");
+    expect(figureText(q(250_000_000, "exact", "naira fee"))).toBe("₦250m");
+    expect(figureText(q(5, "exact", "Canadian dollars"))).toBe("C$5");
+    expect(
       formatQuantity({ value: 12, upper: 15, bound: "exact", measure: "" })
     ).toBe("12–15");
   });
