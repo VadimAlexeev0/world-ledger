@@ -7,8 +7,9 @@
   },
   "scripts": {
     "check-types": "tsc -b",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate:deploy": "drizzle-kit migrate"
+    "db:generate": "drizzle-kit generate && tsx scripts/bundle-migrations.ts",
+    "db:migrate:deploy": "drizzle-kit migrate",
+    "db:bundle": "tsx scripts/bundle-migrations.ts"
   },
   "dependencies": {
     "@libsql/client": "0.18.0",
@@ -23,6 +24,7 @@
     "@world-ledger/config": "workspace:*",
     "drizzle-kit": "1.0.0-rc.4",
     "miniflare": "4.20260730.0",
+    "tsx": "4.20.6",
     "typescript": "^6.0.3",
     "varlock": "catalog:"
   }

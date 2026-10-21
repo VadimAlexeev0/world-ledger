@@ -12,7 +12,9 @@ import { z } from "zod";
 
 import { editAgain } from "./editor/again";
 import { EUROPE } from "./placement";
+import { checkScratchLedger } from "./playground/check";
 import { readNow } from "./reader/read-now";
+import { stoppedBy } from "./stopped";
 
 // Work asked of production through its database (owner, 21 Oct 2026: "Make sure all our trials are
 // run on production database"). Whoever may write the stage's D1, as the owner's development
@@ -28,7 +30,18 @@ const requestSchema = z.strictObject({
   read: z.array(z.string()).default([]),
   edit: z.array(z.string()).default([]),
   entities: z.array(z.string()).max(MAX_ENTITIES).default([]),
+  // The playground's scratch ledger, tried on production's data (PLAYGROUND-PLAN.md §6, step 1).
+  scratchCheck: z.boolean().default(false),
 });
+
+/** The scratch ledger's check, or why it failed: a failure is the finding, not a crash. */
+const scratchCheck = async (env: Env) => {
+  try {
+    return await checkScratchLedger(env);
+  } catch (error) {
+    return { failed: stoppedBy(error) };
+  }
+};
 
 // D1 binds at most 100 parameters a query.
 const ID_CHUNK = 90;
@@ -80,6 +93,9 @@ export const runOwnerRequest = async (env: Env): Promise<void> => {
           request.data.entities.length > 0
             ? await reprofile(env, db, request.data.entities)
             : null,
+        scratchCheck: request.data.scratchCheck
+          ? await scratchCheck(env)
+          : null,
       }
     : { invalid: request.error.message };
   await writeSetting(

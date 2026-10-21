@@ -21,6 +21,7 @@ import type {
 } from "@world-ledger/store/profile/types";
 
 import type { DirtyRow } from "./ledger/schedule";
+import type { ScratchSql } from "./playground/scratch-d1";
 
 // The Durable Objects' RPC surfaces and the Workflows' parameters, typed for the infra stack's
 // bindings.
@@ -100,4 +101,18 @@ export interface WikidataRpc extends Rpc.DurableObjectBranded {
   search: (query: string, language?: string) => Promise<WikidataHit[]>;
   // An item's facts for the entity editor, each item read once a month.
   item: (qid: string) => Promise<WikidataItem | null>;
+}
+
+/** What a scratch ledger's seeding loaded, and how long it took (PLAYGROUND-PLAN.md §3.2). */
+export interface SeedReport {
+  tables: Record<string, number>;
+  migrateMs: number;
+  loadMs: number;
+  bytes: number;
+}
+
+/** A playground column's own ledger: statements as D1 runs them, seeding and emptying. */
+export interface ScratchLedgerRpc extends ScratchSql, Rpc.DurableObjectBranded {
+  seed: (snapshotId: string) => Promise<SeedReport>;
+  wipe: () => Promise<void>;
 }

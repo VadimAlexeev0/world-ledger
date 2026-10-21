@@ -13,6 +13,7 @@ import type {
   FeedHubRpc,
   LedgerRpc,
   ReadDocumentParams,
+  ScratchLedgerRpc,
   WikidataRpc,
 } from "../../apps/pipeline/src/rpc";
 
@@ -88,6 +89,9 @@ export const pipeline = Cloudflare.Worker(
         FEED_HUB: Cloudflare.DurableObject<FeedHubRpc>("FeedHub"),
         // The single ledger writer (ARCHITECTURE.md §4), with its scheduling state in SQLite.
         LEDGER: Cloudflare.DurableObject<LedgerRpc>("Ledger"),
+        // A playground column's own ledger, seeded from a snapshot of this one (PLAYGROUND-PLAN.md).
+        SCRATCH_LEDGER:
+          Cloudflare.DurableObject<ScratchLedgerRpc>("ScratchLedger"),
         // Every Wikidata request of every session, one at a time, each name kept for a month.
         WIKIDATA: Cloudflare.DurableObject<WikidataRpc>("WikidataGate"),
         // One reader session per captured document, keyed by document ID.
