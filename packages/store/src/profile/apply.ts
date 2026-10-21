@@ -48,7 +48,7 @@ interface RelationRow {
   backing: string;
 }
 
-const relationsAround = async (
+export const relationsAround = async (
   db: Database,
   ids: string[]
 ): Promise<Map<string, RelationState>> => {
@@ -162,7 +162,7 @@ export const loadProfileView = async (
   };
 };
 
-const mergeStatements = (
+export const mergeStatements = (
   db: Database,
   merge: MergePlan,
   now: Date

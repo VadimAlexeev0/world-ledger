@@ -120,6 +120,56 @@ const PREFIX_KINDS: Record<string, SubjectKind> = {
   as: "assertion",
 };
 
+/**
+ * An entity merged into another (an exact Wikidata match, or an approved proposal): each of its
+ * live relations is repointed to the survivor, folded into the survivor's twin, or deleted when it
+ * would join the survivor to itself.
+ */
+export const planEntityMerge = (
+  from: string,
+  into: string,
+  relations: Iterable<RelationState>,
+  own: Iterable<RelationState>
+): { plan: MergePlan; notes: string[] } => {
+  const plan: MergePlan = { from, into, repoint: [], fold: [], drop: [] };
+  const notes: string[] = [];
+  const survivors = new Map<string, RelationState>();
+  for (const r of relations) {
+    const live = r.mergedInto === null && r.visibility !== "deleted";
+    const theirs = r.subjectId === into || r.objectId === into;
+    const mine = r.subjectId === from || r.objectId === from;
+    if (theirs && !mine) {
+      survivors.set(relationTriple(r.subjectId, r.type, r.objectId), r);
+    } else if (!live && mine) {
+      // A dead relation of the merged entity keeps its place, so a repointed one cannot take it.
+      const s = r.subjectId === from ? into : r.subjectId;
+      const o = r.objectId === from ? into : r.objectId;
+      survivors.set(`dead|${relationTriple(s, r.type, o)}`, r);
+    }
+  }
+  for (const r of own) {
+    const subjectId = r.subjectId === from ? into : r.subjectId;
+    const objectId = r.objectId === from ? into : r.objectId;
+    if (subjectId === objectId) {
+      plan.drop.push(r.id);
+      continue;
+    }
+    const triple = relationTriple(subjectId, r.type, objectId);
+    const twin = survivors.get(triple);
+    if (twin && twin.mergedInto === null && twin.visibility !== "deleted") {
+      plan.fold.push({ id: r.id, into: twin.id });
+    } else if (twin || survivors.has(`dead|${triple}`)) {
+      notes.push(
+        `left ${r.id} on the merged entity: a dead relation holds its place`
+      );
+    } else {
+      plan.repoint.push({ id: r.id, subjectId, objectId });
+      survivors.set(triple, { ...r, subjectId, objectId });
+    }
+  }
+  return { plan, notes };
+};
+
 class ProfilePlanner {
   readonly write: ProfileWrite;
   readonly view: ProfileView;
@@ -387,41 +437,13 @@ class ProfilePlanner {
 
   merge(into: string): void {
     const from = this.write.entityId;
-    const plan: MergePlan = { from, into, repoint: [], fold: [], drop: [] };
-    const survivors = new Map<string, RelationState>();
-    for (const r of this.view.relations.values()) {
-      const live = r.mergedInto === null && r.visibility !== "deleted";
-      const theirs = r.subjectId === into || r.objectId === into;
-      const mine = r.subjectId === from || r.objectId === from;
-      if (theirs && !mine) {
-        survivors.set(relationTriple(r.subjectId, r.type, r.objectId), r);
-      } else if (!live && mine) {
-        // A dead relation of the merged entity keeps its place, so a repointed one cannot take it.
-        const s = r.subjectId === from ? into : r.subjectId;
-        const o = r.objectId === from ? into : r.objectId;
-        survivors.set(`dead|${relationTriple(s, r.type, o)}`, r);
-      }
-    }
-    for (const r of this.ownRelations()) {
-      const subjectId = r.subjectId === from ? into : r.subjectId;
-      const objectId = r.objectId === from ? into : r.objectId;
-      if (subjectId === objectId) {
-        plan.drop.push(r.id);
-        continue;
-      }
-      const triple = relationTriple(subjectId, r.type, objectId);
-      const twin = survivors.get(triple);
-      if (twin && twin.mergedInto === null && twin.visibility !== "deleted") {
-        plan.fold.push({ id: r.id, into: twin.id });
-      } else if (twin || survivors.has(`dead|${triple}`)) {
-        this.notes.push(
-          `left ${r.id} on the merged entity: a dead relation holds its place`
-        );
-      } else {
-        plan.repoint.push({ id: r.id, subjectId, objectId });
-        survivors.set(triple, { ...r, subjectId, objectId });
-      }
-    }
+    const { plan, notes } = planEntityMerge(
+      from,
+      into,
+      this.view.relations.values(),
+      this.ownRelations()
+    );
+    this.notes.push(...notes);
     this.plan.merge = plan;
     this.ids.merged_into = into;
     this.notes.push(
