@@ -625,3 +625,45 @@ The owner, 21 Oct: "Make the console like an actual dashboard and not like a app
 ### 13.5 Phone
 
 Tabs scroll sideways; stat tiles go two across; charts take the full width; tables scroll sideways inside their panel with the first column fixed; the Read now bar stays at the bottom of the screen.
+
+## 14. The playground
+
+The owner, 21 Oct: "test and compare models in a rich way side by side collapsible so I can try agentic loops and how other models compare kind of like a playground within a mock pipeline run from picked source document and see what results it would generate visually". How it runs is in PLAYGROUND-PLAN.md; this is the screen. It is a console tab in the console's register (§13.1).
+
+### 14.1 Where
+
+- A sixth tab, "Playground" (`/console?tab=playground`); a run opens at `?tab=playground&run=pg_…`, so a run can be linked and reloaded, and named to a development session.
+
+### 14.2 Runs
+
+- **The list**, newest first: what it ran on (the document's title, or the story's or entity's name), its columns' labels, its status (icon and word), its cost and when. "New run" sits at the top right.
+- **A new run** opens in a panel above the list.
+  - **Subject:** a document waiting for a reader, found by title as in Read now; or a story or an entity, found by name. A document production has read is refused, and the panel says why: a document is filed once.
+  - **Columns,** one to four, side by side, each a card:
+    - its label;
+    - for the reader, the story editor and the entity editor: whether it runs, and a model (provider, model ID, effort) or "as shipped";
+    - its prompts: as shipped, a saved version, or parts edited here.
+
+    "Add a column" copies the last one, so a comparison changes one thing.
+
+  - **Start** says how many columns will run and that they cost what the models charge, with no cap.
+
+### 14.3 A run
+
+- **Its header:** the subject, the run's ID (copyable), status, cost, when, and its note.
+- **Columns side by side,** each at least 22rem wide; the row scrolls sideways when they do not fit.
+  - A column's header: its label, status, cost, turns and time, its ID (copyable), and its configuration on one line (model by agent, prompt versions).
+  - A fold button collapses a column to its header.
+- **Inside a column,** three folds; "Written" starts open.
+  - **Written:** the story's edition as the story page reads it (title, standfirst, blocks under their headings), and each entity's profile. Entity links read as names. A sentence the agent revised in its check is marked, with the text before the revision a click away.
+  - **Filed:** the reader's record. Claims are grouped by occurrence, with modality, each assertion's party and stance, and the sentence it cites. Then entities (new or matched), and relations.
+  - **Sessions:** one row per agent session: agent, subject, model, turns, cost, time and outcome.
+    - A session opens to its turns: phase, model, tokens in and out, cost, time.
+    - Then its messages in order. The system prompt and long messages fold to their first lines; tool calls show as name and arguments in monospace; rejections are amber.
+- **Aligned:** opening a fold in one column opens it in every column, so the same part of each sits side by side.
+- **Live:** while a column runs, the run refetches every 5 seconds. A running session's turns and cost climb in place.
+
+### 14.4 Prompts
+
+- **The prompt editor** lists an agent's parts. Each part is a text area beside the shipped text, with the difference marked line by line: removed lines struck through, added ones underlined.
+- A version is saved with a name and a reason, and listed under its agent with the shipped version it changes and who made it (the owner, the advisor, or a development session).
