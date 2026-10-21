@@ -174,11 +174,10 @@ export interface StoryLinkEntry {
 
 // The body of a story's edition as the ledger stores it: the reader's contract
 // (packages/reader/src/contract.ts, storyEditionSchema), the story's ID living on the row.
-export interface EditionCheck {
-  status: "confirmed" | "revised";
-  reason?: string;
-  before?: string;
-}
+// As the reader's contract has it: a revised sentence always says why and what it said before.
+export type EditionCheck =
+  | { status: "confirmed" }
+  | { status: "revised"; reason: string; before: string };
 
 export interface EditionSentence {
   // Plain prose; a name links inline as [label](id).
