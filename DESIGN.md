@@ -685,7 +685,7 @@ The owner chose an advisor that "iterates on its own" (PLAYGROUND-PLAN.md §3.4)
   - "Stop" while it runs, "Stopping…" once asked;
   - "Open its columns", which opens the advisor's own run, where its rounds' columns sit side by side.
 - **Rounds** are listed in order, one row each: number, the version's name, the verdict (icon and word: better, same, worse), the score out of 10, and the round's cost. The best version so far is marked "Best" in words, not colour alone.
-  - A round opens to what it tried and why: the diagnosis, then each edit with the found text struck through and its replacement underlined, as in the prompt editor.
+  - A round opens to what it tried and why: the diagnosis, then each edit with the found text struck through and its replacement underlined, as in the prompt editor. The diagnosis and the judgement fold to three lines, with "Show all".
   - Below that, the judge's reasons, then the advisor's two sessions ("Proposal" and "Judgement"), each opening to its messages.
   - A failed round says why instead of a verdict.
   - When the advisor finds the goal's premise false (the ledger or the outputs do not show what the goal assumes), the round says "Premise does not hold" with an amber mark, and its diagnosis says what the evidence shows.

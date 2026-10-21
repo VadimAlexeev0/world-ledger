@@ -172,6 +172,30 @@ const StartForm = ({ run, onDone }: { run: RunView; onDone: () => void }) => {
   );
 };
 
+// Longer prose folds to its first lines (DESIGN.md §14.5).
+const FOLD_AT = 320;
+
+const Folded = ({ label, text }: { label: string; text: string }) => {
+  const [open, setOpen] = useState(text.length <= FOLD_AT);
+  return (
+    <div>
+      <p className={cn("text-rd-ink-2", !open && "line-clamp-3")}>
+        <span className="text-rd-ink-3">{label}: </span>
+        {text}
+      </p>
+      {!open && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={cn(LINK, "text-[12px]")}
+        >
+          Show all
+        </button>
+      )}
+    </div>
+  );
+};
+
 const Edits = ({ round }: { round: AdvisorRound }) => (
   <ol className="space-y-2">
     {round.edits.map((edit, i) => (
@@ -287,19 +311,13 @@ const Round = ({
         </p>
       )}
       {round.reason && <p className="text-rd-ink">{round.reason}</p>}
-      {round.diagnosis && (
-        <p className="text-rd-ink-2">
-          <span className="text-rd-ink-3">Diagnosis: </span>
-          {round.diagnosis}
-        </p>
-      )}
+      {round.diagnosis && <Folded label="Diagnosis" text={round.diagnosis} />}
       {round.edits.length > 0 && <Edits round={round} />}
       {round.reasons && (
-        <p className="text-rd-ink-2">
-          <span className="text-rd-ink-3">Judged: </span>
-          {round.reasons}
-          {round.goalMet && " The goal is met."}
-        </p>
+        <Folded
+          label="Judged"
+          text={`${round.reasons}${round.goalMet ? " The goal is met." : ""}`}
+        />
       )}
       <div className="flex flex-wrap gap-x-4">
         {round.sessions.map((s) => (

@@ -387,3 +387,17 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - The readers differed on entities. Haiku kept the speaker's name as the document spells it, "Numan Kurtulmuş"; Muse dropped the diacritic. Haiku's filing gave the "Mecca Agreement on Joint Defense" a profile of its own.
   - Production's ledger was untouched: the same claim count, the document still unread, and neither speaker entity in it.
   - One run is a sample of one. It shows the playground works end to end, not which reader is better.
+
+- **The advisor's first trials (21–22 Oct, PLAYGROUND-PLAN.md §3.4).** The reader of the first run's shipped column (`pgc_0mvimyp2m813a13897d`) was tuned toward one goal on Opus 5.5. The goal said the reader had filed "Mecca Agreement on Joint Defense" as a new entity "beside the existing Makkah Defence Pact". That premise was mine, and it was wrong: production's ledger holds no entity for the pact, only a story titled "Makkah Defence Pact goes to Turkish parliament for approval" and claims that use the name.
+
+  |  | advisor-1 (`adv_0mvioxffo8bb6fc3c9a`) | advisor-2 (`adv_0mvipgpm05fcaa9091d`) |
+  | --- | --- | --- |
+  | Could look up the ledger | no: source, outputs, transcripts | yes: `search_ledger` and `read_record` on the rounds' snapshot |
+  | Rounds | 3, each judged worse (2/10) | 1, ended: "the goal's premise does not hold" |
+  | Opus cost | $1.41 (6 sessions, $0.17–0.29 each) | $0.19 (1 session) |
+  | Columns (the reader alone, Muse) | $0.03 | none |
+  - advisor-1 took the premise on trust. Each round it edited filing rule 4 ("An entity with nothing found needs no decision: it is new") so the reader would look for the ledger's other names, with examples not taken from the document, as its rules ask. The judge marked each round worse, and for the right reasons. Round 1's reader dropped the treaty altogether. Round 2's reader kept the "duplicate" and filed duplicate claims. Round 3's edit made no difference.
+  - advisor-2 searched the ledger four times and read the pact's two events. It reported that the pact exists only as a story title and in claims' wording, and that filing the treaty as a new entity was right. It proposed nothing. It noted one smaller point: an existing claim gives the official name as "Makkah Agreement for Joint Defence", and the new entity carries this document's spelling.
+  - Lesson: a tuner given a goal will tune toward it. Before it edits, it needs to see the ledger the agent saw, and a rule to test the goal's premise against it. Both are in advisor-2. The judge alone does not catch a false premise; it judges against the goal it is given.
+  - Measured for a Sonnet 5.5 check (half Opus's price for every token): a one-pass judgement of two reader columns took 29k tokens in and 1k out, $0.165 on Opus, so about $0.08 on Sonnet. One full-chain column read once comes to about $0.05. The reader's filing is most of what a check reads: about 30,000 of the 40,000 characters a full column produced on a 3,100-character document.
+  - Found while reading the trial in the tab: a column's "Written" showed every subject's newest edition, including production's own editions that came with the snapshot. A reader-only column showed a story edition it never wrote, and a full-chain column showed one profile production had written. "Written" now shows only editions whose session is the column's own (22 Oct).
