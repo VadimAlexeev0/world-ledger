@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import {
   coverageLine,
   disputedLine,
-  formatAgo,
   formatDay,
   plural,
   storyLinkPhrase,
@@ -15,9 +14,9 @@ import type { ReactNode } from "react";
 
 import { orpc } from "@/utils/orpc";
 
+import { Ago } from "../ago";
 import { useHiddenOnPage } from "../data/console";
 import type { HiddenOnPage } from "../data/console";
-import { useNow } from "../data/now";
 import { useStoryView } from "../data/views";
 import { EventEntry } from "../events";
 import { Fold, Part } from "../fold";
@@ -77,7 +76,6 @@ const StoryHeader = ({
   // The story's own state when the owner opens it out of readers' view.
   hidden: HiddenOnPage["self"];
 }) => {
-  const now = useNow();
   const disputed = disputedLine(story.strip);
   const Body = hidden ? Dimmed : Plain;
   return (
@@ -124,7 +122,9 @@ const StoryHeader = ({
         )}
       </Body>
       <p className="rd-footnote text-rd-ink-3 mt-7 flex flex-wrap gap-x-2">
-        <span>Updated {formatAgo(story.updatedAt, now)}</span>
+        <span>
+          Updated <Ago at={story.updatedAt} />
+        </span>
         <span aria-hidden="true">·</span>
         <span>{coverageLine(story.strip)}</span>
         {disputed && (

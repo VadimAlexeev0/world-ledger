@@ -1,7 +1,7 @@
-import { formatAgo, typeName } from "@world-ledger/reader/format";
+import { typeName } from "@world-ledger/reader/format";
 import type { TileOf } from "@world-ledger/reader/views/blocks";
 
-import { useNow } from "../data/now";
+import { Ago } from "../ago";
 import { RefLink } from "../peek/ref-link";
 import { TileBody } from "./frame";
 import type { TileProps } from "./frame";
@@ -14,32 +14,29 @@ export const NewsTile = ({
   size,
   still,
   compact,
-}: TileProps<TileOf<"news">>) => {
-  const now = useNow();
-  return (
-    <TileBody title={content.caption}>
-      <ul className="flex flex-1 flex-col justify-around gap-2">
-        {content.stories.slice(0, compact ? 2 : SHOWN[size]).map((s) => (
-          <li key={s.id} className="min-w-0">
-            <div className="rd-callout line-clamp-1 font-semibold">
-              {still ? (
-                s.title
-              ) : (
-                <RefLink
-                  target={{ type: "story", id: s.id }}
-                  plain
-                  className="hover:underline"
-                >
-                  {s.title}
-                </RefLink>
-              )}
-            </div>
-            <div className="rd-footnote text-rd-ink-3">
-              {typeName(s.role)} · {formatAgo(s.updatedAt, now)}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </TileBody>
-  );
-};
+}: TileProps<TileOf<"news">>) => (
+  <TileBody title={content.caption}>
+    <ul className="flex flex-1 flex-col justify-around gap-2">
+      {content.stories.slice(0, compact ? 2 : SHOWN[size]).map((s) => (
+        <li key={s.id} className="min-w-0">
+          <div className="rd-callout line-clamp-1 font-semibold">
+            {still ? (
+              s.title
+            ) : (
+              <RefLink
+                target={{ type: "story", id: s.id }}
+                plain
+                className="hover:underline"
+              >
+                {s.title}
+              </RefLink>
+            )}
+          </div>
+          <div className="rd-footnote text-rd-ink-3">
+            {typeName(s.role)} · <Ago at={s.updatedAt} />
+          </div>
+        </li>
+      ))}
+    </ul>
+  </TileBody>
+);

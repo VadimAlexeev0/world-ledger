@@ -1,13 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import {
-  coverageLine,
-  disputedLine,
-  formatAgo,
-} from "@world-ledger/reader/format";
+import { coverageLine, disputedLine } from "@world-ledger/reader/format";
 import type { StoryGist } from "@world-ledger/reader/views/story";
 import { cn } from "@world-ledger/ui/lib/utils";
 
-import { useNow } from "../data/now";
+import { Ago } from "../ago";
 
 /** When a story last moved, how widely it is reported, and the disputed count if there is one. */
 export const StoryMeta = ({
@@ -17,7 +13,6 @@ export const StoryMeta = ({
   story: Pick<StoryGist, "updatedAt" | "strip">;
   className?: string;
 }) => {
-  const now = useNow();
   const disputed = disputedLine(story.strip);
   return (
     <p
@@ -26,7 +21,7 @@ export const StoryMeta = ({
         className
       )}
     >
-      <span>{formatAgo(story.updatedAt, now)}</span>
+      <Ago at={story.updatedAt} />
       <span aria-hidden="true">·</span>
       <span>{coverageLine(story.strip)}</span>
       {disputed && (

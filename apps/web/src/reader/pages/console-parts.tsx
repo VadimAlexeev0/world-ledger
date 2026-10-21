@@ -1,9 +1,8 @@
-import { formatAgo } from "@world-ledger/reader/format";
 import type { ReactNode } from "react";
 
+import { Ago } from "../ago";
 import { useCorrect, usePauseSource } from "../data/console";
 import type { ConsoleData } from "../data/console";
-import { useNow } from "../data/now";
 import { Row, Rows } from "../detail";
 import { EmptyLine } from "../states";
 import {
@@ -62,7 +61,6 @@ export const SourceRows = ({
 }: {
   sources: ConsoleData["sources"];
 }) => {
-  const now = useNow();
   const pause = usePauseSource();
   return (
     <Rows>
@@ -85,9 +83,13 @@ export const SourceRows = ({
             {s.active ? "" : " · retired"}
           </p>
           <Meta>
-            {s.lastRun
-              ? `Checked ${formatAgo(s.lastRun, now)}`
-              : "Not checked yet"}
+            {s.lastRun ? (
+              <>
+                Checked <Ago at={s.lastRun} />
+              </>
+            ) : (
+              "Not checked yet"
+            )}
             {s.lastError ? ` · ${s.lastError}` : ""}
           </Meta>
           {s.active && (
@@ -138,7 +140,6 @@ export const CorrectionRows = ({
 }: {
   corrections: ConsoleData["corrections"];
 }) => {
-  const now = useNow();
   const correct = useCorrect();
   if (corrections.length === 0) {
     return <EmptyLine>Nothing hidden, deleted or edited yet.</EmptyLine>;
@@ -167,7 +168,7 @@ export const CorrectionRows = ({
               <DiffView diff={c.diff} applied />
             )}
             <Meta>
-              {formatAgo(c.at, now)}
+              <Ago at={c.at} />
               {c.reason ? ` · ${reasonText(c.reason)}` : ""}
               {c.undone ? " · undone since" : ""}
             </Meta>
@@ -195,7 +196,6 @@ export const MarkerRows = ({
 }: {
   markers: ConsoleData["markers"];
 }) => {
-  const now = useNow();
   if (markers.length === 0) {
     return <EmptyLine>Nothing flagged.</EmptyLine>;
   }
@@ -216,7 +216,7 @@ export const MarkerRows = ({
         >
           <p className="rd-callout text-rd-ink">{m.reason}</p>
           <Meta>
-            <RefName subject={m.subject} /> · {formatAgo(m.at, now)}
+            <RefName subject={m.subject} /> · <Ago at={m.at} />
           </Meta>
         </Row>
       ))}

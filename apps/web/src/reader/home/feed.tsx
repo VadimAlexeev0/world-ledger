@@ -1,7 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { withOlderPages } from "@world-ledger/reader/assemble/home";
-import { formatAgo } from "@world-ledger/reader/format";
 import type {
   FeedCursor,
   FeedGroup,
@@ -12,8 +11,8 @@ import { useState } from "react";
 
 import { orpc } from "@/utils/orpc";
 
+import { Ago } from "../ago";
 import type { FeedScope } from "../data/fresh";
-import { useNow } from "../data/now";
 import { Fold } from "../fold";
 import { RefLink } from "../peek/ref-link";
 import { EmptyLine } from "../states";
@@ -58,17 +57,11 @@ const SHOWN_PER_MOMENT = 2;
 
 /** One moment in a story: its updates together, corroborations as a count. */
 const FeedMoment = ({ group }: { group: FeedGroup }) => {
-  const now = useNow();
   const shown = group.items.slice(0, SHOWN_PER_MOMENT);
   const rest = group.items.slice(SHOWN_PER_MOMENT);
   return (
     <li className="border-rd-hair tablet:grid-cols-[4.5rem_1fr] tablet:gap-4 grid grid-cols-[4rem_1fr] gap-3 border-t py-5">
-      <time
-        className="rd-footnote text-rd-ink-3 rd-num pt-0.5"
-        dateTime={new Date(group.at).toISOString()}
-      >
-        {formatAgo(group.at, now)}
-      </time>
+      <Ago at={group.at} className="rd-footnote text-rd-ink-3 rd-num pt-0.5" />
       <div className="min-w-0">
         <Link
           to="/stories/$id"

@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { formatAgo, formatDay } from "@world-ledger/reader/format";
+import { formatDay } from "@world-ledger/reader/format";
 import { standingMeanings, standingNames } from "@world-ledger/reader/standing";
 import type { WhyView } from "@world-ledger/reader/views/why";
 
 import { orpc } from "@/utils/orpc";
 
-import { useNow } from "../data/now";
+import { Ago } from "../ago";
 import { Row, Rows } from "../detail";
 import { StandingGlyph } from "../marks";
 import { SheetFrame } from "../sheets/sheet";
@@ -30,7 +30,6 @@ const Section = ({
 );
 
 const Judged = ({ why }: { why: WhyView }) => {
-  const now = useNow();
   const { judged } = why;
   if (!judged) {
     return (
@@ -81,7 +80,7 @@ const Judged = ({ why }: { why: WhyView }) => {
         </Section>
       )}
       <p className="rd-footnote text-rd-ink-3 mt-8">
-        Judged {formatAgo(judged.at, now)}, under rules{" "}
+        Judged <Ago at={judged.at} />, under rules{" "}
         {judged.rulesVersion.replace("rules-", "")}.
         {why.earlier.length > 0 &&
           ` Before that: ${why.earlier

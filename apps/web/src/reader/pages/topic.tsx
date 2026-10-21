@@ -1,9 +1,9 @@
-import { formatAgo, plural } from "@world-ledger/reader/format";
+import { plural } from "@world-ledger/reader/format";
 import type { TopicView } from "@world-ledger/reader/views/topic";
 
 import { orpc } from "@/utils/orpc";
 
-import { useNow } from "../data/now";
+import { Ago } from "../ago";
 import { useTopicView } from "../data/views";
 import { Fold, Part } from "../fold";
 import { StoryCardView } from "../home/cards";
@@ -18,7 +18,6 @@ import { GlanceGrid, GlanceSkeleton } from "../tiles/tile";
 import { useVisit } from "../trail";
 
 const TopicHeader = ({ topic }: { topic: TopicView }) => {
-  const now = useNow();
   const count = topic.stories.length + topic.ended.length;
   return (
     <header className="tablet:pt-8 tablet:pb-14 max-w-[50rem] pt-6 pb-10">
@@ -40,7 +39,7 @@ const TopicHeader = ({ topic }: { topic: TopicView }) => {
         />
       )}
       <p className="rd-footnote text-rd-ink-3 mt-7">
-        Updated {formatAgo(topic.updatedAt, now)} ·{" "}
+        Updated <Ago at={topic.updatedAt} /> ·{" "}
         {plural(count, "story", "stories")}
       </p>
     </header>

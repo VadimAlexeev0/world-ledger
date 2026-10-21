@@ -58,7 +58,7 @@ export const detailOf = (block: BlockView, now: number): Detail | null => {
       return arcDetail(block, now);
     }
     case "news": {
-      return newsDetail(block, now);
+      return newsDetail(block);
     }
     case "record": {
       return recordDetail(block);

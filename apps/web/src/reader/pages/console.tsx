@@ -1,9 +1,9 @@
-import { formatAgo, plural } from "@world-ledger/reader/format";
+import { plural } from "@world-ledger/reader/format";
 import { useState } from "react";
 
+import { Ago } from "../ago";
 import { useConsoleView, useSetLive } from "../data/console";
 import type { ConsoleData } from "../data/console";
-import { useNow } from "../data/now";
 import { SkeletonLines, ViewState } from "../states";
 import { useVisit } from "../trail";
 import {
@@ -24,15 +24,20 @@ import {
 
 /** On, with since when, or off; turning it on asks once more, since it starts spending. */
 const LiveSwitch = ({ live }: { live: ConsoleData["live"] }) => {
-  const now = useNow();
   const setLive = useSetLive();
   const [asking, setAsking] = useState(false);
   if (live.on) {
     return (
       <div className="flex flex-wrap items-center gap-4">
         <p className="rd-body text-rd-ink">
-          On{live.since ? ` since ${formatAgo(live.since, now)}` : ""}. Readers
-          start on each document captured, within the day’s budget.
+          On
+          {live.since ? (
+            <>
+              {" "}
+              since <Ago at={live.since} />
+            </>
+          ) : null}
+          . Readers start on each document captured, within the day’s budget.
         </p>
         <button
           type="button"

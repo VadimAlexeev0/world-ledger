@@ -1,11 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { formatAgo } from "@world-ledger/reader/format";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
+import { Ago } from "../ago";
 import { useDecide, useStartAudit } from "../data/console";
 import type { ConsoleData } from "../data/console";
-import { useNow } from "../data/now";
 import { Row, Rows } from "../detail";
 import { EmptyLine } from "../states";
 
@@ -299,7 +298,6 @@ export const ProposalRows = ({
 }: {
   proposals: ConsoleData["proposals"];
 }) => {
-  const now = useNow();
   if (proposals.length === 0) {
     return <EmptyLine>No proposals waiting.</EmptyLine>;
   }
@@ -319,7 +317,7 @@ export const ProposalRows = ({
                 <RefName subject={p.subject} /> ·{" "}
               </>
             )}
-            {formatAgo(p.at, now)} · {afterApproval(p.diff)}
+            <Ago at={p.at} /> · {afterApproval(p.diff)}
           </p>
           <Decision proposal={p} />
         </Row>
@@ -331,14 +329,13 @@ export const ProposalRows = ({
 const percent = (rate: number) => `${Math.round(rate * 100)}%`;
 
 const Sample = ({ sample }: { sample: ConsoleData["audit"]["sample"] }) => {
-  const now = useNow();
   if (!sample) {
     return <EmptyLine>No sample scored yet.</EmptyLine>;
   }
   return (
     <div>
       <p className="rd-callout text-rd-ink rd-num">
-        The last sample, {formatAgo(sample.at, now)}, agreed with the editor on{" "}
+        The last sample, <Ago at={sample.at} />, agreed with the editor on{" "}
         {sample.agreed} of {sample.claims} claims ({percent(sample.rate)}), in{" "}
         <RefName subject={sample.story} />.
       </p>
@@ -384,16 +381,20 @@ const Symmetry = ({
 
 /** The audits the owner starts, each on tier 1 and confirmed first, and what the last ones found. */
 export const AuditPanel = ({ audit }: { audit: ConsoleData["audit"] }) => {
-  const now = useNow();
   const start = useStartAudit();
   return (
     <div className="space-y-5">
       <Sample sample={audit.sample} />
       <Symmetry symmetry={audit.symmetry} />
       <p className="rd-callout text-rd-ink-2">
-        {audit.sinceAt
-          ? `The last audit of recent edits read up to ${formatAgo(audit.sinceAt, now)}.`
-          : "No audit of recent edits yet."}
+        {audit.sinceAt ? (
+          <>
+            The last audit of recent edits read up to <Ago at={audit.sinceAt} />
+            .
+          </>
+        ) : (
+          "No audit of recent edits yet."
+        )}
       </p>
       <div className="flex flex-wrap gap-2">
         <ConfirmButton
