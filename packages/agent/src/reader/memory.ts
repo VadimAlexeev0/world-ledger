@@ -101,6 +101,7 @@ export const readContextOf = (
   sentences: ctx.sentences,
   roster: new Set((readerMemory(memory).roster ?? []).map((e) => e.id)),
   publishedAt: ctx.doc.publishedAt,
+  outlet: ctx.doc.source.name,
 });
 
 /** What the filing may use: IDs shown, event times, and the claims of events shown in full. */

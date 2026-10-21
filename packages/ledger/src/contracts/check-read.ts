@@ -20,7 +20,15 @@ export interface ReadContext {
   roster: ReadonlySet<string>;
   // When the document was published or found: the latest a non-scheduled happening can be.
   publishedAt: Date;
+  // The outlet's name: what its own voice is filed under.
+  outlet?: string;
 }
+
+// Stand-ins for the document's own voice. A reporter's byline speaks as the outlet (rule 26), and
+// a stand-in filed as it is would count as one speaker across every outlet that uses it: the first
+// dry run filed 38 assertions under "the author".
+const OWN_VOICE =
+  /^(?:the|this|our)\s+(?:author|reporter|writer|article|newspaper|paper|correspondent|outlet|piece|story)$/iu;
 
 // Epoch milliseconds, so resolved submissions survive a JSON round trip between steps.
 export interface ResolvedTime {
@@ -261,8 +269,12 @@ class ReadChecker {
     for (const [i, a] of c.assertions.entries()) {
       this.entity(a.actor, `${c.key}.assertions[${i}].actor`);
       const cited = this.checkCitation(a.cite);
+      const ownVoice =
+        !a.actor && a.via.length === 0 && OWN_VOICE.test(a.actor_label.trim());
+      const actorLabel =
+        ownVoice && this.ctx.outlet ? this.ctx.outlet : a.actor_label;
       if (cited.ok) {
-        assertions.push({ ...a, span: cited.span });
+        assertions.push({ ...a, actor_label: actorLabel, span: cited.span });
       } else {
         this.fail(`${c.key}.assertions[${i}].cite: ${cited.error}`);
       }
