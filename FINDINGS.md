@@ -242,6 +242,33 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - **Other faults seen:** a facts block repeating the standfirst word for word, and "the man is believed to belong to the hacking group Qilin" (now noticed and refused, commit e0f1421); a fix that moved "He is set to meet Putin" to after a sentence about Washington; significance 2 in all 28 editions (editor 3 predates the anchors).
   - **Failures:** the one failure was a dropped connection to the gateway, which the model client now retries. In dry-3, two readers failed on a local D1 query whose cause was lost; sessions now record the database's own message.
 
+- **The third dry run (21 Oct, 55 documents, reader 8 and editor 3).**
+
+  | Stage         | Runs | Done | Skipped | Failed | Cost   | Median time |
+  | ------------- | ---- | ---- | ------- | ------ | ------ | ----------- |
+  | Reader        | 55   | 43   | 9       | 3      | $0.535 | 3.3 min     |
+  | Story editor  | 60   | 60   | 0       | 0      | $0.418 | 2.5 min     |
+  | Entity editor | 427  | 338  | 89      | 0      | $0.252 | 2 s         |
+  - **$0.0280 per admitted document**, in 131 minutes.
+  - **Scope held:** seven of the nine skips were Reuters company news (earnings, outlooks, a labour agreement), each turned away in one turn for about $0.0015; the other two were a Para Games result and a watchmaker feature.
+  - **Background no longer opens stories:** none of dry-3's 60 stories rests only on background events, against 5 of dry-2's 28 (reader 8's rule 2 and code's background joins).
+  - **One digest made half the stories.** Anadolu's "Morning Briefing" restated 28 items in a line each and opened 28 thin stories (72 claims): $0.055 to read (the slowest read, 11 minutes) and $0.13 to edit, 15% of the run for one document that only repeats stories the agency carries in full. Capture now skips it, and production's titles showed three more such series: TASS's "IN BRIEF", Yonhap's "Top headlines in major S. Korean newspapers" and Reuters' "Morning Bid" markets column. Government briefings and live blogs stay: they carry statements and reporting of their own.
+  - **Cross-bloc stories appeared:** seven stories had more than one document, the largest Witkoff's trip, from the State Department, Anadolu, TASS and the Kyiv Independent.
+  - **Failures:** two readers failed on a local D1 query whose cause the session did not keep, and one on a dropped connection. Sessions now record the database's message, the model client retries a dropped connection, and the dry run retries a failed step as a Workflow does.
+  - **Significance was 2 for 59 of 60 editions** (editor 3 predates the anchors).
+
+- **All 100 documents (dry-1 to dry-3), editors included:**
+
+  | Stage | Runs | Done | Skipped | Failed | Cost | Per admitted document |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Reader | 100 | 82 | 15 | 3 | $1.004 | $0.0122 |
+  | Story editor | 104 | 104 | 0 | 0 | $0.823 | $0.0100 |
+  | Entity editor | 863 | 674 | 188 | 1 | $0.563 | $0.0069 |
+  | **All** |  |  |  |  | **$2.390** | **$0.0291** ($0.0239 per captured document) |
+  - **The daily cost at production's volume:** production captured 896 documents from 54 sources in the 24 hours to 21 Oct, 11:30, Reuters 197 of them. At $0.0239 per captured document that is about **$21 a day**, before the auditor (about $0.15 a sample and $1–3 a "since" audit on Opus) and with the digests now skipped. The $20 cap would bind late in the day.
+  - **What could move it:** the three ledgers were separate, so documents that would have joined one story in production opened stories of their own; in production more filings join, fewer stories open, and more entities recur (most entity runs are free or immaterial already). Larger stories cost more to re-edit. Neither effect was measured here.
+  - **Levers, if the owner wants under $20:** Reuters' feeds (22% of capture; its company news costs little to skip, but its admitted business stories cost full price), a longer quiet spell before the story editor so several filings share one edit, or entity profiles only past a higher claim count.
+
 - **The auditor's first trials (21 Oct, Opus; `apps/pipeline/scripts/audit-story.ts`).**
   - **Two story audits ($0.46) found real faults:**
     - the analysis softening "the Iranian regime" to "Iran";
