@@ -297,9 +297,48 @@ const byKey = <T>(earlier: T[], later: T[], keyOf: (x: T) => string) => {
 const pairKey = (r: ResolvedRelink) =>
   [r.claimId, r.otherId].toSorted().join("|");
 
+/**
+ * Claims merged as one that would still sit on different events once the result's event merges and
+ * moves apply. One proposition reported twice is about one happening, so it sits on one event: the
+ * first trial merged "parliament postponed the vote" on the session into "parliament will vote" on
+ * the vote itself.
+ */
+const acrossEvents = (
+  result: JudgeResult,
+  eventOf: ReadonlyMap<string, string>,
+  keyOf: (id: string) => string
+): string[] => {
+  const into = new Map(
+    result.merges
+      .filter((m) => m.kind === "event")
+      .map((m) => [m.fromId, m.intoId])
+  );
+  const moved = new Map(result.moves.map((m) => [m.claimId, m.eventId]));
+  const landing = (claimId: string): string | undefined => {
+    const event = moved.get(claimId) ?? eventOf.get(claimId);
+    return event === undefined ? undefined : (into.get(event) ?? event);
+  };
+  return result.relinks.flatMap((r) => {
+    if (r.kind !== "same_as") {
+      return [];
+    }
+    const a = landing(r.claimId);
+    const b = landing(r.otherId);
+    return a && b && a !== b
+      ? [
+          `${keyOf(r.claimId)} (on ${keyOf(a)}) and ${keyOf(r.otherId)} (on ${keyOf(b)}) are on different events, and one proposition reported twice is on one event: merge the events if they are one happening, move the claim if it is on the wrong one, or else they are different propositions and stay apart`,
+        ]
+      : [];
+  });
+};
+
 /** What conflicts in a combined result: a record merged twice, or into one merged away. */
-const consistency = (result: JudgeResult, keyOf: (id: string) => string) => {
-  const errors: string[] = [];
+const consistency = (
+  result: JudgeResult,
+  keyOf: (id: string) => string,
+  eventOf: ReadonlyMap<string, string>
+) => {
+  const errors: string[] = [...acrossEvents(result, eventOf, keyOf)];
   const mergedAway = new Map<string, string>();
   for (const r of result.relinks.filter((x) => x.kind === "same_as")) {
     const earlier = mergedAway.get(r.claimId);
@@ -381,7 +420,8 @@ export const checkJudgePart = (
     moves: byKey(sofar.moves, moves, (m) => m.claimId),
   };
   const keyOf = (id: string) => ctx.keys.key.get(id) ?? id;
-  const { errors, mergedAway } = consistency(result, keyOf);
+  const eventOf = new Map(ctx.view.claims.map((c) => [c.id, c.eventId]));
+  const { errors, mergedAway } = consistency(result, keyOf, eventOf);
   if (errors.length > 0) {
     return { ok: false, errors };
   }

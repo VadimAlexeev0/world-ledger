@@ -334,6 +334,41 @@ class Noticer {
   }
 }
 
+/**
+ * The standfirst and the first facts block lead with the newest development (WRITING.md; the
+ * editor's rules 26 and 27). The second trial opened "What happened" with Egypt's part in the 2015
+ * coalition: a lead resting only on background events is noticed.
+ */
+const backgroundLeads = (
+  draft: WriteSubmission,
+  ctx: NoticeWriteContext,
+  idOf: (key: string) => string | null
+): string[] => {
+  const eventOf = new Map(ctx.view.claims.map((c) => [c.id, c.eventId]));
+  const background = new Map(ctx.view.events.map((e) => [e.id, e.background]));
+  const facts = draft.blocks.findIndex((b) => b.kind === "facts");
+  const leads = proseSlots(draft).filter(
+    (s) =>
+      s.at === 0 &&
+      (s.list === "standfirst" || (s.list === "block" && s.index === facts))
+  );
+  return leads.flatMap((slot) => {
+    const events = slot.prose.cites.flatMap((k) => {
+      const event = eventOf.get(idOf(k) ?? "");
+      return event ? [event] : [];
+    });
+    const onlyBackground =
+      events.length > 0 && events.every((e) => background.get(e) === true);
+    const where =
+      slot.list === "standfirst" ? "the standfirst" : "the first facts block";
+    return onlyBackground
+      ? [
+          `${slot.p} opens ${where} with background only; lead with the newest development and give background after it`,
+        ]
+      : [];
+  });
+};
+
 export interface WriteNotices {
   // One line per thing noticed, by sentence number.
   notices: string[];
@@ -367,5 +402,6 @@ export const noticeWrite = (
       ...n.echoes(slot.p, text, new Set(cited))
     );
   }
+  notices.push(...backgroundLeads(draft, ctx, (k) => n.idOf(k)));
   return { notices, unused: n.unused(draft) };
 };
