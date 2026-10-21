@@ -174,6 +174,22 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
     - **For stories the turn had a gap.** It told the reader how to attach to an event, but not that its new story could move into the other session's story on the same news, so it kept its own. The conflict turn now says so; with the rejoin, one changed decision moves the whole group.
   - **Entity duplicates also come from parallel sessions or from names with no word in common.** "Saudi-led coalition" and "Saudi-led coalition in Yemen" were opened at once; "Mecca Pact", "Makkah agreement" and "Makkah Defence Alliance" share no word with "Makkah Joint Defence Agreement" (Q140932341). The freshness check looks at events only, so both cases fall to the entity editor.
 
+- **The third audit, with the story move and the check fixes (21 Oct).** Same 17 documents; Muse $0.37, audit $0.52.
+
+  | Audit finding                  | Seed-1 | Seed-2 | Seed-3 |
+  | ------------------------------ | ------ | ------ | ------ |
+  | Duplicate events               | 5      | 5      | 6      |
+  | Duplicate stories              | 1      | 2      | 0      |
+  | Duplicate entities             | 7      | 5      | 6      |
+  | Duplicate claims               | 19     | 20     | 22     |
+  | Misfiled claims or events      | 5      | 2      | 9      |
+  | Wrong merges and entity errors | 2      | 0      | 4      |
+  - **Duplicate stories went to none:** readers side by side now move into one story.
+  - **Rejected self-checks fell from 18 to 11:** empty fixes from 12 to 7, orphaned joins from 3 to none.
+  - **The other counts move by run as much as by fix.** One 17-document sample can't separate them, so a change to misfiling needs a larger set (the dry run of 100 documents).
+  - **What seed-3's misfilings were:** 7 of 9 were background claims put on a neighbouring event, such as the Riyadh airport toll on the campaign event rather than on the 10 October attack. Moving a young claim is the story editor's job; these are its trial targets.
+  - **What its entity errors were:** two were countries typed as places (Yemen, Lebanon); one was an office ("Prime Minister of Egypt") recorded as a person; one was a name that didn't fit its body.
+
 - **Not yet measured:**
   - how often the gate's cache answers, in production;
   - the same counts with real roster results, on the corpus documents;
