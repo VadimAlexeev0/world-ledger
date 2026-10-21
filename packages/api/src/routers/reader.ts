@@ -3,6 +3,7 @@ import {
   entityViewSchema,
   graphViewSchema,
 } from "@world-ledger/reader/views/entity";
+import { methodViewSchema } from "@world-ledger/reader/views/method";
 import { peekSchema, peekTargetSchema } from "@world-ledger/reader/views/peek";
 import { searchViewSchema } from "@world-ledger/reader/views/search";
 import {
@@ -12,6 +13,7 @@ import {
   storyViewSchema,
 } from "@world-ledger/reader/views/story";
 import { topicViewSchema } from "@world-ledger/reader/views/topic";
+import { whyViewSchema } from "@world-ledger/reader/views/why";
 import { z } from "zod";
 
 import { protectedProcedure } from "../index";
@@ -26,6 +28,7 @@ import { loadPeek } from "../views/peek";
 import { loadSearchView } from "../views/search";
 import { loadStoryView } from "../views/story";
 import { loadTopicView } from "../views/topic";
+import { loadMethodView, loadWhy } from "../views/why";
 
 // The reader's views (ARCHITECTURE.md §7): one procedure per view, each answering with a view the
 // reader's assembler drew from the D1 records it needs, checked against the view's schema.
@@ -92,6 +95,18 @@ export const readerRouter = {
         "entity"
       );
     }),
+
+  // Why a claim has its label: the rule, the editor's judged dimensions and its words.
+  why: protectedProcedure
+    .input(byId)
+    .output(whyViewSchema)
+    .handler(async ({ context, input }) =>
+      found(await loadWhy(context.db, input.id), "claim")
+    ),
+
+  method: protectedProcedure
+    .output(methodViewSchema)
+    .handler(({ context }) => loadMethodView(context.db)),
 
   peek: protectedProcedure
     .input(peekTargetSchema)
