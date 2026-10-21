@@ -115,6 +115,22 @@ export const useSetLive = () => {
   );
 };
 
+/** A top-up bought at Anthropic, which has no API for the balance (PLAYGROUND-PLAN.md §7). */
+export const useAddTopUp = () => {
+  const refresh = useRefresh();
+  return useMutation(
+    orpc.owner.console.addTopUp.mutationOptions({
+      onSuccess: () => {
+        notify.success("Top-up added. The balance counts it from now on.");
+        refresh();
+      },
+      onError: (error) => {
+        notify.error(`Could not add the top-up: ${error.message}`);
+      },
+    })
+  );
+};
+
 export const usePauseSource = () => {
   const refresh = useRefresh();
   return useMutation(

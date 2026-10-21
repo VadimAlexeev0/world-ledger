@@ -120,3 +120,44 @@ export const writeSetting = async (
 export const AUDIT_SINCE = "audit_since_clock";
 export const AUDIT_SAMPLE = "audit_last_sample";
 export const AUDIT_SYMMETRY = "audit_symmetry";
+
+// What the owner has bought at Anthropic, entered in the console: Anthropic has no API for the
+// credit left, so the header shows these less the cost its Admin API reports since the first
+// (PLAYGROUND-PLAN.md §7).
+const TOP_UPS = "anthropic_top_ups";
+// The newest this many are kept; each is one line in the console.
+const MAX_TOP_UPS = 100;
+
+export interface TopUp {
+  amountUsd: number;
+  // When it was bought, ms since the epoch.
+  at: number;
+}
+
+const isTopUp = (value: unknown): value is TopUp =>
+  typeof value === "object" &&
+  value !== null &&
+  "amountUsd" in value &&
+  "at" in value &&
+  typeof value.amountUsd === "number" &&
+  typeof value.at === "number";
+
+export const readTopUps = async (db: Database): Promise<TopUp[]> => {
+  const raw = await settingValue(db, TOP_UPS);
+  if (!raw) {
+    return [];
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter(isTopUp) : [];
+  } catch {
+    return [];
+  }
+};
+
+export const addTopUp = async (db: Database, topUp: TopUp): Promise<void> => {
+  const kept = [...(await readTopUps(db)), topUp]
+    .toSorted((a, b) => a.at - b.at)
+    .slice(-MAX_TOP_UPS);
+  await writeSetting(db, TOP_UPS, JSON.stringify(kept));
+};

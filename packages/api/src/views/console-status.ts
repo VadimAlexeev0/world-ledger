@@ -45,6 +45,17 @@ export const OVERVIEW_DAYS = 14;
 const COST_DAYS = 7;
 const RECENT_SESSIONS = 8;
 
+export const anthropicBalanceSchema = z.union([
+  z.object({
+    left: z.number(),
+    topUps: z.number(),
+    spent: z.number(),
+    since: z.number(),
+  }),
+  z.object({ missing: z.enum(["key", "top-ups", "answer"]) }),
+]);
+export type AnthropicBalance = z.infer<typeof anthropicBalanceSchema>;
+
 export const liveSchema = z.object({
   on: z.boolean(),
   // When it was last turned on; null while it is off.
@@ -60,6 +71,9 @@ export const consoleStatusSchema = z.object({
   budget: z.object({ spent: z.number(), cap: z.number().nullable() }),
   // What is left at the model provider; null when unknown.
   credit: z.object({ left: z.number(), total: z.number() }).nullable(),
+  // Anthropic's balance: the owner's top-ups less the cost its Admin API reports since, or what is
+  // missing to know it; null when the pipeline did not answer.
+  anthropic: anthropicBalanceSchema.nullable(),
   capture: z.object({
     lastRun: z.number().nullable(),
     // Sources read in the last two capture cycles, and how many of them failed.
@@ -72,10 +86,11 @@ export const consoleStatusSchema = z.object({
 });
 export type ConsoleStatus = z.infer<typeof consoleStatusSchema>;
 
-/** What the pipeline says about the cap and the provider's credit. */
+/** What the pipeline says about the cap and the providers' balances. */
 export interface PipelineStatus {
   cap: number;
   credit: { left: number; total: number } | null;
+  anthropic: AnthropicBalance;
 }
 
 const one = <T>(rows: T[]): T | undefined => rows[0];
@@ -120,6 +135,7 @@ export const loadConsoleStatus = async (
     followUntil,
     budget: { spent: budget.spent, cap: pipeline?.cap ?? null },
     credit: credit && { left: credit.left, total: credit.total },
+    anthropic: pipeline?.anthropic ?? null,
     capture: {
       lastRun: one(last)?.at?.getTime() ?? null,
       checked: run?.checked ?? 0,

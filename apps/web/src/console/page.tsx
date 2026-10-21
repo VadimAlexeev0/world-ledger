@@ -10,6 +10,7 @@ import { NotFoundState, isNotFound } from "@/reader/states";
 import { useVisit } from "@/reader/trail";
 
 import { ActivityTab } from "./activity";
+import { AnthropicChip } from "./anthropic";
 import { count, usd } from "./format";
 import { OverviewTab } from "./overview";
 import { QualityTab } from "./quality";
@@ -128,9 +129,10 @@ const StatusStrip = ({ status }: { status: ConsoleStatus }) => {
           )}
         </span>
       </Chip>
-      <Chip tone={creditTone(credit)} label="Credit">
+      <Chip tone={creditTone(credit)} label="OpenRouter">
         {credit ? `${usd(credit.left)} left` : "Unknown"}
       </Chip>
+      <AnthropicChip balance={status.anthropic} />
       <Chip tone={captureTone(status)} label="Capture">
         {capture.lastRun ? (
           <>

@@ -32,6 +32,12 @@ export const creditTone = (credit: ConsoleStatus["credit"]): Tone => {
   return credit.left < CREDIT_WARNING ? "warning" : "good";
 };
 
+/** Anthropic's balance as a state: unknown is neutral, low is amber, nearly gone red. */
+export const anthropicTone = (balance: ConsoleStatus["anthropic"]): Tone =>
+  balance && "left" in balance
+    ? creditTone({ left: balance.left, total: balance.topUps })
+    : "neutral";
+
 export const captureTone = (
   status: Pick<ConsoleStatus, "now" | "capture">
 ): Tone => {

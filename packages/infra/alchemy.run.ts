@@ -132,6 +132,8 @@ export const pipeline = Cloudflare.Worker(
         // The tier that runs on Anthropic (the auditor), direct through the same gateway.
         ANTHROPIC_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/anthropic`,
         ANTHROPIC_API_KEY: optionalSecret("ANTHROPIC_API_KEY"),
+        // Read-only use of Anthropic's Admin API: the organisation's cost, for the console's balance.
+        ANTHROPIC_ADMIN_KEY: optionalSecret("ANTHROPIC_ADMIN_KEY"),
         OWNER_EMAIL: Config.String("OWNER_EMAIL"),
         DIGEST_SENDER,
         WEB_URL: domains

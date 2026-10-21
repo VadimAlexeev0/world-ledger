@@ -18,7 +18,7 @@ import {
   usd,
   usdTick,
 } from "./format";
-import { budgetTone, captureTone, creditTone } from "./status";
+import { anthropicTone, budgetTone, captureTone, creditTone } from "./status";
 import type { ConsoleTab } from "./tabs";
 import { LINK, Meter, Nothing, Panel, Stat, ToneIcon } from "./ui";
 import type { Tone } from "./ui";
@@ -117,9 +117,16 @@ const Stats = ({
         value={credit ? usd(credit.left) : "—"}
         tone={creditTone(credit)}
       >
-        {credit
-          ? `of ${usd(credit.total)} bought at the model provider`
-          : "The provider did not answer"}
+        at OpenRouter
+        {status.anthropic && "left" in status.anthropic ? (
+          <span className="mt-1 block">
+            {usd(status.anthropic.left)} at Anthropic
+          </span>
+        ) : (
+          <span className="mt-1 block">
+            Anthropic: set its balance up in the header
+          </span>
+        )}
       </Stat>
       <Stat label="Captured, 24h" value={compact(day.captured)}>
         {count(day.filtered)} more filtered at capture
@@ -252,6 +259,30 @@ interface Need {
   go?: { tab: ConsoleTab; label: string };
 }
 
+/** Anthropic's balance running low, or not yet known. */
+const anthropicNeed = (balance: ConsoleStatus["anthropic"]): Need | null => {
+  if (balance && "left" in balance) {
+    const tone = anthropicTone(balance);
+    return tone === "warning" || tone === "critical"
+      ? {
+          key: "anthropic",
+          tone,
+          text: `${usd(balance.left)} of credit left at Anthropic.`,
+        }
+      : null;
+  }
+  return balance?.missing === "key" || balance?.missing === "top-ups"
+    ? {
+        key: "anthropic",
+        tone: "neutral",
+        text:
+          balance.missing === "key"
+            ? "Anthropic's balance needs an Admin API key."
+            : "Add your Anthropic top-ups from the header to see its balance.",
+      }
+    : null;
+};
+
 /** What waits for the owner, most pressing first, each with where it is handled. */
 const needsOf = (status: ConsoleStatus, overview: ConsoleOverview): Need[] => {
   const needs: (Need | null)[] = [
@@ -279,8 +310,9 @@ const needsOf = (status: ConsoleStatus, overview: ConsoleOverview): Need[] => {
       : {
           key: "credit",
           tone: creditTone(status.credit),
-          text: `${usd(status.credit?.left ?? 0)} of credit left at the model provider.`,
+          text: `${usd(status.credit?.left ?? 0)} of credit left at OpenRouter.`,
         },
+    anthropicNeed(status.anthropic),
     status.capture.failing > 0
       ? {
           key: "failing",

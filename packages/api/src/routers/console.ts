@@ -1,4 +1,4 @@
-import { setLiveProcessing } from "@world-ledger/db/settings";
+import { addTopUp, setLiveProcessing } from "@world-ledger/db/settings";
 import type { DecisionRequest } from "@world-ledger/store/audit/decide";
 import { correctableKinds } from "@world-ledger/store/correct";
 import type { CorrectionRequest } from "@world-ledger/store/correct";
@@ -7,6 +7,7 @@ import { z } from "zod";
 import { ownerProcedure } from "../index";
 import { loadQuality, qualitySchema, setSourcePaused } from "../views/console";
 import {
+  anthropicBalanceSchema,
   consoleOverviewSchema,
   consoleStatusSchema,
   loadConsoleOverview,
@@ -62,7 +63,11 @@ const pipelineStatusSchema = z.object({
   credit: z
     .object({ total: z.number(), used: z.number(), left: z.number() })
     .nullable(),
+  anthropic: anthropicBalanceSchema,
 });
+
+// The largest single top-up the console takes; a typo of an extra zero is caught by asking again.
+const MAX_TOP_UP = 10_000;
 
 export const consoleRouter = {
   // The header, every half minute: the switch, budget, credit, capture and what waits.
@@ -106,6 +111,22 @@ export const consoleRouter = {
     )
     .output(qualitySchema)
     .handler(({ context, input }) => loadQuality(context.db, input)),
+
+  // What the owner bought at Anthropic, which has no API for the balance (PLAYGROUND-PLAN.md §7).
+  addTopUp: ownerProcedure
+    .input(
+      z.object({
+        amountUsd: z.number().positive().max(MAX_TOP_UP),
+        at: z.number().int().positive().optional(),
+      })
+    )
+    .handler(async ({ context, input }) => {
+      await addTopUp(context.db, {
+        amountUsd: input.amountUsd,
+        at: input.at ?? Date.now(),
+      });
+      return { ok: true };
+    }),
 
   // The switch for unattended spend. Turned on, readers start on documents captured from then on,
   // within the day's budget.
