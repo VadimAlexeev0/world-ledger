@@ -15,10 +15,12 @@ import { appRouter } from "@world-ledger/api/routers/index";
 import { createAuth } from "@world-ledger/auth";
 import { LOCAL_D1_DIR, localD1 } from "@world-ledger/db/local";
 import { change, event, feedEntry } from "@world-ledger/db/schema/ledger";
+import { correct, correctableKinds } from "@world-ledger/store/correct";
 import { and, desc, eq, gt, max } from "drizzle-orm";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { WebSocketServer } from "ws";
+import { z } from "zod";
 
 const PORT = 3000;
 const WEB_ORIGIN = "http://localhost:3001";
@@ -41,13 +43,31 @@ const auth = createAuth(
   }
 );
 
-// Owner actions run in the pipeline Worker, which the local stack does not run.
-const pipeline = (path: string): Promise<unknown> =>
-  Promise.reject(
-    new ORPCError("SERVICE_UNAVAILABLE", {
-      message: `The pipeline is not running locally (${path})`,
-    })
-  );
+const correctionRequestSchema = z.object({
+  key: z.string(),
+  author: z.string(),
+  subject: z.object({ kind: z.enum(correctableKinds), id: z.string() }),
+  action: z.enum(["hide", "delete", "undo"]),
+  reason: z.string().nullable(),
+});
+
+// Owner actions run in the pipeline Worker, which the local stack does not run. A correction is the
+// one done here, with the same function the Ledger writer runs; the write log watch below pings
+// open pages after it, as the Ledger does.
+const pipeline = async (path: string, body?: unknown): Promise<unknown> => {
+  if (path === "/internal/correct") {
+    const outcome = await correct(db, correctionRequestSchema.parse(body));
+    if ("invalid" in outcome) {
+      throw new ORPCError("BAD_REQUEST", {
+        message: outcome.invalid.join("; "),
+      });
+    }
+    return outcome.receipt;
+  }
+  throw new ORPCError("SERVICE_UNAVAILABLE", {
+    message: `The pipeline is not running locally (${path})`,
+  });
+};
 
 const rpcHandler = new RPCHandler(appRouter, {
   interceptors: [
@@ -149,7 +169,7 @@ server.on("upgrade", (request: IncomingMessage, socket: Duplex, head) => {
 const WATCH_MS = 2000;
 const [newest] = await db.select({ seq: max(change.seq) }).from(change);
 let lastSeq = newest?.seq ?? 0;
-setInterval(async () => {
+const announceChanges = async () => {
   const rows = await db
     .select({ seq: change.seq, touched: change.touched })
     .from(change)
@@ -164,5 +184,13 @@ setInterval(async () => {
   const message = JSON.stringify({ type: "changed", stories, at: Date.now() });
   for (const client of sockets.clients) {
     client.send(message);
+  }
+};
+setInterval(async () => {
+  try {
+    await announceChanges();
+  } catch (error) {
+    // A failed look at the log is tried again on the next tick; it must not stop the server.
+    console.error("write log watch failed", error);
   }
 }, WATCH_MS);

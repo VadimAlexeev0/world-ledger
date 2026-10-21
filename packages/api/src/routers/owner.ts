@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { ownerProcedure } from "../index";
+import { consoleRouter } from "./console";
 
 const invites = {
   list: ownerProcedure.handler(({ context: { db } }) =>
@@ -34,4 +35,4 @@ const invites = {
     }),
 };
 
-export const ownerRouter = { invites };
+export const ownerRouter = { invites, console: consoleRouter };
