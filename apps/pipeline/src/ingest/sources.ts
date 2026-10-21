@@ -729,6 +729,9 @@ export const sources: SourceDefinition[] = [
     country: "VE",
     language: "es",
     feeds: ["https://efectococuyo.com/feed/"],
+    // Switched off by the owner on 21 Oct 2026: 19 of 118 capture runs failed (HTTP 403) and
+    // nothing was captured that day.
+    active: false,
   },
   {
     id: "thewire",
@@ -941,6 +944,9 @@ export const sources: SourceDefinition[] = [
     country: "CN",
     language: "en",
     feeds: ["https://www.fmprc.gov.cn/eng/xw/fyrbt/"],
+    // Switched off by the owner on 21 Oct 2026: 15 of 118 capture runs failed (HTTP 403) and
+    // nothing was captured that day. Xinhua, CGTN and the Global Times carry its briefings.
+    active: false,
   },
   // The spokesperson's page; its top news relays Xinhua.
   {
