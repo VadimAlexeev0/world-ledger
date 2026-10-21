@@ -564,6 +564,7 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 11. **Owner tools,** the console (a dashboard since 21 Oct), and the auditor ✔ (tier 1 on Opus). Hidden records dimmed for the owner and the "Flagged" chip ✔ (21 Oct).
 12. **The rest of the UI scope** (§3.13, §11) and native: corrections shown to readers before the switch ✔ (21 Oct); the read path's performance work before launch (owner, 21 Oct: view cache, server rendering, server graph layout, bundle budgets ✔); the rest after launch (§10.1, phase 5).
 13. **Cut-over:** deployed to production on 20 Oct with processing off; the switch goes on when the owner approves (§10.1).
+14. **The playground** ([PLAYGROUND-PLAN.md](PLAYGROUND-PLAN.md); owner, 21 Oct): models and prompts tried side by side on a picked document, through the whole chain or part of it, each run on its own scratch copy of production's ledger; a tier-1 advisor that refines a prompt over a few rounds by itself. It replaces the local dry runs.
 
 ### 10.1 Plan of action to launch (20 Oct)
 
