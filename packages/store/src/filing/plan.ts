@@ -17,6 +17,7 @@ import type { FileSubmission } from "@world-ledger/ledger/contracts/reader";
 import { isProperSurface, splitName } from "@world-ledger/ledger/entity-names";
 import { newId } from "@world-ledger/ledger/ids";
 import { identityKey } from "@world-ledger/ledger/keys";
+import { recognisedName } from "@world-ledger/ledger/places";
 import { SPLITTER_VERSION } from "@world-ledger/ledger/sentences";
 import { impacts, relationTypes } from "@world-ledger/ledger/vocabulary";
 import type { Impact, SubjectKind } from "@world-ledger/ledger/vocabulary";
@@ -142,6 +143,42 @@ const emptyRows = (): FilingRows => ({
   search: [],
 });
 
+/**
+ * The reader's entities with places under their internationally recognised names and Wikidata IDs
+ * (packages/ledger/src/places.ts): "Judea and Samaria" is filed as the West Bank, and keeps its
+ * name as the place's alias. Claims and quotes keep the source's words.
+ */
+const recognised = (
+  read: ResolvedRead,
+  file: FileSubmission
+): { read: ResolvedRead; file: FileSubmission } => {
+  const chosen = new Map(
+    file.entities.flatMap((d) =>
+      d.decision === "new" ? [[d.key, d.qid] as const] : []
+    )
+  );
+  const qids = new Map<string, string | null>();
+  const entities = read.entities.map((e) => {
+    if (e.type !== "place" || e.ref) {
+      return e;
+    }
+    const { name, qid } = recognisedName(e.name, chosen.get(e.key) ?? null);
+    qids.set(e.key, qid);
+    return name === e.name ? e : { ...e, name };
+  });
+  return {
+    read: { ...read, entities },
+    file: {
+      ...file,
+      entities: file.entities.map((d) =>
+        d.decision === "new" && qids.has(d.key)
+          ? { ...d, qid: qids.get(d.key) ?? null }
+          : d
+      ),
+    },
+  };
+};
+
 class FilingPlanner {
   readonly filing: Filing;
   readonly view: LedgerView;
@@ -173,8 +210,10 @@ class FilingPlanner {
   constructor(filing: Filing, view: LedgerView, idOf: (p: string) => string) {
     this.filing = filing;
     this.view = view;
-    this.read = filing.result.read;
-    this.file = filing.result.file;
+    ({ read: this.read, file: this.file } = recognised(
+      filing.result.read,
+      filing.result.file
+    ));
     this.idOf = idOf;
   }
 

@@ -323,6 +323,32 @@ describe("entities at write time", () => {
   });
 });
 
+describe("places", () => {
+  it("files a party's own name for a place under the recognised place, keeping it as an alias", async () => {
+    const fixture = loadFixture("anadolu-haiku");
+    const place = fixture.result.read.entities.find((e) => e.key === "e8");
+    const decision = fixture.result.file.entities.find((d) => d.key === "e8");
+    if (!place || decision?.decision !== "new") {
+      throw new Error("The fixture's place e8 is gone");
+    }
+    place.name = "Judea and Samaria";
+    decision.qid = "Q513200";
+    const receipt = receiptOf(await file(fixture));
+    const id = receipt.ids["e8"] ?? "";
+    const row = await local.db.get<{ name: string; qid: string | null }>(
+      sql`select name, qid from entity where id = ${id}`
+    );
+    expect(row).toEqual({ name: "West Bank", qid: "Q36678" });
+    const alias = await local.db.get<{ entityId: string }>(sql`
+      select entity_id as entityId from entity_alias
+      where alias_key = ${identityKey("Judea and Samaria")}`);
+    expect(alias?.entityId).toBe(id);
+    const labels = await local.db.all<{ placeLabel: string }>(sql`
+      select place_label as placeLabel from event where place_entity_id = ${id}`);
+    expect(labels.map((l) => l.placeLabel)).toEqual(["West Bank"]);
+  });
+});
+
 describe("freshness", () => {
   it("returns events filed after the session read the ledger, and files once they are acknowledged", async () => {
     const base = loadFixture("anadolu-haiku");
