@@ -2,7 +2,8 @@
 // §10.1, step 11): captured documents read concurrently and filed one at a time; then each story
 // they touched gets its editor, which judges and writes its edition; then each entity they touched
 // gets its editor if the change is material. Every model call goes through the gateway, and every
-// write through the runner the Ledger DO uses. It reports cost per admitted document, editors
+// write through the runner the Ledger DO uses. A step that fails is tried again, as a Workflow
+// tries it. It reports cost per admitted document, editors
 // included, with failures and timings, and keeps every session for reading call by call. Sessions
 // and turns are recorded in the ledger as the Workflows record them, so the console shows the cost.
 //
@@ -39,6 +40,8 @@ import {
 import { runEditor } from "../src/editor/run";
 import { runEntityEditor } from "../src/entity-editor/run";
 import { runReader } from "../src/reader/run";
+import type { StepRunner } from "../src/reader/run";
+import { stoppedBy } from "../src/stopped";
 import { addDocument, chosen, counts, serialWriter } from "./ledger-kit";
 import type { CorpusEntry } from "./ledger-kit";
 
@@ -62,6 +65,31 @@ interface Run {
 }
 
 const SECOND_MS = 1000;
+const STEP_RETRIES = 3;
+const RETRY_DELAY_MS = 5000;
+
+const sleep = (ms: number) =>
+  // oxlint-disable-next-line promise/avoid-new -- timers have no promise form
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+/** A step as a Workflow runs one: a failure is tried again with backoff, and each retry logged. */
+const step: StepRunner = async (name, _kind, work) => {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- a retry waits for the attempt before it
+      return await work();
+    } catch (error) {
+      if (attempt >= STEP_RETRIES) {
+        throw error;
+      }
+      console.log(`    retrying ${name}: ${stoppedBy(error).slice(0, 200)}`);
+      // oxlint-disable-next-line no-await-in-loop -- backoff between attempts
+      await sleep(RETRY_DELAY_MS * 2 ** attempt);
+    }
+  }
+};
 
 /** Up to `width` jobs at a time, in order of the list. */
 const pool = async <T>(
@@ -155,7 +183,7 @@ const main = async () => {
     });
     const ending = await runReader({
       sessionId: readerSession,
-      step: (_name, _kind, work) => work(),
+      step,
       context: () =>
         Promise.resolve({
           doc,
@@ -223,7 +251,7 @@ const main = async () => {
     const ending = await runEditor({
       sessionId: storySession,
       revision: view.story.revision + 1,
-      step: (_name, _kind, work) => work(),
+      step,
       // Loaded again at the start, as the Workflow does: an editor before it may have merged it.
       load: () => loadStoryView(db, storyId, Date.now()),
       ports: editorPorts(db),
@@ -276,7 +304,7 @@ const main = async () => {
         sessionId: entitySession,
         entityId,
         revision: await nextRevision(db, entityId),
-        step: (_name, _kind, work) => work(),
+        step,
         ports: () => entityEditorPorts(db, trialWikidata),
         model,
         materiality: () => materialChange(db, entityId),
