@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import { resolveAudit } from "../src/contracts/audit";
 import type { Finding } from "../src/contracts/audit";
+import {
+  blindView,
+  sampleClaims,
+  scoreSample,
+} from "../src/contracts/audit-sample";
+import { settleJudgements } from "../src/contracts/settle-judge";
 import { keyStory } from "../src/contracts/story";
 import type { StoryView } from "../src/contracts/story";
 import { storyView } from "./story-fixture";
@@ -149,5 +155,65 @@ describe("resolving an audit", () => {
     expect(verdict.ok ? [] : verdict.errors).toEqual([
       "findings[0].about: ev99 is not a key of this story",
     ]);
+  });
+});
+
+const judgementOf = (claimId: string, contestation: "none" | "material") => ({
+  claimId,
+  dimensions: {
+    self_attested: false,
+    independent_corroboration: "none" as const,
+    evidence_proximity: "official" as const,
+    incentive_alignment: "self_serving" as const,
+    contestation,
+    specificity: "high" as const,
+    plausibility: "medium" as const,
+    contradicted_against_interest: false,
+  },
+  incentives: [],
+  rationale: "",
+});
+
+const judged = (contestation: "none" | "material") => ({
+  judgements: ["cl_struck", "cl_toll"].map((id) =>
+    judgementOf(id, contestation)
+  ),
+  relinks: [],
+  merges: [],
+  moves: [],
+});
+// The editor's record: labels settled from its judgements, as the edit wrote them.
+const edited = (): StoryView => {
+  const view = storyView();
+  const editor = judged("none");
+  const { labels } = settleJudgements(view, editor);
+  return {
+    ...view,
+    claims: view.claims.map((c) => {
+      const mine = editor.judgements.find((j) => j.claimId === c.id);
+      return mine
+        ? { ...c, label: labels.get(c.id) ?? null, judged: mine.dimensions }
+        : c;
+    }),
+  };
+};
+
+describe("the blind sample", () => {
+  it("hides every judgement, label and the edition from the auditor", () => {
+    const blind = blindView(edited());
+    expect(
+      blind.claims.every((c) => c.label === null && c.judged === null)
+    ).toBe(true);
+    expect(blind.edition).toBeNull();
+  });
+
+  it("scores agreement on labels and on each dimension", () => {
+    const view = edited();
+    const sample = sampleClaims(view, 5, 7);
+    expect(sample.toSorted()).toEqual(["cl_struck", "cl_toll"]);
+    expect(scoreSample(view, sample, judged("none")).rate).toBe(1);
+    const apart = scoreSample(view, sample, judged("material"));
+    expect(apart.byDimension.contestation).toBe(0);
+    expect(apart.byDimension.specificity).toBe(1);
   });
 });
