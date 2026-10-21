@@ -327,7 +327,7 @@ The full scope; status is tracked in the plan's §3.13.
   - each relation's name on the web peeks its claims.
 - **Search results** (`/search?q=`): stories, people and places, events and claims in groups, the best 25 of each with its total, in the same rows as sheets. The address follows the field as you type.
 - **Method** (to build): how verification works (the four standings, how labels are derived, blocs and regions, what track records mean), using the same parts and live examples.
-- **Owner console** (to build): sources, cost and models, audit runs, and the proposal queue. Built from the same rows, tiles and sheets; nothing looks "admin".
+- **Owner console** (`/console`, the owner only): the live-processing switch, which asks once more before it turns on; cost and models by day; the auditor's proposals, each a diff to approve or reject; audits to start, with the last sample's score; corrections newest first, the auditor's edits as diffs, each standing one with an undo; what the agents flagged; and the sources, each with a pause. Built from the same rows and pills; nothing looks "admin". Whatever spends (an audit, the switch) or cannot be undone (an approved merge or move) asks once more and says so.
 - **Sign-in:** one centred column, using the same type and pill buttons.
 - **Not found and error:** a one-line explanation and a way back.
 
@@ -382,10 +382,10 @@ Card covers use quieter variants. A dispute shows its question large with the si
 **Parts still to design, in this system:**
 
 - **Owner controls:**
-  - a "⋯" menu on any record, offering hide, delete and audit this;
-  - hidden content stays visible to the owner, dimmed and labelled;
-  - an auditor proposal shows as a diff row: before struck, after in ink, accept or reject;
-  - a new relation type shows as a neutral "Flagged" chip.
+  - built: a "⋯" menu on a story's title, an event's headline and an entity's name, offering hide, delete (asked twice) and, on a story, "audit this" (asked twice, with its cost);
+  - built: an auditor proposal or edit shows as a diff in a tile: "Was" struck in grey, "Now" or "Reads" in ink; records moved or merged by name;
+  - to build: hidden content stays visible to the owner, dimmed and labelled (for now it leaves every view, and the console lists it with an undo);
+  - to build: a new relation type shows as a neutral "Flagged" chip (for now the console lists it under "Flagged for a look").
 - **Skeletons and empty states** (§8).
 - **The native tab bar.**
 
@@ -446,7 +446,7 @@ Card covers use quieter variants. A dispute shows its question large with the si
   - its scheduled events stand in for "what's next" in Coming up;
   - its claims show as not yet corroborated until the editor judges them.
 - **Not found:** a title, a sentence and a way back.
-- **Hidden or deleted** (owner view): dimmed to 50%, with a "Hidden" chip and an undo.
+- **Hidden or deleted** (owner view, to build): dimmed to 50%, with a "Hidden" chip and an undo. Until then it leaves the owner's views too, and the console's corrections list it with the undo.
 
 ## 9. Phone and native
 

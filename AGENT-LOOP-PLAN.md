@@ -349,8 +349,8 @@ Everything the reader product must do at launch.
 | Search | Results page; server search across stories, entities, events and claims | Live; the Ledger writer fills the `search` table, one row per name and alias, and each record counts once |
 | Method | How verification works, with live examples | Design |
 | Corrections | Correction entries in the feed; corrected sentences show their history in the peek | Design + pipeline |
-| Owner | Hide, delete, audit this; proposal diffs; flagged relation types | Design + pipeline |
-| Owner | Console: sources, cost and models, audit runs, proposals | Design |
+| Owner | Hide, delete, audit this; proposal diffs; flagged relation types | Live: the "⋯" menu on stories, events and entities; "audit this" starts the Audit Workflow; proposals approve or reject through `Ledger.decide`. Hidden records dimmed in the owner's views and a "Flagged" chip are still design |
+| Owner | Console: sources, cost and models, audit runs, proposals | Live at `/console`: the live switch (asks first), cost by day, agent and model, proposals as diffs, audits since and sample with the last score, corrections with undo, flagged markers, sources with pause |
 | States | Loading, empty, error and not found, per DESIGN.md §8 | Live |
 | States | Stale | Design |
 | Account | Sign-in, invite, verification, settings in the reader's style | Design |
