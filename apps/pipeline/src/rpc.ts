@@ -1,5 +1,6 @@
 import type { WikidataHit } from "@world-ledger/agent/reader/ports";
 import type { WikidataItem } from "@world-ledger/ledger/wikidata";
+import type { AuditOutcome, AuditWrite } from "@world-ledger/store/audit/apply";
 import type {
   CorrectionOutcome,
   CorrectionRequest,
@@ -52,6 +53,8 @@ export interface LedgerRpc extends Rpc.DurableObjectBranded {
   // without writing.
   edit: (edit: StoryEdit) => Promise<EditOutcome>;
   release: (storyId: string, revision: number) => Promise<void>;
+  // The auditor's findings: safe fixes applied, the rest proposed to the owner.
+  audit: (write: AuditWrite) => Promise<AuditOutcome>;
 }
 
 export interface ReadDocumentParams {
@@ -62,6 +65,16 @@ export interface ReadDocumentParams {
 export interface EditStoryParams {
   storyId: string;
   revision: number;
+}
+
+/** An audit the owner starts (ARCHITECTURE.md §6): one story, everything since the last, or a sample. */
+export interface AuditParams {
+  mode: "story" | "since" | "sample";
+  storyId?: string;
+  // Claims in a sample.
+  size?: number;
+  // The owner's user ID.
+  requestedBy: string;
 }
 
 /** One entity editor run per entity revision, keyed by both. */

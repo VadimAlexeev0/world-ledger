@@ -153,3 +153,48 @@ describe("tidyFile", () => {
     ]);
   });
 });
+
+describe("checkRead", () => {
+  it("files the document's own voice under the outlet's name", () => {
+    const read: ReadSubmission = {
+      entities: [
+        {
+          key: "e1",
+          ref: null,
+          surface: "Kestrian",
+          name: "Kestria",
+          type: "state",
+        },
+      ],
+      occurrences: [occurrence("o1")],
+      claims: [
+        {
+          ...claim("c1", "o1", 1),
+          assertions: ["the author", "Velorian officials"].map((label) => ({
+            actor: null,
+            actor_label: label,
+            via: [],
+            stance: "asserts" as const,
+            cite: { sentences: [1] },
+          })),
+        },
+      ],
+      claim_links: [],
+      relations: [],
+    };
+    const checked = checkRead(read, {
+      final: true,
+      body,
+      sentences,
+      roster: new Set(),
+      publishedAt: new Date("2026-10-20T00:00:00Z"),
+      outlet: "Kestria Herald",
+    });
+    expect(checked.ok ? [] : checked.errors).toEqual([]);
+    if (checked.ok) {
+      expect(
+        checked.read.claims[0]?.assertions.map((a) => a.actor_label)
+      ).toEqual(["Kestria Herald", "Velorian officials"]);
+    }
+  });
+});

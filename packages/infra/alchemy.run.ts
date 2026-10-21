@@ -7,6 +7,7 @@ import * as Redacted from "effect/Redacted";
 import "varlock/auto-load";
 
 import type {
+  AuditParams,
   EditEntityParams,
   EditStoryParams,
   FeedHubRpc,
@@ -100,6 +101,10 @@ export const pipeline = Cloudflare.Worker(
         // One story editor session per story revision, started by the Ledger writer.
         EDIT_STORY: Cloudflare.Workflow<EditStoryParams>("EditStory", {
           className: "EditStory",
+        }),
+        // An audit the owner starts from the console, on tier 1.
+        AUDIT: Cloudflare.Workflow<AuditParams>("Audit", {
+          className: "Audit",
         }),
         // One entity editor run per entity revision, started by the Ledger writer.
         EDIT_ENTITY: Cloudflare.Workflow<EditEntityParams>("EditEntity", {

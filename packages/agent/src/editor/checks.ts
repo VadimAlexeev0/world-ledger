@@ -12,6 +12,7 @@ import type {
   WriteSubmission,
 } from "@world-ledger/ledger/contracts/editor";
 import {
+  faultsInFixes,
   reviseDraft,
   withRevisions,
 } from "@world-ledger/ledger/contracts/review-write";
@@ -156,6 +157,14 @@ export const checkReview = (
   });
   if (!checked.ok) {
     return { ok: false, errors: checked.errors };
+  }
+  const faults = faultsInFixes(input, written.draft, {
+    view: ctx.view,
+    keys: ctx.keys,
+    labels: labelsOf(ctx, judge),
+  });
+  if (faults.length > 0) {
+    return { ok: false, errors: faults };
   }
   const reasons = (input.fixes ?? []).map((f) => `${f.sentence}: ${f.reason}`);
   const note = noted(checked.notes);

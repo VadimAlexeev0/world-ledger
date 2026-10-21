@@ -2,6 +2,8 @@ import { createDb } from "@world-ledger/db";
 import { story } from "@world-ledger/db/schema/ledger";
 import { isLiveProcessing } from "@world-ledger/db/settings";
 import type { Impact } from "@world-ledger/ledger/vocabulary";
+import { applyAudit, auditKey } from "@world-ledger/store/audit/apply";
+import type { AuditOutcome, AuditWrite } from "@world-ledger/store/audit/apply";
 import { budgetToday, dailyCap } from "@world-ledger/store/budget";
 import {
   correct as applyCorrection,
@@ -153,6 +155,32 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
         const stories = outcome.receipt.touched.story ?? [];
         await this.afterEdit(edit, stories);
         this.announce(stories);
+      }
+      return outcome;
+    });
+  }
+
+  /**
+   * The auditor's findings (ARCHITECTURE.md §6). Pages refresh; a story whose evidence the audit
+   * changed (an added claim link, an entity's type) goes back to its editor to be judged again,
+   * while prose fixes alone need no editor.
+   */
+  audit(write: AuditWrite): Promise<AuditOutcome> {
+    return this.serial(async () => {
+      const outcome = await applyAudit(createDb(this.env), write);
+      if ("receipt" in outcome && !outcome.receipt.replayed) {
+        const { seq, touched } = outcome.receipt;
+        if (touched.claim || touched.entity) {
+          await this.markTouched(auditKey(write.sessionId, write.storyId), {
+            seq,
+            ids: {},
+            touched,
+            impact: {},
+            replayed: false,
+            notes: [],
+          });
+        }
+        this.announce(touched.story ?? []);
       }
       return outcome;
     });

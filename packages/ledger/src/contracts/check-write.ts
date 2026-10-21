@@ -798,3 +798,21 @@ export const checkWrite = (
     },
   };
 };
+
+/**
+ * Sentences written outside an edition's draft (the auditor's prose fixes), checked as the editor's
+ * are: keys, links, wording and one sentence each.
+ */
+export const checkProse = (
+  list: readonly Prose[],
+  ctx: WriteContext,
+  where: string
+): { sentences: EditionSentence[]; errors: string[] } => {
+  const checker = new WriteChecker(ctx);
+  const linked = new Set<string>();
+  const sentences = list.flatMap((prose, i) => {
+    const sentence = checker.sentence(prose, `${where}[${i}]`, linked);
+    return sentence ? [sentence] : [];
+  });
+  return { sentences, errors: checker.errors };
+};

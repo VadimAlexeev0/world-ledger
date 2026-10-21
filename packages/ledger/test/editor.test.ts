@@ -5,7 +5,11 @@ import type { JudgeContext } from "../src/contracts/check-judge";
 import { checkWrite } from "../src/contracts/check-write";
 import type { ClaimJudgement, WriteSubmission } from "../src/contracts/editor";
 import { noticeWrite } from "../src/contracts/notice-write";
-import { reviseDraft, withRevisions } from "../src/contracts/review-write";
+import {
+  faultsInFixes,
+  reviseDraft,
+  withRevisions,
+} from "../src/contracts/review-write";
 import {
   dueClaims,
   evidenceByClaim,
@@ -371,6 +375,17 @@ describe("write phase", () => {
   });
 });
 
+const postponementFix = (text: string) => ({
+  verdict: "fix" as const,
+  fixes: [
+    {
+      sentence: "p4",
+      sentences: [{ text, cites: ["cl6"] }],
+      reason: "Attribute the postponement.",
+    },
+  ],
+});
+
 describe("self-check", () => {
   it("splits a sentence and records the reason and the earlier wording", () => {
     const ctx = writeContext();
@@ -423,6 +438,33 @@ describe("self-check", () => {
     expect(
       edition.standfirst.every((s) => s.check.status === "confirmed")
     ).toBe(true);
+  });
+
+  it("refuses a fix that names an outlet for its own undisputed report", () => {
+    const view = storyView();
+    const ctx = {
+      view,
+      keys: keyStory(view),
+      labels: new Map<string, TrustLabel>([["cl_postponed", "corroborated"]]),
+    };
+    expect(
+      faultsInFixes(
+        postponementFix(
+          "Reuters says Veloria's parliament postponed its vote."
+        ),
+        goodDraft(),
+        ctx
+      ).join(" ")
+    ).toContain(
+      "your fix to p4 (its sentence 1) names Reuters for its own report of cl6"
+    );
+    expect(
+      faultsInFixes(
+        postponementFix("Veloria's parliament postponed its vote."),
+        goodDraft(),
+        ctx
+      )
+    ).toEqual([]);
   });
 
   it("keeps reasons short enough to show", () => {

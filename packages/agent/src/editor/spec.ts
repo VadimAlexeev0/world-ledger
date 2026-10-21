@@ -72,7 +72,7 @@ const lookUp = async (
     .join("\n\n");
 };
 
-const READ_TOOLS: ReadTool<StoryContext>[] = [
+export const READ_TOOLS: ReadTool<StoryContext>[] = [
   readTool({
     name: "search_ledger",
     description:

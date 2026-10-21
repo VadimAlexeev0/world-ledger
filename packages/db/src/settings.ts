@@ -41,3 +41,26 @@ export const liveSince = async (db: Database): Promise<Date | null> => {
     .limit(1);
   return row?.value === "on" ? row.updatedAt : null;
 };
+
+/** Any setting, as stored: null when it was never set. */
+export const readSetting = (
+  db: Database,
+  key: string
+): Promise<string | null> => settingValue(db, key);
+
+export const writeSetting = async (
+  db: Database,
+  key: string,
+  value: string
+) => {
+  const updatedAt = new Date();
+  await db
+    .insert(setting)
+    .values({ key, value, updatedAt })
+    .onConflictDoUpdate({ target: setting.key, set: { value, updatedAt } });
+};
+
+// The auditor's marks (AGENT-LOOP-PLAN.md §6.4): the ledger clock its last "since" audit reached,
+// and its last sample's score, which the console shows.
+export const AUDIT_SINCE = "audit_since_clock";
+export const AUDIT_SAMPLE = "audit_last_sample";
