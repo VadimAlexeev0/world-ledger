@@ -1119,6 +1119,12 @@ export const sourceTrims: Record<string, SourceTrim> = {
   // The feed also links to partners' articles (Lawfare) and project pages.
   airwars: { ownSiteOnly: true },
   dabanga: { skipTitle: /^Op-ed:/u },
+  // Its morning briefing restates in a line each the stories it publishes in full; in the third dry
+  // run one briefing opened 28 thin stories, each costing an editor run (21 Oct 2026).
+  anadolu: {
+    skipTitle: /^Morning Briefing\b/iu,
+    skipPath: /\/morning-briefing-/u,
+  },
   newhumanitarian: { skipPath: /^\/newsletter\//u },
   // Its news sitemap names thewirenews.in, which does not resolve; PTI copies sit under /ptiprnews/.
   thewire: {

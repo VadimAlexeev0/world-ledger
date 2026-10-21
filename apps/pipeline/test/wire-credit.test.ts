@@ -67,6 +67,19 @@ describe("desk trims", () => {
     ).toBe(true);
   });
 
+  it("drops Anadolu's morning briefing, which restates its full stories", () => {
+    const trim = sourceTrims.anadolu;
+    expect(trim?.skipTitle?.test("Morning Briefing: Oct. 21, 2026")).toBe(true);
+    expect(
+      trim?.skipPath?.test("/en/world/morning-briefing-oct-21-2026/4095279")
+    ).toBe(true);
+    expect(
+      trim?.skipPath?.test(
+        "/en/europe/witkoff-arrives-in-st-petersburg/4095301"
+      )
+    ).toBe(false);
+  });
+
   it("finds the agency's credit in an Africanews body", () => {
     const credit = sourceTrims.africanews?.agencyCredit;
     expect(credit?.test("Pope Leo led prayers.\nBy AP\n6 hours ago")).toBe(
