@@ -7,7 +7,11 @@ import {
   markEditorFailure,
   openEntitySession,
 } from "@world-ledger/store/profile/session";
-import { closeSession, recordTurn } from "@world-ledger/store/sessions";
+import {
+  closeSession,
+  recordTurn,
+  resolveFailures,
+} from "@world-ledger/store/sessions";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import type {
   WorkflowEvent,
@@ -122,14 +126,16 @@ export class EditEntity extends WorkflowEntrypoint<Env, EditEntityParams> {
         transcriptKey: key,
       });
     }
-    if (ending.status === "failed") {
-      await markEditorFailure(db, {
-        entityId,
-        sessionId,
-        reason: ending.outcome,
-        refused: ending.outcome.startsWith("refused"),
-      });
-    }
+    // A failure is marked; a run that did not fail, with or without a session, ends the
+    // failures an earlier run left.
+    await (ending.status === "failed"
+      ? markEditorFailure(db, {
+          entityId,
+          sessionId,
+          reason: ending.outcome,
+          refused: ending.outcome.startsWith("refused"),
+        })
+      : resolveFailures(db, "entity", entityId));
     if (!ending.receipt) {
       await this.env.LEDGER.getByName("global", EUROPE).entityEditEnded(
         entityId,

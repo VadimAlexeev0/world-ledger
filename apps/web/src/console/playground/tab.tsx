@@ -14,6 +14,7 @@ import type { RunRow } from "./data";
 import { NewRun } from "./new-run";
 import { PromptsPanel } from "./prompts";
 import { RunPage } from "./run";
+import { starterOf } from "./text";
 
 // The Playground tab (DESIGN.md §14): the runs, newest first, a new run above them, and a run of
 // its own when the address names one.
@@ -74,18 +75,32 @@ const columns = helper.columns([
     header: "Columns",
     enableSorting: false,
     meta: { width: "min-w-56" },
+    cell: (c) =>
+      c.row.original.columns.length === 0 ? (
+        <span className="text-rd-ink-3">No columns</span>
+      ) : (
+        <span className="flex flex-wrap gap-x-3 gap-y-0.5">
+          {c.row.original.columns.map((col, i) => (
+            // oxlint-disable-next-line react/no-array-index-key -- columns keep their order
+            <span
+              key={i}
+              className="inline-flex items-center gap-1 whitespace-nowrap"
+            >
+              <ToneIcon tone={TONE[col.status]} />
+              {col.label}
+            </span>
+          ))}
+        </span>
+      ),
+  }),
+  helper.accessor((r) => starterOf(r.startedBy), {
+    id: "by",
+    header: "By",
+    enableSorting: false,
     cell: (c) => (
-      <span className="flex flex-wrap gap-x-3 gap-y-0.5">
-        {c.row.original.columns.map((col, i) => (
-          // oxlint-disable-next-line react/no-array-index-key -- columns keep their order
-          <span
-            key={i}
-            className="inline-flex items-center gap-1 whitespace-nowrap"
-          >
-            <ToneIcon tone={TONE[col.status]} />
-            {col.label}
-          </span>
-        ))}
+      <span className="whitespace-nowrap">
+        {c.getValue().charAt(0).toUpperCase()}
+        {c.getValue().slice(1)}
       </span>
     ),
   }),

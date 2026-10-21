@@ -47,6 +47,14 @@ const outcomeText = (outcome: string | null): string | null => {
 const stalled = (s: SessionRow, now: number) =>
   s.status === "running" && s.turns === 0 && now - s.startedAt > STALLED_MS;
 
+/** A stalled session warns; a failure that ran again since no longer alarms. */
+const toneOf = (session: SessionRow, late: boolean): Tone => {
+  if (late) {
+    return "warning";
+  }
+  return session.ranAgain ? "neutral" : STATUS_TONE[session.status];
+};
+
 const StatusCell = ({ session }: { session: SessionRow }) => {
   const now = useNow();
   const late = stalled(session, now);
@@ -54,9 +62,14 @@ const StatusCell = ({ session }: { session: SessionRow }) => {
   return (
     <div className="min-w-0">
       <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-        <ToneIcon tone={late ? "warning" : STATUS_TONE[session.status]} />
+        <ToneIcon tone={toneOf(session, late)} />
         {late ? "Stalled" : STATUS_WORD[session.status]}
       </span>
+      {session.ranAgain && (
+        <p className="text-rd-ink-2 text-[12px]">
+          Ran again since and finished.
+        </p>
+      )}
       {outcome && session.status !== "done" && (
         <p className="text-rd-ink-3 line-clamp-1 text-[12px]" title={outcome}>
           {outcome}

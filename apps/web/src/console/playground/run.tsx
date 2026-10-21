@@ -21,7 +21,7 @@ import type { ColumnView, RunView } from "./data";
 import { FiledView } from "./filed";
 import { Fold, FoldsProvider } from "./folds";
 import { SessionsView } from "./sessions";
-import { configLine, tookOf } from "./text";
+import { configLine, starterOf, tookOf } from "./text";
 import { WrittenView } from "./written";
 
 // A playground run (DESIGN.md §14.3): its header, then its columns side by side, each foldable to
@@ -217,7 +217,7 @@ const RunHeader = ({ run }: { run: RunView }) => (
       </span>
       <span className="tabular-nums">{usd(run.costUsd)}</span>
       <span>
-        Started <Ago at={run.createdAt} /> by {run.startedBy}
+        Started <Ago at={run.createdAt} /> by {starterOf(run.startedBy)}
       </span>
       <CopyId id={run.id} />
     </p>

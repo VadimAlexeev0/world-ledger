@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   closeSession,
   endDocument,
+  markEditorFailure,
+  openEditorSession,
   openSession,
   recordTurn,
 } from "../src/sessions";
@@ -115,5 +117,55 @@ describe("session records", () => {
     });
     const kept = await documentRow();
     expect(kept?.status).toBe("processed");
+  });
+
+  it("resolves a failure left on a subject once the same agent finishes on it", async () => {
+    const story = { subjectKind: "story" as const, subjectId: "st_1" };
+    const markers = () =>
+      local.db.all<{ status: string }>(
+        sql`select status from marker where subject_id = 'st_1' order by created_at`
+      );
+    await openEditorSession(local.db, {
+      id: "ses_a",
+      agent: "story_editor",
+      ...story,
+    });
+    await markEditorFailure(local.db, {
+      ...story,
+      sessionId: "ses_a",
+      reason: "stopped",
+    });
+    await closeSession(local.db, "ses_a", {
+      status: "failed",
+      outcome: "stopped",
+      revised: false,
+      transcriptKey: null,
+    });
+    expect(await markers()).toEqual([{ status: "open" }]);
+    // An audit of the story finishing does not redo the editor's work.
+    await openEditorSession(local.db, {
+      id: "ses_x",
+      agent: "auditor",
+      ...story,
+    });
+    await closeSession(local.db, "ses_x", {
+      status: "done",
+      outcome: "2 findings",
+      revised: false,
+      transcriptKey: null,
+    });
+    expect(await markers()).toEqual([{ status: "open" }]);
+    await openEditorSession(local.db, {
+      id: "ses_b",
+      agent: "story_editor",
+      ...story,
+    });
+    await closeSession(local.db, "ses_b", {
+      status: "done",
+      outcome: "edition 2",
+      revised: false,
+      transcriptKey: null,
+    });
+    expect(await markers()).toEqual([{ status: "resolved" }]);
   });
 });

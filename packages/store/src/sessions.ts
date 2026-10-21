@@ -151,7 +151,7 @@ export const closeSession = async (
   sessionId: string,
   end: SessionEnd
 ): Promise<void> => {
-  await db
+  const close = db
     .update(agentSession)
     .set({
       status: end.status,
@@ -161,7 +161,55 @@ export const closeSession = async (
       endedAt: new Date(),
     })
     .where(eq(agentSession.id, sessionId));
+  if (end.status !== "done") {
+    await close;
+    return;
+  }
+  // A session that finishes resolves the failures left on its subject by the same work (21 Oct:
+  // 17 entity editors redone after the console held D1 kept their markers open). Only the
+  // subject's own agent counts: an audit finishing does not redo a story's edit.
+  await db.batch([
+    close,
+    db
+      .update(marker)
+      .set({ status: "resolved", resolvedAt: new Date() })
+      .where(
+        and(
+          eq(marker.kind, "session_failure"),
+          eq(marker.status, "open"),
+          sql`exists (
+            select 1 from agent_session s
+            where s.id = ${sessionId}
+              and s.subject_kind = "marker"."subject_kind"
+              and s.subject_id = "marker"."subject_id"
+              and s.agent = case "marker"."subject_kind"
+                when 'document' then 'reader'
+                when 'story' then 'story_editor'
+                when 'entity' then 'entity_editor'
+              end
+          )`
+        )
+      ),
+  ]);
 };
+
+/** A subject's open failure markers resolved: its editor ran again and ended without failing. */
+export const resolveFailures = (
+  db: Database,
+  subjectKind: "document" | "story" | "entity",
+  subjectId: string
+) =>
+  db
+    .update(marker)
+    .set({ status: "resolved", resolvedAt: new Date() })
+    .where(
+      and(
+        eq(marker.kind, "session_failure"),
+        eq(marker.status, "open"),
+        eq(marker.subjectKind, subjectKind),
+        eq(marker.subjectId, subjectId)
+      )
+    );
 
 export interface DocumentEnd {
   documentId: string;

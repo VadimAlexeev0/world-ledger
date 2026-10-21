@@ -35,6 +35,8 @@ export const runRowSchema = z.object({
   status: statusSchema,
   costUsd: z.number(),
   note: z.string().nullable(),
+  // "owner", "session", or the advisor's run ID.
+  startedBy: z.string(),
   createdAt: z.number(),
   endedAt: z.number().nullable(),
   columns: z.array(z.object({ label: z.string(), status: statusSchema })),
@@ -121,6 +123,7 @@ export const loadRuns = async (
       status: r.status,
       costUsd: r.costUsd,
       note: r.note,
+      startedBy: r.startedBy,
       createdAt: r.createdAt.getTime(),
       endedAt: r.endedAt?.getTime() ?? null,
       columns: columns

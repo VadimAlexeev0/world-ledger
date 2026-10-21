@@ -1,6 +1,7 @@
 import { AGENT_NAMES } from "@world-ledger/agent/advisor/view";
 import { createDb } from "@world-ledger/db";
 import {
+  closeAdvisorRun,
   openAdvisorRun,
   updateAdvisor,
 } from "@world-ledger/store/playground/advisor";
@@ -54,14 +55,17 @@ export class AdvisorRun extends WorkflowEntrypoint<Env, AdvisorRunParams> {
     }
     const base = loaded;
     let advising: Advising | null = null;
+    let opened: string | null = null;
     try {
       const runId = await step.do("open run", QUICK, () =>
         openAdvisorRun(db, advisorId, {
           subject: base.subject,
           snapshotId: base.snapshotId,
-          note: `Advisor, ${AGENT_NAMES[base.agent]}: ${base.goal}`,
+          // The goal, its rounds and their verdicts show in the advisor's panel above the columns.
+          note: `The advisor's rounds, tuning ${AGENT_NAMES[base.agent]}.`,
         })
       );
+      opened = runId;
       // The ledger the tuned agent saw, for the advisor's own lookups.
       await step.do("seed ledger", SEED, async () => {
         const report = await this.env.SCRATCH_LEDGER.getByName(
@@ -83,6 +87,7 @@ export class AdvisorRun extends WorkflowEntrypoint<Env, AdvisorRunParams> {
         current.rounds.length > 0 &&
         current.rounds.every((r) => r.failed && r.premiseHolds !== false);
       await step.do("end", QUICK, async () => {
+        await closeAdvisorRun(db, runId);
         await current.save({
           status: allFailed && !stoppedByOwner(ended) ? "failed" : "done",
           outcome,
@@ -94,7 +99,11 @@ export class AdvisorRun extends WorkflowEntrypoint<Env, AdvisorRunParams> {
     } catch (error) {
       const outcome = stoppedBy(error);
       const last = advising;
+      const run = opened;
       await step.do("failed", QUICK, async () => {
+        if (run) {
+          await closeAdvisorRun(db, run);
+        }
         const patch = {
           status: "failed" as const,
           outcome,

@@ -374,6 +374,15 @@ const AdvisorPanel = ({
               Open its columns
             </Link>
           )}
+          {advisor.baseRunId !== runId && (
+            <Link
+              to="/console"
+              search={{ tab: "playground", run: advisor.baseRunId }}
+              className={cn(LINK, "text-[12px]")}
+            >
+              Open the run it started from
+            </Link>
+          )}
           {live && (
             <button
               type="button"

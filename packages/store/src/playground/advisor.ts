@@ -169,3 +169,27 @@ export const requestAdvisorStop = (db: Database, id: string) =>
     .update(advisorRun)
     .set({ stopRequested: true })
     .where(eq(advisorRun.id, id));
+
+/**
+ * The advisor's run closed with the advisor: its columns end it as they finish, but a run whose
+ * advisor proposed no column, or stopped one, has no column left to end it.
+ */
+export const closeAdvisorRun = async (db: Database, runId: string) => {
+  const columns = await db
+    .select({ status: playgroundColumn.status, cost: playgroundColumn.costUsd })
+    .from(playgroundColumn)
+    .where(eq(playgroundColumn.runId, runId));
+  if (columns.some((c) => c.status === "waiting" || c.status === "running")) {
+    return;
+  }
+  const failed =
+    columns.length > 0 && columns.every((c) => c.status === "failed");
+  await db
+    .update(playgroundRun)
+    .set({
+      status: failed ? "failed" : "done",
+      costUsd: columns.reduce((sum, c) => sum + c.cost, 0),
+      endedAt: new Date(),
+    })
+    .where(eq(playgroundRun.id, runId));
+};

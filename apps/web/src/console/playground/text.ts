@@ -48,3 +48,14 @@ export const tookOf = (start: number | null, end: number | null) => {
   }
   return end - start;
 };
+
+/** Who started a run, in words: the owner, the advisor, or a development session. */
+export const starterOf = (startedBy: string): string => {
+  if (startedBy.startsWith("adv_")) {
+    return "the advisor";
+  }
+  if (startedBy === "session") {
+    return "a development session";
+  }
+  return "you";
+};

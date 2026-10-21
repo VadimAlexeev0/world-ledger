@@ -34,6 +34,8 @@ export const sessionRowSchema = z.object({
   startedAt: z.number(),
   endedAt: z.number().nullable(),
   model: z.string().nullable(),
+  // A failed session whose agent ran on the same subject again since, and finished.
+  ranAgain: z.boolean().default(false),
 });
 export type SessionRow = z.infer<typeof sessionRowSchema>;
 
@@ -62,6 +64,29 @@ const modelsOf = async (db: Database, ids: string[]) => {
   return new Map(parts.flat().map((r) => [r.id, r.model]));
 };
 
+/** Finished sessions on the subjects of failed ones, to tell a failure that ran again since. */
+const laterRuns = async (db: Database, failed: { subjectId: string }[]) => {
+  const ids = [...new Set(failed.map((r) => r.subjectId))];
+  const parts = await Promise.all(
+    chunked(ids).map((part) =>
+      db
+        .select({
+          agent: agentSession.agent,
+          subjectId: agentSession.subjectId,
+          startedAt: agentSession.startedAt,
+        })
+        .from(agentSession)
+        .where(
+          and(
+            inArray(agentSession.subjectId, part),
+            inArray(agentSession.status, ["done", "skipped"])
+          )
+        )
+    )
+  );
+  return parts.flat();
+};
+
 /** Agent sessions, newest first, a page at a time. */
 export const loadSessionRows = async (
   db: Database,
@@ -86,6 +111,10 @@ export const loadSessionRows = async (
     db,
     rows.map((r) => r.id)
   );
+  const again = await laterRuns(
+    db,
+    rows.filter((r) => r.status === "failed")
+  );
   const sessions = rows.map((r) => ({
     id: r.id,
     agent: r.agent,
@@ -97,6 +126,14 @@ export const loadSessionRows = async (
     startedAt: r.startedAt.getTime(),
     endedAt: r.endedAt?.getTime() ?? null,
     model: models.get(r.id) ?? null,
+    ranAgain:
+      r.status === "failed" &&
+      again.some(
+        (l) =>
+          l.agent === r.agent &&
+          l.subjectId === r.subjectId &&
+          l.startedAt > r.startedAt
+      ),
   }));
   await nameRefs(
     db,

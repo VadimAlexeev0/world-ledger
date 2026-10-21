@@ -188,7 +188,9 @@ export const consoleOverviewSchema = z.object({
     read: z.number(),
     turnedAway: z.number(),
     failed: z.number(),
-    failedSessions: z.number(),
+    // Readers that failed, and sessions of any agent that failed and have not run again since.
+    failedReads: z.number(),
+    unresolvedFailures: z.number(),
   }),
   // The last seven days: what the models cost and how many documents were read for it.
   week: z.object({ spent: z.number(), read: z.number() }),
@@ -261,14 +263,29 @@ export const loadConsoleOverview = async (
       .where(gte(document.processedAt, dayAgo))
       .groupBy(sql`1`),
     db
-      .select({ n: count() })
+      .select({
+        agent: agentSession.agent,
+        n: count(),
+        // A failure is resolved when the same agent ran on the same subject again and finished.
+        // The outer table is named in full: drizzle writes a lone table's columns unqualified,
+        // which inside the subquery would mean the inner table's.
+        unresolved: sql<number>`sum(case when exists (
+          select 1 from agent_session later
+          where later.agent = agent_session.agent
+            and later.subject_kind = agent_session.subject_kind
+            and later.subject_id = agent_session.subject_id
+            and later.started_at > agent_session.started_at
+            and later.status in ('done', 'skipped')
+        ) then 0 else 1 end)`,
+      })
       .from(agentSession)
       .where(
         and(
           eq(agentSession.status, "failed"),
           gte(agentSession.startedAt, dayAgo)
         )
-      ),
+      )
+      .groupBy(agentSession.agent),
     db
       .select({ usd: sql<number>`coalesce(${sum(agentTurn.costUsd)}, 0)` })
       .from(agentTurn)
@@ -306,7 +323,11 @@ export const loadConsoleOverview = async (
       read: byOutcome(ended, "read"),
       turnedAway: byOutcome(ended, "turned_away"),
       failed: byOutcome(captured, "failed"),
-      failedSessions: one(failedSessions)?.n ?? 0,
+      failedReads: failedSessions.find((r) => r.agent === "reader")?.n ?? 0,
+      unresolvedFailures: failedSessions.reduce(
+        (n, r) => n + Number(r.unresolved ?? 0),
+        0
+      ),
     },
     week: {
       spent: Number(one(weekSpend)?.usd ?? 0),

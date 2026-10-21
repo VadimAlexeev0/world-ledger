@@ -86,7 +86,7 @@ const Stats = ({
   const perRead = week.read > 0 ? week.spent / week.read : null;
   const turnedAndFailed = [
     day.turnedAway > 0 ? `${count(day.turnedAway)} turned away` : null,
-    day.failedSessions > 0 ? `${count(day.failedSessions)} failed` : null,
+    day.failedReads > 0 ? `${count(day.failedReads)} failed` : null,
   ].filter(Boolean);
   return (
     <div className="tablet:grid-cols-3 desktop:grid-cols-6 grid grid-cols-2 gap-3">
@@ -321,11 +321,11 @@ const needsOf = (status: ConsoleStatus, overview: ConsoleOverview): Need[] => {
           go: { tab: "sources", label: "Sources" },
         }
       : null,
-    overview.day.failedSessions > 0
+    overview.day.unresolvedFailures > 0
       ? {
           key: "sessions",
           tone: "critical",
-          text: `${overview.day.failedSessions} agent ${overview.day.failedSessions === 1 ? "session" : "sessions"} failed in the last day.`,
+          text: `${overview.day.unresolvedFailures} agent ${overview.day.unresolvedFailures === 1 ? "session" : "sessions"} failed in the last day and ${overview.day.unresolvedFailures === 1 ? "has" : "have"} not run again.`,
           go: { tab: "activity", label: "Activity" },
         }
       : null,
