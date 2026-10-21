@@ -430,7 +430,8 @@ Card covers use quieter variants. A dispute shows its question large with the si
 ### 7.3 Networks
 
 - **Layout:** deterministic force layout scaled to fill the box, with a cap so small webs keep natural spacing (`geometry/graph.ts`).
-- **Faces:** avatars with names below, haloed. The centre has an accent ring.
+- **Faces:** avatars with names below, haloed. The centre has an accent ring. An image that fails to load gives way to initials.
+- **Only joined faces:** a face no line touches is left out, and a web with no lines draws no tile (21 Oct: dry-3's topic web showed nine faces and one line, and a story cover five faces and none). The editor is held to the same rule when it writes an actors block.
 - **Edges:**
   - 1.25px lines in `ink-3` at 45%; disputed edges are dashed;
   - focusing a face lights its edges in accent with arrowheads and names them;

@@ -10,7 +10,7 @@ import type { LedgerIndex } from "./ledger-index";
 import { relationViews } from "./relations";
 import { mergeSeries } from "./series";
 import { storyCard } from "./stories";
-import { sourcesBlock } from "./visuals";
+import { joinedOnly, sourcesBlock } from "./visuals";
 
 // A topic is assembled by code from its stories (AGENT-LOOP-PLAN.md §3.5): their spans on one
 // arc, their figures merged by measure and party, the parties that recur across them, and who
@@ -86,8 +86,9 @@ export const keyActorsOf = (
     ix,
     (r) => cast.has(r.subjectId) && cast.has(r.objectId)
   );
-  // A web needs lines: without a relation among them, the parties are left to the stories.
-  if (ranked.length < MIN_ACTORS || edges.length === 0) {
+  // A web needs lines: parties no relation joins are left to the stories.
+  const joined = joinedOnly(ranked, edges);
+  if (joined.length < MIN_ACTORS) {
     return null;
   }
   return {
@@ -95,7 +96,7 @@ export const keyActorsOf = (
     caption: "Key actors",
     size: null,
     center: null,
-    nodes: ranked.flatMap((id) => {
+    nodes: joined.flatMap((id) => {
       const entity = ix.entities.get(id);
       return entity ? [entityChip(entity)] : [];
     }),

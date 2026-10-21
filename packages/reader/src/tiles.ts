@@ -53,6 +53,20 @@ const whole = (
   content: TileContent
 ): Omit<Tile, "block">[] => [{ id, sizes, content }];
 
+const actorTiles = (
+  id: string,
+  block: Extract<BlockView, { kind: "actors" }>
+): Omit<Tile, "block">[] => {
+  // An edition written before the editor was held to it may name parties with no line between
+  // them: such a web says nothing, so it draws no tile.
+  if (block.edges.length === 0) {
+    return [];
+  }
+  const sizes: TileSize[] =
+    block.nodes.length >= BUSY_NETWORK_NODES ? ["XL", "L"] : ["L", "XL"];
+  return whole(id, preferring(sizes, block.size), block);
+};
+
 const blockTiles = (block: BlockView, index: number): Omit<Tile, "block">[] => {
   const id = `${block.kind}-${index}`;
   switch (block.kind) {
@@ -103,9 +117,7 @@ const blockTiles = (block: BlockView, index: number): Omit<Tile, "block">[] => {
       return whole(id, preferring(sizes, block.size), block);
     }
     case "actors": {
-      const sizes: TileSize[] =
-        block.nodes.length >= BUSY_NETWORK_NODES ? ["XL", "L"] : ["L", "XL"];
-      return whole(id, preferring(sizes, block.size), block);
+      return actorTiles(id, block);
     }
     case "sources": {
       return whole(id, ["S", "M", "W"], {

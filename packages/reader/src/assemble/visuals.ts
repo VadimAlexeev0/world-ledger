@@ -1,5 +1,6 @@
 import type { Block } from "../contract";
 import type { ClaimRecord } from "../records";
+import type { RelationView } from "../views/base";
 import type { BlockOf } from "../views/blocks";
 import {
   centralStanding,
@@ -115,24 +116,37 @@ export const mapBlock = (
   }),
 });
 
+/**
+ * The faces a web of actors keeps: those a line touches. A face with nothing between it and the
+ * others says nothing (DESIGN.md §7), so it is left to the stories and the claims.
+ */
+export const joinedOnly = (
+  ids: readonly string[],
+  edges: readonly RelationView[]
+): string[] => {
+  const touched = new Set(edges.flatMap((e) => [e.subject.id, e.object.id]));
+  return ids.filter((id) => touched.has(id));
+};
+
 export const actorsBlock = (
   ix: LedgerIndex,
   block: Extract<Block, { kind: "actors" }>
 ): BlockOf<"actors"> => {
   const ids = new Set(block.entityIds);
   const listed = new Set(block.relationIds);
+  const edges = relationViews(
+    ix,
+    (r) => listed.has(r.id) || (ids.has(r.subjectId) && ids.has(r.objectId))
+  );
   return {
     kind: block.kind,
     caption: block.caption,
     size: block.size ?? null,
     center: null,
-    nodes: block.entityIds.flatMap((id) => {
+    nodes: joinedOnly(block.entityIds, edges).flatMap((id) => {
       const entity = ix.entities.get(id);
       return entity ? [entityChip(entity)] : [];
     }),
-    edges: relationViews(
-      ix,
-      (r) => listed.has(r.id) || (ids.has(r.subjectId) && ids.has(r.objectId))
-    ),
+    edges,
   };
 };

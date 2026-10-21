@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { fixtureReader } from "../fixtures/reader";
 import { joinFeedPages } from "../src/assemble/home";
+import { joinedOnly } from "../src/assemble/visuals";
 import {
   dateLeaf,
   figureText,
@@ -27,6 +28,7 @@ import {
   standings,
   standingsIn,
 } from "../src/standing";
+import { tilesOf } from "../src/tiles";
 import type { FeedGroup, FeedItem } from "../src/views/story";
 
 const NOW = Date.UTC(2026, 9, 20);
@@ -319,5 +321,39 @@ describe("feed pages", () => {
       joinFeedPages(shown, [moment("st_b", item("u3", "st_b", 19 * HOUR))])
     ).toHaveLength(2);
     expect(joinFeedPages([], shown)).toEqual(shown);
+  });
+});
+
+const chip = (id: string) => ({ id, name: id, type: "person", image: null });
+
+describe("a web of actors", () => {
+  const edge = {
+    id: "rel_a_b",
+    subject: chip("a"),
+    type: "allied_with",
+    object: chip("b"),
+    validFrom: null,
+    validTo: null,
+    standing: "established" as const,
+    claimIds: [],
+    disputedBy: [],
+    proposed: false,
+  };
+
+  it("keeps only the faces a line touches", () => {
+    expect(joinedOnly(["a", "b", "c"], [edge])).toEqual(["a", "b"]);
+  });
+
+  it("draws no tile when no line joins its faces", () => {
+    const actors = (edges: (typeof edge)[]) => ({
+      kind: "actors" as const,
+      caption: "Key players",
+      size: null,
+      center: null,
+      nodes: [chip("a"), chip("b")],
+      edges,
+    });
+    expect(tilesOf([actors([])])).toEqual([]);
+    expect(tilesOf([actors([edge])])).toHaveLength(1);
   });
 });
