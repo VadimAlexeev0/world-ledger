@@ -30,12 +30,24 @@ const requestSchema = z.strictObject({
   entities: z.array(z.string()).max(MAX_ENTITIES).default([]),
 });
 
+// D1 binds at most 100 parameters a query.
+const ID_CHUNK = 90;
+
 /** Entities still in the ledger, marked for their editors, which follow while the hold lasts. */
 const reprofile = async (env: Env, db: Database, ids: readonly string[]) => {
-  const rows = await db
-    .select({ id: entity.id })
-    .from(entity)
-    .where(and(inArray(entity.id, [...ids]), isNull(entity.mergedInto)));
+  const chunks = Array.from(
+    { length: Math.ceil(ids.length / ID_CHUNK) },
+    (_, i) => ids.slice(i * ID_CHUNK, (i + 1) * ID_CHUNK)
+  );
+  const found = await Promise.all(
+    chunks.map((chunk) =>
+      db
+        .select({ id: entity.id })
+        .from(entity)
+        .where(and(inArray(entity.id, chunk), isNull(entity.mergedInto)))
+    )
+  );
+  const rows = found.flat();
   if (rows.length === 0) {
     return { marked: 0 };
   }
