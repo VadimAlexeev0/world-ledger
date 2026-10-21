@@ -11,13 +11,17 @@ import type { BlockOf, BlockView } from "@world-ledger/reader/views/blocks";
 import type { StoryView } from "@world-ledger/reader/views/story";
 import { PencilLineIcon } from "lucide-react";
 import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 
 import { orpc } from "@/utils/orpc";
 
+import { useHiddenOnPage } from "../data/console";
+import type { HiddenOnPage } from "../data/console";
 import { useNow } from "../data/now";
 import { useStoryView } from "../data/views";
 import { EventEntry } from "../events";
 import { Fold, Part } from "../fold";
+import { Dimmed, HiddenEventEntry, HiddenMark } from "../hidden";
 import { PageUpdates } from "../new-updates";
 import { OwnerMenu } from "../owner-menu";
 import { RefLink } from "../peek/ref-link";
@@ -56,9 +60,26 @@ const FoldedProse = ({ block }: { block: BlockOf<"analysis"> }) => {
   );
 };
 
-const StoryHeader = ({ story }: { story: StoryView }) => {
+/** A part that stands as it is: the counterpart of Dimmed. */
+const Plain = ({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) => <div className={className}>{children}</div>;
+
+const StoryHeader = ({
+  story,
+  hidden,
+}: {
+  story: StoryView;
+  // The story's own state when the owner opens it out of readers' view.
+  hidden: HiddenOnPage["self"];
+}) => {
   const now = useNow();
   const disputed = disputedLine(story.strip);
+  const Body = hidden ? Dimmed : Plain;
   return (
     <header className="tablet:pt-8 tablet:pb-14 max-w-[50rem] pt-6 pb-10">
       <BackLink className="tablet:mb-8 mb-6 -ml-1" />
@@ -76,25 +97,32 @@ const StoryHeader = ({ story }: { story: StoryView }) => {
         {story.status === "developing" && (
           <span className="text-rd-ink-3">Developing</span>
         )}
+        {hidden && (
+          <HiddenMark kind="story" id={story.id} visibility={hidden} />
+        )}
       </div>
       <div className="mt-3 flex items-start gap-3">
-        <h1 className="rd-display min-w-0 flex-1 text-balance">
-          {story.title}
-        </h1>
-        <OwnerMenu kind="story" id={story.id} what="story" className="mt-3" />
+        <Body className="min-w-0 flex-1">
+          <h1 className="rd-display text-balance">{story.title}</h1>
+        </Body>
+        {!hidden && (
+          <OwnerMenu kind="story" id={story.id} what="story" className="mt-3" />
+        )}
       </div>
-      {story.edited ? (
-        <Prose
-          sentences={story.standfirst}
-          className="rd-lede text-rd-ink-2 mt-6 text-pretty"
-        />
-      ) : (
-        // Before its first edition a story has a working title and its records, and says so.
-        <p className="rd-callout text-rd-ink-3 mt-6 text-pretty">
-          Not written up yet. Its events and claims follow as the ledger records
-          them.
-        </p>
-      )}
+      <Body>
+        {story.edited ? (
+          <Prose
+            sentences={story.standfirst}
+            className="rd-lede text-rd-ink-2 mt-6 text-pretty"
+          />
+        ) : (
+          // Before its first edition a story has a working title and its records, and says so.
+          <p className="rd-callout text-rd-ink-3 mt-6 text-pretty">
+            Not written up yet. Its events and claims follow as the ledger
+            records them.
+          </p>
+        )}
+      </Body>
       <p className="rd-footnote text-rd-ink-3 mt-7 flex flex-wrap gap-x-2">
         <span>Updated {formatAgo(story.updatedAt, now)}</span>
         <span aria-hidden="true">·</span>
@@ -181,6 +209,42 @@ const Checks = ({ checks }: { checks: StoryView["checks"] }) => (
   </Part>
 );
 
+type Entry =
+  | { hidden: false; event: StoryView["events"][number] }
+  | { hidden: true; event: HiddenOnPage["events"][number] };
+
+/** Events newest first, with the owner's hidden ones in their places by date. */
+const inPlace = (
+  shown: StoryView["events"],
+  hidden: HiddenOnPage["events"]
+): Entry[] => {
+  const out: Entry[] = shown.map((event) => ({ hidden: false, event }));
+  for (const event of hidden) {
+    const at = out.findIndex((e) => e.event.when.at < event.when.at);
+    out.splice(at === -1 ? out.length : at, 0, { hidden: true, event });
+  }
+  return out;
+};
+
+const Entries = ({
+  entries,
+  claims,
+}: {
+  entries: Entry[];
+  claims: HiddenOnPage["claims"];
+}) =>
+  entries.map((e) =>
+    e.hidden ? (
+      <HiddenEventEntry key={e.event.id} event={e.event} />
+    ) : (
+      <EventEntry
+        key={e.event.id}
+        event={e.event}
+        hiddenClaims={claims.filter((c) => c.eventId === e.event.id)}
+      />
+    )
+  );
+
 const StoryBody = ({
   story,
   open,
@@ -200,8 +264,17 @@ const StoryBody = ({
         ?.scrollIntoView({ block: "start" });
     }
   }, []);
-  const news = story.events.filter((e) => !e.background).toReversed();
-  const earlier = story.events.filter((e) => e.background).toReversed();
+  const { data: hidden } = useHiddenOnPage("story", story.id);
+  const hiddenEvents = hidden?.events ?? [];
+  const hiddenClaims = hidden?.claims ?? [];
+  const news = inPlace(
+    story.events.filter((e) => !e.background).toReversed(),
+    hiddenEvents.filter((e) => !e.background)
+  );
+  const earlier = inPlace(
+    story.events.filter((e) => e.background).toReversed(),
+    hiddenEvents.filter((e) => e.background)
+  );
   const openBlock = open === undefined ? undefined : story.blocks[open];
   return (
     <article>
@@ -210,7 +283,7 @@ const StoryBody = ({
         since={story.now}
         queryKey={orpc.reader.story.key({ input: { id: story.id } })}
       />
-      <StoryHeader story={story} />
+      <StoryHeader story={story} hidden={hidden?.self ?? null} />
       {story.glance.length > 0 && (
         <GlanceGrid
           tiles={story.glance}
@@ -225,9 +298,7 @@ const StoryBody = ({
         ))}
         <Part id="events" label="Event by event" note="Newest first">
           <div className="space-y-12">
-            {news.map((event) => (
-              <EventEntry key={event.id} event={event} />
-            ))}
+            <Entries entries={news} claims={hiddenClaims} />
           </div>
           {earlier.length > 0 && (
             <Fold
@@ -236,9 +307,7 @@ const StoryBody = ({
               label={`${plural(earlier.length, "earlier happening", "earlier happenings")}, from background in later reports`}
             >
               <div className="mt-8 space-y-12">
-                {earlier.map((event) => (
-                  <EventEntry key={event.id} event={event} />
-                ))}
+                <Entries entries={earlier} claims={hiddenClaims} />
               </div>
             </Fold>
           )}

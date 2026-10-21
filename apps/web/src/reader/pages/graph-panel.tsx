@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 
 import { Avatar } from "../avatar";
 import { usePeekView } from "../data/views";
-import { ClaimMeta, Eyebrow, StandingMark } from "../detail";
+import { Chip, ClaimMeta, Eyebrow, StandingMark } from "../detail";
 import { StandingGlyph } from "../marks";
 import { RefLink } from "../peek/ref-link";
 
@@ -75,8 +75,9 @@ export const FocusedRelation = ({
         </span>{" "}
         {relation.object.name}
       </p>
-      <p className="rd-footnote mt-1">
+      <p className="rd-footnote mt-1 flex flex-wrap items-center gap-2">
         <StandingMark standing={relation.standing} spelled />
+        {relation.proposed && <Chip>Flagged</Chip>}
       </p>
       <ul className="divide-rd-hair mt-3 divide-y">
         {backing.slice(0, FOCUS_CLAIMS).map((c) => (
@@ -156,6 +157,12 @@ export const RelationList = ({
                 {relationName(r.type)}
               </button>{" "}
               {name(r.object.id, r.object.name)}
+              {r.proposed && (
+                <>
+                  {" "}
+                  <Chip>Flagged</Chip>
+                </>
+              )}
             </span>
           </li>
         ))}

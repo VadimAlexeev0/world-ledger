@@ -349,8 +349,8 @@ Everything the reader product must do at launch.
 | Search | ⌘K palette | Live (server FTS5) |
 | Search | Results page; server search across stories, entities, events and claims | Live; the Ledger writer fills the `search` table, one row per name and alias, and each record counts once |
 | Method | How verification works, with live examples | Live at `/method`: standings with counts and a recent claim each, the judged questions, the rules in order, blocs |
-| Corrections | Correction entries in the feed; corrected sentences show their history in the peek | Design + pipeline |
-| Owner | Hide, delete, audit this; proposal diffs; flagged relation types | Live: the "⋯" menu on stories, events and entities; "audit this" starts the Audit Workflow; proposals approve or reject through `Ledger.decide`. Hidden records dimmed in the owner's views and a "Flagged" chip are still design |
+| Corrections | Correction entries in the feed; corrected sentences show their history in the peek | Live ✔ (21 Oct): the auditor's applied fixes, withdrawn events and combined duplicates write feed lines an undo takes away; a corrected sentence is dated in its peek and listed under "Corrected since publishing" |
+| Owner | Hide, delete, audit this; proposal diffs; flagged relation types | Live: the "⋯" menu on stories, events and entities; "audit this" starts the Audit Workflow; proposals approve or reject through `Ledger.decide`; hidden and deleted records stay on the owner's story and entity pages, dimmed with an undo, and a relation of a proposed type wears a "Flagged" chip ✔ |
 | Owner | Console: sources, cost and models, audit runs, proposals | Live at `/console`: the live switch (asks first), cost by day, agent and model, proposals as diffs, audits since and sample with the last score, corrections with undo, flagged markers, sources with pause |
 | States | Loading, empty, error and not found, per DESIGN.md §8 | Live |
 | States | Stale | Design |
@@ -562,8 +562,8 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 8. **Story editor** ✔: judge, write and check; rules-5 labels; trials and the dry run.
 9. **Entity editor** ✔, relations and Wikidata enrichment.
 10. **Projections and the reader API;** the web reader on live data. Views over oRPC from D1 and refresh after writes are built (UI milestones 1–5 and 10). The view cache, server rendering and server graph layout of §11.2 are being built before the switch (owner, 21 Oct).
-11. **Owner tools,** the slim console, and the auditor ✔ (tier 1 on Opus). Hidden records dimmed for the owner and the "Flagged" chip are being built.
-12. **The rest of the UI scope** (§3.13, §11) and native: corrections shown to readers before the switch; the rest after launch (§10.1, phase 5).
+11. **Owner tools,** the slim console, and the auditor ✔ (tier 1 on Opus). Hidden records dimmed for the owner and the "Flagged" chip ✔ (21 Oct).
+12. **The rest of the UI scope** (§3.13, §11) and native: corrections shown to readers before the switch ✔ (21 Oct); the read path's performance work before launch (owner, 21 Oct: view cache, server rendering, server graph layout, bundle budgets ✔); the rest after launch (§10.1, phase 5).
 13. **Cut-over:** deployed to production on 20 Oct with processing off; the switch goes on when the owner approves (§10.1).
 
 ### 10.1 Plan of action to launch (20 Oct)
@@ -601,7 +601,8 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
    - sources, and cost and models;
    - hide, delete and "audit this";
    - proposal diffs;
-   - `Ledger.correct`.
+   - `Ledger.correct`;
+   - hidden and deleted records dimmed on the owner's pages with an undo, and the "Flagged" chip ✔ (21 Oct).
 6. **The auditor** (tier 1):
    - modes: since the last audit, one subject, or a random sample;
    - blind re-judging in sample mode gives the agreement and symmetry score (symmetry built 21 Oct: the editor's lean from the blind auditor, by the bloc of the outlets backing each claim, added up across samples);
@@ -610,7 +611,7 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
 7. **Claims and method** (UI milestone 6):
    - the "why this label" sheet, on the editor's judged dimensions;
    - the method page;
-   - corrections in the feed and in peeks.
+   - corrections in the feed and in peeks ✔ (21 Oct: a sentence corrected after publishing is dated in its peek and listed in the story's checks; an applied fix, a withdrawn event or a combined duplicate gets a feed line that an undo takes away).
 
 **Phase 3: quality gates before the switch.**
 

@@ -3,14 +3,17 @@ import { isException } from "@world-ledger/reader/standing";
 import type { ClaimView } from "@world-ledger/reader/views/base";
 import type { EventSection } from "@world-ledger/reader/views/story";
 
+import type { HiddenOnPage } from "./data/console";
 import { useNow } from "./data/now";
 import { joinParts } from "./detail";
 import { Fold } from "./fold";
+import { HiddenClaimLine } from "./hidden";
 import { StandingGlyph } from "./marks";
 import { OwnerMenu } from "./owner-menu";
 import { RefLink } from "./peek/ref-link";
 
 const KEY_CLAIMS = 3;
+const NONE: HiddenOnPage["claims"] = [];
 
 export const ClaimLine = ({ claim }: { claim: ClaimView }) => (
   <li className="grid grid-cols-[0.875rem_1fr] gap-x-2">
@@ -39,8 +42,17 @@ export const ClaimLine = ({ claim }: { claim: ClaimView }) => (
   </li>
 );
 
-/** One event as a section of its story: when and where, the headline, what reports led with. */
-export const EventEntry = ({ event }: { event: EventSection }) => {
+/**
+ * One event as a section of its story: when and where, the headline, what reports led with. The
+ * owner also sees the claims hidden from it, dimmed.
+ */
+export const EventEntry = ({
+  event,
+  hiddenClaims = NONE,
+}: {
+  event: EventSection;
+  hiddenClaims?: HiddenOnPage["claims"];
+}) => {
   const now = useNow();
   const key = event.claims.filter((c) => c.central).slice(0, KEY_CLAIMS);
   const lead = key.length > 0 ? key : event.claims.slice(0, KEY_CLAIMS);
@@ -74,6 +86,13 @@ export const EventEntry = ({ event }: { event: EventSection }) => {
             ))}
           </ul>
         </Fold>
+      )}
+      {hiddenClaims.length > 0 && (
+        <ul className="mt-3 space-y-3">
+          {hiddenClaims.map((c) => (
+            <HiddenClaimLine key={c.id} claim={c} />
+          ))}
+        </ul>
       )}
     </article>
   );

@@ -50,7 +50,7 @@ describe("views loaded from D1 equal the fixtures' views", () => {
   });
 
   it.each(fixtureReader.storyIds())("story %s", async (id) => {
-    expect(await loadStoryView(local.db, id, capturedAt)).toEqual(
+    expect(await loadStoryView(local.db, id, { now: capturedAt })).toEqual(
       fixtureReader.story(id)
     );
   });
@@ -67,7 +67,7 @@ describe("views loaded from D1 equal the fixtures' views", () => {
       .filter((id) => (fixtureReader.entity(id)?.stories.length ?? 0) > 0)
       .slice(0, 40);
     const views = await Promise.all(
-      ids.map((id) => loadEntityView(local.db, id, capturedAt))
+      ids.map((id) => loadEntityView(local.db, id, { now: capturedAt }))
     );
     expect(views).toEqual(ids.map((id) => fixtureReader.entity(id)));
   });
@@ -219,7 +219,7 @@ describe("a story before its first edition, loaded from D1", () => {
   });
 
   it("draws its page, home and its peek as the assembler does", async () => {
-    expect(await loadStoryView(unedited.db, ID, capturedAt)).toEqual(
+    expect(await loadStoryView(unedited.db, ID, { now: capturedAt })).toEqual(
       expected.story(ID)
     );
     expect(await loadHomeView(unedited.db, capturedAt)).toEqual(

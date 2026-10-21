@@ -8,7 +8,7 @@ import {
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { fresh, inList } from "./state";
+import { fresh, inList, shown } from "./state";
 import type { LoadKind, ViewState } from "./state";
 
 // Editions are the editors' writing, stored as JSON. Each body is checked against the editors'
@@ -105,13 +105,14 @@ export const loadStoryEditions = async (
   const rows = await state.db
     .select({ subjectId: edition.subjectId, body: edition.body })
     .from(edition)
-    // Only a story a reader may see: hidden, deleted and merged-away stories draw nothing.
+    // Only a story a reader may see, or the owner opened: hidden, deleted and merged-away stories
+    // draw nothing.
     .innerJoin(
       story,
       and(
         eq(story.id, edition.subjectId),
         eq(story.revision, edition.revision),
-        eq(story.visibility, "visible"),
+        shown(state, story.visibility, story.id),
         isNull(story.mergedInto)
       )
     )

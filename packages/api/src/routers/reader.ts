@@ -16,7 +16,7 @@ import { topicViewSchema } from "@world-ledger/reader/views/topic";
 import { whyViewSchema } from "@world-ledger/reader/views/why";
 import { z } from "zod";
 
-import { protectedProcedure } from "../index";
+import { isOwner, protectedProcedure } from "../index";
 import {
   loadBusiestEntity,
   loadEntityView,
@@ -62,14 +62,24 @@ export const readerRouter = {
     .input(byId)
     .output(storyViewSchema)
     .handler(async ({ context, input }) =>
-      found(await loadStoryView(context.db, input.id), "story")
+      found(
+        await loadStoryView(context.db, input.id, {
+          owner: isOwner(context.session),
+        }),
+        "story"
+      )
     ),
 
   entity: protectedProcedure
     .input(byId)
     .output(entityViewSchema)
     .handler(async ({ context, input }) =>
-      found(await loadEntityView(context.db, input.id), "entity")
+      found(
+        await loadEntityView(context.db, input.id, {
+          owner: isOwner(context.session),
+        }),
+        "entity"
+      )
     ),
 
   topic: protectedProcedure

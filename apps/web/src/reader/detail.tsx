@@ -272,3 +272,21 @@ export const StandingKey = ({
       ))}
   </ul>
 );
+
+/** A neutral chip: "Hidden", "Deleted", or "Flagged" on a relation of a new type. */
+export const Chip = ({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) => (
+  <span
+    className={cn(
+      "rd-footnote bg-rd-inset text-rd-ink-2 inline-flex shrink-0 items-center rounded-full px-2 py-0.5 font-medium",
+      className
+    )}
+  >
+    {children}
+  </span>
+);

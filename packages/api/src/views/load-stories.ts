@@ -5,12 +5,12 @@ import {
   storyTopic,
   topic,
 } from "@world-ledger/db/schema/ledger";
-import { and, eq, getColumns, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, getColumns, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { loadStoryEditions, loadTopicEditions } from "./load-editions";
 import { sourceRecord, storyRecord, topicRecord } from "./rows";
-import { addNew, fresh, inList } from "./state";
+import { addNew, fresh, inList, shown } from "./state";
 import type { ViewState } from "./state";
 
 const headlinesSchema = z.record(z.string(), z.string());
@@ -85,7 +85,7 @@ export const loadStories = async (
     .where(
       and(
         inArray(story.id, inList(list)),
-        eq(story.visibility, "visible"),
+        shown(state, story.visibility, story.id),
         isNull(story.mergedInto)
       )
     );

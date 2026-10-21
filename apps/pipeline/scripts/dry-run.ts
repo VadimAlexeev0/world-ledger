@@ -237,7 +237,7 @@ const main = async () => {
     const turns: TurnRecord[] = [];
     let usage: Usage | null = null;
     const at = Date.now();
-    const view = await loadStoryView(db, storyId, Date.now());
+    const view = await loadStoryView(db, storyId);
     if (!view) {
       return;
     }
@@ -253,7 +253,7 @@ const main = async () => {
       revision: view.story.revision + 1,
       step,
       // Loaded again at the start, as the Workflow does: an editor before it may have merged it.
-      load: () => loadStoryView(db, storyId, Date.now()),
+      load: () => loadStoryView(db, storyId),
       ports: editorPorts(db),
       model,
       edit: (edit) => serial(() => editStory(db, edit)),

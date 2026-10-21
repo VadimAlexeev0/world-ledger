@@ -15,11 +15,28 @@ export const useIsOwner = (): boolean => {
 export const useConsoleView = () =>
   useQuery(orpc.owner.console.view.queryOptions());
 
-/** After an owner action: the console, and every reader view it may change, load again. */
+/**
+ * What the owner's story or entity page keeps that readers no longer see (DESIGN.md §8); nothing
+ * is asked for anyone else.
+ */
+export const useHiddenOnPage = (kind: "story" | "entity", id: string) => {
+  const owner = useIsOwner();
+  return useQuery({
+    ...orpc.owner.hidden.queryOptions({ input: { kind, id } }),
+    enabled: owner,
+  });
+};
+
+/** What a page keeps out of readers' view, as the server draws it. */
+export type HiddenOnPage = NonNullable<
+  ReturnType<typeof useHiddenOnPage>["data"]
+>;
+
+/** After an owner action: the console, what pages keep hidden, and every reader view load again. */
 const useRefresh = () => {
   const client = useQueryClient();
   return () => {
-    client.invalidateQueries({ queryKey: orpc.owner.console.key() });
+    client.invalidateQueries({ queryKey: orpc.owner.key() });
     client.invalidateQueries({ queryKey: orpc.reader.key() });
   };
 };
@@ -39,8 +56,8 @@ export const usePauseSource = () => {
 };
 
 const DONE: Record<"hide" | "delete" | "undo", string> = {
-  hide: "Hidden. The console can undo it.",
-  delete: "Deleted. The console can undo it.",
+  hide: "Hidden from readers. You still see it, dimmed, with an undo.",
+  delete: "Deleted. You still see it, dimmed, with an undo.",
   undo: "Undone.",
 };
 

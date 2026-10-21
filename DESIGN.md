@@ -396,8 +396,8 @@ Card covers use quieter variants. A dispute shows its question large with the si
 - **Owner controls:**
   - built: a "⋯" menu on a story's title, an event's headline and an entity's name, offering hide, delete (asked twice) and, on a story, "audit this" (asked twice, with its cost);
   - built: an auditor proposal or edit shows as a diff in a tile: "Was" struck in grey, "Now" or "Reads" in ink; records moved or merged by name;
-  - to build: hidden content stays visible to the owner, dimmed and labelled (for now it leaves every view, and the console lists it with an undo);
-  - to build: a new relation type shows as a neutral "Flagged" chip (for now the console lists it under "Flagged for a look").
+  - built: hidden or deleted content stays on the owner's story and entity pages, dimmed and labelled with an undo (§8); lists (home, the feed, search) leave it out for the owner too, and the console lists it with the undo;
+  - built: a relation of a type an editor proposed shows a neutral "Flagged" chip in the entity page's relations and the graph panel, to everyone; the peek and the actors sheet say it in words ("A new kind of relation, flagged for review"). The console lists it under "Flagged for a look".
 - **Skeletons and empty states** (§8).
 - **The native tab bar.**
 
@@ -458,7 +458,11 @@ Card covers use quieter variants. A dispute shows its question large with the si
   - it stays off home, its feed and Coming up until its first edition (owner, 21 Oct); it is reached by link, search, entity pages and its topic;
   - its claims show as not yet judged until the editor judges them (§3).
 - **Not found:** a title, a sentence and a way back.
-- **Hidden or deleted** (owner view, to build): dimmed to 50%, with a "Hidden" chip and an undo. Until then it leaves the owner's views too, and the console's corrections list it with the undo.
+- **Hidden or deleted** (owner view): the record stays on the owner's story or entity page in its place, dimmed to 50%, with a neutral "Hidden" or "Deleted" chip and an Undo at full strength:
+  - a hidden event stands among the others by its date; a hidden claim follows its event's claims; a hidden relation follows the entity's relations, its other party's initials where the face would be;
+  - a hidden story or entity still opens for the owner: the chip and Undo sit in the header's label row, the title and standfirst dim, the "⋯" menu steps aside, and the page below reads as usual;
+  - readers never receive these records: they come to the owner alone, from a call of their own (`owner.hidden`);
+  - lists (home, the feed, search, the graph) leave hidden records out for the owner too; the console's corrections list each with its undo.
 
 ## 9. Phone and native
 

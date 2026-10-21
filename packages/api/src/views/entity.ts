@@ -16,13 +16,16 @@ import { loadSources } from "./load-stories";
 import { readerOf, viewState } from "./state";
 import { loadSentenceRefs } from "./story";
 
-/** An entity's page: profile, relations, the stories and events it is in, its track record. */
+/**
+ * An entity's page: profile, relations, the stories and events it is in, its track record. The
+ * owner's page loads while the entity is hidden.
+ */
 export const loadEntityView = async (
   db: Database,
   id: string,
-  now = Date.now()
+  { now = Date.now(), owner = false } = {}
 ): Promise<EntityView | null> => {
-  const state = viewState(db, now);
+  const state = viewState(db, now, owner ? [id] : []);
   await loadSources(state);
   await loadEntities(state, [id], { editions: true });
   if (!state.records.entities.some((e) => e.id === id)) {

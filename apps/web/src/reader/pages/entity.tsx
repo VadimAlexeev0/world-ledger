@@ -7,12 +7,17 @@ import {
 } from "@world-ledger/reader/format";
 import type { RelationView } from "@world-ledger/reader/views/base";
 import type { EntityView } from "@world-ledger/reader/views/entity";
+import { cn } from "@world-ledger/ui/lib/utils";
 import { ArrowUpRightIcon } from "lucide-react";
 
 import { Avatar } from "../avatar";
+import { useHiddenOnPage } from "../data/console";
+import type { HiddenOnPage } from "../data/console";
 import { useNow } from "../data/now";
 import { useEntityView } from "../data/views";
+import { Chip } from "../detail";
 import { Part } from "../fold";
+import { HiddenMark, HiddenRelationRow } from "../hidden";
 import { StandingGlyph } from "../marks";
 import { OwnerMenu } from "../owner-menu";
 import { RefLink } from "../peek/ref-link";
@@ -67,6 +72,7 @@ const RelationLine = ({
           </div>
         )}
       </div>
+      {relation.proposed && <Chip>Flagged</Chip>}
       {relation.standing !== "established" && (
         <StandingGlyph standing={relation.standing} size={9} />
       )}
@@ -74,24 +80,51 @@ const RelationLine = ({
   );
 };
 
-const EntityHeader = ({ entity }: { entity: EntityView }) => {
+const EntityHeader = ({
+  entity,
+  hidden,
+}: {
+  entity: EntityView;
+  // The entity's own state when the owner opens it out of readers' view.
+  hidden: HiddenOnPage["self"];
+}) => {
   const line = entity.wikidataDescription ?? entity.description;
   return (
     <header className="tablet:pt-8 tablet:pb-14 pt-6 pb-10">
       <BackLink className="tablet:mb-8 mb-6 -ml-1" />
       <div className="tablet:flex-row tablet:items-center tablet:gap-7 flex flex-col gap-5">
-        <Avatar name={entity.name} image={entity.image} size={104} />
+        <Avatar
+          name={entity.name}
+          image={entity.image}
+          size={104}
+          className={hidden ? "opacity-50" : undefined}
+        />
         <div className="min-w-0">
-          <div className="flex items-start gap-3">
-            <h1 className="rd-display min-w-0 flex-1 text-balance">
-              {entity.name}
-            </h1>
-            <OwnerMenu
+          {hidden && (
+            <HiddenMark
               kind="entity"
               id={entity.id}
-              what="entity"
-              className="mt-3"
+              visibility={hidden}
+              className="mb-2"
             />
+          )}
+          <div className="flex items-start gap-3">
+            <h1
+              className={cn(
+                "rd-display min-w-0 flex-1 text-balance",
+                hidden && "opacity-50"
+              )}
+            >
+              {entity.name}
+            </h1>
+            {!hidden && (
+              <OwnerMenu
+                kind="entity"
+                id={entity.id}
+                what="entity"
+                className="mt-3"
+              />
+            )}
           </div>
           {line && (
             <p className="rd-lede text-rd-ink-2 mt-2 first-letter:uppercase">
@@ -145,10 +178,12 @@ const EntityBody = ({
 }) => {
   useVisit(`/entities/${entity.id}`, entity.name);
   const now = useNow();
+  const { data: hidden } = useHiddenOnPage("entity", entity.id);
+  const hiddenRelations = hidden?.relations ?? [];
   const openBlock = open === undefined ? undefined : entity.blocks[open];
   return (
     <article>
-      <EntityHeader entity={entity} />
+      <EntityHeader entity={entity} hidden={hidden?.self ?? null} />
       {entity.glance.length > 0 && (
         <GlanceGrid
           tiles={entity.glance}
@@ -161,11 +196,14 @@ const EntityBody = ({
             <Prose sentences={entity.profile} className="rd-body" />
           </Part>
         )}
-        {entity.relations.length > 0 && (
+        {entity.relations.length + hiddenRelations.length > 0 && (
           <Part label="Relations">
             <ul>
               {entity.relations.map((r) => (
                 <RelationLine key={r.id} relation={r} self={entity.id} />
+              ))}
+              {hiddenRelations.map((r) => (
+                <HiddenRelationRow key={r.id} relation={r} self={entity.id} />
               ))}
             </ul>
           </Part>

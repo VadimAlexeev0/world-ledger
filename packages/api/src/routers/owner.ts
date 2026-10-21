@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { ownerProcedure } from "../index";
+import { hiddenOnPageSchema, loadHiddenOnPage } from "../views/hidden";
 import { consoleRouter } from "./console";
 
 const invites = {
@@ -35,4 +36,17 @@ const invites = {
     }),
 };
 
-export const ownerRouter = { invites, console: consoleRouter };
+export const ownerRouter = {
+  invites,
+  console: consoleRouter,
+  // What the owner's story or entity page keeps that readers no longer see, to show dimmed.
+  hidden: ownerProcedure
+    .input(
+      z.object({
+        kind: z.enum(["story", "entity"]),
+        id: z.string().min(1).max(64),
+      })
+    )
+    .output(hiddenOnPageSchema)
+    .handler(({ context, input }) => loadHiddenOnPage(context.db, input)),
+};

@@ -52,13 +52,16 @@ export const loadStoriesToDraw = async (
   ]);
 };
 
-/** A story's page: its edition, every event and claim, and the stories it links to. */
+/**
+ * A story's page: its edition, every event and claim, and the stories it links to. The owner's
+ * page loads while the story is hidden.
+ */
 export const loadStoryView = async (
   db: Database,
   id: string,
-  now = Date.now()
+  { now = Date.now(), owner = false } = {}
 ): Promise<StoryView | null> => {
-  const state = viewState(db, now);
+  const state = viewState(db, now, owner ? [id] : []);
   await loadStoriesToDraw(state, [id], { roles: true });
   await loadStoryLinks(state, [id]);
   return readerOf(state).story(id);

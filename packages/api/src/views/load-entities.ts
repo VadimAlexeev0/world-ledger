@@ -1,9 +1,9 @@
 import { entity, eventEntity } from "@world-ledger/db/schema/ledger";
-import { and, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, inArray, isNull, or } from "drizzle-orm";
 
 import { loadEntityEditions } from "./load-editions";
 import { entityRecord } from "./rows";
-import { addNew, fresh, inList } from "./state";
+import { addNew, fresh, inList, shown } from "./state";
 import type { ViewState } from "./state";
 
 /** Entities by ID; with `editions`, their profiles too. */
@@ -26,7 +26,7 @@ export const loadEntities = async (
     .where(
       and(
         inArray(entity.id, inList(list)),
-        eq(entity.visibility, "visible"),
+        shown(state, entity.visibility, entity.id),
         isNull(entity.mergedInto)
       )
     );

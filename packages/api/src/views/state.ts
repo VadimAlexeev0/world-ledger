@@ -6,6 +6,7 @@ import { emptyRecords } from "@world-ledger/reader/records";
 import type { LedgerRecords } from "@world-ledger/reader/records";
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
+import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 // What one view has loaded so far. The load functions (load-*.ts) each load only what was not
 // asked for before, so a view loader can ask for what it needs without tracking what is there;
@@ -38,14 +39,22 @@ export interface ViewState {
   editorial: Editorial;
   seen: Map<LoadKind, Set<string>>;
   sourcesLoaded: boolean;
+  // The page's own record, when the owner opens it while it is hidden or deleted (DESIGN.md §8):
+  // it loads for them as if visible. Nothing else hidden does; the owner's page lists the rest.
+  ownerSees: readonly string[];
 }
 
-export const viewState = (db: Database, now = Date.now()): ViewState => ({
+export const viewState = (
+  db: Database,
+  now = Date.now(),
+  ownerSees: readonly string[] = []
+): ViewState => ({
   db,
   records: emptyRecords(now),
   editorial: { stories: [], entities: [], topics: [] },
   seen: new Map(),
   sourcesLoaded: false,
+  ownerSees,
 });
 
 /** The IDs not asked for before under `kind`, now marked as asked. */
@@ -66,6 +75,16 @@ export const fresh = (
 /** A list bound as one JSON parameter, so D1's limit of 100 parameters never applies. */
 export const inList = (ids: Iterable<string>): SQL =>
   sql`(select value from json_each(${JSON.stringify([...ids])}))`;
+
+/** Visible to readers, or the record the owner opened while it is hidden. */
+export const shown = (
+  state: ViewState,
+  visibility: AnySQLiteColumn,
+  id: AnySQLiteColumn
+): SQL =>
+  state.ownerSees.length > 0
+    ? sql`(${visibility} = 'visible' or ${id} in ${inList(state.ownerSees)})`
+    : sql`${visibility} = 'visible'`;
 
 /** Adds rows not already held, by a key. */
 export const addNew = <T>(

@@ -1,4 +1,5 @@
 import { loadConsoleView } from "@world-ledger/api/views/console";
+import { loadHiddenOnPage } from "@world-ledger/api/views/hidden";
 import { loadHomeView } from "@world-ledger/api/views/home";
 import { loadStoryView } from "@world-ledger/api/views/story";
 import { localD1 } from "@world-ledger/db/local";
@@ -52,7 +53,9 @@ describe("the owner's console", () => {
   it("hides a story from the reader, lists the correction, and undoes it", async () => {
     const hidden = await correct(local.db, request("qa-hide", "hide"));
     expect("receipt" in hidden && hidden.receipt.visibility).toBe("hidden");
-    expect(await loadStoryView(local.db, STORY, capturedAt)).toBeNull();
+    expect(
+      await loadStoryView(local.db, STORY, { now: capturedAt })
+    ).toBeNull();
     const home = await loadHomeView(local.db, capturedAt);
     expect([...home.top, ...home.more].map((c) => c.id)).not.toContain(STORY);
     const view = await loadConsoleView(local.db, capturedAt);
@@ -64,7 +67,54 @@ describe("the owner's console", () => {
     expect(view.corrections[0]?.subject.label).toBeTruthy();
 
     await correct(local.db, request("qa-undo", "undo"));
-    expect(await loadStoryView(local.db, STORY, capturedAt)).not.toBeNull();
+    expect(
+      await loadStoryView(local.db, STORY, { now: capturedAt })
+    ).not.toBeNull();
+  });
+
+  it("keeps a hidden story and its hidden event on the owner's page, marked, until undone", async () => {
+    const [event] = await local.db.all<{ id: string; headline: string }>(
+      sql`select id, headline from event where story_id = ${STORY} order by id limit 1`
+    );
+    if (!event) {
+      throw new Error("The fixture story has no event");
+    }
+    const hideEvent = {
+      key: "qa-hide-event",
+      author: "owner",
+      subject: { kind: "event" as const, id: event.id },
+      action: "hide" as const,
+      reason: "QA",
+    };
+    await correct(local.db, request("qa-hide-2", "hide"));
+    await correct(local.db, hideEvent);
+    const page = { kind: "story" as const, id: STORY };
+    const owners = await loadStoryView(local.db, STORY, {
+      now: capturedAt,
+      owner: true,
+    });
+    expect(owners?.id).toBe(STORY);
+    expect(owners?.events.map((e) => e.id)).not.toContain(event.id);
+    const hidden = await loadHiddenOnPage(local.db, page);
+    expect(hidden.self).toBe("hidden");
+    expect(hidden.events).toEqual([
+      expect.objectContaining({
+        id: event.id,
+        headline: event.headline,
+        visibility: "hidden",
+      }),
+    ]);
+
+    await correct(local.db, request("qa-undo-2", "undo"));
+    await correct(local.db, {
+      ...hideEvent,
+      key: "qa-undo-event",
+      action: "undo",
+    });
+    expect(await loadHiddenOnPage(local.db, page)).toMatchObject({
+      self: null,
+      events: [],
+    });
   });
 
   it("draws the auditor's applied edits as diffs to undo, its proposals, and its last sample", async () => {
