@@ -561,7 +561,7 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 7. **Ledger writer** ✔: apply functions and the single-writer DO; the freshness check, refused filings, the budget gate and the Wikidata gate.
 8. **Story editor** ✔: judge, write and check; rules-5 labels; trials and the dry run.
 9. **Entity editor** ✔, relations and Wikidata enrichment.
-10. **Projections and the reader API;** the web reader on live data. Views over oRPC from D1 and refresh after writes are built (UI milestones 1–5 and 10). The view cache, server rendering and server graph layout of §11.2 are being built before the switch (owner, 21 Oct).
+10. **Projections and the reader API;** the web reader on live data. Views over oRPC from D1 and refresh after writes are built (UI milestones 1–5 and 10). The view cache, server rendering and server graph layout of §11.2 ✔ (21 Oct, before the switch as the owner asked): views keyed by the ledger's change clock and held five minutes at most; signed-in pages drawn on the server with the reader's cookie; the graph explorer's positions settled on the server.
 11. **Owner tools,** the slim console, and the auditor ✔ (tier 1 on Opus). Hidden records dimmed for the owner and the "Flagged" chip ✔ (21 Oct).
 12. **The rest of the UI scope** (§3.13, §11) and native: corrections shown to readers before the switch ✔ (21 Oct); the read path's performance work before launch (owner, 21 Oct: view cache, server rendering, server graph layout, bundle budgets ✔); the rest after launch (§10.1, phase 5).
 13. **Cut-over:** deployed to production on 20 Oct with processing off; the switch goes on when the owner approves (§10.1).
@@ -595,7 +595,7 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
 
 4. **Freshness on the read path.**
    - After a filing or an edition, the views it touched refresh, and FeedHub pings the changed story IDs. This is UI milestone 10: the new-updates pill and feed paging from the server.
-   - Views are computed on read and cached by the versions of their records (§11.2). ARCHITECTURE.md §7's R2 projections are dropped unless a performance budget fails.
+   - Views are computed on read and cached by the versions of their records (§11.2) ✔ (21 Oct: the change clock versions every record at once). ARCHITECTURE.md §7's R2 projections are dropped unless a performance budget fails.
 5. **Owner tools and the console** (step 11, UI milestone 7):
    - the live-processing switch;
    - sources, and cost and models;
@@ -713,7 +713,7 @@ The `/next` preview is a working prototype on fixtures. This section turns it in
 ```
 D1 ──► server: load records for the view ──► packages/reader assembler ──► view (JSON)
           │                                                                 │
-          └── cache by story version ◄────────── oRPC ◄── TanStack Query hooks ──► renderers
+          └── cache by change clock ◄─────────── oRPC ◄── TanStack Query hooks ──► renderers
 ```
 
 - **One procedure per view:** `home`, `story(id)`, `entity(id)`, `topic(id)`, `graph(center, depth, filters)`, `peek(ref)`, `search(q)`, `sheet(storyId, blockId)`.
@@ -721,13 +721,13 @@ D1 ──► server: load records for the view ──► packages/reader assembl
 - **Record loading per view:** the server loads only what a view needs: a story with its events, claims, entities and sources; a neighbourhood for the graph.
   - The assembler is refactored from "all records in memory" to "the records for this view", behind the same functions.
 - **Caching:**
-  - views are keyed by the versions of the records they read;
+  - views are keyed by the versions of the records they read: the ledger's change clock, which every write moves, versions them all at once ✔;
   - the client caches with TanStack Query;
   - peeks prefetch on hover intent.
 - **Rendering:**
-  - pages render on the server for signed-in readers;
+  - pages render on the server for signed-in readers ✔;
   - the client hydrates;
-  - the graph lays out on the server above a size budget.
+  - the graph lays out on the server above a size budget ✔ (the explorer's always; tiles in the browser).
 - **Live updates:**
   - the server pushes changed story IDs over a Durable Object socket;
   - an open page shows the "new updates" pill and refetches when the reader asks.

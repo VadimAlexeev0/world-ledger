@@ -1,3 +1,4 @@
+import { settleGraph } from "../geometry/graph";
 import type { GraphView } from "../views/entity";
 import { entityChip } from "./claims";
 import type { LedgerIndex } from "./ledger-index";
@@ -60,16 +61,29 @@ export const graphView = (
     (r) => reached.has(r.subject.id) && reached.has(r.object.id)
   );
   const degree = degreesOf(edges);
+  const nodes = [...reached].flatMap((id) => {
+    const node = ix.entities.get(id);
+    return node ? [{ ...entityChip(node), degree: degree.get(id) ?? 0 }] : [];
+  });
+  const settled = settleGraph(
+    nodes.map((n) => n.id),
+    edges.map((e) => ({ source: e.subject.id, target: e.object.id })),
+    center
+  );
   return {
     center: {
       ...entityChip(entity),
       line: entity.wikidataDescription ?? entity.description,
     },
     depth: steps,
-    nodes: [...reached].flatMap((id) => {
-      const node = ix.entities.get(id);
-      return node ? [{ ...entityChip(node), degree: degree.get(id) ?? 0 }] : [];
-    }),
+    nodes,
     edges,
+    // Whole units are finer than a screen needs, and keep the view small.
+    positions: Object.fromEntries(
+      [...settled].map(([id, p]) => [
+        id,
+        { x: Math.round(p.x), y: Math.round(p.y) },
+      ])
+    ),
   };
 };

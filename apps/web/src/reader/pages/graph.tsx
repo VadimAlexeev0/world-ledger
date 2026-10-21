@@ -88,6 +88,7 @@ const Explorer = ({
           center={center}
           avatar={phone ? 34 : 40}
           focusRelation={focus?.id ?? null}
+          settled={graph.positions}
           onSelect={recentre}
           insets={phone ? PHONE_INSETS : WIDE_INSETS}
         />

@@ -549,7 +549,9 @@ Adding a tile kind means adding all of these:
   - the world map data loads only with a map;
   - images are requested at the size drawn;
   - no layout shift;
-  - layout work under 50ms for a 60-node graph; past that, positions come from the server.
+  - layout work under 50ms for a 60-node graph; past that, positions come from the server. Measured 21 Oct: the force layout takes about 20ms for 20 entities, 95ms for 60 and 600ms for 250 on a desktop processor (a phone is slower), so the graph explorer's positions always come from the server with its view, and the page only fits them to its box (a filter refits the remaining entities where they settled, so nothing jumps). The network tiles in stories and sheets, a dozen entities or so, still settle in the browser;
+  - signed-in pages are drawn on the server with the reader's own session and hydrate; each route preloads its view, which the server waits for and the browser does not, so a click within the reader still shows the skeleton at once;
+  - views are drawn once per change of the ledger and shared between readers for at most five minutes (the owner's story and entity pages are drawn for them alone).
 - **Lint:** Ultracite must be clean. A rule disabled inline gives its reason in the same comment.
 - **Comments** say why, as in the rest of the repo.
 

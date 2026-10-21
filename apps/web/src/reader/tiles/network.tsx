@@ -1,5 +1,5 @@
-import { layoutGraph } from "@world-ledger/reader/geometry/graph";
-import type { GraphInsets } from "@world-ledger/reader/geometry/graph";
+import { fitGraph, layoutGraph } from "@world-ledger/reader/geometry/graph";
+import type { GraphInsets, Point } from "@world-ledger/reader/geometry/graph";
 import type { EntityChip, RelationView } from "@world-ledger/reader/views/base";
 import type { TileOf } from "@world-ledger/reader/views/blocks";
 import { cn } from "@world-ledger/ui/lib/utils";
@@ -31,6 +31,7 @@ export const Network = ({
   labelled = false,
   focusRelation = null,
   insets,
+  settled,
   onSelect,
   className,
 }: {
@@ -43,25 +44,29 @@ export const Network = ({
   labelled?: boolean;
   focusRelation?: string | null;
   insets?: GraphInsets;
+  // Positions the server settled (the graph explorer's), to fit rather than work out here.
+  settled?: Readonly<Record<string, Point>>;
   onSelect?: (id: string) => void;
   className?: string;
 }) => {
   const [ref, { width, height }] = useSize<HTMLDivElement>();
   const [focus, setFocus] = useState<string | null>(null);
-  const positions = useMemo(
-    () =>
-      width > 0 && height > 0
-        ? layoutGraph(
-            nodes.map((n) => n.id),
-            edges.map((e) => ({ source: e.subject.id, target: e.object.id })),
-            width,
-            height,
-            center ?? undefined,
-            insets
-          )
-        : null,
-    [nodes, edges, width, height, center, insets]
-  );
+  const positions = useMemo(() => {
+    if (!(width > 0 && height > 0)) {
+      return null;
+    }
+    const ids = nodes.map((n) => n.id);
+    return settled
+      ? fitGraph(new Map(Object.entries(settled)), ids, width, height, insets)
+      : layoutGraph(
+          ids,
+          edges.map((e) => ({ source: e.subject.id, target: e.object.id })),
+          width,
+          height,
+          center ?? undefined,
+          insets
+        );
+  }, [nodes, edges, width, height, center, insets, settled]);
   const lit = (e: RelationView) =>
     focus === null
       ? e.id === focusRelation

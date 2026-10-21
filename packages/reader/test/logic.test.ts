@@ -11,6 +11,7 @@ import {
   quoted,
   storyLinkPhrase,
 } from "../src/format";
+import { fitGraph, layoutGraph } from "../src/geometry/graph";
 import { hitsAny } from "../src/geometry/peek";
 import {
   activeAt,
@@ -95,6 +96,36 @@ describe("dates of relations", () => {
 describe("graph filters", () => {
   const view = fixtureReader.graph("ent_0mve8zczvee4ec02174", 2);
   const all = new Set(standings);
+
+  it("come with positions settled on the server, which fit as the browser would lay them out", () => {
+    if (!view) {
+      throw new Error("The fixture has no graph around Saudi Arabia");
+    }
+    const ids = view.nodes.map((n) => n.id);
+    expect(Object.keys(view.positions).toSorted()).toEqual(ids.toSorted());
+    const fitted = fitGraph(
+      new Map(Object.entries(view.positions)),
+      ids,
+      1200,
+      800
+    );
+    const laid = layoutGraph(
+      ids,
+      view.edges.map((e) => ({ source: e.subject.id, target: e.object.id })),
+      1200,
+      800,
+      view.center.id
+    );
+    for (const id of ids) {
+      // The server rounds to whole units; fitted, that moves an entity a pixel or two at most.
+      expect(
+        Math.abs((fitted.get(id)?.x ?? 0) - (laid.get(id)?.x ?? 0))
+      ).toBeLessThan(3);
+      expect(
+        Math.abs((fitted.get(id)?.y ?? 0) - (laid.get(id)?.y ?? 0))
+      ).toBeLessThan(3);
+    }
+  });
 
   it("keep everything when nothing is filtered out", () => {
     expect(view).not.toBeNull();

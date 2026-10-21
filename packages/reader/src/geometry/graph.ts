@@ -32,19 +32,21 @@ const MAX_STRETCH = 1.8;
 // A small web keeps its natural spacing rather than flying to the corners of a large box.
 const MAX_SCALE = 1.6;
 
+export interface Point {
+  x: number;
+  y: number;
+}
+
 /**
- * Positions for a relation graph, settled before drawing: the same input always lands the same
- * way, so nothing moves on screen. The settled layout is then scaled to fill the box inside the
- * insets, rather than clamped to it, so nodes never pile up along an edge.
+ * Where a relation graph's entities settle, in the simulation's own units: the same input always
+ * lands the same way, so nothing moves on screen. This is the costly part (about 95ms for 60
+ * entities on a desktop processor), so the graph explorer's comes from the server with its view.
  */
-export const layoutGraph = (
+export const settleGraph = (
   nodeIds: readonly string[],
   edges: readonly { source: string; target: string }[],
-  width: number,
-  height: number,
-  center?: string,
-  insets: GraphInsets = DEFAULT_INSETS
-): Map<string, { x: number; y: number }> => {
+  center?: string
+): Map<string, Point> => {
   const nodes: Node[] = nodeIds.map((id, i) => {
     // A deterministic start on a spiral; the centre entity sits at the origin.
     const angle = i * 2.399963;
@@ -72,7 +74,25 @@ export const layoutGraph = (
   for (let i = 0; i < TICKS; i += 1) {
     simulation.tick();
   }
+  return new Map(nodes.map((n) => [n.id, { x: n.x ?? 0, y: n.y ?? 0 }]));
+};
 
+/**
+ * Settled positions scaled to fill the box inside the insets, rather than clamped to it, so nodes
+ * never pile up along an edge. Only the entities named are fitted: a filtered web fills the box
+ * again, each entity where it settled.
+ */
+export const fitGraph = (
+  settled: ReadonlyMap<string, Point>,
+  nodeIds: readonly string[],
+  width: number,
+  height: number,
+  insets: GraphInsets = DEFAULT_INSETS
+): Map<string, Point> => {
+  const nodes = nodeIds.flatMap((id) => {
+    const p = settled.get(id);
+    return p ? [{ id, ...p }] : [];
+  });
   const boxW = Math.max(1, width - insets.left - insets.right);
   const boxH = Math.max(1, height - insets.top - insets.bottom);
   if (nodes.length === 1) {
@@ -83,8 +103,8 @@ export const layoutGraph = (
       ])
     );
   }
-  const xs = nodes.map((n) => n.x ?? 0);
-  const ys = nodes.map((n) => n.y ?? 0);
+  const xs = nodes.map((n) => n.x);
+  const ys = nodes.map((n) => n.y);
   const minX = Math.min(...xs);
   const minY = Math.min(...ys);
   const spanX = Math.max(1, Math.max(...xs) - minX);
@@ -103,17 +123,23 @@ export const layoutGraph = (
     nodes.map((n) => [
       n.id,
       {
-        x: offsetX + ((n.x ?? 0) - minX) * scaleX,
-        y: offsetY + ((n.y ?? 0) - minY) * scaleY,
+        x: offsetX + (n.x - minX) * scaleX,
+        y: offsetY + (n.y - minY) * scaleY,
       },
     ])
   );
 };
 
-export interface Point {
-  x: number;
-  y: number;
-}
+/** Positions for a relation graph, settled and fitted to the box. */
+export const layoutGraph = (
+  nodeIds: readonly string[],
+  edges: readonly { source: string; target: string }[],
+  width: number,
+  height: number,
+  center?: string,
+  insets: GraphInsets = DEFAULT_INSETS
+): Map<string, Point> =>
+  fitGraph(settleGraph(nodeIds, edges, center), nodeIds, width, height, insets);
 
 /** An edge stopped short of the faces at both ends, so an arrowhead sits clear of the face. */
 export const trimEdge = (
