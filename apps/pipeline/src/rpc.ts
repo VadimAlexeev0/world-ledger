@@ -1,4 +1,5 @@
 import type { WikidataHit } from "@world-ledger/agent/reader/ports";
+import type { WikidataItem } from "@world-ledger/ledger/wikidata";
 import type {
   CorrectionOutcome,
   CorrectionRequest,
@@ -8,6 +9,10 @@ import type {
   FileOutcome,
   Filing,
 } from "@world-ledger/store/filing/types";
+import type {
+  ProfileOutcome,
+  ProfileWrite,
+} from "@world-ledger/store/profile/types";
 
 import type { DirtyRow } from "./ledger/schedule";
 
@@ -37,6 +42,10 @@ export interface SchedulingState {
 export interface LedgerRpc extends Rpc.DurableObjectBranded {
   file: (filing: Filing, options?: FileOptions) => Promise<FileOutcome>;
   correct: (request: CorrectionRequest) => Promise<CorrectionOutcome>;
+  // An entity editor's write: its profile, relation upkeep, identity and enrichment.
+  profile: (write: ProfileWrite) => Promise<ProfileOutcome>;
+  // An entity editor run ended without writing (skipped or failed): the entity may be edited again.
+  entityEditEnded: (entityId: string, revision: number) => void;
   scheduling: () => Promise<SchedulingState>;
 }
 
@@ -44,7 +53,15 @@ export interface ReadDocumentParams {
   documentId: string;
 }
 
+/** One entity editor run per entity revision, keyed by both. */
+export interface EditEntityParams {
+  entityId: string;
+  revision: number;
+}
+
 /** Wikidata for every reader: one request at a time across the pipeline, each name asked once a month. */
 export interface WikidataRpc extends Rpc.DurableObjectBranded {
   search: (query: string, language?: string) => Promise<WikidataHit[]>;
+  // An item's facts for the entity editor, each item read once a month.
+  item: (qid: string) => Promise<WikidataItem | null>;
 }

@@ -1,5 +1,14 @@
+import type { WikidataItem } from "@world-ledger/ledger/wikidata";
+
 import type { WikidataHit } from "./reader/ports";
 import { WikidataBusyError } from "./wikidata-busy-error";
+import {
+  countryItem,
+  isoCode,
+  readItem,
+  referencedItems,
+} from "./wikidata-item";
+import type { EntityJson } from "./wikidata-item";
 
 // Wikidata entity search, for the ports that offer it to agents. Wikidata asks one client for
 // requests in series with a descriptive user agent; calls are spaced, so concurrent callers queue.
@@ -15,6 +24,11 @@ export interface WikidataOptions {
 
 export interface Wikidata {
   search: (query: string, language?: string) => Promise<WikidataHit[]>;
+}
+
+/** An item's facts, as the entity editor reads them; null for an item Wikidata no longer has. */
+export interface WikidataItems {
+  item: (qid: string) => Promise<WikidataItem | null>;
 }
 
 const API = "https://www.wikidata.org/w/api.php";
@@ -47,34 +61,39 @@ interface SearchResponse {
 const NOT_A_THING =
   /\b(?:Wikinews article|Wikimedia (?:disambiguation page|category|list article|template)|scholarly article|episode)\b/iu;
 
-const parse = (text: string): SearchResponse | null => {
+const parse = <T>(text: string): T | null => {
   try {
-    return JSON.parse(text) as SearchResponse;
+    return JSON.parse(text) as T;
   } catch {
     return null;
   }
 };
 
-export const createWikidata = (options: WikidataOptions): Wikidata => {
+interface EntitiesResponse {
+  entities?: Record<string, EntityJson>;
+  error?: unknown;
+}
+
+// wbgetentities names at most 50 items per request.
+const LABELS_PER_REQUEST = 50;
+
+export const createWikidata = (
+  options: WikidataOptions
+): Wikidata & WikidataItems => {
   const spacing = options.spacingMs ?? DEFAULT_SPACING_MS;
   const limit = options.limit ?? DEFAULT_LIMIT;
   let next = 0;
+  // ISO codes of countries, which do not change: asked once per client.
+  const isoCodes = new Map<string, string | null>();
 
-  const request = async (query: string, language: string) => {
+  /** One request to the Action API, spaced from the last; a 429 or 503 says how long to wait. */
+  const get = async <T>(params: Record<string, string>): Promise<T | null> => {
     const at = Math.max(Date.now(), next);
     next = at + spacing;
     // The clock can move on between the two reads: never ask for a negative wait.
     await options.wait(Math.max(0, at - Date.now()));
-    const params = new URLSearchParams({
-      action: "wbsearchentities",
-      format: "json",
-      type: "item",
-      language,
-      uselang: "en",
-      limit: String(limit),
-      search: query,
-    });
-    const response = await options.fetch(`${API}?${params}`, {
+    const query = new URLSearchParams({ format: "json", ...params });
+    const response = await options.fetch(`${API}?${query}`, {
       headers: { "user-agent": options.userAgent },
     });
     if (
@@ -83,10 +102,84 @@ export const createWikidata = (options: WikidataOptions): Wikidata => {
     ) {
       throw new WikidataBusyError(pauseOf(response.headers.get("retry-after")));
     }
-    return parse(await response.text());
+    return parse<T>(await response.text());
+  };
+
+  const request = (query: string, language: string) =>
+    get<SearchResponse>({
+      action: "wbsearchentities",
+      type: "item",
+      language,
+      uselang: "en",
+      limit: String(limit),
+      search: query,
+    });
+
+  const entities = async (
+    ids: string[],
+    props: string
+  ): Promise<Record<string, EntityJson>> => {
+    const found = await get<EntitiesResponse>({
+      action: "wbgetentities",
+      ids: ids.join("|"),
+      props,
+      languages: "en",
+    });
+    if (!found?.entities) {
+      throw new Error("Wikidata wbgetentities failed; try again later");
+    }
+    return found.entities;
+  };
+
+  const labelsOf = async (ids: string[]): Promise<Map<string, string>> => {
+    const labels = new Map<string, string>();
+    for (let i = 0; i < ids.length; i += LABELS_PER_REQUEST) {
+      // oxlint-disable-next-line no-await-in-loop -- one request at a time, as Wikidata asks
+      const found = await entities(
+        ids.slice(i, i + LABELS_PER_REQUEST),
+        "labels"
+      );
+      for (const [id, entity] of Object.entries(found)) {
+        const label = entity.labels?.en?.value;
+        if (label) {
+          labels.set(id, label);
+        }
+      }
+    }
+    return labels;
+  };
+
+  const isoOf = async (country: string): Promise<string | null> => {
+    if (isoCodes.has(country)) {
+      return isoCodes.get(country) ?? null;
+    }
+    const found = await get<{ claims?: EntityJson["claims"] }>({
+      action: "wbgetclaims",
+      entity: country,
+      property: "P297",
+    });
+    const code = isoCode({ claims: found?.claims ?? {} });
+    isoCodes.set(country, code);
+    return code;
+  };
+
+  /**
+   * The item, the labels of the items its facts name, and its country's ISO code: two requests,
+   * and a third for a country this client has not asked about before.
+   */
+  const item = async (qid: string): Promise<WikidataItem | null> => {
+    const found = await entities([qid], "labels|descriptions|aliases|claims");
+    const entity = found[qid];
+    if (!entity || entity.missing !== undefined) {
+      return null;
+    }
+    const labels = await labelsOf(referencedItems(entity));
+    const country = isoCode(entity) ? null : countryItem(entity);
+    return readItem(qid, entity, labels, country ? await isoOf(country) : null);
   };
 
   return {
+    item,
     search: async (query, language = "en") => {
       let found = await request(query, language);
       // A language Wikidata does not search in: try English.
