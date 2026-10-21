@@ -91,8 +91,14 @@ const all = (query: string) =>
 
 const statements: string[] = [];
 const counts: Record<string, number> = {};
+// A run stopped part way leaves its last sessions open: they and their turns stay behind.
+const ONLY: Partial<Record<(typeof LEDGER_TABLES)[number], string>> = {
+  agent_session: "where ended_at is not null",
+  agent_turn:
+    "where session_id in (select id from agent_session where ended_at is not null)",
+};
 for (const table of LEDGER_TABLES) {
-  const rows = all(`select * from "${table}"`);
+  const rows = all(`select * from "${table}" ${ONLY[table] ?? ""}`);
   counts[table] = rows.length;
   statements.push(...insertsOf(table, rows));
 }

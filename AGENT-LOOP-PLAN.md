@@ -568,9 +568,13 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ### 10.1 Plan of action to launch (20 Oct)
 
-**Where things stand (21 Oct, evening):**
+**Where things stand (21 Oct, late evening):**
 
-- **Done:** steps 1–9, 11 and 12's pre-launch part. Everything the owner asked for before the switch is built (21 Oct, afternoon):
+- **The end state the owner set (21 Oct):** everything merged into main and deployed to production, capture running, the switch still off, and a selection of articles processed for the owner to try. Done:
+  - the fourth dry run (30 of production's documents, reader 10 and editor 8) reviewed and imported into production's empty ledger (28 stories, 1,007 claims, 358 entities);
+  - every trial now runs on production (owner, 21 Oct): "Read now" in the console reads chosen documents with the switch off, "Edit again" on a story's menu runs its editor, and a request set in the database does either from a development session, all through the Ledger writer and the Workflows. The first run of production's own editor Workflows came from it: editor 9 re-edited all 28 stories, and the entity editors profiled the 254 entities the dry run had not reached;
+  - from the review: editor 9 and reader 11 (no attribution refrain, no "apparently", nothing on what a report doesn't say, a disputed outlet report named, no dates in event headlines, key figures that matter); a quieter home (owner, 21 Oct: "home page features stories aren't overpowering"); publication times no later than the first sighting; D1's 100-parameter limit respected.
+- **Done before:** steps 1–9, 11 and 12's pre-launch part. Everything the owner asked for before the switch is built (21 Oct, afternoon):
   - corrections shown to readers: a sentence corrected after publishing is dated in its peek and listed in the story's checks, and an applied fix, a withdrawn event or a combined duplicate gets a feed line an undo takes away;
   - the owner's views: hidden and deleted records stay on the owner's story and entity pages, dimmed with an undo; a relation of a proposed type wears a "Flagged" chip;
   - the read path's performance: views cached by the ledger's change clock, signed-in pages drawn on the server, the graph explorer's positions settled on the server, every route within 200KB of gzipped JS;
@@ -581,12 +585,12 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
   - **The dry run (step 11) put 100 of production's captured documents through the whole loop:** 82 admitted, 15 skipped, 3 failed (two local D1 errors and a dropped connection, now recorded and retried). **$0.0291 per admitted document**, editors included ($0.0239 per captured one). At production's 896 captured documents a day that is **about $21 a day**, before the auditor. Seven blind samples on Opus agreed on 106 of 108 labels, with no lean by bloc. FINDINGS.md §5 has the tables.
   - **Fixed from it:** editor 6 (the analysis kept a judgement; WRITING.md's rules taken into the prompt; an actors block only where relations join); reader 9 (a round-up's out-of-scope items left out); four digest series skipped at capture; figures with their units; the self-check's passive hedge, repetition and joined developments.
   - **The UI agent's three questions, answered by the owner (21 Oct) and built:** home shows only stories an editor has written up; a claim not yet judged gets its own dotted mark and words, not "not yet corroborated"; the graph opens at 1 step on phones, with names that avoid each other left for phase 5 (DESIGN.md §3 and §5.2).
-- **Production** was redeployed on 21 Oct at 16:19 with all of it (code only); live processing is still off. Signed-in pages render on the server there, and a signed-out visit goes to sign-in before any HTML.
+- **Production** was redeployed on 21 Oct at 16:19 and again through the evening with all of it (code only); live processing is still off. Signed-in pages render on the server there, and a signed-out visit goes to sign-in before any HTML.
 - **Waiting on the owner:**
   - step 12: the OpenRouter top-up (about $5 left) and the daily cap. About $21 a day was projected before Haiku took the writing (which adds roughly $0.01 an edition); the owner finds that too dear and will revisit cost once the rest of the plan is done;
   - step 17, continuing: a leaner, more authoritative source list. On 21 Oct the owner switched off Efecto Cocuyo, China's foreign ministry, Fox News, Responsible Statecraft, Science and the Taipei Times, and kept Reuters whole and every government feed;
   - step 14: the review of the dry run (local QA plans `dry-2.json` and `dry-3.json`) and the switch.
-- **Not yet tried end to end:** the Ledger DO's alarms starting the editor and audit Workflows in a deployed stage. The first switch-on (step 15) is where this wiring first runs; read it call by call.
+- **Tried end to end on production (21 Oct):** the Ledger DO starting EditStory Workflows (Edit again) and, after the quiet spell, EditEntity Workflows. Still untried there: a reader Workflow started by capture with the switch on, and an audit; the first switch-on (step 15) runs them, to be read call by call.
 
 **Phase 1: put together what is built.**
 

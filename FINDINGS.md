@@ -258,6 +258,32 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - **Failures:** two readers failed on a local D1 query whose cause the session did not keep, and one on a dropped connection. Sessions now record the database's message, the model client retries a dropped connection, and the dry run retries a failed step as a Workflow does.
   - **Significance was 2 for 59 of 60 editions** (editor 3 predates the anchors).
 
+- **The fourth dry run (21 Oct, 30 production documents from 15:50–18:30 UTC, reader 10 and editor 8, Haiku writing), now production's ledger.**
+
+  | Stage | Runs | Done | Skipped | Failed | Cost | Mean time |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Reader | 30 | 27 | 3 (a metro payment update, a trade association's election, Puig's quarterly sales) | 0 | $0.404 | 4.8 min |
+  | Story editor | 28 | 28 | 0 | 0 | $0.613 | 3.1 min |
+  | Entity editor | 111 of 358 (stopped) | 96 enriched or written | 15 | 0 | $0.110 | 1.3 min with a model, seconds without |
+  - **$0.042 per admitted document** before the entity editors finished, against $0.028 for dry-3: the story editor now costs $0.022 a story, three times editor 3's, because Haiku writes (the owner's choice of quality over cost) and editions use more of each story's claims.
+  - **The entity phase was too slow locally** (about 2.8 entities a minute, three at a time), so it was stopped at 111. The rest went to production's own entity editors (below), as the owner asked for every trial from here on (21 Oct: "Make sure all our trials are run on production database to help build up our graph and data").
+  - **Imported into production** (`apps/pipeline/scripts/import-ledger.ts`), since its documents were production's own, under their IDs. The import carried 28 stories, 62 editions, 1,007 claims, 358 entities, 74 relations, the search index and 90 sessions with their cost, and marked the 27 documents read and the 3 turned away. Production's ledger was empty, so nothing clashed.
+  - **What reading the 28 editions found** (WRITING.md first, then editor 9 and reader 11):
+    - **attribution as a refrain:** six facts in a row opened _The Saudi account says_, five _Sources say_, four _Iran's Foreign Ministry says_;
+    - **hedges and non-news:** _The strikes apparently slowed…_ and _no further details on the new type are available_;
+    - **a disputed outlet report told as fact:** Premium Times' finding that INEC missed a deadline, beside a rival-accounts block in which INEC says it published (the told-as-fact notice skipped any outlet's own report, disputed or not);
+    - **dated event headlines:** _Erdoğan dismisses SPK chairman on 20 October_, _MSCI repeats Türkiye status warning last week_;
+    - **procedural key figures:** the Makkah pact's card led with "3: Secretary General's term, in years".
+  - **Other faults left for the owner:** a scope miss, Abuja's faulty traffic lights, admitted while a metro payment update was turned away; thin single-document stories (an interview teaser, a protest story with one fact); _Former Serbian president Aleksandar Vucic_, which the document may say but Wikidata would not.
+
+- **Editor 9 on production (21 Oct, the first trial run through production's Workflows; "Edit again" through a request in the database).** Re-editing the seven worst stories cost $0.13 ($0.019 each, 1.8 minutes, run in parallel):
+  - INEC's disputed finding is now the critics' (_Mujeeb Abdulwasiu … says INEC has already missed the 90-day deadline_), and the hedges and the unsaid detail are gone.
+  - The Tera story became five sections from more of its claims, and its event headlines lost their dates (_Tera shares fall about 60 percent_).
+  - The Saudi–France facts vary their attribution and put it after the news (_…, the statement adds_), but every sentence still carries one, since one party's statement is all the story has.
+  - Not fixed: the Castro story's "What Iran says" kept the ministry's name three times; the Makkah pact still led with treaty procedure (_10+ years before withdrawal is allowed_), perhaps because the text has no other figures, where leaving the block out would have been right.
+- **Production's first real data found a D1 limit** the local stack does not enforce: at most 100 bound parameters a query. A request naming 254 entities failed; lookups now go 90 at a time. The reader pages loaded on production with 1,007 claims without error.
+- **Five sources stamp local time as UTC** (21 Oct): The Wire (+5:30), Al-Masirah (+3), Global Times and Taipei Times (+8), Daily Maverick (+2). 96 production documents were dated up to five hours ahead. A publication time past the first sighting now gives way to it, at capture and in the data.
+
 - **All 100 documents (dry-1 to dry-3), editors included:**
 
   | Stage | Runs | Done | Skipped | Failed | Cost | Per admitted document |
