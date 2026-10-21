@@ -572,7 +572,12 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 - **Done:** steps 1–7.
 - **In production:** the lean-loop deploy, with capture on and live processing off.
 - **Merged into lean-loop (21 Oct):** the story editor and the entity editor, with the Ledger scheduling both, and UI milestones 1–5 with the touch work (steps 1 and 2). The editors' first trials are in FINDINGS.md §5.
-- **In progress:** the first dry run on production's captured documents (`apps/pipeline/scripts/dry-run.ts`, step 3 and the start of step 11); the UI agent on step 3's render check, then steps 4, 5 and 7.
+- **Built (21 Oct):** the auditor (step 6): story audits, "since" audits and blind samples in the Audit Workflow, safe fixes through `Ledger.audit`, and the owner's decisions on proposals through `Ledger.decide`. Its console buttons are the UI agent's step 5.
+- **Production redeployed (21 Oct)** with both editors, the auditor and the reader UI at `/`; live processing still off.
+- **In progress:**
+  - the dry run on production's captured documents (`apps/pipeline/scripts/dry-run.ts`, steps 3 and 11): 15 documents done, 30 running;
+  - the writing benchmark (step 10): Muse, Haiku and Sonnet on five stories, judged by Opus;
+  - the UI agent: step 3's render check on the dry-run ledger, then steps 4, 5 and 7.
 - **Measured:** two identity audits of a 17-document seeded ledger (FINDINGS.md §4).
 
 **Phase 1: put together what is built.**
@@ -615,6 +620,11 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
    - The aim is to lift the holdout from about 80 and hold Mada Masr at about 91.
 9. **Filing.** Audit the seeded ledger for duplicate events, wrong merges and wrong entity matches. This is the first measurement of identity at write time; fix what the audit finds.
 10. **Writing.** The editor's benchmark (Muse, Haiku and Sonnet, judged by Opus) sets the writer's model. If a Claude model writes measurably better, the owner's Anthropic credit pays for it.
+    - **Measured 21 Oct (FINDINGS.md §5):** Sonnet scores about 6–8 points above Muse (85.5 against 77.3 without the confounded story), at ten times the cost; Haiku shows no gain.
+    - **The owner's options:**
+      - keep Muse for every edition;
+      - Sonnet for stories of significance 4–5 only, the few that lead the page;
+      - Sonnet for every edition, about $30–50 a day more.
 11. **Dry run at volume.**
     - Put 100 recent captured documents through the whole loop locally.
     - Measure:

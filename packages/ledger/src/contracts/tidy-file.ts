@@ -161,14 +161,92 @@ const rejoin = (
   });
 };
 
+type StoryTarget = { ledger: string } | { opens: string };
+
+/** Where a decision files its occurrence: a ledger story, or the new story an occurrence opens. */
+const targetOf = (
+  d: OccurrenceDecision | undefined,
+  byKey: ReadonlyMap<string, OccurrenceDecision>,
+  storyOfEvent: ReadonlyMap<string, string>
+): StoryTarget | null => {
+  switch (d?.decision) {
+    case "attach": {
+      const story = storyOfEvent.get(d.event);
+      return story ? { ledger: story } : null;
+    }
+    case "new_event": {
+      return { ledger: d.story };
+    }
+    case "new_story": {
+      return d.with
+        ? (targetOf(byKey.get(d.with), new Map(), storyOfEvent) ?? {
+            opens: d.with,
+          })
+        : { opens: d.key };
+    }
+    default: {
+      return null;
+    }
+  }
+};
+
+/**
+ * A background occurrence filed as opening a story of its own goes with the news it explains,
+ * when all of this document's news sits in one story: the dry runs opened stories such as "Russia
+ * invades Ukraine in 2022" beside the news they explained. A roundup, whose news sits in several
+ * stories, is left as filed.
+ */
+const backgroundJoins = (
+  occurrences: OccurrenceDecision[],
+  read: ResolvedRead,
+  storyOfEvent: ReadonlyMap<string, string>,
+  notes: string[]
+): OccurrenceDecision[] => {
+  const background = new Set(
+    read.occurrences.filter((o) => o.background).map((o) => o.key)
+  );
+  const byKey = new Map(occurrences.map((o) => [o.key, o]));
+  const targets = occurrences
+    .filter((o) => !background.has(o.key))
+    .map((o) => targetOf(o, byKey, storyOfEvent));
+  const distinct = new Set(targets.map((t) => JSON.stringify(t)));
+  const [only] = targets;
+  if (distinct.size !== 1 || !only) {
+    return occurrences;
+  }
+  return occurrences.map((o) => {
+    if (!background.has(o.key) || o.decision !== "new_story" || o.with) {
+      return o;
+    }
+    if ("ledger" in only) {
+      notes.push(
+        `${o.key} is background to this document's news, so it is a new event in ${only.ledger}, not a story of its own`
+      );
+      return { key: o.key, decision: "new_event", story: only.ledger };
+    }
+    if (only.opens === o.key) {
+      return o;
+    }
+    notes.push(
+      `${o.key} is background to this document's news, so it joins the new story of ${only.opens}, not a story of its own`
+    );
+    return { key: o.key, decision: "new_story", with: only.opens };
+  });
+};
+
 export const tidyFile = (
   file: FileSubmission,
   read: ResolvedRead,
   storyOfEvent: ReadonlyMap<string, string> = new Map()
 ): TidiedFile => {
   const notes: string[] = [];
-  const occurrences = rejoin(
-    remapOccurrences(file.occurrences, read.merged, notes),
+  const occurrences = backgroundJoins(
+    rejoin(
+      remapOccurrences(file.occurrences, read.merged, notes),
+      storyOfEvent,
+      notes
+    ),
+    read,
     storyOfEvent,
     notes
   );
