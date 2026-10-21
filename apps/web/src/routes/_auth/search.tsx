@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ftsQuery } from "@world-ledger/reader/search";
 import { useCallback } from "react";
 
+import { preload } from "@/lib/preload";
 import { optionalText } from "@/lib/search-params";
 import { SearchPage } from "@/reader/pages/search";
 
@@ -18,5 +20,14 @@ export const Route = createFileRoute("/_auth/search")({
   validateSearch: (search: Record<string, unknown>): { q?: string } => ({
     q: optionalText(search.q, 200),
   }),
+  loaderDeps: ({ search: { q } }) => ({ q }),
+  loader: ({ context: { queryClient, orpc }, deps: { q } }) =>
+    q && ftsQuery(q) !== null
+      ? preload(
+          queryClient.prefetchQuery(
+            orpc.reader.search.queryOptions({ input: { q, full: true } })
+          )
+        )
+      : undefined,
   component: Search,
 });

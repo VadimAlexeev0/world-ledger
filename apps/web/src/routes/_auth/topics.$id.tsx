@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { preload } from "@/lib/preload";
 import { optionalInt } from "@/lib/search-params";
 import { TopicPage } from "@/reader/pages/topic";
 
@@ -20,5 +21,11 @@ export const Route = createFileRoute("/_auth/topics/$id")({
   validateSearch: (search: Record<string, unknown>): { open?: number } => ({
     open: optionalInt(search.open, 0),
   }),
+  loader: ({ context: { queryClient, orpc }, params }) =>
+    preload(
+      queryClient.prefetchQuery(
+        orpc.reader.topic.queryOptions({ input: { id: params.id } })
+      )
+    ),
   component: Topic,
 });

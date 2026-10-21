@@ -4,6 +4,7 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryCache, QueryClient } from "@tanstack/react-query";
 import type { AppRouterClient } from "@world-ledger/api/routers/index";
 
+import { readerHeaders } from "@/lib/forward";
 import { notify } from "@/lib/toast";
 
 import { ENV } from "../env.public";
@@ -56,6 +57,8 @@ export const createQueryClient = () =>
 
 const link = new RPCLink({
   url: `${ENV.VITE_SERVER_URL.replace(/\/$/u, "")}/rpc`,
+  // On the server, the reader's cookie; in the browser, nothing (credentials: "include" sends it).
+  headers: () => readerHeaders(),
   fetch(url, options) {
     return fetch(url, {
       ...options,

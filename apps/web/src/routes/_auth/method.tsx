@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+import { preload } from "@/lib/preload";
 import { MethodPage } from "@/reader/pages/method";
 
 export const Route = createFileRoute("/_auth/method")({
+  loader: ({ context: { queryClient, orpc } }) =>
+    preload(queryClient.prefetchQuery(orpc.reader.method.queryOptions())),
   component: MethodPage,
 });
