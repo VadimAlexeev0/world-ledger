@@ -12,6 +12,7 @@ import type { Tone } from "../ui";
 import { usePlaygroundRuns } from "./data";
 import type { RunRow } from "./data";
 import { NewRun } from "./new-run";
+import { PromptsPanel } from "./prompts";
 import { RunPage } from "./run";
 
 // The Playground tab (DESIGN.md §14): the runs, newest first, a new run above them, and a run of
@@ -112,6 +113,7 @@ const Runs = () => {
   const navigate = useNavigate();
   const [page, setPage] = useState(0);
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState(false);
   const query = usePlaygroundRuns(page, PAGE_SIZE);
   const table = useTable({
     features: consoleFeatures,
@@ -144,11 +146,37 @@ const Runs = () => {
           />
         </Panel>
       )}
+      {editing && (
+        <Panel
+          title="Prompts"
+          actions={
+            <button
+              type="button"
+              aria-label="Close the prompts"
+              onClick={() => setEditing(false)}
+              className="rd-focus text-rd-ink-3 hover:text-rd-ink rounded p-1"
+            >
+              <XIcon aria-hidden="true" className="size-4" />
+            </button>
+          }
+        >
+          <PromptsPanel />
+        </Panel>
+      )}
       <Panel
         title={`Runs · ${count(query.data?.total ?? 0)}`}
         flush
         actions={
           <>
+            {!editing && (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className={BUTTON}
+              >
+                Prompts
+              </button>
+            )}
             {!creating && (
               <button
                 type="button"

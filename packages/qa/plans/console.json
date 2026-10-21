@@ -75,6 +75,13 @@
       "wait": 2000
     },
     {
+      "path": "/console?tab=playground",
+      "name": "console-playground-prompts",
+      "click": "button::-p-text(Prompts)",
+      "full": true,
+      "wait": 1500
+    },
+    {
       "path": "/stories/st_0mvicmc24c8f01eb6ca",
       "name": "owner-menu",
       "click": "header details summary",
