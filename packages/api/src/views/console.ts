@@ -1,23 +1,18 @@
 import type { Database } from "@world-ledger/db";
-import { document, ingestRun, source } from "@world-ledger/db/schema/ingest";
+import { source } from "@world-ledger/db/schema/ingest";
 import {
   agentSession,
-  agentTurn,
   correction,
   marker,
 } from "@world-ledger/db/schema/ledger";
-import {
-  isLiveProcessing,
-  liveSince,
-  readNowUntil,
-} from "@world-ledger/db/settings";
 import { isRenamed } from "@world-ledger/store/topic-names";
-import { and, count, desc, eq, gte, max, ne, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import {
   appliedDiff,
   auditStatusSchema,
+  chunked,
   diffSchema,
   loadAuditStatus,
   nameRefs,
@@ -27,45 +22,14 @@ import {
   refsOf,
 } from "./console-audit";
 import type { Diff } from "./console-audit";
+import type { Page } from "./console-tables";
 
-// The owner's console (UI milestone 7): the live-processing switch, what the models cost, the
-// sources and how they fare, the corrections made, and what the agents flagged for a second look.
-// Each section is one read; the console draws them as they are.
+// The console's Quality tab (DESIGN.md §13.3): the auditor's proposals and its last scores, what the
+// agents flagged for a second look, and the corrections made, a page at a time. The header, the
+// Overview and the other tables are in console-status.ts and console-tables.ts.
 
-const DAY_MS = 86_400_000;
-// How far back the cost table and source counts look.
-export const CONSOLE_DAYS = 7;
+// The auditor's proposals that wait: the newest this many.
 const RECENT = 50;
-
-export const liveSchema = z.object({
-  on: z.boolean(),
-  // When it was last turned on; null while it is off.
-  since: z.number().nullable(),
-});
-
-export const costRowSchema = z.object({
-  day: z.string(),
-  agent: z.string(),
-  model: z.string(),
-  sessions: z.number(),
-  turns: z.number(),
-  costUsd: z.number(),
-});
-
-export const sourceRowSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  bloc: z.string(),
-  kind: z.string(),
-  country: z.string(),
-  active: z.boolean(),
-  paused: z.boolean(),
-  // Documents found in the console's window, and how many of them were read and filed.
-  found: z.number(),
-  processed: z.number(),
-  lastRun: z.number().nullable(),
-  lastError: z.string().nullable(),
-});
 
 export const correctionRowSchema = z.object({
   id: z.string(),
@@ -103,145 +67,6 @@ export const markerRowSchema = z.object({
   priority: z.number(),
   at: z.number(),
 });
-
-// A captured document no reader has taken up, which the owner may have read now.
-export const waitingDocumentSchema = z.object({
-  id: z.string(),
-  title: z.string().nullable(),
-  url: z.string(),
-  source: z.string(),
-  bloc: z.string(),
-  publishedAt: z.number().nullable(),
-  fetchedAt: z.number(),
-});
-
-export const readNowSchema = z.object({
-  // Until when the editors follow the owner's last "Read now"; null when they no longer do.
-  until: z.number().nullable(),
-  // How many captured documents wait in the window shown, and the newest of them.
-  waiting: z.number(),
-  documents: z.array(waitingDocumentSchema),
-});
-
-export const consoleViewSchema = z.object({
-  now: z.number(),
-  live: liveSchema,
-  readNow: readNowSchema,
-  cost: z.array(costRowSchema),
-  sources: z.array(sourceRowSchema),
-  corrections: z.array(correctionRowSchema),
-  proposals: z.array(proposalRowSchema),
-  audit: auditStatusSchema,
-  markers: z.array(markerRowSchema),
-});
-export type ConsoleView = z.infer<typeof consoleViewSchema>;
-
-const loadLive = async (db: Database): Promise<z.infer<typeof liveSchema>> => {
-  const since = await liveSince(db);
-  return { on: await isLiveProcessing(db), since: since?.getTime() ?? null };
-};
-
-// How far back "Read now" offers documents, and how many it lists: today's news, newest first.
-const READ_NOW_WINDOW_MS = DAY_MS;
-const READ_NOW_LISTED = 40;
-
-/** The newest captured documents waiting for a reader, for the owner's "Read now". */
-const loadReadNow = async (
-  db: Database,
-  now: number
-): Promise<z.infer<typeof readNowSchema>> => {
-  const waiting = and(
-    eq(document.status, "fetched"),
-    gte(document.fetchedAt, new Date(now - READ_NOW_WINDOW_MS))
-  );
-  const [until, [total], rows] = await Promise.all([
-    readNowUntil(db, new Date(now)),
-    db.select({ n: count() }).from(document).where(waiting),
-    db
-      .select({
-        id: document.id,
-        title: document.title,
-        url: document.url,
-        source: source.name,
-        bloc: source.bloc,
-        publishedAt: document.publishedAt,
-        fetchedAt: document.fetchedAt,
-      })
-      .from(document)
-      .innerJoin(source, eq(source.id, document.sourceId))
-      .where(waiting)
-      .orderBy(desc(document.fetchedAt))
-      .limit(READ_NOW_LISTED),
-  ]);
-  return {
-    until,
-    waiting: total?.n ?? 0,
-    documents: rows.map((r) => ({
-      ...r,
-      publishedAt: r.publishedAt?.getTime() ?? null,
-      fetchedAt: r.fetchedAt?.getTime() ?? now,
-    })),
-  };
-};
-
-/** Spend per UTC day, agent and model, newest day first. */
-const loadCost = (db: Database, from: Date) =>
-  db
-    .select({
-      day: sql<string>`strftime('%Y-%m-%d', ${agentTurn.createdAt} / 1000, 'unixepoch')`,
-      agent: agentSession.agent,
-      model: agentTurn.model,
-      sessions: sql<number>`count(distinct ${agentTurn.sessionId})`,
-      turns: count(),
-      costUsd: sql<number>`coalesce(${sum(agentTurn.costUsd)}, 0)`,
-    })
-    .from(agentTurn)
-    .innerJoin(agentSession, eq(agentSession.id, agentTurn.sessionId))
-    .where(gte(agentTurn.createdAt, from))
-    .groupBy(sql`1`, agentSession.agent, agentTurn.model)
-    .orderBy(sql`1 desc`, desc(sql`6`));
-
-const loadSources = async (db: Database, from: Date) => {
-  const [rows, found, runs] = await Promise.all([
-    db.select().from(source).orderBy(source.name),
-    db
-      .select({
-        id: document.sourceId,
-        found: count(),
-        processed: sql<number>`sum(case when ${document.status} = 'processed' then 1 else 0 end)`,
-      })
-      .from(document)
-      .where(gte(document.discoveredAt, from))
-      .groupBy(document.sourceId),
-    // Each source's last run and its error in one pass: with max(), SQLite takes the other columns
-    // from the row holding the maximum. A subquery per run read 4.8 million rows for 19,000 runs on
-    // production and held the database for 25 seconds, so every page waited (21 Oct).
-    db
-      .select({
-        id: ingestRun.sourceId,
-        last: max(ingestRun.finishedAt),
-        error: ingestRun.error,
-      })
-      .from(ingestRun)
-      .groupBy(ingestRun.sourceId),
-  ]);
-  const foundBy = new Map(found.map((f) => [f.id, f]));
-  const lastBy = new Map(runs.map((r) => [r.id, r.last]));
-  const errorBy = new Map(runs.map((r) => [r.id, r.error]));
-  return rows.map((s) => ({
-    id: s.id,
-    name: s.name,
-    bloc: s.bloc,
-    kind: s.kind,
-    country: s.country,
-    active: s.active,
-    paused: s.paused,
-    found: foundBy.get(s.id)?.found ?? 0,
-    processed: Number(foundBy.get(s.id)?.processed ?? 0),
-    lastRun: lastBy.get(s.id)?.getTime() ?? null,
-    lastError: errorBy.get(s.id) ?? null,
-  }));
-};
 
 const undoesSchema = z.object({ undoes: z.string() });
 
@@ -295,15 +120,70 @@ const diffOf = (action: string, payload: unknown): Diff | null => {
     : null;
 };
 
-const loadCorrections = async (db: Database) => {
-  const rows = await db
-    .select({ row: correction, agent: agentSession.agent })
-    .from(correction)
-    .leftJoin(agentSession, eq(agentSession.id, correction.author))
-    .where(ne(correction.status, "proposed"))
-    .orderBy(desc(correction.createdAt), desc(correction.id))
-    .limit(RECENT);
-  const { standing, undone } = standingOf(rows.map((r) => r.row));
+/** Every correction of the given records, to tell which of a page's rows stand. */
+const correctionsOf = async (
+  db: Database,
+  subjects: { kind: string; id: string }[]
+) => {
+  const kinds = [...new Set(subjects.map((r) => r.kind))];
+  const parts = await Promise.all(
+    kinds.flatMap((kind) =>
+      chunked([
+        ...new Set(subjects.filter((r) => r.kind === kind).map((r) => r.id)),
+      ]).map((ids) =>
+        db
+          .select()
+          .from(correction)
+          .where(
+            and(
+              eq(correction.subjectKind, kind as never),
+              inArray(correction.subjectId, ids),
+              ne(correction.status, "proposed")
+            )
+          )
+      )
+    )
+  );
+  return parts
+    .flat()
+    .toSorted(
+      (a, b) =>
+        b.createdAt.getTime() - a.createdAt.getTime() ||
+        b.id.localeCompare(a.id)
+    );
+};
+
+export const correctionPageSchema = z.object({
+  rows: z.array(correctionRowSchema),
+  total: z.number(),
+});
+
+/**
+ * Corrections, newest first, a page at a time. Whether a row stands (the one an undo would reverse)
+ * depends on its record's newer corrections, which may sit on an earlier page, so it is judged
+ * from all of the page's records' corrections.
+ */
+export const loadCorrections = async (
+  db: Database,
+  page: Page
+): Promise<z.infer<typeof correctionPageSchema>> => {
+  const where = ne(correction.status, "proposed");
+  const [rows, [total]] = await Promise.all([
+    db
+      .select({ row: correction, agent: agentSession.agent })
+      .from(correction)
+      .leftJoin(agentSession, eq(agentSession.id, correction.author))
+      .where(where)
+      .orderBy(desc(correction.createdAt), desc(correction.id))
+      .limit(page.size)
+      .offset(page.page * page.size),
+    db.select({ n: count() }).from(correction).where(where),
+  ]);
+  const related = await correctionsOf(
+    db,
+    rows.map((r) => ({ kind: r.row.subjectKind, id: r.row.subjectId }))
+  );
+  const { standing, undone } = standingOf(related);
   const corrections = rows.map(({ row: c, agent }) => {
     const diff = diffOf(c.action, c.payload);
     return {
@@ -324,7 +204,7 @@ const loadCorrections = async (db: Database) => {
     db,
     corrections.flatMap((c) => [c.subject, ...refsOf(c.diff)])
   );
-  return corrections;
+  return { rows: corrections, total: total?.n ?? 0 };
 };
 
 const loadProposals = async (db: Database) => {
@@ -354,13 +234,27 @@ const loadProposals = async (db: Database) => {
   return proposals;
 };
 
-const loadMarkers = async (db: Database) => {
-  const rows = await db
-    .select()
-    .from(marker)
-    .where(eq(marker.status, "open"))
-    .orderBy(marker.priority, desc(marker.createdAt))
-    .limit(RECENT);
+export const markerPageSchema = z.object({
+  rows: z.array(markerRowSchema),
+  total: z.number(),
+});
+
+/** What the agents flagged and is still open, most urgent first, a page at a time. */
+export const loadMarkers = async (
+  db: Database,
+  page: Page
+): Promise<z.infer<typeof markerPageSchema>> => {
+  const where = eq(marker.status, "open");
+  const [rows, [total]] = await Promise.all([
+    db
+      .select()
+      .from(marker)
+      .where(where)
+      .orderBy(marker.priority, desc(marker.createdAt), desc(marker.id))
+      .limit(page.size)
+      .offset(page.page * page.size),
+    db.select({ n: count() }).from(marker).where(where),
+  ]);
   const markers = rows.map((m) => ({
     id: m.id,
     subject: ref(m.subjectKind, m.subjectId),
@@ -374,36 +268,29 @@ const loadMarkers = async (db: Database) => {
     db,
     markers.map((m) => m.subject)
   );
-  return markers;
+  return { rows: markers, total: total?.n ?? 0 };
 };
 
-export const loadConsoleView = async (
+export const qualitySchema = z.object({
+  audit: auditStatusSchema,
+  proposals: z.array(proposalRowSchema),
+  markers: markerPageSchema,
+  corrections: correctionPageSchema,
+});
+export type Quality = z.infer<typeof qualitySchema>;
+
+/** The Quality tab: audits, proposals, flags and corrections. */
+export const loadQuality = async (
   db: Database,
-  now = Date.now()
-): Promise<ConsoleView> => {
-  const from = new Date(now - CONSOLE_DAYS * DAY_MS);
-  const [live, readNow, cost, sources, corrections, proposals, audit, markers] =
-    await Promise.all([
-      loadLive(db),
-      loadReadNow(db, now),
-      loadCost(db, from),
-      loadSources(db, from),
-      loadCorrections(db),
-      loadProposals(db),
-      loadAuditStatus(db),
-      loadMarkers(db),
-    ]);
-  return {
-    now,
-    live,
-    readNow,
-    cost,
-    sources,
-    corrections,
-    proposals,
-    audit,
-    markers,
-  };
+  pages: { markers: Page; corrections: Page }
+): Promise<Quality> => {
+  const [audit, proposals, markers, corrections] = await Promise.all([
+    loadAuditStatus(db),
+    loadProposals(db),
+    loadMarkers(db, pages.markers),
+    loadCorrections(db, pages.corrections),
+  ]);
+  return { audit, proposals, markers, corrections };
 };
 
 /** Pauses a source's discovery, or resumes it; capture of what it already found goes on. */

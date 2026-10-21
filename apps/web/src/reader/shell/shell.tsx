@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { ChevronLeftIcon, MoonIcon, SearchIcon, SunIcon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -60,6 +60,10 @@ const NAV_LINK =
 export const ReaderShell = ({ children }: { children: ReactNode }) => {
   const [searching, setSearching] = useState(false);
   const owner = useIsOwner();
+  // The console runs wider than the reading column (DESIGN.md §13.1); the bar follows it.
+  const wide = useRouterState({
+    select: (state) => state.location.pathname.startsWith("/console"),
+  });
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -74,7 +78,12 @@ export const ReaderShell = ({ children }: { children: ReactNode }) => {
     <PeekProvider render={renderPeek}>
       <div className="reader min-h-svh">
         <header className="rd-glass border-rd-hair sticky top-0 z-40 border-b">
-          <div className="rd-page tablet:gap-7 flex h-12 items-center gap-4">
+          <div
+            className={cn(
+              wide ? "cs-page" : "rd-page",
+              "tablet:gap-7 flex h-12 items-center gap-4"
+            )}
+          >
             <Link
               to="/"
               className="rd-focus rd-headline shrink-0 rounded tracking-[-0.02em]"

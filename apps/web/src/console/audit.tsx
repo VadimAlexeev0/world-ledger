@@ -2,23 +2,18 @@ import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import { Ago } from "../ago";
-import { useDecide, useStartAudit } from "../data/console";
-import type { ConsoleData } from "../data/console";
-import { Row, Rows } from "../detail";
-import { EmptyLine } from "../states";
+import { Ago } from "@/reader/ago";
+import { useDecide, useStartAudit } from "@/reader/data/console";
+import type { QualityData } from "@/reader/data/console";
 
-// The auditor in the console (UI milestone 7): what its edits changed and its proposals would
-// change, drawn as diffs; the owner's approval or rejection of a proposal; and the audits the owner
-// starts, with the last sample's score.
+import { BUTTON, LINK, Nothing, PRIMARY } from "./ui";
 
-type Diff = NonNullable<ConsoleData["proposals"][number]["diff"]>;
-type Ref = ConsoleData["proposals"][number]["subject"];
+// The auditor in the console's Quality tab (DESIGN.md §13.3): what its edits changed and its
+// proposals would change, drawn as diffs; the owner's approval or rejection of a proposal; and the
+// audits the owner starts, with the last sample's score.
 
-export const PILL =
-  "rd-press rd-focus rd-callout rounded-full px-5 py-2 font-medium disabled:opacity-60";
-export const QUIET_BUTTON =
-  "rd-footnote rd-focus text-rd-accent rounded hover:underline disabled:opacity-60";
+type Diff = NonNullable<QualityData["proposals"][number]["diff"]>;
+type Ref = QualityData["proposals"][number]["subject"];
 
 // Tier 1 per story, as the auditor's Workflow budgets it (apps/pipeline/src/auditor/audit.ts).
 export const COST_PER_STORY = "about $0.10–0.40 a story";
@@ -86,8 +81,8 @@ export const RefName = ({ subject }: { subject: Ref }) => {
 
 const Line = ({ term, children }: { term: string; children: ReactNode }) => (
   <div className="flex gap-3">
-    <dt className="rd-footnote text-rd-ink-3 w-12 shrink-0 pt-0.5">{term}</dt>
-    <dd className="rd-callout text-rd-ink min-w-0">{children}</dd>
+    <dt className="text-rd-ink-3 w-12 shrink-0 pt-px text-[12px]">{term}</dt>
+    <dd className="text-rd-ink min-w-0 text-[14px]">{children}</dd>
   </div>
 );
 
@@ -103,7 +98,7 @@ export const DiffView = ({
   switch (diff.kind) {
     case "prose": {
       return (
-        <dl className="bg-rd-tile mt-2 space-y-2 rounded-xl p-3">
+        <dl className="bg-rd-bg mt-2 space-y-1.5 rounded-lg p-3">
           <Line term="Was">
             <del className="text-rd-ink-2">{diff.before}</del>
           </Line>
@@ -115,7 +110,7 @@ export const DiffView = ({
     }
     case "retype": {
       return (
-        <dl className="bg-rd-tile mt-2 space-y-2 rounded-xl p-3">
+        <dl className="bg-rd-bg mt-2 space-y-1.5 rounded-lg p-3">
           <Line term="Entity">
             <RefName subject={diff.entity} />
           </Line>
@@ -130,7 +125,7 @@ export const DiffView = ({
     }
     case "relink": {
       return (
-        <dl className="bg-rd-tile mt-2 space-y-2 rounded-xl p-3">
+        <dl className="bg-rd-bg mt-2 space-y-1.5 rounded-lg p-3">
           <Line term="Claim">
             <RefName subject={diff.claim} />
           </Line>
@@ -143,7 +138,7 @@ export const DiffView = ({
     }
     case "merge": {
       return (
-        <dl className="bg-rd-tile mt-2 space-y-2 rounded-xl p-3">
+        <dl className="bg-rd-bg mt-2 space-y-1.5 rounded-lg p-3">
           <Line term="Merge">
             <RefName subject={diff.from} />
           </Line>
@@ -155,7 +150,7 @@ export const DiffView = ({
     }
     case "move": {
       return (
-        <dl className="bg-rd-tile mt-2 space-y-2 rounded-xl p-3">
+        <dl className="bg-rd-bg mt-2 space-y-1.5 rounded-lg p-3">
           <Line term="Move">
             <RefName subject={diff.claim} />
           </Line>
@@ -167,7 +162,7 @@ export const DiffView = ({
     }
     case "rename": {
       return (
-        <dl className="bg-rd-tile mt-2 space-y-2 rounded-xl p-3">
+        <dl className="bg-rd-bg mt-2 space-y-1.5 rounded-lg p-3">
           <Line term="Was">
             <del className="text-rd-ink-2">{diff.before}</del>
           </Line>
@@ -179,7 +174,7 @@ export const DiffView = ({
     }
     default: {
       return (
-        <dl className="bg-rd-tile mt-2 space-y-2 rounded-xl p-3">
+        <dl className="bg-rd-bg mt-2 space-y-1.5 rounded-lg p-3">
           <Line term="Hide">
             <RefName subject={diff.subject} />
           </Line>
@@ -210,16 +205,16 @@ export const ConfirmButton = ({
         type="button"
         disabled={pending}
         onClick={() => setAsking(true)}
-        className={`${PILL} bg-rd-tile hover:bg-rd-tile-hover`}
+        className={BUTTON}
       >
         {label}
       </button>
     );
   }
   return (
-    <div className="bg-rd-tile w-full rounded-2xl p-5">
-      <p className="rd-callout text-rd-ink">{question}</p>
-      <div className="mt-4 flex gap-2">
+    <div className="bg-rd-bg w-full rounded-lg p-3">
+      <p className="text-rd-ink text-[13px]">{question}</p>
+      <div className="mt-3 flex gap-2">
         <button
           type="button"
           disabled={pending}
@@ -227,14 +222,14 @@ export const ConfirmButton = ({
             onConfirm();
             setAsking(false);
           }}
-          className={`${PILL} bg-rd-ink text-rd-bg`}
+          className={PRIMARY}
         >
           {confirm}
         </button>
         <button
           type="button"
           onClick={() => setAsking(false)}
-          className={`${PILL} bg-rd-bg`}
+          className={BUTTON}
         >
           Cancel
         </button>
@@ -246,13 +241,13 @@ export const ConfirmButton = ({
 const Decision = ({
   proposal,
 }: {
-  proposal: ConsoleData["proposals"][number];
+  proposal: QualityData["proposals"][number];
 }) => {
   const decide = useDecide();
   const final = FINAL.has(proposal.diff?.kind ?? "");
   const approve = () => decide.mutate({ id: proposal.id, decision: "approve" });
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="mt-2 flex flex-wrap items-center gap-2">
       {final ? (
         <ConfirmButton
           label="Approve…"
@@ -266,7 +261,7 @@ const Decision = ({
           type="button"
           disabled={decide.isPending}
           onClick={approve}
-          className={`${PILL} bg-rd-tile hover:bg-rd-tile-hover`}
+          className={BUTTON}
         >
           Approve
         </button>
@@ -275,7 +270,7 @@ const Decision = ({
         type="button"
         disabled={decide.isPending}
         onClick={() => decide.mutate({ id: proposal.id, decision: "reject" })}
-        className={QUIET_BUTTON}
+        className={`${LINK} px-2 text-[13px] disabled:opacity-50`}
       >
         Reject
       </button>
@@ -296,22 +291,21 @@ const afterApproval = (diff: Diff | null) => {
 export const ProposalRows = ({
   proposals,
 }: {
-  proposals: ConsoleData["proposals"];
+  proposals: QualityData["proposals"];
 }) => {
   if (proposals.length === 0) {
-    return <EmptyLine>No proposals waiting.</EmptyLine>;
+    return <Nothing>No proposals waiting.</Nothing>;
   }
   return (
-    <Rows>
+    <ul className="divide-rd-hair divide-y">
       {proposals.map((p) => (
-        <Row
-          key={p.id}
-          wide
-          lead={<span className="rd-label">{labelOf(p.check)}</span>}
-        >
-          <p className="rd-callout text-rd-ink">{p.note}</p>
+        <li key={p.id} className="px-4 py-3">
+          <p className="text-rd-ink-3 text-[12px] font-medium">
+            {labelOf(p.check)}
+          </p>
+          <p className="text-rd-ink mt-0.5 text-[14px]">{p.note}</p>
           {p.diff && <DiffView diff={p.diff} applied={false} />}
-          <p className="rd-footnote text-rd-ink-3 mt-2">
+          <p className="text-rd-ink-3 mt-2 text-[12px]">
             {namedIn(p.diff).includes(p.subject.id) ? null : (
               <>
                 <RefName subject={p.subject} /> ·{" "}
@@ -320,30 +314,59 @@ export const ProposalRows = ({
             <Ago at={p.at} /> · {afterApproval(p.diff)}
           </p>
           <Decision proposal={p} />
-        </Row>
+        </li>
       ))}
-    </Rows>
+    </ul>
   );
 };
 
 const percent = (rate: number) => `${Math.round(rate * 100)}%`;
 
-const Sample = ({ sample }: { sample: ConsoleData["audit"]["sample"] }) => {
+/** A share as a bar, beside the figure that says it. */
+const Bar = ({ rate }: { rate: number }) => (
+  <div
+    aria-hidden="true"
+    className="bg-rd-hair h-1.5 w-full overflow-hidden rounded-full"
+  >
+    <div
+      className="bg-series-a h-full rounded-full"
+      style={{ width: `${Math.min(1, Math.max(0, rate)) * 100}%` }}
+    />
+  </div>
+);
+
+const Sample = ({ sample }: { sample: QualityData["audit"]["sample"] }) => {
   if (!sample) {
-    return <EmptyLine>No sample scored yet.</EmptyLine>;
+    return <p className="text-rd-ink-3 text-[13px]">No sample scored yet.</p>;
   }
   return (
     <div>
-      <p className="rd-callout text-rd-ink rd-num">
-        The last sample, <Ago at={sample.at} />, agreed with the editor on{" "}
-        {sample.agreed} of {sample.claims} claims ({percent(sample.rate)}), in{" "}
-        <RefName subject={sample.story} />.
+      <p className="text-rd-ink-3 text-[12px] font-medium">
+        The last sample’s agreement with the editor
       </p>
-      <p className="rd-footnote text-rd-ink-3 rd-num mt-1">
-        {Object.entries(sample.byDimension)
-          .map(([d, rate]) => `${words(d)} ${percent(rate)}`)
-          .join(" · ")}
+      <p className="text-rd-ink text-[26px] leading-tight font-semibold tracking-[-0.02em]">
+        {percent(sample.rate)}
       </p>
+      <p className="text-rd-ink-3 text-[12px]">
+        {sample.agreed} of {sample.claims} claims in{" "}
+        <RefName subject={sample.story} />, <Ago at={sample.at} />
+      </p>
+      <dl className="mt-3 space-y-2">
+        {Object.entries(sample.byDimension).map(([d, rate]) => (
+          <div
+            key={d}
+            className="grid grid-cols-[8rem_minmax(0,1fr)_3rem] items-center gap-3 text-[13px]"
+          >
+            <dt className="text-rd-ink-2 truncate">{labelOf(d)}</dt>
+            <dd className="contents">
+              <Bar rate={rate} />
+              <span className="text-rd-ink text-right tabular-nums">
+                {percent(rate)}
+              </span>
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 };
@@ -355,62 +378,95 @@ const signed = (lean: number) =>
 const Symmetry = ({
   symmetry,
 }: {
-  symmetry: ConsoleData["audit"]["symmetry"];
+  symmetry: QualityData["audit"]["symmetry"];
 }) => {
   if (!symmetry || symmetry.blocs.length === 0) {
     return null;
   }
   return (
     <div>
-      <p className="rd-callout text-rd-ink rd-num">
+      <p className="text-rd-ink-3 text-[12px] font-medium">Symmetry by bloc</p>
+      <p className="text-rd-ink-2 mt-0.5 text-[13px]">
         {symmetry.spread === null
-          ? "Symmetry is measured once two blocs each have eight sampled claims."
-          : `Across every sample, the editor’s labels lean ${symmetry.spread.toFixed(2)} steps further from the blind auditor’s for one bloc than for another; 0 is even.`}
+          ? "Measured once two blocs each have eight sampled claims."
+          : `The editor’s labels lean ${symmetry.spread.toFixed(2)} steps further from the blind auditor’s for one bloc than another; 0 is even.`}
       </p>
-      <p className="rd-footnote text-rd-ink-3 rd-num mt-1">
-        {symmetry.blocs
-          .map(
-            (b) =>
-              `${words(b.bloc)}: ${b.claims} claims, ${percent(b.rate)} agreed, lean ${signed(b.lean)}`
-          )
-          .join(" · ")}
-      </p>
+      <table className="mt-2 w-full text-[13px]">
+        <caption className="sr-only">Agreement and lean by bloc</caption>
+        <thead>
+          <tr className="text-rd-ink-3 border-rd-hair border-b text-[12px]">
+            <th scope="col" className="py-1.5 text-left font-medium">
+              Bloc
+            </th>
+            <th scope="col" className="py-1.5 text-right font-medium">
+              Claims
+            </th>
+            <th scope="col" className="py-1.5 text-right font-medium">
+              Agreed
+            </th>
+            <th scope="col" className="py-1.5 text-right font-medium">
+              Lean
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-rd-hair divide-y">
+          {symmetry.blocs.map((b) => (
+            <tr key={b.bloc}>
+              <th scope="row" className="py-1.5 text-left font-normal">
+                {labelOf(b.bloc)}
+              </th>
+              <td className="py-1.5 text-right tabular-nums">{b.claims}</td>
+              <td className="py-1.5 text-right tabular-nums">
+                {percent(b.rate)}
+              </td>
+              <td className="py-1.5 text-right tabular-nums">
+                {signed(b.lean)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };
 
 /** The audits the owner starts, each on tier 1 and confirmed first, and what the last ones found. */
-export const AuditPanel = ({ audit }: { audit: ConsoleData["audit"] }) => {
+export const AuditPanel = ({ audit }: { audit: QualityData["audit"] }) => {
   const start = useStartAudit();
   return (
     <div className="space-y-5">
-      <Sample sample={audit.sample} />
-      <Symmetry symmetry={audit.symmetry} />
-      <p className="rd-callout text-rd-ink-2">
-        {audit.sinceAt ? (
-          <>
-            The last audit of recent edits read up to <Ago at={audit.sinceAt} />
-            .
-          </>
-        ) : (
-          "No audit of recent edits yet."
-        )}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <ConfirmButton
-          label="Audit recent edits…"
-          question={`Audits up to eight stories edited since the last such audit, newest first, on tier 1: ${COST_PER_STORY}. Start it?`}
-          confirm="Start"
-          pending={start.isPending}
-          onConfirm={() => start.mutate({ mode: "since" })}
-        />
-        <ConfirmButton
-          label="Score a sample…"
-          question={`Judges a story’s claims blind and scores the editor against it, on tier 1: ${COST_PER_STORY}. Start it?`}
-          confirm="Start"
-          pending={start.isPending}
-          onConfirm={() => start.mutate({ mode: "sample" })}
-        />
+      <div className="tablet:grid-cols-2 grid gap-6">
+        <Sample sample={audit.sample} />
+        <Symmetry symmetry={audit.symmetry} />
+      </div>
+      <div className="border-rd-hair space-y-2 border-t pt-4">
+        <p className="text-rd-ink-2 text-[13px]">
+          {audit.sinceAt ? (
+            <>
+              The last audit of recent edits read up to{" "}
+              <Ago at={audit.sinceAt} />.
+            </>
+          ) : (
+            "No audit of recent edits yet."
+          )}{" "}
+          Each runs on tier 1, {COST_PER_STORY}.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <ConfirmButton
+            label="Audit recent edits…"
+            question={`Audits up to eight stories edited since the last such audit, newest first, on tier 1: ${COST_PER_STORY}. Start it?`}
+            confirm="Start"
+            pending={start.isPending}
+            onConfirm={() => start.mutate({ mode: "since" })}
+          />
+          <ConfirmButton
+            label="Score a sample…"
+            question={`Judges a story’s claims blind and scores the editor against it, on tier 1: ${COST_PER_STORY}. Start it?`}
+            confirm="Start"
+            pending={start.isPending}
+            onConfirm={() => start.mutate({ mode: "sample" })}
+          />
+        </div>
       </div>
     </div>
   );

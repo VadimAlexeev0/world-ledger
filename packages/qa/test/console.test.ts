@@ -1,4 +1,14 @@
-import { loadConsoleView } from "@world-ledger/api/views/console";
+import { loadQuality } from "@world-ledger/api/views/console";
+import {
+  consoleOverviewSchema,
+  loadConsoleOverview,
+  loadConsoleStatus,
+} from "@world-ledger/api/views/console-status";
+import {
+  loadReadQueue,
+  loadSessionRows,
+  loadSourceTable,
+} from "@world-ledger/api/views/console-tables";
 import { loadHiddenOnPage } from "@world-ledger/api/views/hidden";
 import { loadHomeView } from "@world-ledger/api/views/home";
 import { loadStoryView } from "@world-ledger/api/views/story";
@@ -43,16 +53,58 @@ const request = (key: string, action: "hide" | "undo") => ({
   reason: "QA",
 });
 
+const FIRST_PAGE = { page: 0, size: 50 };
+
+/** The console's tabs as the owner would open them. */
+const consoleOf = async () => {
+  const [status, sources, quality] = await Promise.all([
+    loadConsoleStatus(local.db, null, capturedAt),
+    loadSourceTable(local.db, capturedAt),
+    loadQuality(local.db, { markers: FIRST_PAGE, corrections: FIRST_PAGE }),
+  ]);
+  return {
+    live: status.live,
+    sources,
+    corrections: quality.corrections.rows,
+    proposals: quality.proposals,
+    audit: quality.audit,
+  };
+};
+
 describe("the owner's console", () => {
   it("lists the sources and starts with live processing off and nothing corrected", async () => {
-    const view = await loadConsoleView(local.db, capturedAt);
+    const view = await consoleOf();
     expect(view.live).toEqual({ on: false, since: null });
     expect(view.sources.length).toBeGreaterThan(0);
     expect(view.corrections).toEqual([]);
   });
 
+  it("draws the header and the overview from the ledger, each within its schema", async () => {
+    const status = await loadConsoleStatus(
+      local.db,
+      { cap: 5, credit: { left: 3.5, total: 140 } },
+      capturedAt
+    );
+    expect(status.budget.cap).toBe(5);
+    expect(status.credit).toEqual({ left: 3.5, total: 140 });
+    const overview = await loadConsoleOverview(local.db, capturedAt);
+    expect(() => consoleOverviewSchema.parse(overview)).not.toThrow();
+    expect(overview.days).toHaveLength(14);
+    expect(overview.ledger.stories).toBeGreaterThan(0);
+  });
+
+  it("pages the documents waiting for a reader and the agents' sessions", async () => {
+    const queue = await loadReadQueue(local.db, { page: 0, size: 2 });
+    expect(queue.rows.length).toBeLessThanOrEqual(2);
+    expect(queue.total).toBeGreaterThanOrEqual(queue.rows.length);
+    const none = await loadReadQueue(local.db, { q: "no title says this" });
+    expect(none).toMatchObject({ rows: [], total: 0 });
+    const sessions = await loadSessionRows(local.db, { page: 0, size: 5 });
+    expect(sessions.rows.length).toBeLessThanOrEqual(5);
+  });
+
   it("shows each source's last run and that run's error", async () => {
-    const before = await loadConsoleView(local.db, capturedAt);
+    const before = await consoleOf();
     const [first] = before.sources;
     if (!first) {
       throw new Error("the fixture has a source");
@@ -73,7 +125,7 @@ describe("the owner's console", () => {
         run("run_new", capturedAt - 60_000, null),
         run("run_mid", capturedAt - 300_000, "timed out"),
       ]);
-    const after = await loadConsoleView(local.db, capturedAt);
+    const after = await consoleOf();
     const shown = after.sources.find((s) => s.id === first.id);
     expect(shown).toMatchObject({
       lastRun: capturedAt - 60_000,
@@ -82,7 +134,7 @@ describe("the owner's console", () => {
     await local.db
       .insert(ingestRun)
       .values(run("run_newest", capturedAt - 1000, "feed returned 404"));
-    const latest = await loadConsoleView(local.db, capturedAt);
+    const latest = await consoleOf();
     const failing = latest.sources.find((s) => s.id === first.id);
     expect(failing?.lastError).toBe("feed returned 404");
   });
@@ -95,7 +147,7 @@ describe("the owner's console", () => {
     ).toBeNull();
     const home = await loadHomeView(local.db, capturedAt);
     expect([...home.top, ...home.more].map((c) => c.id)).not.toContain(STORY);
-    const view = await loadConsoleView(local.db, capturedAt);
+    const view = await consoleOf();
     expect(view.corrections[0]).toMatchObject({
       subject: { kind: "story", id: STORY },
       action: "hide",
@@ -222,7 +274,7 @@ describe("the owner's console", () => {
       })
     );
 
-    const view = await loadConsoleView(local.db, capturedAt);
+    const view = await consoleOf();
     const edit = view.corrections.find((c) => c.action === "audit_edit");
     expect(edit).toMatchObject({
       subject: { kind: "entity", id: entity.id },
@@ -252,7 +304,7 @@ describe("the owner's console", () => {
       action: "undo",
       reason: null,
     });
-    const undone = await loadConsoleView(local.db, capturedAt);
+    const undone = await consoleOf();
     expect(undone.corrections.find((c) => c.id === edit?.id)).toMatchObject({
       undoable: false,
       undone: true,
@@ -267,7 +319,7 @@ describe("the owner's console", () => {
       decision: "approve",
     });
     expect("receipt" in decided).toBe(true);
-    const approved = await loadConsoleView(local.db, capturedAt);
+    const approved = await consoleOf();
     expect(approved.proposals).toEqual([]);
     expect(approved.corrections.find((c) => c.id === proposal)).toMatchObject({
       status: "applied",

@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { authClient } from "@/lib/auth-client";
 import { notify } from "@/lib/toast";
@@ -12,8 +17,70 @@ export const useIsOwner = (): boolean => {
   return data?.user.role === "admin";
 };
 
-export const useConsoleView = () =>
-  useQuery(orpc.owner.console.view.queryOptions());
+// The header, the Overview and Activity's first page are live: they refetch every half minute while
+// the console is in view, and a refetch keeps the frame (DESIGN.md §13.2).
+const LIVE_MS = 30_000;
+// A console query that fails is tried once more, not three times: each try holds the database.
+const RETRY = 1;
+
+export const useConsoleStatus = () =>
+  useQuery({
+    ...orpc.owner.console.status.queryOptions(),
+    refetchInterval: LIVE_MS,
+    retry: RETRY,
+  });
+
+export const useConsoleOverview = () =>
+  useQuery({
+    ...orpc.owner.console.overview.queryOptions(),
+    refetchInterval: LIVE_MS,
+    retry: RETRY,
+  });
+
+export interface QueueFilter {
+  page: number;
+  size: number;
+  source?: string;
+  bloc?: string;
+  q?: string;
+}
+
+export const useReadQueue = (filter: QueueFilter) =>
+  useQuery({
+    ...orpc.owner.console.queue.queryOptions({ input: filter }),
+    placeholderData: keepPreviousData,
+    retry: RETRY,
+  });
+
+export const useSourceTable = () =>
+  useQuery({ ...orpc.owner.console.sources.queryOptions(), retry: RETRY });
+
+export interface ActivityFilter {
+  page: number;
+  size: number;
+  agent?: "reader" | "story_editor" | "entity_editor" | "auditor";
+  status?: "running" | "done" | "skipped" | "failed";
+}
+
+export const useActivity = (filter: ActivityFilter) =>
+  useQuery({
+    ...orpc.owner.console.activity.queryOptions({ input: filter }),
+    placeholderData: keepPreviousData,
+    refetchInterval: filter.page === 0 ? LIVE_MS : false,
+    retry: RETRY,
+  });
+
+export interface QualityPages {
+  markers: { page: number; size: number };
+  corrections: { page: number; size: number };
+}
+
+export const useQuality = (pages: QualityPages) =>
+  useQuery({
+    ...orpc.owner.console.quality.queryOptions({ input: pages }),
+    placeholderData: keepPreviousData,
+    retry: RETRY,
+  });
 
 /**
  * What the owner's story or entity page keeps that readers no longer see (DESIGN.md §8); nothing
@@ -151,7 +218,17 @@ export const useDecide = () => {
   );
 };
 
-/** The console as the server draws it. */
-export type ConsoleData = NonNullable<
-  ReturnType<typeof useConsoleView>["data"]
+/** The console's data as the server draws it, tab by tab. */
+export type ConsoleStatus = NonNullable<
+  ReturnType<typeof useConsoleStatus>["data"]
 >;
+export type ConsoleOverview = NonNullable<
+  ReturnType<typeof useConsoleOverview>["data"]
+>;
+export type QueuePage = NonNullable<ReturnType<typeof useReadQueue>["data"]>;
+export type SourceRow = NonNullable<
+  ReturnType<typeof useSourceTable>["data"]
+>[number];
+export type ActivityPage = NonNullable<ReturnType<typeof useActivity>["data"]>;
+export type SessionRow = ActivityPage["rows"][number];
+export type QualityData = NonNullable<ReturnType<typeof useQuality>["data"]>;

@@ -90,6 +90,9 @@ export const document = sqliteTable(
   (table) => [
     index("document_source_idx").on(table.sourceId, table.discoveredAt),
     index("document_status_idx").on(table.status, table.discoveredAt),
+    // The console's daily charts and source table read documents by when they were found and read.
+    index("document_discovered_idx").on(table.discoveredAt),
+    index("document_processed_idx").on(table.processedAt),
   ]
 );
 
@@ -108,6 +111,8 @@ export const ingestRun = sqliteTable(
   },
   (table) => [
     index("ingest_run_source_idx").on(table.sourceId, table.startedAt),
+    // The console's header reads the last runs every half minute.
+    index("ingest_run_finished_idx").on(table.finishedAt),
   ]
 );
 

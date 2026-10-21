@@ -1,4 +1,5 @@
 import type { Database } from "@world-ledger/db";
+import { document } from "@world-ledger/db/schema/ingest";
 import {
   change,
   claim,
@@ -13,7 +14,7 @@ import {
   readSetting,
 } from "@world-ledger/db/settings";
 import { symmetryOf } from "@world-ledger/ledger/contracts/audit-sample";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 
 // The auditor's side of the console (UI milestone 7): what an applied audit edit changed and what
@@ -313,7 +314,7 @@ export const refsOf = (diff: Diff | null): Ref[] => {
 
 // D1 binds at most 100 parameters to a statement.
 const CHUNK = 90;
-const chunked = (ids: string[]): string[][] =>
+export const chunked = (ids: string[]): string[][] =>
   Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) =>
     ids.slice(i * CHUNK, (i + 1) * CHUNK)
   );
@@ -347,6 +348,15 @@ const labelRows = (
         .select({ id: claim.id, label: claim.proposition })
         .from(claim)
         .where(inArray(claim.id, ids));
+    }
+    case "document": {
+      return db
+        .select({
+          id: document.id,
+          label: sql<string>`coalesce(${document.title}, ${document.url})`,
+        })
+        .from(document)
+        .where(inArray(document.id, ids));
     }
     default: {
       return Promise.resolve([]);

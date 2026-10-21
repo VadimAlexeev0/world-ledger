@@ -61,7 +61,7 @@ One family, Inter, with optical sizing (`opsz` 14–32), loaded with weights 400
 
 | Utility | Size / line | Weight | Tracking | Use |
 | --- | --- | --- | --- | --- |
-| `rd-display` | 52 / 1.06 | 700 | −0.034em | Page titles: story, entity, topic, search, method, console |
+| `rd-display` | 52 / 1.06 | 700 | −0.034em | Page titles: story, entity, topic, search, method |
 | `rd-title-1` | 36 / 1.1 | 700 | −0.03em | Today; account and not-found titles (28 on phones) |
 | `rd-sheet-title` | 28 / 1.12 | 700 | −0.028em | Sheet titles; the lead story on Today (22 on phones) |
 | `rd-title-2` | 24 / 1.22 | 650 | −0.022em | Section titles; large quotes |
@@ -341,7 +341,7 @@ The full scope; status is tracked in the plan's §3.13.
 - **Search results** (`/search?q=`): stories, people and places, events and claims in groups, the best 25 of each with its total, in the same rows as sheets. The address follows the field as you type.
 - **Method** (`/method`): how verification works: the five standings, each with the ledger's count and a recent claim to peek or ask "why this label" of, then claims not yet judged, with their count; what the editor judges; the rules in their order; blocs, with the sources each has; and what a track record means. Reached from "How this was checked" and from every "why this label" sheet.
 - **Why this label** (a sheet, from any claim): a claim's standing is a button wherever its meta line shows (peeks, sheets, the graph panel). The sheet gives the standing and what it means, the claim, the rule that gave it (written for the label and what the editor found, `packages/reader/src/why.ts`), the editor's own words, each judged dimension in plain words, who gains, and when it was judged with the standings it had before. An unjudged claim says so. One sheet at a time, held outside the peek, so it outlives the peek that opened it.
-- **Owner console** (`/console`, the owner only): the live-processing switch, which asks once more before it turns on; while it is off, "Read now": the newest documents captured in the last day that wait for a reader, each a row with a checkbox, and one pill that reads up to 20 of them, asking once more with what it costs (owner, 21 Oct); cost and models by day; the auditor's proposals, each a diff to approve or reject; audits to start, with the last sample's score; corrections newest first, the auditor's edits as diffs, each standing one with an undo; what the agents flagged; and the sources, each with a pause. Built from the same rows and pills; nothing looks "admin". A story's "⋯" also has "Edit again", which runs its editor now. Whatever spends (an audit, the switch, Read now, Edit again) or cannot be undone (an approved merge or move) asks once more and says so.
+- **Owner console** (`/console`, the owner only): a dashboard, not a page to read (§13). A story's "⋯" also has "Edit again", which runs its editor now. Whatever spends (an audit, the switch, Read now, Edit again) or cannot be undone (an approved merge or move) asks once more and says so.
 - **Sign-in:** one centred column, using the same type and pill buttons ✔ (21 Oct): the wordmark, a title and a line beneath it when the screen needs one, filled fields with their labels above and what is wrong below, one ink pill for the action, and links to the other account screens (`components/auth-frame.tsx`; QA plan `plans/account.json`, shot signed out).
 - **Not found and error:** a one-line explanation and a way back.
 
@@ -573,3 +573,55 @@ A UI change is done when all of these hold. "Every element as polished as these"
 8. **The QA plan covers the new state.** Plans live in `packages/qa/plans/`; screenshots are reviewed before calling it done (`pnpm --filter @world-ledger/qa shot`).
    - Headless Chrome reports no hover, so the tool lifts `(hover: hover)` rules out of their media query to check hover states.
 9. **This file is updated** if the change adds a part, a token or a rule.
+
+## 13. The console: a dashboard
+
+The owner, 21 Oct: "Make the console like an actual dashboard and not like a apple support page." The reader is for reading, so it is airy, one column, prose first. The console is for running the ledger: seeing its state at a glance, spotting what needs a hand, and acting. It keeps the reader's tokens (Inter, the ink greys, the tile surface, the series hues) so it belongs to the product, in a denser register of its own.
+
+### 13.1 Register
+
+- **Dense.** Body and table cells 14px (`text-sm`), labels and column heads 12px at medium weight in `rd-ink-3`, sentence case. Rows 36px tall, with hairlines between them. Numbers in columns are tabular and right-aligned; standalone figures keep proportional digits (§2.2).
+- **Wide.** Up to 96rem with 24px gutters (16px on phones), not the 70rem reading column; the site bar widens with it.
+- **Panels, not parts.** Each block sits on a `rd-tile` panel with a 12px radius, a 13px title at the top left and its controls at the top right. No part labels in a side column and no section titles at 24px.
+- **Status colour is reserved for state** (§2.1, §7.1): green for healthy, amber for a warning, red for failing, each with an icon and a word, never colour alone.
+
+### 13.2 Frame
+
+- **Header bar.** "Console" at 20px, then the system state as a row of chips, always in view:
+  - processing: Off, or On with since when; it turns on from here, asking once more;
+  - "Editors follow until 21:20" while a Read now or Edit again hold lasts;
+  - budget: spent of the daily cap, with a meter that turns amber past 80% and red at the cap;
+  - credit: what is left at the model provider, amber under $2 and red under $0.50;
+  - capture: when the last run ended and how many sources failed in it, red when no run has ended in 15 minutes.
+- **Tabs** under it, one job each, kept in the address (`/console?tab=sources`) so a view can be linked and reloaded: Overview, Read now, Sources, Activity, Quality. A tab shows a count where something waits for the owner (documents to read, proposals to decide).
+- **Live.** The header, Overview and Activity refetch every 30 seconds while the tab is visible. A refetch keeps the frame: the previous data stays, at full opacity, until the new data replaces it, with no skeleton and no jump.
+
+### 13.3 Tabs
+
+- **Overview.**
+  - Six stat tiles: spent today (of the cap, with 14 days as a sparkline), credit left, captured in the last 24 hours, read in the last 24 hours (with how many the reader turned away and how many failed), waiting to be read, and cost per document read over 7 days.
+  - Two column charts, 14 days: spend by agent (reader, story editor, entity editor, auditor, stacked, with the cap as a hairline) and what became of each day's captures (read, turned away, waiting, failed).
+  - "Needs you": a short list of what waits for the owner, each line a link to where it is handled: proposals to decide, failing sources, failed sessions in the last day, the budget or credit running low, capture stopped. A failing source is a warning, as in the header; capture stopped, a failed session and a spent budget are critical. When nothing waits it says so in one line.
+  - The ledger's size: stories, events, claims, entities and relations.
+  - Recent activity: the last eight agent sessions.
+- **Read now.** A table of captured documents waiting for a reader, newest first, 50 a page from the server, with a search on the title and filters by source and bloc. Each row has a checkbox, the title (opening the article in a new tab), the source, its bloc, its language and when it was published. Up to 20 can be picked across pages; a bar fixed to the bottom of the panel says how many are picked and what they will cost, and reads them after asking once more.
+- **Sources.** One sortable table of every source: name, bloc, country, documents found in 24 hours and in 7 days, read in 7 days, the share read, when it was last checked, the last run's error and its state (active, paused, retired), with Pause or Resume on each row. It filters by bloc and by state and sorts on any column; failing sources sort first by default.
+- **Activity.** Every agent session, newest first, 50 a page from the server, filtered by agent and by status: when, agent, subject (a link to the story or entity, or the document's title), how it ended, turns, cost, duration and model. A session still running with no turn after 30 minutes reads "Stalled", in amber: its Workflow is no longer running it (six entity editors stalled on 21 Oct while the first console held the database).
+- **Quality.**
+  - Audits: start one (since the last, or a sample), the last sample's agreement and the symmetry by bloc.
+  - Proposals: the auditor's changes that wait, each with its diff (§6) and Approve and Reject.
+  - Flagged for a look: a table of what the agents raised, most urgent first.
+  - Corrections: a table, newest first and paged, with the diff where there is one and Undo on each standing correction.
+
+### 13.4 Charts and tables
+
+- **Charts** follow §7.1 and the dataviz rules: columns at most 24px wide with a 4px rounded top, a 2px gap between stacked segments, hairline gridlines, at most five round steps up the axis (1, 2, 2.5 or 5 times a power of ten) with compact ticks ($1, 1K), and a day's label only where it has room (every second or third day on a phone). A legend for two or more series; a tooltip on each column listing every series and the total, the value strong and the name after it; the same readout on keyboard focus; and a "Table" toggle that shows the numbers.
+  - Agents take the reference categorical order: reader blue (`#2a78d6`, dark `#3987e5`), story editor orange (`#eb6834` / `#d95926`), entity editor aqua (`#1baf7a` / `#199e70`), auditor yellow (`#eda100` / `#c98500`). Validated 21 Oct: worst adjacent CVD ΔE 9.1 light and 8.4 dark; aqua and yellow fall under 3:1 on the light surface, so the legend, tooltip and table carry the values.
+  - Outcomes of captures: read blue, turned away yellow, failed red (the status red, `#d03b3b`), waiting the neutral `--series-c`. Validated: worst adjacent CVD ΔE 19.8 light and 10.2 dark.
+- **Tables** use TanStack Table: sortable heads (a button in the head with `aria-sort` on the cell), a sticky head, row hover, the first column sticky when the table scrolls sideways on a phone. A table that scrolls sideways is a named region the keyboard can reach (axe `scrollable-region-focusable`). Paged tables page on the server, keep the previous page visible while the next loads, and show "1–50 of 1,617".
+- **Controls** are bordered, so a button reads the same on the page and on a panel: a hairline-strong border, 32px tall, 13px medium text; the one primary action in a bar is filled with ink.
+- **Every query behind the console is bounded and backed by an index**, and is timed against production's data before it ships: the first console held production's database for 25 seconds with one subquery per capture run, and every page waited behind it (21 Oct).
+
+### 13.5 Phone
+
+Tabs scroll sideways; stat tiles go two across; charts take the full width; tables scroll sideways inside their panel with the first column fixed; the Read now bar stays at the bottom of the screen.

@@ -8,6 +8,30 @@
       "wait": 1500
     },
     {
+      "path": "/console?tab=queue",
+      "name": "console-queue",
+      "full": true,
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=sources",
+      "name": "console-sources",
+      "full": true,
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=activity",
+      "name": "console-activity",
+      "full": true,
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=quality",
+      "name": "console-quality",
+      "full": true,
+      "wait": 1500
+    },
+    {
       "path": "/console",
       "name": "console-live-ask",
       "click": "button::-p-text(Turn on…)",
@@ -15,12 +39,18 @@
     },
     {
       "path": "/console",
-      "name": "console-approve-ask",
-      "click": "button::-p-text(Approve…)",
+      "name": "console-chart-tip",
+      "hover": "figure button",
       "wait": 600
     },
     {
-      "path": "/stories/st_0mvhsh2sh1133880672",
+      "path": "/console?tab=queue",
+      "name": "console-queue-picked",
+      "click": "tbody input[type=checkbox]",
+      "wait": 600
+    },
+    {
+      "path": "/stories/st_0mvicmc24c8f01eb6ca",
       "name": "owner-menu",
       "click": "header details summary",
       "wait": 600

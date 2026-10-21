@@ -5,11 +5,24 @@ import type { CorrectionRequest } from "@world-ledger/store/correct";
 import { z } from "zod";
 
 import { ownerProcedure } from "../index";
+import { loadQuality, qualitySchema, setSourcePaused } from "../views/console";
 import {
-  consoleViewSchema,
-  loadConsoleView,
-  setSourcePaused,
-} from "../views/console";
+  consoleOverviewSchema,
+  consoleStatusSchema,
+  loadConsoleOverview,
+  loadConsoleStatus,
+} from "../views/console-status";
+import {
+  loadReadQueue,
+  loadSessionRows,
+  loadSourceTable,
+  pageSchema,
+  queueFilterSchema,
+  queuePageSchema,
+  sessionFilterSchema,
+  sessionPageSchema,
+  sourceTableRowSchema,
+} from "../views/console-tables";
 
 // The owner's console and record tools (UI milestone 7). Reads go straight to D1; a correction is
 // a ledger write, so it goes to the pipeline's one Ledger writer, which pings open pages.
@@ -43,10 +56,56 @@ const decisionReceiptSchema = z.object({
   replayed: z.boolean(),
 });
 
+// What the pipeline holds for the header: the daily cap and the model provider's credit.
+const pipelineStatusSchema = z.object({
+  cap: z.number(),
+  credit: z
+    .object({ total: z.number(), used: z.number(), left: z.number() })
+    .nullable(),
+});
+
 export const consoleRouter = {
-  view: ownerProcedure
-    .output(consoleViewSchema)
-    .handler(({ context }) => loadConsoleView(context.db)),
+  // The header, every half minute: the switch, budget, credit, capture and what waits.
+  status: ownerProcedure
+    .output(consoleStatusSchema)
+    .handler(async ({ context }) => {
+      // The header still draws when the pipeline does not answer; the cap and credit show as unknown.
+      const pipeline = await context
+        .pipeline("/internal/status")
+        .then((body) => pipelineStatusSchema.parse(body))
+        .catch(() => null);
+      return loadConsoleStatus(context.db, pipeline);
+    }),
+
+  overview: ownerProcedure
+    .output(consoleOverviewSchema)
+    .handler(({ context }) => loadConsoleOverview(context.db)),
+
+  // Documents waiting for a reader, a page at a time, filtered by source, bloc and title.
+  queue: ownerProcedure
+    .input(queueFilterSchema)
+    .output(queuePageSchema)
+    .handler(({ context, input }) => loadReadQueue(context.db, input)),
+
+  sources: ownerProcedure
+    .output(z.array(sourceTableRowSchema))
+    .handler(({ context }) => loadSourceTable(context.db)),
+
+  // Agent sessions, a page at a time, filtered by agent and status.
+  activity: ownerProcedure
+    .input(sessionFilterSchema)
+    .output(sessionPageSchema)
+    .handler(({ context, input }) => loadSessionRows(context.db, input)),
+
+  quality: ownerProcedure
+    .input(
+      z.object({
+        markers: pageSchema.default({ page: 0, size: 50 }),
+        corrections: pageSchema.default({ page: 0, size: 50 }),
+      })
+    )
+    .output(qualitySchema)
+    .handler(({ context, input }) => loadQuality(context.db, input)),
 
   // The switch for unattended spend. Turned on, readers start on documents captured from then on,
   // within the day's budget.

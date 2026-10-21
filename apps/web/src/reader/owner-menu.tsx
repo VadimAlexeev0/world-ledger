@@ -3,13 +3,14 @@ import { EllipsisIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
+import { COST_PER_STORY } from "@/console/audit";
+
 import {
   useCorrect,
   useEditAgain,
   useIsOwner,
   useStartAudit,
 } from "./data/console";
-import { COST_PER_STORY, PILL } from "./pages/console-audit";
 
 // The owner's "⋯" on a record (DESIGN.md §6, owner controls): hide, delete, and on a story "edit
 // again" and "audit this". Readers never see it. Hiding keeps a record counted but out of view; deleting takes it out
@@ -26,6 +27,9 @@ type CorrectableKind =
 
 // One story editor run, as the dry runs measured it (FINDINGS.md §5).
 const COST_PER_EDIT = "$0.02";
+
+const PILL =
+  "rd-press rd-focus rd-callout rounded-full px-5 py-2 font-medium disabled:opacity-60";
 
 const ITEM =
   "rd-callout rd-focus hover:bg-rd-tile disabled:text-rd-ink-3 block w-full rounded-lg px-3 py-2 text-left disabled:hover:bg-transparent";

@@ -25,6 +25,7 @@ import { alertBudgetSpent, readingGate } from "./reader/gate";
 import { readNow } from "./reader/read-now";
 import { findUnreadDocuments, startReaders } from "./reader/start";
 import type { AuditParams } from "./rpc";
+import { pipelineStatus } from "./status";
 
 export { Audit } from "./auditor/audit";
 export { EditStory } from "./editor/edit-story";
@@ -201,6 +202,10 @@ const handleInternal = async (
     return "invalid" in outcome
       ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
       : json(outcome.receipt);
+  }
+  // The console's header: the daily cap and the model provider's credit.
+  if (request.method === "POST" && pathname === "/internal/status") {
+    return json(await pipelineStatus(env));
   }
   // The owner's "Read now": readers on chosen documents while the switch is off.
   if (request.method === "POST" && pathname === "/internal/read-now") {

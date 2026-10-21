@@ -313,3 +313,34 @@ a:focus-visible .rd-notch {
     transform: none !important;
   }
 }
+
+/* The console's dashboard (DESIGN.md §13): the agents' and the captures' series, in the reference
+   categorical order and validated in both modes, and the status colours, which are the same in
+   both. Status colour always sits beside an icon and a word. */
+.reader {
+  --cs-reader: #2a78d6;
+  --cs-story: #eb6834;
+  --cs-entity: #1baf7a;
+  --cs-auditor: #eda100;
+  --cs-read: #2a78d6;
+  --cs-turned: #eda100;
+  --cs-waiting: var(--series-c);
+  --cs-good: #0ca30c;
+  --cs-warning: #fab219;
+  --cs-critical: #d03b3b;
+}
+.dark .reader {
+  --cs-reader: #3987e5;
+  --cs-story: #d95926;
+  --cs-entity: #199e70;
+  --cs-auditor: #c98500;
+  --cs-read: #3987e5;
+  --cs-turned: #c98500;
+}
+
+/* The console's wide frame: up to 96rem, with the reader's gutters. */
+.cs-page {
+  margin-inline: auto;
+  max-width: calc(96rem + 2 * var(--rd-page-gutter));
+  padding-inline: var(--rd-page-gutter);
+}
