@@ -7,13 +7,14 @@ import {
   takeOwnerRequest,
   writeSetting,
 } from "@world-ledger/db/settings";
+import { DEFAULT_ADVISOR_ROUNDS } from "@world-ledger/store/playground/advisor";
 import { and, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { editAgain } from "./editor/again";
 import { EUROPE } from "./placement";
 import { checkScratchLedger } from "./playground/check";
-import { startPlayground } from "./playground/start";
+import { startAdvisor, startPlayground } from "./playground/start";
 import { readNow } from "./reader/read-now";
 import { stoppedBy } from "./stopped";
 
@@ -43,6 +44,15 @@ const requestSchema = z.strictObject({
       }),
       columns: z.array(z.unknown()),
       note: z.string().max(500).optional(),
+    })
+    .optional(),
+  // The advisor started from a development session, from a finished column (PLAYGROUND-PLAN.md §3.4).
+  advise: z
+    .object({
+      baseColumnId: z.string().min(1).max(64),
+      agent: z.enum(["reader", "storyEditor", "entityEditor"]),
+      goal: z.string().min(1).max(2000),
+      maxRounds: z.number().int().min(1).default(DEFAULT_ADVISOR_ROUNDS),
     })
     .optional(),
 });
@@ -116,6 +126,12 @@ export const runOwnerRequest = async (env: Env): Promise<void> => {
               columns: request.data.playground.columns as never[],
               startedBy: "session",
               note: request.data.playground.note ?? null,
+            }).catch((error: unknown) => ({ failed: stoppedBy(error) }))
+          : null,
+        advise: request.data.advise
+          ? await startAdvisor(env, {
+              ...request.data.advise,
+              startedBy: "session",
             }).catch((error: unknown) => ({ failed: stoppedBy(error) }))
           : null,
       }
