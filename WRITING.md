@@ -111,7 +111,7 @@ Questions for the turn:
 1. Does each verb match the cited claim's verb (postponed, not refused; asked, not ordered; says, not shows)?
 2. Does any sentence presuppose something the claims dispute, such as a ceasefire, a cause or an intention?
 3. Is a figure given by one party stated as fact?
-4. Does any sentence join claims of different standings?
+4. Does any sentence join claims of different standings, or developments that are not one?
 5. Is anything named as an outlet's that was a party's, or the reverse?
 6. Is any loaded term used in the ledger's own voice?
 7. Could a word go without losing meaning?

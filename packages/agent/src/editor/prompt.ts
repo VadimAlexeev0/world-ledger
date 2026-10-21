@@ -137,7 +137,7 @@ export const JUDGE_CHECKLIST = `Before you submit, check:
 export const WRITE_CHECKLIST = `Before you submit, check:
 1. The title names the development and, when one party's account carries it, that party; no outlet; at most 70 characters.
 2. The standfirst's first sentence leads with the newest material development, attribution after it, in about 30 words.
-3. Every sentence has one standing: it cites only claims of the same standing, and only what it says.
+3. Every sentence has one standing and one development: it cites only claims of the same standing, and only what it says.
 4. Every party's claim not established is told as that party's, naming it, never the outlet carrying it; what an outlet reports in its own voice is told plainly.
 5. Verbs match the claims (postponed, not refused; asked, not ordered; says, not shows); nothing the sources dispute is taken for granted.
 6. Loaded terms are kept, a party's own in quotation marks beside its name; no hedging words.
@@ -150,7 +150,7 @@ export const REVIEW_QUESTIONS = `Answer each question for yourself, sentence by 
 1. Does each verb match the cited claim's verb (postponed, not refused; asked, not ordered; says, not shows)?
 2. Does any sentence take for granted something the claims dispute, such as a ceasefire, a cause or an intention?
 3. Is a figure given by one party stated as fact?
-4. Does any sentence join claims of different standings?
+4. Does any sentence join claims of different standings, or developments that are not one ("Investors expect a rate rise as Healey prepares his budget" is two)?
 5. Is anything named as an outlet's that was a party's, or the reverse? An outlet's own report of a fact no one disputes is told plainly, never "the outlet says".
 6. Is any loaded term used in your own voice, or a source's term softened?
 7. Is a central development missing?
