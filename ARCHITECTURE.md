@@ -149,8 +149,9 @@ A reader starts only when the gate is open:
 - `file`, for a reader's filing;
 - `edit`, for an editor's judgements, merges and edition;
 - `profile`;
-- `correct`, for owner and auditor corrections;
-- `audit`.
+- `correct`, for owner corrections and undoing auditor edits;
+- `audit`, for the auditor's findings;
+- `decide`, for the owner's approval or rejection of a proposal.
 
 **Each call does the following:**
 
@@ -277,11 +278,16 @@ A typical document takes four turns: scope, read, file, check. Long documents ad
 
 An exact QID match merges in code; anything else goes to the auditor.
 
-**Auditor** (`Audit`, started by the owner, tier 1):
+**Auditor** (the `Audit` Workflow, started by the owner, tier 1):
 
-- **modes:** since the last audit, one subject, or a random sample;
-- in sample mode it re-judges claims blind, and agreement with the editor plus symmetry between mirrored parties form the score;
-- safe fixes go through `Ledger.audit`; risky ones become proposals with the exact diff.
+- **Modes** (`AuditParams`):
+  - one story;
+  - every story edited since the last "since" audit, newest first, at most eight;
+  - a random sample.
+- **A story audit** reads the story as its editor saw it, with the current edition. It reports findings under eight checks (misattribution, neutralized wording, missed central claims, broken relations or wrong entity types, duplicates, misstated standing, incoherent links, new relation types), each with its exact edit: a prose fix quoting the sentence it replaces, a relink, merge, move, hide or retype. A self-check turn follows. Code resolves the keys and checks each prose fix as the editor's sentences are checked, refusing the precise notices (an outlet named for its own report, mixed standings, a party's claim told as fact).
+- **Safe fixes are applied by `Ledger.audit`, in one batch:** prose fixes in the current edition (a sentence changed since is proposed instead), entity retypes, and rival claim links. Each sits beside an applied correction that records what it changed, so `correct` can undo it exactly. Pages refresh; a story goes back to its editor only when its evidence changed.
+- **Everything else becomes a proposed correction** with its exact edit: merges, moves, same_as links and hides. The owner approves or rejects it through `Ledger.decide`. An approval writes the edit with the editors' own merge statements, and an approved hide can be undone; merges and moves cannot.
+- **In sample mode** it re-judges a sample of a story's judged claims blind: the story with labels, judgements and edition removed, by the editor's own rules on the auditor's tier. Code settles the labels and scores agreement with the editor, overall and per dimension, and keeps the last score for the console (`audit_last_sample`). Symmetry between mirrored parties is not scored yet.
 
 **Trust (rules-5)** is decided with the owner on 20 Oct:
 
