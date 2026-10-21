@@ -179,7 +179,12 @@ class Noticer {
         continue;
       }
       const backers = this.backers(id);
-      if (backers.length === 0 || backers.some((a) => this.ownReporting(a))) {
+      // An outlet's own report is told plainly, unless a party disputes it: then it is the
+      // outlet's (WRITING.md §2; dry-4 told Premium Times' finding INEC denied as fact).
+      const ownUndisputed =
+        this.standing(id) !== "disputed" &&
+        backers.some((a) => this.ownReporting(a));
+      if (backers.length === 0 || ownUndisputed) {
         continue;
       }
       const named = backers.some(
@@ -440,6 +445,70 @@ const repeatedInBlock = (draft: WriteSubmission): string[] => {
   return out;
 };
 
+// An attribution: a party's words up to a reporting verb, at a sentence's start or its end.
+const REPORTING_VERB =
+  "says|say|said|reports|report|reported|adds|added|argues|argued";
+const OPENING_ATTRIBUTION = new RegExp(
+  `^((?:[\\p{L}\\p{N}'’-]+\\s+){0,5}?(?:${REPORTING_VERB}))\\b`,
+  "iu"
+);
+const CLOSING_ATTRIBUTION = new RegExp(
+  `,\\s*((?:[\\p{L}\\p{N}'’-]+\\s+){0,5}?(?:${REPORTING_VERB}))\\.?$`,
+  "iu"
+);
+// Three sentences of a section with one attribution read as a refrain.
+const REFRAIN = 3;
+
+const attributionOf = (text: string): string | null => {
+  const plain = text
+    .replaceAll(/\[(?<name>[^\]]+)\]\([^)]+\)/gu, "$<name>")
+    .trim();
+  const found =
+    OPENING_ATTRIBUTION.exec(plain)?.[1] ??
+    CLOSING_ATTRIBUTION.exec(plain)?.[1];
+  return found ? sameWords(found) : null;
+};
+
+/**
+ * The same attribution three times in one section (WRITING.md §2): dry-4 opened six facts in a row
+ * with "The Saudi account says" and five with "Sources say".
+ */
+const refrains = (draft: WriteSubmission): string[] => {
+  const bySection = new Map<string, Map<string, string[]>>();
+  for (const slot of proseSlots(draft)) {
+    const attribution = attributionOf(slot.prose.text);
+    if (!attribution) {
+      continue;
+    }
+    const section = `${slot.list} ${slot.index}`;
+    const counts = bySection.get(section) ?? new Map<string, string[]>();
+    counts.set(attribution, [...(counts.get(attribution) ?? []), slot.p]);
+    bySection.set(section, counts);
+  }
+  return [...bySection.values()].flatMap((counts) =>
+    [...counts].flatMap(([attribution, ps]) =>
+      ps.length >= REFRAIN
+        ? [
+            `${ps.join(", ")} all carry "${attribution}": name the party in full once in the section, then by a short name, or after the news, or in the section's title`,
+          ]
+        : []
+    )
+  );
+};
+
+// What a report doesn't say, which tells the reader nothing (WRITING.md §2).
+const NOT_SAID =
+  /\b(?:no (?:further |more |other )?(?:details?|information) (?:on|about|of|was|were|is|are|has|have)|gave no (?:details?|information)|(?:did|does) not (?:give|provide|specify|disclose|say) (?:any )?(?:details?|how|what|when|where|why|who|whether)|(?:was|were|is|are) not (?:specified|disclosed))\b/iu;
+
+const notSaid = (draft: WriteSubmission): string[] =>
+  proseSlots(draft).flatMap((slot) =>
+    NOT_SAID.test(slot.prose.text.replaceAll(QUOTED, " "))
+      ? [
+          `${slot.p} says what a report doesn't say: drop it, or give an open question the parties raise in what's next`,
+        ]
+      : []
+  );
+
 export interface WriteNotices {
   // One line per thing noticed, by sentence number.
   notices: string[];
@@ -476,7 +545,9 @@ export const noticeWrite = (
   }
   notices.push(
     ...backgroundLeads(draft, ctx, (k) => n.idOf(k)),
-    ...repeatedInBlock(draft)
+    ...repeatedInBlock(draft),
+    ...refrains(draft),
+    ...notSaid(draft)
   );
   return { notices, unused: n.unused(draft) };
 };

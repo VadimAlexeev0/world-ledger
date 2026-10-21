@@ -110,7 +110,7 @@ const QUOTED =
 const BANNED: { pattern: RegExp; why: string }[] = [
   {
     pattern:
-      /\b(?:reportedly|allegedly|according to (?:media )?reports|(?:it )?remains unclear|multiple outlets|several outlets|various outlets)\b/iu,
+      /\b(?:reportedly|allegedly|apparently|seemingly|purportedly|according to (?:media )?reports|(?:it )?remains unclear|multiple outlets|several outlets|various outlets)\b/iu,
     why: "the marks carry verification, so prose names who says it instead of hedging",
   },
   {

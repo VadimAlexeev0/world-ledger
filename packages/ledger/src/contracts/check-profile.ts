@@ -62,7 +62,7 @@ const WORD = /\S+/gu;
 const BANNED: { pattern: RegExp; why: string }[] = [
   {
     pattern:
-      /\b(?:reportedly|allegedly|it remains unclear|remains unclear|according to reports|multiple outlets)\b/iu,
+      /\b(?:reportedly|allegedly|apparently|seemingly|purportedly|it remains unclear|remains unclear|according to reports|multiple outlets)\b/iu,
     why: "hedges in words; the page's marks carry how far it holds, and a party's account names the party",
   },
   {

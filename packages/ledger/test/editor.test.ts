@@ -706,6 +706,51 @@ describe("notices", () => {
     expect(text).toContain("p3 repeats p1 word for word");
   });
 
+  it("notices one attribution three times in a section, and a sentence on what a report doesn't say", () => {
+    const view = storyView();
+    const draft = goodDraft();
+    draft.blocks = [
+      {
+        kind: "facts",
+        title: "What happened",
+        sentences: [
+          { text: "The Saudi account says the leaders met.", cites: ["cl6"] },
+          {
+            text: "The Saudi account says they reviewed ties.",
+            cites: ["cl6"],
+          },
+          {
+            text: "The two sides discussed trade, the Saudi account says.",
+            cites: ["cl6"],
+          },
+          {
+            text: "The ministry gave no details on casualties.",
+            cites: ["cl6"],
+          },
+        ],
+      },
+    ];
+    const text = noticeWrite(draft, {
+      view,
+      keys: keyStory(view),
+      labels: new Map(),
+    }).notices.join("\n");
+    expect(text).toContain(
+      'p3, p4, p5 all carry "the saudi account says": name the party in full once'
+    );
+    expect(text).toContain("p6 says what a report doesn't say");
+  });
+
+  it("refuses a hedge word", () => {
+    const draft = goodDraft();
+    const [first] = draft.standfirst;
+    if (first) {
+      first.text = "The strikes apparently slowed the vote.";
+    }
+    const result = checkWrite(draft, writeContext());
+    expect(result.ok ? [] : result.errors.join(" ")).toContain("hedging");
+  });
+
   it("notices a first facts block that opens with background", () => {
     const fixture = storyView();
     const view = {
