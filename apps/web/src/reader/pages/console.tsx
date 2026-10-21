@@ -18,6 +18,7 @@ import {
   MarkerRows,
   SourceRows,
 } from "./console-parts";
+import { ReadNowPanel } from "./console-read-now";
 
 // The owner's console (AGENT-LOOP-PLAN.md §3.12, UI milestone 7): the switch for unattended spend,
 // what the models cost, the sources, the corrections made and what the agents flagged.
@@ -102,6 +103,19 @@ const ConsoleBody = ({ view }: { view: ConsoleData }) => (
         <LiveSwitch live={view.live} />
       </div>
     </section>
+    {!view.live.on && (
+      <section className="rd-part">
+        <div className="rd-part-label">
+          <h2 className="rd-title-3">Read now</h2>
+          <p className="rd-footnote text-rd-ink-3 mt-2">
+            While processing is off
+          </p>
+        </div>
+        <div className="rd-part-body">
+          <ReadNowPanel readNow={view.readNow} />
+        </div>
+      </section>
+    )}
     <section className="rd-part">
       <div className="rd-part-label">
         <h2 className="rd-title-3">Cost and models</h2>

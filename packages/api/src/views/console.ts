@@ -6,9 +6,13 @@ import {
   correction,
   marker,
 } from "@world-ledger/db/schema/ledger";
-import { isLiveProcessing, liveSince } from "@world-ledger/db/settings";
+import {
+  isLiveProcessing,
+  liveSince,
+  readNowUntil,
+} from "@world-ledger/db/settings";
 import { isRenamed } from "@world-ledger/store/topic-names";
-import { count, desc, eq, gte, max, ne, sql, sum } from "drizzle-orm";
+import { and, count, desc, eq, gte, max, ne, sql, sum } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -100,9 +104,29 @@ export const markerRowSchema = z.object({
   at: z.number(),
 });
 
+// A captured document no reader has taken up, which the owner may have read now.
+export const waitingDocumentSchema = z.object({
+  id: z.string(),
+  title: z.string().nullable(),
+  url: z.string(),
+  source: z.string(),
+  bloc: z.string(),
+  publishedAt: z.number().nullable(),
+  fetchedAt: z.number(),
+});
+
+export const readNowSchema = z.object({
+  // Until when the editors follow the owner's last "Read now"; null when they no longer do.
+  until: z.number().nullable(),
+  // How many captured documents wait in the window shown, and the newest of them.
+  waiting: z.number(),
+  documents: z.array(waitingDocumentSchema),
+});
+
 export const consoleViewSchema = z.object({
   now: z.number(),
   live: liveSchema,
+  readNow: readNowSchema,
   cost: z.array(costRowSchema),
   sources: z.array(sourceRowSchema),
   corrections: z.array(correctionRowSchema),
@@ -115,6 +139,49 @@ export type ConsoleView = z.infer<typeof consoleViewSchema>;
 const loadLive = async (db: Database): Promise<z.infer<typeof liveSchema>> => {
   const since = await liveSince(db);
   return { on: await isLiveProcessing(db), since: since?.getTime() ?? null };
+};
+
+// How far back "Read now" offers documents, and how many it lists: today's news, newest first.
+const READ_NOW_WINDOW_MS = DAY_MS;
+const READ_NOW_LISTED = 40;
+
+/** The newest captured documents waiting for a reader, for the owner's "Read now". */
+const loadReadNow = async (
+  db: Database,
+  now: number
+): Promise<z.infer<typeof readNowSchema>> => {
+  const waiting = and(
+    eq(document.status, "fetched"),
+    gte(document.fetchedAt, new Date(now - READ_NOW_WINDOW_MS))
+  );
+  const [until, [total], rows] = await Promise.all([
+    readNowUntil(db, new Date(now)),
+    db.select({ n: count() }).from(document).where(waiting),
+    db
+      .select({
+        id: document.id,
+        title: document.title,
+        url: document.url,
+        source: source.name,
+        bloc: source.bloc,
+        publishedAt: document.publishedAt,
+        fetchedAt: document.fetchedAt,
+      })
+      .from(document)
+      .innerJoin(source, eq(source.id, document.sourceId))
+      .where(waiting)
+      .orderBy(desc(document.fetchedAt))
+      .limit(READ_NOW_LISTED),
+  ]);
+  return {
+    until,
+    waiting: total?.n ?? 0,
+    documents: rows.map((r) => ({
+      ...r,
+      publishedAt: r.publishedAt?.getTime() ?? null,
+      fetchedAt: r.fetchedAt?.getTime() ?? now,
+    })),
+  };
 };
 
 /** Spend per UTC day, agent and model, newest day first. */
@@ -314,9 +381,10 @@ export const loadConsoleView = async (
   now = Date.now()
 ): Promise<ConsoleView> => {
   const from = new Date(now - CONSOLE_DAYS * DAY_MS);
-  const [live, cost, sources, corrections, proposals, audit, markers] =
+  const [live, readNow, cost, sources, corrections, proposals, audit, markers] =
     await Promise.all([
       loadLive(db),
+      loadReadNow(db, now),
       loadCost(db, from),
       loadSources(db, from),
       loadCorrections(db),
@@ -327,6 +395,7 @@ export const loadConsoleView = async (
   return {
     now,
     live,
+    readNow,
     cost,
     sources,
     corrections,

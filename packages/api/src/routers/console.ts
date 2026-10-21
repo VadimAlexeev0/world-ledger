@@ -17,6 +17,8 @@ import {
 const id = z.string().min(1).max(64);
 const MAX_REASON = 500;
 const MAX_NAME = 200;
+// At most this many documents for one "Read now", as the pipeline also holds.
+const MAX_READ_NOW = 20;
 const MIN_SAMPLE = 5;
 const MAX_SAMPLE = 50;
 
@@ -53,6 +55,19 @@ export const consoleRouter = {
       await setLiveProcessing(context.db, input.on);
       return { on: input.on };
     }),
+
+  // Read chosen documents now, while the switch is off: readers start at once, within the day's
+  // budget, and the editors follow what they file for a few hours.
+  readNow: ownerProcedure
+    .input(z.object({ ids: z.array(id).min(1).max(MAX_READ_NOW) }))
+    .output(z.object({ started: z.array(z.string()) }))
+    .handler(async ({ context, input }) =>
+      z.object({ started: z.array(z.string()) }).parse(
+        await context.pipeline("/internal/read-now", {
+          documentIds: input.ids,
+        })
+      )
+    ),
 
   pauseSource: ownerProcedure
     .input(z.object({ id, paused: z.boolean() }))

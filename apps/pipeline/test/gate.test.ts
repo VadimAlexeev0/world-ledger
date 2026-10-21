@@ -2,10 +2,19 @@ import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
 import { document, source } from "@world-ledger/db/schema/ingest";
 import { agentSession, agentTurn } from "@world-ledger/db/schema/ledger";
-import { setLiveProcessing } from "@world-ledger/db/settings";
+import {
+  READ_NOW_HOLD_MS,
+  readNowUntil,
+  setLiveProcessing,
+} from "@world-ledger/db/settings";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { alertBudgetSpent, readingGate } from "../src/reader/gate";
+import {
+  alertBudgetSpent,
+  editorsFollow,
+  readingGate,
+} from "../src/reader/gate";
+import { readNow } from "../src/reader/read-now";
 import { findUnreadDocuments } from "../src/reader/start";
 
 // Whether new reader sessions start: a model key, the owner's switch, and the day's budget.
@@ -154,5 +163,85 @@ describe("the reader sweep", () => {
     expect(
       await findUnreadDocuments(local.db, new Date("2026-10-20T00:00:00Z"), now)
     ).toEqual(["older", "waited"]);
+  });
+});
+
+const capture = async (id: string, status: "fetched" | "processed") => {
+  await local.db
+    .insert(source)
+    .values({
+      id: "s",
+      name: "s",
+      homepage: "https://s.example",
+      kind: "outlet",
+      originGroup: "s",
+      bloc: "west",
+      country: "GB",
+      language: "en",
+      feeds: [],
+    })
+    .onConflictDoNothing();
+  await local.db.insert(document).values({
+    id,
+    sourceId: "s",
+    url: `https://s.example/${id}`,
+    fingerprint: id,
+    status,
+    fetchedAt: new Date(),
+  });
+};
+
+describe("the owner's Read now", () => {
+  const started: string[][] = [];
+  const reading = (budget = "1") =>
+    ({
+      ...env(budget),
+      READ_DOCUMENT: {
+        createBatch: ({ instances }: { instances: { id: string }[] }) => {
+          started.push(instances.map((i) => i.id));
+          return Promise.resolve([]);
+        },
+      },
+    }) as unknown as Env;
+
+  beforeEach(() => {
+    started.length = 0;
+  });
+
+  it("starts readers on waiting documents with the switch off, and editors follow for a while", async () => {
+    await capture("waiting", "fetched");
+    await capture("read", "processed");
+    const now = new Date();
+    expect(await editorsFollow(local.db, now)).toBe(false);
+    expect(
+      await readNow(reading(), local.db, ["waiting", "read", "missing"])
+    ).toEqual({ started: ["waiting"] });
+    expect(started).toEqual([["waiting"]]);
+    expect(await editorsFollow(local.db, now)).toBe(true);
+    expect(
+      await editorsFollow(
+        local.db,
+        new Date(now.getTime() + READ_NOW_HOLD_MS + 60_000)
+      )
+    ).toBe(false);
+    // The switch stays off: the sweep still starts nothing by itself.
+    expect(await readingGate(reading(), local.db)).toMatchObject({
+      open: false,
+      reason: "live processing is off",
+    });
+  });
+
+  it("refuses when nothing chosen waits, or the day's budget is spent", async () => {
+    await capture("read", "processed");
+    expect(await readNow(reading(), local.db, ["read"])).toEqual({
+      refused: "None of these documents is waiting to be read",
+    });
+    await capture("waiting", "fetched");
+    await spend(1, new Date());
+    expect(await readNow(reading(), local.db, ["waiting"])).toEqual({
+      refused: "Not started: daily budget spent",
+    });
+    expect(started).toEqual([]);
+    expect(await readNowUntil(local.db)).toBeNull();
   });
 });

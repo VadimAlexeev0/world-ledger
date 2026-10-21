@@ -55,6 +55,24 @@ export const usePauseSource = () => {
   );
 };
 
+/** The owner's "Read now": readers start at once; their stories arrive as the editors finish. */
+export const useReadNow = () => {
+  const refresh = useRefresh();
+  return useMutation(
+    orpc.owner.console.readNow.mutationOptions({
+      onSuccess: ({ started }) => {
+        notify.success(
+          `Reading ${started.length === 1 ? "1 document" : `${started.length} documents`}. Their stories appear as the editors finish, usually within the hour.`
+        );
+        refresh();
+      },
+      onError: (error) => {
+        notify.error(`Could not start reading: ${error.message}`);
+      },
+    })
+  );
+};
+
 const DONE: Record<"hide" | "delete" | "undo" | "rename", string> = {
   hide: "Hidden from readers. You still see it, dimmed, with an undo.",
   delete: "Deleted. You still see it, dimmed, with an undo.",

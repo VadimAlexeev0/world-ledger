@@ -20,6 +20,7 @@ import {
 } from "./ingest/sweep";
 import { EUROPE } from "./placement";
 import { alertBudgetSpent, readingGate } from "./reader/gate";
+import { readNow } from "./reader/read-now";
 import { findUnreadDocuments, startReaders } from "./reader/start";
 import type { AuditParams } from "./rpc";
 
@@ -167,6 +168,7 @@ const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
 };
 
 const BAD_REQUEST = 400;
+const CONFLICT = 409;
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
@@ -197,6 +199,14 @@ const handleInternal = async (
     return "invalid" in outcome
       ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
       : json(outcome.receipt);
+  }
+  // The owner's "Read now": readers on chosen documents while the switch is off.
+  if (request.method === "POST" && pathname === "/internal/read-now") {
+    const body: { documentIds: string[] } = await request.json();
+    const outcome = await readNow(env, createDb(env), body.documentIds);
+    return "refused" in outcome
+      ? json({ error: outcome.refused }, CONFLICT)
+      : json(outcome);
   }
   // An audit the owner starts from the console or a story's menu, run as a Workflow on tier 1.
   if (request.method === "POST" && pathname === "/internal/audit") {

@@ -42,6 +42,40 @@ export const liveSince = async (db: Database): Promise<Date | null> => {
   return row?.value === "on" ? row.updatedAt : null;
 };
 
+// The owner's "Read now" (owner, 21 Oct 2026): while the switch is off, the owner starts readers on
+// chosen documents, and for a while after the editors follow what they filed, as they would live.
+const READ_NOW_UNTIL = "read_now_until";
+// Longer than a story waits to go quiet and its editor takes, so what a reading touched is written up.
+export const READ_NOW_HOLD_MS = 3 * 3_600_000;
+
+/** Until when editors follow the owner's "Read now", or null when they no longer do. */
+export const readNowUntil = async (
+  db: Database,
+  now: Date = new Date()
+): Promise<number | null> => {
+  const until = Number(await settingValue(db, READ_NOW_UNTIL));
+  return Number.isFinite(until) && until > now.getTime() ? until : null;
+};
+
+/** Editors follow the owner's readings from now for the hold, or longer if they already were. */
+export const holdReadNow = async (
+  db: Database,
+  now: Date = new Date()
+): Promise<number> => {
+  const until = Math.max(
+    (await readNowUntil(db, now)) ?? 0,
+    now.getTime() + READ_NOW_HOLD_MS
+  );
+  await db
+    .insert(setting)
+    .values({ key: READ_NOW_UNTIL, value: String(until), updatedAt: now })
+    .onConflictDoUpdate({
+      target: setting.key,
+      set: { value: String(until), updatedAt: now },
+    });
+  return until;
+};
+
 /** Any setting, as stored: null when it was never set. */
 export const readSetting = (
   db: Database,

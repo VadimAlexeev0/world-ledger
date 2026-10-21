@@ -1,5 +1,9 @@
 import type { Database } from "@world-ledger/db";
-import { isLiveProcessing, liveSince } from "@world-ledger/db/settings";
+import {
+  isLiveProcessing,
+  liveSince,
+  readNowUntil,
+} from "@world-ledger/db/settings";
 import {
   budgetToday,
   dailyCap,
@@ -37,6 +41,38 @@ export const readingGate = async (
   }
   return { open: true, since: await liveSince(db) };
 };
+
+export type OwnerReadGate =
+  | { open: true }
+  | { open: false; reason: "no model key" | "daily budget spent" };
+
+/**
+ * Whether the owner's "Read now" may start readers: a model key and the day's budget unspent. The
+ * switch is not asked: the owner chose these documents, one by one.
+ */
+export const ownerReadGate = async (
+  env: Env,
+  db: Database,
+  now: Date = new Date()
+): Promise<OwnerReadGate> => {
+  if (!env.OPENROUTER_API_KEY) {
+    return { open: false, reason: "no model key" };
+  }
+  const budget = await budgetToday(db, dailyCap(env.DAILY_BUDGET_USD), now);
+  return budget.reached
+    ? { open: false, reason: "daily budget spent" }
+    : { open: true };
+};
+
+/**
+ * Whether editors may follow what was filed: with the switch on, or for a while after the owner's
+ * "Read now", which would otherwise leave its stories unwritten (ARCHITECTURE.md §4).
+ */
+export const editorsFollow = async (
+  db: Database,
+  now: Date = new Date()
+): Promise<boolean> =>
+  (await isLiveProcessing(db)) || (await readNowUntil(db, now)) !== null;
 
 const dollars = (n: number) => `$${n.toFixed(2)}`;
 

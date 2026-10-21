@@ -144,6 +144,8 @@ A reader starts only when the gate is open:
 - the owner's live-processing switch is on (`setting.live_processing`), and the document was captured since it was turned on;
 - the day's budget is unspent (below).
 
+**Read now** (owner, 21 Oct 2026). While the switch is off, the owner can pick captured documents in the console, up to 20 at a time, and have them read at once. They go through the same ReadDocument Workflows, under the same model key and daily budget; only the switch is not asked. For three hours after (`READ_NOW_HOLD_MS`, `setting.read_now_until`), the editors follow what was filed as they would live: the Ledger DO's story and entity gates open while that hold lasts. The sweep never takes the hold for the switch, so nothing else starts by itself (`apps/pipeline/src/reader/read-now.ts`).
+
 **The Ledger DO** is one global object. It exposes:
 
 - `file`, for a reader's filing;

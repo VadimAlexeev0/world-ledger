@@ -1,6 +1,5 @@
 import { createDb } from "@world-ledger/db";
 import { story } from "@world-ledger/db/schema/ledger";
-import { isLiveProcessing } from "@world-ledger/db/settings";
 import type { Impact } from "@world-ledger/ledger/vocabulary";
 import { applyAudit, auditKey } from "@world-ledger/store/audit/apply";
 import type { AuditOutcome, AuditWrite } from "@world-ledger/store/audit/apply";
@@ -37,7 +36,7 @@ import { eq } from "drizzle-orm";
 
 import { editEntityInstance } from "../entity-editor/edit-entity";
 import { EUROPE } from "../placement";
-import { readingGate } from "../reader/gate";
+import { editorsFollow } from "../reader/gate";
 import type { LedgerRpc, ReadyRow, SchedulingState } from "../rpc";
 import {
   READY_RETRY_MS,
@@ -358,7 +357,7 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
   private async editorGateOpen(impact: Impact): Promise<boolean> {
     const db = createDb(this.env);
     const [live, budget] = await Promise.all([
-      isLiveProcessing(db),
+      editorsFollow(db),
       budgetToday(db, dailyCap(this.env.DAILY_BUDGET_USD)),
     ]);
     return editorMayStart(
@@ -514,11 +513,21 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
     return true;
   }
 
-  /** Whether editors may start: one look at the gate serves an alarm's worth of subjects. */
+  /**
+   * Whether entity editors may start: a model key, the switch on or the owner's "Read now" still
+   * followed, and the day's budget unspent. One look serves an alarm's worth of subjects.
+   */
   private async editorsMayStart(now: number): Promise<boolean> {
     if (!this.gate || now - this.gate.at > GATE_KEPT_MS) {
-      const gate = await readingGate(this.env, createDb(this.env));
-      this.gate = { at: now, open: gate.open };
+      const db = createDb(this.env);
+      const [follow, budget] = await Promise.all([
+        editorsFollow(db, new Date(now)),
+        budgetToday(db, dailyCap(this.env.DAILY_BUDGET_USD)),
+      ]);
+      this.gate = {
+        at: now,
+        open: Boolean(this.env.OPENROUTER_API_KEY) && follow && !budget.reached,
+      };
     }
     return this.gate.open;
   }
