@@ -227,6 +227,19 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - **The reader filed 38 assertions under "the author".** Code took them for a party's statement, so the editor's self-check added "Global Times says" to six sentences of the outlet's own reporting. Because the speaker key comes from the label, "the author" at two outlets would also have counted as one speaker. checkRead now files such stand-ins under the outlet, and a self-check fix may no longer name an outlet for its own undisputed report.
   - **The editions read well.** They gave the title and lead to the development and attributed what was not established. The analysis sections argued in realist terms (one called Beijing's spokesperson's remarks pressure on Taipei to drop its curbs). Seen faults: one standfirst joined three unrelated developments; one restated a party's claim with its own name twice ("Toppling the Iranian regime is a key objective for Benjamin Netanyahu, Netanyahu says"); significance was 2 everywhere.
 
+- **The second dry run (21 Oct, 30 documents, reader 8 and editor 3).**
+
+  | Stage | Runs | Done | Skipped | Failed | Cost | Median time |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Reader | 30 | 26 | 4 (two local cultural events, a royal feature, an arts feature) | 0 | $0.296 | 3.8 min |
+  | Story editor | 28 | 28 | 0 | 0 | $0.233 | 3.0 min |
+  | Entity editor | 260 | 206 | 53 | 1 (a dropped connection) | $0.212 | 3 s |
+  - **$0.0285 per admitted document, editors included**, against dry-1's $0.034. It took 84 minutes, six readers and three editors at a time.
+  - **Only two of 28 stories had more than one document:** Witkoff's St Petersburg trip (TASS, RT and Reuters, Russian and Western outlets) and British inflation. So editors cost about one run per admitted document, and 661 of 668 claims were unverified, capped by a single outlet.
+  - **The self-check destroyed the Witkoff analysis.** The writer weighed what each side gains ("Washington is using parallel talks and economic incentives to test whether Russia will trade cooperation for movement toward ending the war"). The self-check, reading rule 31's "attributes what is not established", replaced it with "Washington says …, Sergey Lavrov says …, and two sources with the visit say …". Editor prompt 5 tells the self-check how to attribute inside a judgement, and code refuses an analysis fix with two or more accounts in one sentence. Re-edited with editor 5 ($0.006), the analysis kept its judgements ("Moscow would seek material gains without yielding bargaining power"), each premise attributed in a clause, though all three sentences opened "If, as … says".
+  - **Other faults seen:** a facts block repeating the standfirst word for word, and "the man is believed to belong to the hacking group Qilin" (now noticed and refused, commit e0f1421); a fix that moved "He is set to meet Putin" to after a sentence about Washington; significance 2 in all 28 editions (editor 3 predates the anchors).
+  - **Failures:** the one failure was a dropped connection to the gateway, which the model client now retries. In dry-3, two readers failed on a local D1 query whose cause was lost; sessions now record the database's own message.
+
 - **The auditor's first trials (21 Oct, Opus; `apps/pipeline/scripts/audit-story.ts`).**
   - **Two story audits ($0.46) found real faults:**
     - the analysis softening "the Iranian regime" to "Iran";
@@ -236,9 +249,10 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - **Wasted turns:** one audit spent three rejected turns because "the author" was taken for a party (fixed at the source, above).
   - **A blind sample** re-judged a story's 8 judged claims for $0.10. All 8 labels agreed with the editor's; dimensions agreed fully except incentive alignment (7 of 8) and specificity and plausibility (5 of 8).
   - **Expected cost:** about $0.1–0.4 per story audit, so a "since" audit of eight stories is $1–3.
-- **The auditor's samples on the dry run tested nothing (21 Oct, Opus, $0.54).** Four blind samples of 12 claims on dry-1 stories (Beijing's drone export controls, the Quad meeting, the mainland spokesperson on Taiwan, the US–India trade deal) agreed on 48 of 48 labels.
+- **The auditor's samples on single-outlet stories tested nothing (21 Oct, Opus, $0.54).** Four blind samples of 12 claims on dry-1 stories (Beijing's drone export controls, the Quad meeting, the mainland spokesperson on Taiwan, the US–India trade deal) agreed on 48 of 48 labels.
   - Every dry-1 story rests on one document, and one outlet caps a claim at unverified by rule: 573 of dry-1's 575 claims are unverified, the other two doubtful. The judged dimensions did differ (contestation and specificity agreed on 8 of 12 in one story, incentive alignment on 8 of 12 in another), but the rules absorb those differences when nothing corroborates.
   - **Changed:** sample mode now picks a story more than one document carries when there is one, and samples first the claims whose label the judgement decides (more than one outlet backs them, or a claim rivals them).
+  - **On the dry-2 Witkoff story** (three documents, Russian and Western outlets) a sample of 20 claims agreed on 19 ($0.165). The one difference: a claim carried across blocs that the editor confirmed and the auditor held at corroborated. Specificity agreed on only 9 of 20, the weakest dimension in every sample so far.
   - **Symmetry is now scored** (plan step 6). Each sample adds its claims to a running tally by the bloc of the outlets backing them; the console shows, bloc by bloc, how far the editor's labels lean from the blind auditor's, and the widest gap between two blocs with eight or more sampled claims. On single-outlet stories every lean is 0 for the same reason as above.
 
 - **Significance was always 2.** All 44 editions of the first two dry runs had significance 2, including the capture of Venezuela's president and an Ebola case in Abuja, so the home page could not rank by it. Editor prompt 4 anchors every level. Re-editing four stories, the capture became 5 and the Adidas outlook stayed 2, but the Ebola case and the Netanyahu–Iran story stayed 2 where the anchors suggest 3 or 4: better at the top, still drawn to 2.
