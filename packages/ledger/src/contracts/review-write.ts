@@ -2,6 +2,8 @@ import { FIT, wordCount } from "../fit";
 import { proseSlots } from "./check-write";
 import type { WriteResult } from "./check-write";
 import type { Prose, ReviewSubmission, WriteSubmission } from "./editor";
+import { noticeWrite } from "./notice-write";
+import type { NoticeWriteContext } from "./notice-write";
 import type { EditionCheck, EditionSentence } from "./story";
 
 // The self-check's fixes, applied to the draft by sentence number: a sentence is rewritten, split
@@ -190,3 +192,35 @@ export const withRevisions = (
     topicSummaries,
   };
 };
+
+// Notices precise enough to refuse a fix that brings them in. In the first dry run the self-check
+// added "Global Times says" to six sentences of the outlet's own, undisputed reporting.
+const REFUSED_IN_FIXES = [
+  / names .+ for its own report of /u,
+  / joins claims of different standing /u,
+];
+
+/** Faults a fix's new sentences bring in, named by the fix's sentence number. */
+export const faultsInFixes = (
+  review: ReviewSubmission,
+  draft: WriteSubmission,
+  ctx: NoticeWriteContext
+): string[] =>
+  (review.fixes ?? []).flatMap((fix) => {
+    if (fix.sentences.length === 0) {
+      return [];
+    }
+    const alone: WriteSubmission = {
+      ...draft,
+      standfirst: [],
+      blocks: [{ kind: "facts", title: "fix", sentences: fix.sentences }],
+    };
+    return noticeWrite(alone, ctx)
+      .notices.filter((n) => REFUSED_IN_FIXES.some((r) => r.test(n)))
+      .map((n) =>
+        n.replace(
+          /^p(?<n>\d+)/u,
+          `your fix to ${fix.sentence} (its sentence $<n>)`
+        )
+      );
+  });
