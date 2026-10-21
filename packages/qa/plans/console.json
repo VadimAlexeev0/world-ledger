@@ -1,0 +1,18 @@
+{
+  "owner": true,
+  "shots": [
+    { "path": "/console", "name": "console", "full": true, "wait": 1500 },
+    {
+      "path": "/console",
+      "name": "console-live-ask",
+      "click": "button::-p-text(Turn on…)",
+      "wait": 600
+    },
+    {
+      "path": "/stories/st_0mvhsh2sh1133880672",
+      "name": "owner-menu",
+      "click": "header details summary",
+      "wait": 600
+    }
+  ]
+}

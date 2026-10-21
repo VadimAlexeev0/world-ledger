@@ -13,6 +13,7 @@ The reader runs on this machine against a local D1 in the repository's `.local/d
 3. `VITE_SERVER_URL=http://localhost:3000 pnpm --filter web dev:bare` serves the app on port 3001.
 4. `pnpm --filter @world-ledger/qa account local` creates the QA reader account in the local D1. Run it once, and again after a fresh seed: it keeps the saved credentials and puts the account back if the database lost it.
 5. `pnpm --filter @world-ledger/qa shot plans/pages.json --local [--dark] [--phone]` signs in and shoots.
+6. For the owner's console and record menus, `account local --owner` makes a second account with the owner's role, and `plans/console.json` (marked `"owner": true`, or any plan with `--owner`) signs in as it. Both are local only.
 
 ### On a ledger the real reader filled
 

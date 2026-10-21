@@ -12,8 +12,9 @@ export interface Account {
   userId: string;
 }
 
-export const accountFile = (stage: string): string =>
-  path.join(localDir, `account-${stage}.json`);
+/** The QA account's credentials for a stage; the owner's is local only (`account local --owner`). */
+export const accountFile = (stage: string, owner = false): string =>
+  path.join(localDir, `account-${stage}${owner ? "-owner" : ""}.json`);
 
 export interface Stage {
   web: string;

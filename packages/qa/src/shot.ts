@@ -83,6 +83,8 @@ interface Plan {
   relay?: string;
   stage?: string;
   axe?: boolean;
+  // Signs in as the local owner, who sees the console and the record menus.
+  owner?: boolean;
   shots: Shot[];
 }
 
@@ -182,6 +184,10 @@ const parseArgs = (args: string[]): Plan => {
         plan.axe = false;
         break;
       }
+      case "--owner": {
+        plan.owner = true;
+        break;
+      }
       default: {
         if (arg.startsWith("--")) {
           throw new Error(`Unknown flag ${arg}`);
@@ -263,9 +269,13 @@ const sessionIsLive = async (
 
 const sessionCookies = async (
   stageName: string,
-  stage: Stage
+  stage: Stage,
+  owner: boolean
 ): Promise<Cookie[]> => {
-  const file = path.join(localDir, `cookies-${stageName}.json`);
+  const file = path.join(
+    localDir,
+    `cookies-${stageName}${owner ? "-owner" : ""}.json`
+  );
   if (existsSync(file)) {
     const saved = JSON.parse(readFileSync(file, "utf-8")) as {
       at: number;
@@ -281,10 +291,10 @@ const sessionCookies = async (
       return saved.cookies;
     }
   }
-  const accountPath = accountFile(stageName);
+  const accountPath = accountFile(stageName, owner);
   if (!existsSync(accountPath)) {
     throw new Error(
-      `No QA account for ${stageName}: run pnpm --filter @world-ledger/qa account ${stageName}`
+      `No QA account for ${stageName}: run pnpm --filter @world-ledger/qa account ${stageName}${owner ? " --owner" : ""}`
     );
   }
   const account = JSON.parse(readFileSync(accountPath, "utf-8")) as Account;
@@ -572,7 +582,14 @@ const outDirs = () => {
 const main = async (): Promise<void> => {
   const plan = parseArgs(process.argv.slice(2));
   const target = targetOf(plan);
-  const cookies = await sessionCookies(target.stageName, target.stage);
+  if (plan.owner && target.stageName !== LOCAL_STAGE) {
+    throw new Error("--owner shoots the local stack only");
+  }
+  const cookies = await sessionCookies(
+    target.stageName,
+    target.stage,
+    plan.owner ?? false
+  );
   const dirs = outDirs();
   const axeSource =
     plan.axe === false
