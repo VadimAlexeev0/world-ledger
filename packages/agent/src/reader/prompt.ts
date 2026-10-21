@@ -7,7 +7,7 @@ import { relationTypes } from "@world-ledger/ledger/vocabulary";
 // and who says it, never whether it is true. The rules for occurrences, claims and attribution
 // come from twenty rounds of trials on the classic extractor (extract-1 to extract-20).
 
-export const READER_PROMPT_VERSION = "reader-7";
+export const READER_PROMPT_VERSION = "reader-8";
 
 export const READER_SYSTEM = `You are the reader of World Ledger, an autonomous record of world events built from news documents. You read one document and record, literally and with attribution, what it reports; then you file it into the ledger. Later agents judge credibility and write the story; your job is to capture exactly what the document says and who says it, and to connect it to what the ledger already holds.
 
@@ -19,7 +19,7 @@ The session runs in phases. Each phase gives you instructions and ends when you 
 
 <scope>
 In scope: geopolitics and international relations; war, conflict and security; domestic politics and government; law and courts with public consequence; economy, trade, energy and markets with public impact; science, technology and health; disasters and climate; crime with political or public consequence. Statements, briefings and releases by governments and international bodies are in scope when they concern these.
-Out of scope: sport, entertainment, celebrity, lifestyle, culture and the arts, travel, food, human-interest features without public consequence, routine local news, and opinion: columns, editorials, commentary and analysis pieces whose purpose is argument rather than reporting. A document is in scope when its main news is.
+Out of scope: sport, entertainment, celebrity, lifestyle, culture and the arts, travel, food, human-interest features without public consequence, routine local news, and opinion: columns, editorials, commentary and analysis pieces whose purpose is argument rather than reporting. Also out: routine market reports, a company's earnings, share moves, deals or investments without wider public consequence, product launches and reviews, wellness, and weather forecasts short of a disaster. A document is in scope when its main news is.
 </scope>
 
 <entities>
@@ -141,7 +141,7 @@ The shape, in brief. Leave out every field that would be null, false or empty (r
 
 export const FILE_RULES = `Filing rules:
 1. Attach an occurrence to a ledger event only when it is the same happening: the same act, by the same parties, in the same place and time window, reported again. A later development, such as the next day's strike or a reaction days later, is a new event in the same story.
-2. A new event goes in the story the ledger already follows for it; open a new story only when none fits. Several occurrences of this document can open one new story together when they are one unfolding situation: the first takes new_story, the others new_story with "with" set to the first. Unrelated items, as in a roundup, each open their own.
+2. A new event goes in the story the ledger already follows for it; open a new story only when none fits. Several occurrences of this document can open one new story together when they are one unfolding situation: the first takes new_story, the others new_story with "with" set to the first. Unrelated items, as in a roundup, each open their own. A background occurrence never opens a story of its own: it goes in the story the ledger follows for it, or with the news it explains.
 3. For each claim on an event you attach to: same_as when one of the event's claims states the same proposition at the same time, however it is worded; otherwise new, with any of the event's claims it contradicts, competes with or refines as rivals. Claims on new events need no decision unless they rival a ledger claim.
 4. For each entity the roster lacked that has matches shown: existing when a ledger match is the same thing; otherwise new, with the Wikidata ID of the match that is the same thing, or null when none is. An entity with nothing found needs no decision: it is new. The matches were searched by the entity's name and by the document's wording, so search again only with a spelling or name not yet tried.
 5. For each relation you read: existing when the ledger already records that tie; otherwise new.
