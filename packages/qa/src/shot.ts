@@ -448,10 +448,20 @@ const capture = async (page: Page, shot: Shot, file: string): Promise<void> => {
     await element.screenshot({ path: file as `${string}.png` });
     return;
   }
-  await page.screenshot({
-    path: file as `${string}.png`,
-    fullPage: shot.full ?? false,
-  });
+  if (shot.full) {
+    // Puppeteer's own full-page capture stretches the page without letting it lay out again, which
+    // draws the maps and the network shrunk into a corner. The window grows to the page instead,
+    // as a reader's would, and the page settles before the shot.
+    const viewport = page.viewport();
+    const height = await page.evaluate(
+      () => document.documentElement.scrollHeight
+    );
+    if (viewport && height > viewport.height) {
+      await page.setViewport({ ...viewport, height });
+      await sleep(SETTLE_MS);
+    }
+  }
+  await page.screenshot({ path: file as `${string}.png` });
 };
 
 // Headless Chrome reports no hover-capable pointer and no flag changes that, so rules a page keeps

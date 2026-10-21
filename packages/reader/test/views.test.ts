@@ -211,7 +211,7 @@ describe("a correction after publishing", () => {
                     status: "corrected" as const,
                     reason:
                       "The toll is the ministry's figure, not established",
-                    before: "An earlier wording.",
+                    before: "An earlier [wording](ent_wording).",
                     at: AT,
                   },
                 },
@@ -232,6 +232,10 @@ describe("a correction after publishing", () => {
     expect(view?.checks.revised.map((r) => r.before)).not.toContain(
       "An earlier wording."
     );
+    expect(view?.standfirst[0]?.check).toMatchObject({
+      status: "corrected",
+      before: "An earlier wording.",
+    });
     const line = corrected
       .home()
       .feed.flatMap((g) => g.items)

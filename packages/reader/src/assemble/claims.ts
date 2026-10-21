@@ -7,7 +7,7 @@ import type {
 } from "../records";
 import { combineStandings, standingOf } from "../standing";
 import type { Standing } from "../standing";
-import { parseSegments, refTypeOf } from "../text";
+import { parseSegments, plainText, refTypeOf } from "../text";
 import type {
   ClaimGist,
   ClaimView,
@@ -183,7 +183,11 @@ export const sentenceView = (
     standing: combineStandings(cited.map((id) => claimStanding(ix, id))),
     claimIds: cited,
     sources: sourcesOfClaims(ix, cited),
-    check: sentence.check,
+    // The earlier wording reads as plain text: its names linked to what they named then.
+    check:
+      sentence.check.status === "confirmed"
+        ? sentence.check
+        : { ...sentence.check, before: plainText(sentence.check.before) },
   };
 };
 
