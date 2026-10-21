@@ -192,6 +192,22 @@ describe("runSession", () => {
     expect(turns[0]?.errors.join(" ")).toContain("reason");
   });
 
+  it("reports what is wrong inside an array sent as a JSON string", async () => {
+    const { turns } = await run([
+      call("submit_scope", { inScope: true, reason: "x" }),
+      // Parses (the stray brace is dropped), but holds a number where a claim belongs.
+      call("submit_read", { claims: '["a", 2]}' }),
+      call("submit_read", { claims: '["a", "b"] crux ]' }),
+      call("submit_read", { claims: '["a", "b"]}' }),
+    ]);
+    expect(turns[1]?.errors.join(" ")).toContain("claims[1]");
+    expect(turns[1]?.errors.join(" ")).not.toContain("received string");
+    expect(turns[2]?.errors.join(" ")).toContain(
+      "claims was sent as a string of JSON that does not parse"
+    );
+    expect(turns[3]?.outcome).toBe("accepted");
+  });
+
   it("stops early when a phase says so", async () => {
     const { state } = await run([
       call("submit_scope", { inScope: false, reason: "sport" }),
