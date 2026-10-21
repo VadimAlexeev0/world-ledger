@@ -1,4 +1,5 @@
 import type { WikidataHit } from "@world-ledger/agent/reader/ports";
+import type { EditOutcome, StoryEdit } from "@world-ledger/store/editing/types";
 import type {
   FileOptions,
   FileOutcome,
@@ -33,10 +34,20 @@ export interface SchedulingState {
 export interface LedgerRpc extends Rpc.DurableObjectBranded {
   file: (filing: Filing, options?: FileOptions) => Promise<FileOutcome>;
   scheduling: () => Promise<SchedulingState>;
+  // A story editor's judgements, merges and edition; release frees the story when an editor ends
+  // without writing.
+  edit: (edit: StoryEdit) => Promise<EditOutcome>;
+  release: (storyId: string, revision: number) => Promise<void>;
 }
 
 export interface ReadDocumentParams {
   documentId: string;
+}
+
+/** One story editor session per story revision (ARCHITECTURE.md §6). */
+export interface EditStoryParams {
+  storyId: string;
+  revision: number;
 }
 
 /** Wikidata for every reader: one request at a time across the pipeline, each name asked once a month. */

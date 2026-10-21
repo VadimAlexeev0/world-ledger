@@ -1,0 +1,192 @@
+import { FIT, wordCount } from "../fit";
+import { proseSlots } from "./check-write";
+import type { WriteResult } from "./check-write";
+import type { Prose, ReviewSubmission, WriteSubmission } from "./editor";
+import type { EditionCheck, EditionSentence } from "./story";
+
+// The self-check's fixes, applied to the draft by sentence number: a sentence is rewritten, split
+// or dropped, and each new sentence records the reason and the wording it replaced, which readers
+// can see (DESIGN.md §3). The revised draft then passes every check the write phase did.
+
+export type Revision = EditionCheck | null;
+
+export type ReviseVerdict =
+  | { ok: true; draft: WriteSubmission; revisions: Revision[]; changed: number }
+  | { ok: false; errors: string[] };
+
+type Fix = NonNullable<ReviewSubmission["fixes"]>[number];
+
+const plain = (text: string) => text.trim();
+
+const rebuild = (
+  list: readonly Prose[],
+  fixesAt: Map<number, Fix>,
+  revisions: Revision[]
+): Prose[] =>
+  list.flatMap((prose, at) => {
+    const fix = fixesAt.get(at);
+    if (!fix) {
+      revisions.push(null);
+      return [prose];
+    }
+    // A fix that keeps the wording (a citation corrected) changes nothing a reader would see as a
+    // revision: the sentence stays as it was shown.
+    const reworded =
+      fix.sentences.length !== 1 ||
+      plain(fix.sentences[0]?.text ?? "") !== plain(prose.text);
+    revisions.push(
+      ...fix.sentences.map((): Revision =>
+        reworded
+          ? {
+              status: "revised",
+              reason: plain(fix.reason),
+              before: plain(prose.text),
+            }
+          : null
+      )
+    );
+    return fix.sentences;
+  });
+
+/** The self-check's fixes by the list and index of the prose they change, or why they can't apply. */
+const fixesByPlace = (
+  draft: WriteSubmission,
+  review: ReviewSubmission
+): { errors: string[]; byPlace: Map<string, Map<number, Fix>> } => {
+  const errors: string[] = [];
+  const slots = new Map(proseSlots(draft).map((s) => [s.p, s]));
+  const byPlace = new Map<string, Map<number, Fix>>();
+  for (const fix of review.fixes ?? []) {
+    const slot = slots.get(fix.sentence);
+    if (!slot) {
+      errors.push(`${fix.sentence} is not a sentence number shown to you`);
+      continue;
+    }
+    const words = wordCount(fix.reason);
+    if (words > FIT.revisionReason.words) {
+      errors.push(
+        `${fix.sentence}: the reason runs to ${words} words; at most ${FIT.revisionReason.words}, since readers see it`
+      );
+    }
+    const place = `${slot.list} ${slot.index}`;
+    const fixes = byPlace.get(place) ?? new Map<number, Fix>();
+    fixes.set(slot.at, fix);
+    byPlace.set(place, fixes);
+  }
+  return { errors, byPlace };
+};
+
+/** The draft with the self-check's fixes applied, and each sentence's revision in reading order. */
+export const reviseDraft = (
+  draft: WriteSubmission,
+  review: ReviewSubmission
+): ReviseVerdict => {
+  const { errors, byPlace } = fixesByPlace(draft, review);
+  if (errors.length > 0) {
+    return { ok: false, errors };
+  }
+  const revisions: Revision[] = [];
+  const fixesFor = (list: string, index: number) =>
+    byPlace.get(`${list} ${index}`) ?? new Map<number, Fix>();
+  const standfirst = rebuild(
+    draft.standfirst,
+    fixesFor("standfirst", 0),
+    revisions
+  );
+  const blocks = draft.blocks.map((block, index) =>
+    block.kind === "facts" || block.kind === "analysis"
+      ? {
+          ...block,
+          sentences: rebuild(
+            block.sentences,
+            fixesFor("block", index),
+            revisions
+          ),
+        }
+      : block
+  );
+  const summaries = (draft.topic_summaries ?? []).map((s, index) => ({
+    ...s,
+    sentences: rebuild(s.sentences, fixesFor("summary", index), revisions),
+  }));
+  const emptied = [
+    standfirst.length === 0 ? "the standfirst" : null,
+    ...blocks.map((b, i) =>
+      (b.kind === "facts" || b.kind === "analysis") && b.sentences.length === 0
+        ? `blocks[${i}]`
+        : null
+    ),
+  ].filter(Boolean);
+  if (emptied.length > 0) {
+    return {
+      ok: false,
+      errors: [
+        `the fixes leave ${emptied.join(" and ")} with no sentence; rewrite a sentence instead of dropping it`,
+      ],
+    };
+  }
+  const headlines = new Map(
+    (draft.headlines ?? []).map((h) => [h.event, h.headline])
+  );
+  for (const h of review.headlines ?? []) {
+    headlines.set(h.event, h.headline);
+  }
+  const changed =
+    (review.fixes?.length ?? 0) +
+    (review.title && plain(review.title) !== plain(draft.title) ? 1 : 0) +
+    (review.headlines?.length ?? 0);
+  return {
+    ok: true,
+    changed,
+    revisions,
+    draft: {
+      ...draft,
+      title: review.title ? plain(review.title) : draft.title,
+      standfirst,
+      blocks,
+      headlines: [...headlines].map(([event, headline]) => ({
+        event,
+        headline,
+      })),
+      ...(draft.topic_summaries ? { topic_summaries: summaries } : {}),
+    },
+  };
+};
+
+const marked = (
+  sentences: EditionSentence[],
+  revisions: Revision[],
+  from: number
+): EditionSentence[] =>
+  sentences.map((s, i) => {
+    const check = revisions[from + i];
+    return check ? { ...s, check } : s;
+  });
+
+/** The checked result with each revised sentence's check set, in the order reviseDraft gave them. */
+export const withRevisions = (
+  result: WriteResult,
+  revisions: Revision[]
+): WriteResult => {
+  let at = 0;
+  const take = (sentences: EditionSentence[]) => {
+    const out = marked(sentences, revisions, at);
+    at += sentences.length;
+    return out;
+  };
+  const standfirst = take(result.edition.standfirst);
+  const blocks = result.edition.blocks.map((b) =>
+    b.kind === "facts" || b.kind === "analysis"
+      ? { ...b, sentences: take(b.sentences) }
+      : b
+  );
+  const topicSummaries = result.topicSummaries.map((s) => ({
+    ...s,
+    summary: take(s.summary),
+  }));
+  return {
+    ...result,
+    edition: { ...result.edition, standfirst, blocks },
+    topicSummaries,
+  };
+};

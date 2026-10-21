@@ -7,6 +7,7 @@ import * as Redacted from "effect/Redacted";
 import "varlock/auto-load";
 
 import type {
+  EditStoryParams,
   FeedHubRpc,
   LedgerRpc,
   ReadDocumentParams,
@@ -94,6 +95,10 @@ export const pipeline = Cloudflare.Worker(
         // One reader session per captured document, keyed by document ID.
         READ_DOCUMENT: Cloudflare.Workflow<ReadDocumentParams>("ReadDocument", {
           className: "ReadDocument",
+        }),
+        // One story editor session per story revision, started by the Ledger writer.
+        EDIT_STORY: Cloudflare.Workflow<EditStoryParams>("EditStory", {
+          className: "EditStory",
         }),
         EMAIL: Cloudflare.Email.SendEmail("digest-email", {
           allowedSenderAddresses: [DIGEST_SENDER],
