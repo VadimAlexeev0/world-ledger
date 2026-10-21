@@ -1,13 +1,13 @@
 import { MoonIcon, SunIcon } from "lucide-react";
-import { useTheme } from "next-themes";
+
+import { useDark } from "@/lib/use-dark";
 
 const ThemeToggle = () => {
-  const { resolvedTheme, setTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
+  const [dark, setDark] = useDark();
   return (
     <button
       type="button"
-      onClick={() => setTheme(dark ? "light" : "dark")}
+      onClick={() => setDark(!dark)}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       className="text-muted-foreground hover:border-border hover:text-foreground flex size-8 items-center justify-center border border-transparent"
     >

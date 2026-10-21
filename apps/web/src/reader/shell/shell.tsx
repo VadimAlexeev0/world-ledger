@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { ChevronLeftIcon, MoonIcon, SearchIcon, SunIcon } from "lucide-react";
-import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+
+import { useDark } from "@/lib/use-dark";
 
 import { useIsOwner } from "../data/console";
 import { PeekContent } from "../peek/content";
@@ -36,12 +37,11 @@ export const BackLink = ({ className }: { className?: string }) => {
 
 /** Light or dark, as the reader chooses; both are designed (DESIGN.md §2.1). */
 const ThemeToggle = () => {
-  const { resolvedTheme, setTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
+  const [dark, setDark] = useDark();
   return (
     <button
       type="button"
-      onClick={() => setTheme(dark ? "light" : "dark")}
+      onClick={() => setDark(!dark)}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       className="rd-press rd-focus text-rd-ink-2 hover:bg-rd-tile hover:text-rd-ink flex size-8 shrink-0 items-center justify-center rounded-full transition-colors"
     >
