@@ -16,7 +16,9 @@ import { topicViewSchema } from "@world-ledger/reader/views/topic";
 import { whyViewSchema } from "@world-ledger/reader/views/why";
 import { z } from "zod";
 
+import type { Context } from "../context";
 import { isOwner, protectedProcedure } from "../index";
+import { cachedView } from "../views/cache";
 import {
   loadBusiestEntity,
   loadEntityView,
@@ -53,40 +55,57 @@ const found = <T>(view: T | null, what: string): T => {
   return view;
 };
 
+// Every reader shares a view drawn at the ledger's current change (views/cache.ts). The owner's
+// story and entity pages differ (a hidden page still opens for them), so they are drawn afresh.
+const shared = <T>(
+  context: Pick<Context, "db">,
+  key: string,
+  draw: () => Promise<T>
+): Promise<T> => cachedView(context.db, key, draw);
+
 export const readerRouter = {
   home: protectedProcedure
     .output(homeViewSchema)
-    .handler(({ context }) => loadHomeView(context.db)),
+    .handler(({ context }) =>
+      shared(context, "home", () => loadHomeView(context.db))
+    ),
 
   story: protectedProcedure
     .input(byId)
     .output(storyViewSchema)
-    .handler(async ({ context, input }) =>
-      found(
-        await loadStoryView(context.db, input.id, {
-          owner: isOwner(context.session),
-        }),
+    .handler(async ({ context, input }) => {
+      const owner = isOwner(context.session);
+      const draw = () => loadStoryView(context.db, input.id, { owner });
+      return found(
+        owner ? await draw() : await shared(context, `story:${input.id}`, draw),
         "story"
-      )
-    ),
+      );
+    }),
 
   entity: protectedProcedure
     .input(byId)
     .output(entityViewSchema)
-    .handler(async ({ context, input }) =>
-      found(
-        await loadEntityView(context.db, input.id, {
-          owner: isOwner(context.session),
-        }),
+    .handler(async ({ context, input }) => {
+      const owner = isOwner(context.session);
+      const draw = () => loadEntityView(context.db, input.id, { owner });
+      return found(
+        owner
+          ? await draw()
+          : await shared(context, `entity:${input.id}`, draw),
         "entity"
-      )
-    ),
+      );
+    }),
 
   topic: protectedProcedure
     .input(byId)
     .output(topicViewSchema)
     .handler(async ({ context, input }) =>
-      found(await loadTopicView(context.db, input.id), "topic")
+      found(
+        await shared(context, `topic:${input.id}`, () =>
+          loadTopicView(context.db, input.id)
+        ),
+        "topic"
+      )
     ),
 
   graph: protectedProcedure
@@ -98,31 +117,52 @@ export const readerRouter = {
       })
     )
     .output(graphViewSchema)
-    .handler(async ({ context, input }) => {
-      const center = input.center ?? (await loadBusiestEntity(context.db));
-      return found(
-        center ? await loadGraphView(context.db, center, input.depth) : null,
+    .handler(async ({ context, input }) =>
+      found(
+        await shared(
+          context,
+          `graph:${input.center ?? ""}:${input.depth}`,
+          async () => {
+            const center =
+              input.center ?? (await loadBusiestEntity(context.db));
+            return center
+              ? loadGraphView(context.db, center, input.depth)
+              : null;
+          }
+        ),
         "entity"
-      );
-    }),
+      )
+    ),
 
   // Why a claim has its label: the rule, the editor's judged dimensions and its words.
   why: protectedProcedure
     .input(byId)
     .output(whyViewSchema)
     .handler(async ({ context, input }) =>
-      found(await loadWhy(context.db, input.id), "claim")
+      found(
+        await shared(context, `why:${input.id}`, () =>
+          loadWhy(context.db, input.id)
+        ),
+        "claim"
+      )
     ),
 
   method: protectedProcedure
     .output(methodViewSchema)
-    .handler(({ context }) => loadMethodView(context.db)),
+    .handler(({ context }) =>
+      shared(context, "method", () => loadMethodView(context.db))
+    ),
 
   peek: protectedProcedure
     .input(peekTargetSchema)
     .output(peekSchema)
     .handler(async ({ context, input }) =>
-      found(await loadPeek(context.db, input), input.type)
+      found(
+        await shared(context, `peek:${JSON.stringify(input)}`, () =>
+          loadPeek(context.db, input)
+        ),
+        input.type
+      )
     ),
 
   // Older moments than a page first showed, a page at a time.
@@ -130,7 +170,9 @@ export const readerRouter = {
     .input(feedScope.extend({ before: feedCursorSchema }))
     .output(feedPageSchema)
     .handler(({ context, input }) =>
-      loadFeedPage(context.db, input.before, FEED_PAGE, input)
+      shared(context, `feed:${JSON.stringify(input)}`, () =>
+        loadFeedPage(context.db, input.before, FEED_PAGE, input)
+      )
     ),
 
   // How many updates have landed in a page's part of the ledger since it was drawn.
@@ -151,6 +193,15 @@ export const readerRouter = {
     )
     .output(searchViewSchema)
     .handler(({ context, input }) =>
-      loadSearchView(context.db, input.q, input.full ? PAGE_HITS : PALETTE_HITS)
+      shared(
+        context,
+        `search:${input.full ? "page" : "palette"}:${input.q}`,
+        () =>
+          loadSearchView(
+            context.db,
+            input.q,
+            input.full ? PAGE_HITS : PALETTE_HITS
+          )
+      )
     ),
 };
