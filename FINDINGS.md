@@ -374,3 +374,16 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - A Durable Object's clock stands still during synchronous work, so the migrations timed at 0 ms: time only what crosses I/O.
   - The binding is checked locally too: filing the benchmark fixtures through it leaves the same rows in every table as through D1 (`apps/pipeline/test/scratch-d1.test.ts`).
   - At this size every column can have its own full copy. Narrowing the snapshot (PLAYGROUND-PLAN.md §3.2) waits until seeding passes about 30 s.
+
+- **The first playground run (21 Oct, `pg_0mvimyp2ma615d41731`).** Anadolu's report that Türkiye sent the Makkah defence pact to parliament (3,115 characters, unread on production), two columns, each the whole chain on its own scratch ledger: as shipped, and the reader on Claude Haiku 5.5 at medium effort.
+
+  |  | Shipped (reader on Muse) | Reader on Haiku 5.5 |
+  | --- | --- | --- |
+  | Reader | 7 turns, $0.0168 | 4 turns, $0.0140 |
+  | Story editor (Haiku writes in both) | 8 turns, $0.0369 | 7 turns, $0.0325 |
+  | Entity editors | 5 sessions, $0.0296 | 5 sessions, $0.0307 |
+  | Column | 32 turns, $0.083, about 12 minutes | 32 turns, $0.077, about 12 minutes |
+  - Both readers joined the document to the existing Makkah pact story, and its editor wrote edition 4 in each column.
+  - The readers differed on entities. Haiku kept the speaker's name as the document spells it, "Numan Kurtulmuş"; Muse dropped the diacritic. Haiku's filing gave the "Mecca Agreement on Joint Defense" a profile of its own.
+  - Production's ledger was untouched: the same claim count, the document still unread, and neither speaker entity in it.
+  - One run is a sample of one. It shows the playground works end to end, not which reader is better.
