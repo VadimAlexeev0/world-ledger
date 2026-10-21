@@ -33,6 +33,13 @@ export const stages: Record<string, Stage> = {
     api: "http://localhost:3000",
     database: LOCAL_DATABASE,
   },
+  // Production. The owner granted access to its data for development on 20 Oct 2026; live
+  // processing stays off until the owner turns it on, and nothing here can turn it on.
+  prod: {
+    web: "https://worldledger.co.uk",
+    api: "https://api.worldledger.co.uk",
+    database: "world-ledger-db-prod-ub2a6au2f2ckm4y4",
+  },
   // Frozen until cut-over: nothing, not even a sign-in, may write to it.
   canary: {
     web: "https://canary.worldledger.co.uk",

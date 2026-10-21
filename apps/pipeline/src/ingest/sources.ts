@@ -1143,7 +1143,11 @@ export const sourceTrims: Record<string, SourceTrim> = {
   // Its feed names some articles without their slug, a link that redirects to itself.
   thehindu: { skipPath: /\/\/article\d+\.ece$/u },
   // The world desk relays other outlets' news; Russian positions sit on the politics and defense desks.
-  tass: { skipPath: /^\/(?:world|society|sport|culture)\//u },
+  // "IN BRIEF" pieces gather statements it carries in full as flashes.
+  tass: {
+    skipPath: /^\/(?:world|society|sport|culture)\//u,
+    skipTitle: /^IN BRIEF:/u,
+  },
   // Front and Taiwan pages are its own reporting; world and business pages relay agencies.
   taipeitimes: {
     skipPath: /^\/News\/(?:world|biz|feat|lang|sport|editorials|life)\//u,
@@ -1151,7 +1155,7 @@ export const sourceTrims: Record<string, SourceTrim> = {
   // One-line flashes that a full story follows, and digests of stories already carried.
   yonhap: {
     skipTitle:
-      /^(?:\(URGENT\)|Yonhap News Summary|Today in Korean history|Summary of |Key developments on )/u,
+      /^(?:\(URGENT\)|Yonhap News Summary|Today in Korean history|Summary of |Key developments on |Top headlines in major )/u,
     dropLines: /^\(END\)$/u,
   },
   // Two in three of its stories are AP's, credited in the body under its own byline.
@@ -1193,8 +1197,10 @@ export const sourceTrims: Record<string, SourceTrim> = {
   },
   // Its sitemap tags the translation desks' copies (German, French, Portuguese, Latin American
   // Spanish) as English; commentary and Breakingviews are opinion.
+  // Morning Bid is a markets column.
   reuters: {
     skipPath: /^\/(?:de|fr|pt|latam|commentary|breakingviews)\//u,
+    skipTitle: /^Morning Bid:/u,
     dropLines:
       /^(?:Our Standards: The Thomson Reuters Trust Principles.*|Jumpstart your morning.*|The Reuters Power Up newsletter.*|Summary|Companies|\[\d+\/\d+\].*)$/u,
   },

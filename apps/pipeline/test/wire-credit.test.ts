@@ -67,6 +67,29 @@ describe("desk trims", () => {
     ).toBe(true);
   });
 
+  it("drops digests of stories carried in full, and a markets column", () => {
+    expect(
+      sourceTrims.tass?.skipTitle?.test(
+        "IN BRIEF: Kremlin Spokesman’s key statements on Ukraine, China, Armenia"
+      )
+    ).toBe(true);
+    expect(
+      sourceTrims.yonhap?.skipTitle?.test(
+        "Top headlines in major S. Korean newspapers"
+      )
+    ).toBe(true);
+    expect(
+      sourceTrims.reuters?.skipTitle?.test(
+        "Morning Bid: Tesla may get rocket boosters for real this time"
+      )
+    ).toBe(true);
+    expect(
+      sourceTrims.tass?.skipTitle?.test(
+        "Putin to meet Chinese Premier Li Qiang"
+      )
+    ).toBe(false);
+  });
+
   it("drops Anadolu's morning briefing, which restates its full stories", () => {
     const trim = sourceTrims.anadolu;
     expect(trim?.skipTitle?.test("Morning Briefing: Oct. 21, 2026")).toBe(true);
