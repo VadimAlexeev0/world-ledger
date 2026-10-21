@@ -639,6 +639,7 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
 
 12. The owner tops up OpenRouter (about $8.80 was left on 20 Oct) and sets the daily cap.
 13. Redeploy production with everything merged, and run the QA plans against it.
+    - **21 Oct, 10:53:** redeployed (code only: the three Workers); the live switch is still unset. With an empty ledger the QA covers the shell: home's empty state and the method page, light, dark and phone, zero axe violations, as the QA account `prod` (`packages/qa`, now a known stage). The story plans need stories, so they run on production after the switch (step 15), and on dry-run ledgers locally before it (`plans/dry-1.json`, `plans/dry-2.json`).
 14. The owner reviews the dry run and production's QA, and approves.
 15. Switch on from the console. Read the first 50 documents call by call; the auditor samples after the first day.
 16. Decide the frozen canary stage: tear it down, or keep it as staging.
