@@ -8,7 +8,12 @@
     "outDir": "dist",
     "types": []
   },
-  "include": ["src/**/*.ts"],
+  "include": [
+    "src/**/*.ts",
+    "fixtures/**/*.ts",
+    "fixtures/*.json",
+    "test/**/*.ts"
+  ],
   "references": [
     {
       "path": "../ledger"

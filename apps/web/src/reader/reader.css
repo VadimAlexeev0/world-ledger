@@ -1,37 +1,7 @@
-/* Tokens are specified, with their reasons and contrast checks, in DESIGN.md §2. */
-/* The reader's design language: white space, one typeface, flat tiles, and colour only where it
-   means something. Verification colour marks the exceptions (disputed, not yet corroborated,
-   doubtful); what is established reads as plain ink. Scoped to .reader so the classic pages keep
-   their look until the reader replaces them. */
+/* The reader's component styles. Its tokens (colours, type, shape, layout) are generated from
+   packages/ui/src/tokens into tokens.css, imported before this file; DESIGN.md §2 gives the
+   reasons and the contrast checks. Scoped to .reader. */
 .reader {
-  --rd-bg: #ffffff;
-  --rd-tile: #f5f5f7;
-  --rd-tile-hover: #f0f0f3;
-  --rd-inset: #e8e8ed;
-  --rd-ink: #1d1d1f;
-  --rd-ink-2: #5c5c61;
-  --rd-ink-3: #6c6c71;
-  --rd-hair: rgb(0 0 0 / 8%);
-  --rd-hair-2: rgb(0 0 0 / 14%);
-  --rd-accent: #0066cc;
-  --rd-accent-soft: rgb(0 113 227 / 10%);
-  --rd-glass: rgb(255 255 255 / 78%);
-  --st-established: #1d1d1f;
-  --st-disputed: #f56300;
-  --st-disputed-text: #b64400;
-  --st-uncorroborated: #8e8e93;
-  --st-doubtful: #e30000;
-  --st-doubtful-text: #d70015;
-  --rd-land: #e3e3e8;
-  --rd-land-marked: #d2d6e0;
-  --rd-border: #ffffff;
-  --series-a: #2a78d6;
-  --series-b: #1baf7a;
-  --series-c: var(--rd-ink-3);
-  --rd-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 7%), 0 2px 6px rgb(0 0 0 / 5%),
-    0 16px 40px rgb(0 0 0 / 12%);
-  --rd-ease: cubic-bezier(0.23, 1, 0.32, 1);
   background: var(--rd-bg);
   color: var(--rd-ink);
   font-family:
@@ -46,119 +16,68 @@
   -webkit-font-smoothing: antialiased;
 }
 
-.dark .reader {
-  --rd-bg: #000000;
-  --rd-tile: #161618;
-  --rd-tile-hover: #1c1c1f;
-  --rd-inset: #232326;
-  --rd-ink: #f5f5f7;
-  --rd-ink-2: #a1a1a6;
-  --rd-ink-3: #86868b;
-  --rd-hair: rgb(255 255 255 / 10%);
-  --rd-hair-2: rgb(255 255 255 / 18%);
-  --rd-accent: #2997ff;
-  --rd-accent-soft: rgb(41 151 255 / 16%);
-  --rd-glass: rgb(0 0 0 / 72%);
-  --st-established: #f5f5f7;
-  --st-disputed: #ff9f0a;
-  --st-disputed-text: #ffb340;
-  --st-uncorroborated: #98989d;
-  --st-doubtful: #ff453a;
-  --st-doubtful-text: #ff453a;
-  --rd-land: #2a2a2e;
-  --rd-land-marked: #3a3f4b;
-  --rd-border: #161618;
-  --series-a: #3987e5;
-  --series-b: #199e70;
-  --series-c: var(--rd-ink-3);
-  --rd-shadow:
-    0 0 0 0.5px rgb(255 255 255 / 12%), 0 2px 6px rgb(0 0 0 / 40%),
-    0 16px 40px rgb(0 0 0 / 60%);
+/* The page column: content up to 70rem, with the gutter of the screen size. */
+.rd-page {
+  margin-inline: auto;
+  max-width: calc(var(--rd-content-max) + 2 * var(--rd-page-gutter));
+  padding-inline: var(--rd-page-gutter);
 }
 
-@theme inline {
-  --color-rd-bg: var(--rd-bg);
-  --color-rd-tile: var(--rd-tile);
-  --color-rd-tile-hover: var(--rd-tile-hover);
-  --color-rd-inset: var(--rd-inset);
-  --color-rd-ink: var(--rd-ink);
-  --color-rd-ink-2: var(--rd-ink-2);
-  --color-rd-ink-3: var(--rd-ink-3);
-  --color-rd-hair: var(--rd-hair);
-  --color-rd-hair-2: var(--rd-hair-2);
-  --color-rd-accent: var(--rd-accent);
-  --color-rd-accent-soft: var(--rd-accent-soft);
-  --color-st-established: var(--st-established);
-  --color-st-disputed: var(--st-disputed);
-  --color-st-disputed-text: var(--st-disputed-text);
-  --color-st-uncorroborated: var(--st-uncorroborated);
-  --color-st-doubtful: var(--st-doubtful);
-  --color-st-doubtful-text: var(--st-doubtful-text);
+/* The glance grid: square cells on a phone's two columns, fixed rows from tablet up, so every
+   tile size lands whole and nothing shifts when content arrives (DESIGN.md §5.1, §8). */
+.rd-glance-frame {
+  container-type: inline-size;
+}
+.rd-glance {
+  display: grid;
+  gap: var(--rd-tile-gap);
+  grid-auto-rows: calc((100cqw - var(--rd-tile-gap)) / 2);
+}
+@media (width >= 45rem) {
+  .rd-glance {
+    grid-auto-rows: var(--rd-tile-row-tablet);
+  }
+}
+@media (width >= 70rem) {
+  .rd-glance {
+    grid-auto-rows: var(--rd-tile-row);
+  }
 }
 
-/* Type scale. Display sizes tighten as they grow, as optical sizing expects. */
-@utility rd-display {
-  font-size: 3.25rem;
-  line-height: 1.06;
-  font-weight: 700;
-  letter-spacing: -0.034em;
+/* A reading part: its label above on a phone, in a sticky column beside it from tablet up. */
+.rd-part {
+  display: grid;
+  gap: 1.25rem;
+  border-top: 1px solid var(--rd-hair);
+  padding-block: 2.5rem;
 }
-@utility rd-title-1 {
-  font-size: 2.25rem;
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+@media (width >= 45rem) {
+  .rd-part {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr);
+    gap: 3rem;
+    padding-block: 3.5rem;
+  }
+  .rd-part-label {
+    position: sticky;
+    top: 5rem;
+    align-self: start;
+  }
 }
-@utility rd-title-2 {
-  font-size: 1.5rem;
-  line-height: 1.22;
-  font-weight: 650;
-  letter-spacing: -0.022em;
+.rd-part-body {
+  min-width: 0;
+  max-width: var(--rd-text-column);
 }
-@utility rd-title-3 {
-  font-size: 1.25rem;
-  line-height: 1.3;
-  font-weight: 600;
-  letter-spacing: -0.016em;
+
+/* A row in a sheet or list: what it is on the left, what it says on the right; stacked on a phone. */
+.rd-row {
+  display: grid;
+  gap: 0.5rem 2rem;
+  padding-block: 1.25rem;
 }
-@utility rd-headline {
-  font-size: 1.0625rem;
-  line-height: 1.35;
-  font-weight: 600;
-  letter-spacing: -0.012em;
-}
-@utility rd-lede {
-  font-size: 1.3125rem;
-  line-height: 1.48;
-  font-weight: 400;
-  letter-spacing: -0.014em;
-}
-@utility rd-body {
-  font-size: 1.0625rem;
-  line-height: 1.6;
-  letter-spacing: -0.008em;
-}
-@utility rd-callout {
-  font-size: 0.9375rem;
-  line-height: 1.47;
-  letter-spacing: -0.006em;
-}
-@utility rd-footnote {
-  font-size: 0.8125rem;
-  line-height: 1.38;
-  letter-spacing: -0.003em;
-}
-@utility rd-label {
-  font-size: 0.8125rem;
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.003em;
-}
-@utility rd-figure {
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
+@media (width >= 45rem) {
+  .rd-row[data-lead] {
+    grid-template-columns: var(--rd-row-lead, 9rem) minmax(0, 1fr);
+  }
 }
 
 .rd-num {
@@ -196,6 +115,26 @@
 .rd-sentence:has(.rd-mark:focus-visible) {
   background-color: var(--rd-hair);
 }
+/* On touch, a tapped sentence shows its mark (DESIGN.md §9). */
+.rd-sentence[data-tapped] .rd-mark {
+  opacity: 1;
+}
+/* A finger needs a bigger target than the glyph: the mark takes 44px across and its line's height,
+   so it never covers a name on the line above or below. */
+@media (pointer: coarse) {
+  .rd-mark {
+    position: relative;
+  }
+  .rd-mark::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 1.6em;
+    translate: -50% -50%;
+  }
+}
 
 .rd-press {
   transition:
@@ -209,7 +148,7 @@
 /* Tiles: flat, softly rounded, a touch darker on hover. */
 .rd-tile {
   background: var(--rd-tile);
-  border-radius: 22px;
+  border-radius: var(--rd-radius-tile);
   overflow: hidden;
 }
 .rd-tile-openable,
@@ -299,6 +238,25 @@ a:focus-visible .rd-notch {
 .rd-peek[data-instant] {
   transition-duration: 0ms;
 }
+/* A peek taller than the room it has fades out at the foot rather than scrolling. */
+.rd-peek[data-clipped]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 3rem;
+  background: linear-gradient(transparent, var(--rd-bg));
+  pointer-events: none;
+}
+
+/* The search palette: keyboard-opened, so it appears at once, with no animation. */
+.rd-palette {
+  background: var(--rd-bg);
+  box-shadow: var(--rd-shadow);
+}
+.rd-palette::backdrop {
+  background: var(--rd-scrim);
+}
 
 /* The sheet a tile opens into. */
 .rd-sheet {
@@ -320,6 +278,15 @@ a:focus-visible .rd-notch {
   }
   .rd-sheet[open]::backdrop {
     opacity: 0;
+  }
+}
+/* On a phone a sheet rests on the foot of the screen, so it rises from there. */
+@media (width < 45rem) {
+  @starting-style {
+    .rd-sheet[open] {
+      opacity: 1;
+      transform: translateY(100%);
+    }
   }
 }
 

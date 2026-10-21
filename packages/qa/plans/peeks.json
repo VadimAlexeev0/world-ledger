@@ -1,42 +1,42 @@
 {
   "shots": [
     {
-      "path": "/next/stories/st_egypt_saudi",
+      "path": "/stories/st_egypt_saudi",
       "name": "pk-sentence-est",
       "hover": "header p > span:nth-child(1) .rd-mark",
       "wait": 900,
       "element": "aside[aria-label=Preview]"
     },
     {
-      "path": "/next/stories/st_egypt_saudi",
+      "path": "/stories/st_egypt_saudi",
       "name": "pk-sentence-rev",
       "hover": "header p > span:nth-child(2) .rd-mark",
       "wait": 900,
       "element": "aside[aria-label=Preview]"
     },
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "pk-sentence-disp",
       "hover": "header p > span:nth-child(2) .rd-mark",
       "wait": 900,
       "element": "aside[aria-label=Preview]"
     },
     {
-      "path": "/next/stories/st_egypt_saudi",
+      "path": "/stories/st_egypt_saudi",
       "name": "pk-entity",
       "hover": "header .rd-ref",
       "wait": 900,
       "element": "aside[aria-label=Preview]"
     },
     {
-      "path": "/next",
+      "path": "/",
       "name": "pk-event",
       "hover": "main section a[href*='#ev_']",
       "wait": 900,
       "element": "aside[aria-label=Preview]"
     },
     {
-      "path": "/next/stories/st_egypt_saudi",
+      "path": "/stories/st_egypt_saudi",
       "name": "pk-claim",
       "scroll": "#events",
       "hover": "#events article ul li a",
@@ -44,14 +44,14 @@
       "element": "aside[aria-label=Preview]"
     },
     {
-      "path": "/next/entities/ent_0mve8zczvee4ec02174",
+      "path": "/entities/ent_0mve8zczvee4ec02174",
       "name": "pk-story",
-      "hover": "main a[href*='/next/stories/']",
+      "hover": "main a[href*='/stories/']",
       "wait": 900,
       "element": "aside[aria-label=Preview]"
     },
     {
-      "path": "/next/stories/st_houthi_strikes",
+      "path": "/stories/st_houthi_strikes",
       "name": "pk-in-page",
       "hover": "header p > span:nth-child(2) .rd-mark",
       "wait": 900

@@ -321,38 +321,42 @@ Everything the reader product must do at launch.
 
 **Status key:**
 
-- **Preview** runs at `/next` on fixtures from canary content.
+- **Live** runs at `/` on views served over oRPC from D1; locally, from a D1 seeded with the fixtures (`pnpm --filter @world-ledger/qa seed`).
+- **Preview** ran at `/next` on fixtures from canary content; every Preview row is now Live.
 - **Design** is specified in DESIGN.md but not yet drawn.
 - **Pipeline** waits on version b data.
 
 | Area | Feature | Status |
 | --- | --- | --- |
-| Home | Lead, cards, more stories, latest feed in moments, coming up | Preview |
+| Home | Lead, cards, more stories, latest feed in moments, coming up | Live |
 | Home | Live-update pill; feed paging from the server | Design |
-| Story | Header, glance grid, statement parts, event by event, analysis, checks, connected stories | Preview |
-| Story | Addressable sheets (`?open=`); event anchors in shared links | Design |
-| Tiles | Figure, series, timeline, what's next, dispute, quote, map, network, coverage, at every allowed size | Preview |
-| Tiles | Arc tile (topic); entity timeline tile | Design |
-| Sheets | Every block kind in full, with rows, tables and glyph key | Preview |
+| Story | Header, glance grid, statement parts, event by event, analysis, checks, connected stories | Live |
+| Story | Addressable sheets (`?open=`); event anchors in shared links | Live |
+| Tiles | Figure, series, timeline, what's next, dispute, quote, map, network, coverage, at every allowed size | Live |
+| Tiles | Arc tile (topic); entity timeline, in the news and track record tiles | Live |
+| Sheets | Every block kind in full, with rows, tables and glyph key | Live |
 | Sheets | Map sheet with pan and zoom (mapcn) | Design |
-| Peeks | Sentence, name, story, event, claim | Preview |
-| Peeks | Relation peek; phone bottom-sheet peeks | Design |
+| Peeks | Sentence, name, story, event, claim | Live |
+| Peeks | Relation peek | Live |
+| Peeks | Phone bottom-sheet peeks: a tap peeks, the sheet or a second tap goes on | Live |
 | Claims | "Why this label": judged dimensions and rationale, one tap from any claim | Design + pipeline |
-| Entity | Profile, relations, in the news, track record, appearances | Preview |
-| Topic | Header, arc, figures, actors, coverage, stories, latest | Design |
-| Graph | Centre, reach 1–3, standing filter, relations as sentences | Preview |
-| Graph | Relation-type filter, time scrubber, relation focus, phone bottom sheet | Design |
-| Search | ⌘K palette | Preview (fixture search) |
-| Search | Results page; server search across stories, entities and claims | Design + pipeline |
+| Entity | Profile, relations, in the news, track record, appearances | Live |
+| Topic | Header, arc, figures, actors, coverage, stories, latest | Live |
+| Graph | Centre, reach 1–3, standing filter, relations as sentences | Live |
+| Graph | Relation-type filter, time scrubber, relation focus | Live |
+| Graph | Phone bottom sheet (the panel sits under the web on phones, not yet draggable) | Design |
+| Search | ⌘K palette | Live (server FTS5) |
+| Search | Results page; server search across stories, entities, events and claims | Live; the Ledger writer fills the `search` table, one row per name and alias, and each record counts once |
 | Method | How verification works, with live examples | Design |
 | Corrections | Correction entries in the feed; corrected sentences show their history in the peek | Design + pipeline |
 | Owner | Hide, delete, audit this; proposal diffs; flagged relation types | Design + pipeline |
 | Owner | Console: sources, cost and models, audit runs, proposals | Design |
-| States | Loading, empty, error, stale and not found, per DESIGN.md §8 | Design |
+| States | Loading, empty, error and not found, per DESIGN.md §8 | Live |
+| States | Stale | Design |
 | Account | Sign-in, invite, verification, settings in the reader's style | Design |
-| Platforms | Phone and tablet layouts on the web | Design. The packer handles 2 columns and is tested; the preview's layouts are desktop-only. |
+| Platforms | Phone and tablet layouts on the web | Live at phone width, checked at 390px, with bottom-sheet peeks, full-height sheets and touch targets on marks; the graph panel's sheet is still Design |
 | Platforms | Native app (Expo, Uniwind) at parity | Design |
-| Data | Views served over oRPC from D1, replacing fixtures | Pipeline |
+| Data | Views served over oRPC from D1, replacing fixtures | Live locally, on the fixtures and on a ledger the real reader filled (seed-1, `plans/seed-1.json`); a story before its first edition reads on its working title, events and claims |
 
 ## 4. What the UI demands of the pipeline
 
@@ -632,7 +636,7 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
 **Phase 5: after launch** (step 12).
 
 18. The rest of the UI scope:
-    - phone bottom sheets;
+    - the graph panel as a draggable sheet on phones (bottom-sheet peeks and full-height sheets are done);
     - the map sheet with pan and zoom;
     - the stale state;
     - account screens in the reader's style.

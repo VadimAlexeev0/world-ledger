@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { fixtureReader } from "../fixtures/reader";
 import type { TileSize } from "../src/contract";
-import { extentOf, holesIn, packTiles } from "../src/tiles";
+import { holesIn, packTiles } from "../src/pack";
+import { extentOf } from "../src/tiles";
 import type { Tile } from "../src/tiles";
 
 const tile = (id: string, ...sizes: TileSize[]): Tile => ({

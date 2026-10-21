@@ -8,10 +8,14 @@
     "./lib/*": "./src/lib/*.ts",
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
-    "./postcss.config": "./postcss.config.mjs"
+    "./postcss.config": "./postcss.config.mjs",
+    "./tokens/*": "./src/tokens/*.ts",
+    "./tokens.css": "./src/tokens/tokens.css"
   },
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "tokens": "tsx scripts/tokens.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
@@ -28,10 +32,13 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
+    "@types/node": "catalog:",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@world-ledger/config": "workspace:*",
     "tailwindcss": "catalog:",
-    "typescript": "^6.0.3"
+    "tsx": "4.20.6",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
   }
 }

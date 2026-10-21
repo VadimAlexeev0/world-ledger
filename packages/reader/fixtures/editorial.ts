@@ -1,4 +1,5 @@
-import type { Editorial, Sentence } from "../src/contract";
+import type { Sentence } from "../src/contract";
+import type { FixtureEditorial } from "./legacy";
 
 // What the story and entity editors would write about the canary records, by hand for now: every
 // sentence cites real claims, and checks show the final review turn's result.
@@ -76,7 +77,7 @@ const s = (
 
 const link = (label: string, id: string) => `[${label}](${id})`;
 
-export const editorial: Editorial = {
+export const editorial: FixtureEditorial = {
   stories: [
     {
       id: "st_egypt_saudi",

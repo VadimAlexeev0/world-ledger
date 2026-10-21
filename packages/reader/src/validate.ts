@@ -106,22 +106,29 @@ export const validateEditorial = (
     }
   }
   const known = new Set<string>(relationTypes);
-  for (const r of editorial.relations) {
+  for (const r of records.relations) {
     need(r.id, r.subjectId);
     need(r.id, r.objectId);
-    for (const c of r.claims) {
-      need(r.id, c.claimId, claimIds);
-    }
-    if (!(known.has(r.type) || r.proposedType)) {
+    if (!(known.has(r.type) || r.proposedReason)) {
       errors.push(
         `${r.id}: type ${r.type} is not listed and carries no proposal`
       );
     }
   }
+  const relationIds = new Set(records.relations.map((r) => r.id));
+  for (const c of records.relationClaims) {
+    need(c.relationId, c.relationId, relationIds);
+    need(c.relationId, c.claimId, claimIds);
+  }
   for (const e of editorial.entities) {
     need(`profile ${e.id}`, e.id);
     for (const [i, s] of e.profile.entries()) {
       sentence(`profile ${e.id}[${i}]`, s);
+    }
+  }
+  for (const t of editorial.topics) {
+    for (const [i, s] of t.summary.entries()) {
+      sentence(`summary ${t.id}[${i}]`, s);
     }
   }
   return errors;

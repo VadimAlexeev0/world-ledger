@@ -47,8 +47,16 @@ export const useTrail = (): Crumb[] =>
     () => EMPTY
   );
 
-/** Records a visit: stepping back to a page on the trail cuts the trail there. */
+const SITE = "World Ledger";
+
+/**
+ * Records a visit: stepping back to a page on the trail cuts the trail there. The page's title
+ * names the tab too.
+ */
 export const useVisit = (href: string, title: string) => {
+  useEffect(() => {
+    document.title = href === "/" ? SITE : `${title} · ${SITE}`;
+  }, [href, title]);
   useEffect(() => {
     const trail = read();
     const at = trail.findIndex((c) => c.href === href);

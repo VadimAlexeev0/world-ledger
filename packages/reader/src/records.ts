@@ -1,37 +1,65 @@
-// The ledger records the reader assembles views from. Today they come from fixtures captured on
-// canary; the API will serve the same shapes from D1.
+import type {
+  ClaimRelationKind,
+  EntityRole,
+  EventLinkType,
+  Impact,
+  QuantityBound,
+  RelationStance,
+  Stance,
+  StoryLinkType,
+  StoryStatus,
+  TimePrecision,
+  TrustLabel,
+  UpdateKind,
+} from "@world-ledger/ledger/vocabulary";
 
-export type TrustLabel =
-  | "confirmed"
-  | "corroborated"
-  | "contested"
-  | "unverified"
-  | "doubtful";
+// The ledger records the reader assembles views from, in the shape of the D1 ledger tables
+// (packages/db/src/schema/ledger.ts). The server loads the records one view needs; the fixtures
+// hold a whole small ledger. Either way the same assembler reads them.
 
-// "day", "week", "month" or "year"; older records may carry others.
-export type TimePrecision = string;
-
-export type Impact = "low" | "medium" | "high" | "critical";
-
-export type Stance = "asserts" | "supports" | "denies" | "contextualizes";
+export type {
+  Impact,
+  Stance,
+  StoryStatus,
+  TimePrecision,
+  TrustLabel,
+  UpdateKind,
+} from "@world-ledger/ledger/vocabulary";
 
 export interface TopicRecord {
   id: string;
+  slug: string;
   name: string;
 }
 
 export interface StoryRecord {
   id: string;
+  // The editor's title once there is an edition; the working title before.
+  title: string;
+  status: StoryStatus;
+  // Weight among top stories, 1 (minor) to 5 (defining): the editor's, or the writer's default.
+  significance: number;
   topicIds: string[];
+  lastMaterialAt: number | null;
+  // Whether the editor has written its first edition: only then does the story have a page.
+  edited: boolean;
+  // The editor's shorter headline per event, from the current edition.
+  eventHeadlines: Record<string, string>;
+}
+
+export interface StoryLinkRecord {
+  fromStoryId: string;
+  toStoryId: string;
+  type: StoryLinkType;
 }
 
 export interface EventRecord {
   id: string;
   storyId: string;
   headline: string;
-  summary: string;
   type: string;
   family: string;
+  placeEntityId: string | null;
   place: string | null;
   country: string | null;
   timeStart: number;
@@ -45,7 +73,7 @@ export interface EventRecord {
 export interface ClaimQuantity {
   value: number;
   upper: number | null;
-  bound: "exact" | "about" | "at_least" | "at_most";
+  bound: QuantityBound;
   measure: string;
 }
 
@@ -73,14 +101,16 @@ export interface AssertionRecord {
   actorLabel: string;
   relayChain: { label: string; entityId: string | null }[];
   stance: Stance;
+  // The source's own words, verbatim, and their English translation when they are not English.
   span: string;
   spanEnglish: string | null;
+  language: string | null;
 }
 
 export interface ClaimRelationRecord {
   claimId: string;
   otherClaimId: string;
-  kind: "contradicts" | "competes" | "refines";
+  kind: ClaimRelationKind;
 }
 
 export interface SourceRecord {
@@ -115,29 +145,51 @@ export interface EntityRecord {
 export interface RoleRecord {
   eventId: string;
   entityId: string;
-  role: string;
+  role: EntityRole;
 }
 
 export interface EventLinkRecord {
   fromEventId: string;
   toEventId: string;
+  type: EventLinkType;
+}
+
+export interface RelationRecord {
+  id: string;
+  subjectId: string;
+  // A listed relation type, or one an editor proposed.
   type: string;
-  rationale: string;
+  objectId: string;
+  // Dates as reports give them: "2015", "2026-10", "2026-10-17".
+  validFrom: string | null;
+  validTo: string | null;
+  // Why a type outside the list was used; set means flagged for the owner's second look.
+  proposedReason: string | null;
+}
+
+export interface RelationClaimRecord {
+  relationId: string;
+  claimId: string;
+  stance: RelationStance;
 }
 
 export interface UpdateRecord {
   id: string;
-  eventId: string;
-  kind: string;
+  storyId: string;
+  // A relation update belongs to no one event.
+  eventId: string | null;
+  kind: UpdateKind;
   headline: string;
   claimIds: string[];
   at: number;
 }
 
 export interface LedgerRecords {
+  // The moment the records were read: the reader's "now".
   capturedAt: number;
   topics: TopicRecord[];
   stories: StoryRecord[];
+  storyLinks: StoryLinkRecord[];
   events: EventRecord[];
   claims: ClaimRecord[];
   assertions: AssertionRecord[];
@@ -147,5 +199,27 @@ export interface LedgerRecords {
   entities: EntityRecord[];
   roles: RoleRecord[];
   eventLinks: EventLinkRecord[];
+  relations: RelationRecord[];
+  relationClaims: RelationClaimRecord[];
   updates: UpdateRecord[];
 }
+
+/** A ledger with nothing in it, to build a view's records from. */
+export const emptyRecords = (capturedAt: number): LedgerRecords => ({
+  capturedAt,
+  topics: [],
+  stories: [],
+  storyLinks: [],
+  events: [],
+  claims: [],
+  assertions: [],
+  claimRelations: [],
+  sources: [],
+  documents: [],
+  entities: [],
+  roles: [],
+  eventLinks: [],
+  relations: [],
+  relationClaims: [],
+  updates: [],
+});

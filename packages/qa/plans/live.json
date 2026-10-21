@@ -1,0 +1,76 @@
+{
+  "shots": [
+    { "path": "/topics/tp_russia_ukraine", "name": "topic-top" },
+    { "path": "/topics/tp_russia_ukraine", "name": "topic-full", "full": true },
+    {
+      "path": "/topics/tp_russia_ukraine",
+      "name": "topic-arc-sheet",
+      "click": "button[aria-label='Open The arc']",
+      "wait": 900
+    },
+    { "path": "/topics/tp_holy_see", "name": "topic-small", "full": true },
+    { "path": "/topics/tp_canada_unity", "name": "topic-ended", "full": true },
+    {
+      "path": "/entities/ent_0mve8zczvee4ec02174",
+      "name": "entity-full",
+      "full": true
+    },
+    {
+      "path": "/entities/ent_0mve8zczvee4ec02174",
+      "name": "entity-record-sheet",
+      "click": "button[aria-label='Open Track record']",
+      "wait": 900
+    },
+    {
+      "path": "/entities/ent_0mve8zczvee4ec02174",
+      "name": "entity-news-sheet",
+      "click": "button[aria-label='Open In the news']",
+      "wait": 900
+    },
+    {
+      "path": "/graph",
+      "name": "graph-type-filter",
+      "click": "[aria-label='Graph controls'] button[aria-pressed='false']",
+      "wait": 900
+    },
+    {
+      "path": "/graph",
+      "name": "graph-time",
+      "click": "input[type=range]",
+      "keys": ["Home", "PageUp", "PageUp", "PageUp", "PageUp", "PageUp"],
+      "wait": 900
+    },
+    {
+      "path": "/graph",
+      "name": "graph-relation-focus",
+      "click": "li > span > button[aria-pressed]",
+      "wait": 1200
+    },
+    {
+      "path": "/graph",
+      "name": "graph-relation-peek",
+      "click": "li > span > button[aria-pressed]",
+      "hover": "main a[href*='relation=']",
+      "wait": 1200
+    },
+    { "path": "/search?q=saudi", "name": "search-page", "full": true },
+    { "path": "/search?q=qqqzzzx", "name": "search-empty" },
+    { "path": "/search", "name": "search-blank" },
+    {
+      "path": "/",
+      "name": "palette-suggestions",
+      "click": "header button[aria-keyshortcuts]",
+      "wait": 700
+    },
+    {
+      "path": "/",
+      "name": "palette-query",
+      "click": "header button[aria-keyshortcuts]",
+      "type": "houthi",
+      "wait": 1200
+    },
+    { "path": "/stories/st_missing", "name": "missing-story" },
+    { "path": "/entities/ent_missing", "name": "missing-entity" },
+    { "path": "/topics/tp_missing", "name": "missing-topic" }
+  ]
+}

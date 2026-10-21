@@ -1,0 +1,242 @@
+import { Link } from "@tanstack/react-router";
+import {
+  formatPartialDate,
+  formatWhen,
+  relationName,
+  typeName,
+} from "@world-ledger/reader/format";
+import type { RelationView } from "@world-ledger/reader/views/base";
+import type { EntityView } from "@world-ledger/reader/views/entity";
+import { ArrowUpRightIcon } from "lucide-react";
+
+import { Avatar } from "../avatar";
+import { useNow } from "../data/now";
+import { useEntityView } from "../data/views";
+import { Part } from "../fold";
+import { StandingGlyph } from "../marks";
+import { RefLink } from "../peek/ref-link";
+import { Prose } from "../prose";
+import { BlockSheet } from "../sheets/sheet";
+import { BackLink } from "../shell/shell";
+import { SkeletonLines, ViewState } from "../states";
+import { GlanceGrid, GlanceSkeleton } from "../tiles/tile";
+import { useVisit } from "../trail";
+
+const APPEARANCES = 12;
+
+// A relation as a sentence, the other party linked: "Iran offers mediation to Saudi Arabia". The
+// type opens the claims behind it.
+const RelationLine = ({
+  relation,
+  self,
+}: {
+  relation: RelationView;
+  self: string;
+}) => {
+  const other =
+    relation.subject.id === self ? relation.object : relation.subject;
+  const name = (id: string, label: string) =>
+    id === self ? (
+      label
+    ) : (
+      <RefLink target={{ type: "entity", id }}>{label}</RefLink>
+    );
+  return (
+    <li className="border-rd-hair flex items-center gap-3 border-b py-3 first:border-t">
+      <Avatar name={other.name} image={other.image} size={32} />
+      <div className="min-w-0 flex-1">
+        <div className="rd-callout">
+          {name(relation.subject.id, relation.subject.name)}{" "}
+          <RefLink
+            target={{
+              type: "relation",
+              id: relation.id,
+              subjectId: relation.subject.id,
+            }}
+            plain
+            className="text-rd-ink-2 rounded hover:underline"
+          >
+            {relationName(relation.type)}
+          </RefLink>{" "}
+          {name(relation.object.id, relation.object.name)}
+        </div>
+        {relation.validFrom && (
+          <div className="rd-footnote text-rd-ink-3">
+            since {formatPartialDate(relation.validFrom)}
+          </div>
+        )}
+      </div>
+      {relation.standing !== "established" && (
+        <StandingGlyph standing={relation.standing} size={9} />
+      )}
+    </li>
+  );
+};
+
+const EntityHeader = ({ entity }: { entity: EntityView }) => {
+  const line = entity.wikidataDescription ?? entity.description;
+  return (
+    <header className="tablet:pt-8 tablet:pb-14 pt-6 pb-10">
+      <BackLink className="tablet:mb-8 mb-6 -ml-1" />
+      <div className="tablet:flex-row tablet:items-center tablet:gap-7 flex flex-col gap-5">
+        <Avatar name={entity.name} image={entity.image} size={104} />
+        <div className="min-w-0">
+          <h1 className="rd-display text-balance">{entity.name}</h1>
+          {line && (
+            <p className="rd-lede text-rd-ink-2 mt-2 first-letter:uppercase">
+              {line}
+            </p>
+          )}
+          <p className="rd-footnote text-rd-ink-3 mt-4 flex flex-wrap gap-x-2">
+            <span className="capitalize">{typeName(entity.type)}</span>
+            {entity.qid && (
+              <>
+                <span aria-hidden="true">·</span>
+                <a
+                  href={`https://www.wikidata.org/wiki/${entity.qid}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-rd-accent rd-focus inline-flex items-center gap-0.5 rounded hover:underline"
+                >
+                  Wikidata
+                  <ArrowUpRightIcon className="size-3" aria-hidden="true" />
+                  <span className="sr-only">, opens in a new tab</span>
+                </a>
+              </>
+            )}
+            {entity.relations.length > 0 && (
+              <>
+                <span aria-hidden="true">·</span>
+                <Link
+                  to="/graph"
+                  search={{ center: entity.id }}
+                  className="text-rd-accent rd-focus rounded hover:underline"
+                >
+                  Open in graph
+                </Link>
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+const EntityBody = ({
+  entity,
+  open,
+  onOpen,
+}: {
+  entity: EntityView;
+  open: number | undefined;
+  onOpen: (block?: number) => void;
+}) => {
+  useVisit(`/entities/${entity.id}`, entity.name);
+  const now = useNow();
+  const openBlock = open === undefined ? undefined : entity.blocks[open];
+  return (
+    <article>
+      <EntityHeader entity={entity} />
+      {entity.glance.length > 0 && (
+        <GlanceGrid
+          tiles={entity.glance}
+          onOpen={(tile) => onOpen(tile.block)}
+        />
+      )}
+      <div className="tablet:mt-20 mt-14">
+        {entity.profile.length > 0 && (
+          <Part label="Profile">
+            <Prose sentences={entity.profile} className="rd-body" />
+          </Part>
+        )}
+        {entity.relations.length > 0 && (
+          <Part label="Relations">
+            <ul>
+              {entity.relations.map((r) => (
+                <RelationLine key={r.id} relation={r} self={entity.id} />
+              ))}
+            </ul>
+          </Part>
+        )}
+        <Part label="Appearances" note="Newest first">
+          {entity.timeline.length > 0 ? (
+            <ol className="space-y-6">
+              {entity.timeline.slice(0, APPEARANCES).map((entry) => (
+                <li key={entry.eventId}>
+                  <div className="rd-footnote text-rd-ink-3">
+                    {formatWhen(entry.when, now)} · {entry.storyTitle}
+                  </div>
+                  <RefLink
+                    target={{
+                      type: "event",
+                      id: entry.eventId,
+                      storyId: entry.storyId,
+                    }}
+                    plain
+                    className="rd-headline mt-0.5 block hover:underline"
+                  >
+                    {entry.headline}
+                  </RefLink>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="rd-callout text-rd-ink-3">
+              Not yet named in any reported event.
+            </p>
+          )}
+        </Part>
+      </div>
+      {openBlock && (
+        <BlockSheet
+          block={openBlock}
+          context={entity.name}
+          onClose={() => onOpen()}
+        />
+      )}
+    </article>
+  );
+};
+
+const EntitySkeleton = () => (
+  <div className="tablet:pb-14 pt-14 pb-10">
+    <div className="flex items-center gap-7">
+      <div className="bg-rd-inset size-[104px] shrink-0 rounded-full" />
+      <div className="min-w-0 flex-1">
+        <SkeletonLines lines={1} last="45%" className="rd-display" />
+        <SkeletonLines lines={1} last="70%" className="rd-lede mt-3" />
+      </div>
+    </div>
+    <GlanceSkeleton className="mt-14" />
+  </div>
+);
+
+/** An entity (AGENT-LOOP-PLAN.md §3.4): profile, relations, in the news, track record, timeline. */
+export const EntityPage = ({
+  id,
+  open,
+  onOpen,
+}: {
+  id: string;
+  open: number | undefined;
+  onOpen: (block?: number) => void;
+}) => {
+  const query = useEntityView(id);
+  return (
+    <div className="rd-page pb-24">
+      <ViewState
+        query={query}
+        what="page"
+        skeleton={<EntitySkeleton />}
+        notFound={{
+          title: "No such entry",
+          sentence:
+            "The ledger holds no person, place or organisation at this address.",
+        }}
+      >
+        {(entity) => <EntityBody entity={entity} open={open} onOpen={onOpen} />}
+      </ViewState>
+    </div>
+  );
+};

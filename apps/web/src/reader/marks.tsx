@@ -1,15 +1,13 @@
 import { standingMeanings, standingNames } from "@world-ledger/reader/standing";
 import type { Standing } from "@world-ledger/reader/standing";
-import type {
-  ClaimView,
-  SourceChip,
-  StandingStrip,
-} from "@world-ledger/reader/views";
 import { cn } from "@world-ledger/ui/lib/utils";
 
-// Colour marks the exceptions: what is established reads as plain ink.
+// The verification language (DESIGN.md §3). Shapes work without colour: solid, ringed, half,
+// hollow, struck. Colour marks the exceptions; what is established reads as plain ink.
+
 export const standingText: Record<Standing, string> = {
   established: "text-rd-ink",
+  one_bloc: "text-rd-ink",
   disputed: "text-st-disputed-text",
   uncorroborated: "text-rd-ink-2",
   doubtful: "text-st-doubtful-text",
@@ -17,6 +15,7 @@ export const standingText: Record<Standing, string> = {
 
 const glyphColour: Record<Standing, string> = {
   established: "text-st-established",
+  one_bloc: "text-st-one-bloc",
   disputed: "text-st-disputed",
   uncorroborated: "text-st-uncorroborated",
   doubtful: "text-st-doubtful",
@@ -24,19 +23,15 @@ const glyphColour: Record<Standing, string> = {
 
 export const standingFill: Record<Standing, string> = {
   established: "var(--st-established)",
+  one_bloc: "var(--st-one-bloc)",
   disputed: "var(--st-disputed)",
   uncorroborated: "var(--st-uncorroborated)",
   doubtful: "var(--st-doubtful)",
 };
 
-export const isException = (standing: Standing) => standing !== "established";
+const STROKE = 1.3;
 
-// At a glance (tiles, timelines, cards) only conflict and doubt are flagged: most fresh news is
-// not yet corroborated, and flagging all of it would flag nothing.
-export const isAlarm = (standing: Standing) =>
-  standing === "disputed" || standing === "doubtful";
-
-/** Standing as a shape, so it reads without colour: solid, half, hollow, struck. */
+/** Standing as a shape, so it reads without colour. */
 export const StandingGlyph = ({
   standing,
   size = 10,
@@ -66,8 +61,11 @@ export const StandingGlyph = ({
           r="3.9"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.3"
+          strokeWidth={STROKE}
         />
+      )}
+      {standing === "one_bloc" && (
+        <circle cx="5" cy="5" r="1.9" fill="currentColor" />
       )}
       {standing === "disputed" && (
         <path d="M5 1.1 A3.9 3.9 0 0 1 5 8.9 Z" fill="currentColor" />
@@ -76,7 +74,7 @@ export const StandingGlyph = ({
         <path
           d="M2.3 7.7 L7.7 2.3"
           stroke="currentColor"
-          strokeWidth="1.3"
+          strokeWidth={STROKE}
           strokeLinecap="round"
         />
       )}
@@ -104,35 +102,3 @@ export const StandingLabel = ({
     {standingNames[standing]}
   </span>
 );
-
-export const sourceNames = (sources: SourceChip[], max = 2): string => {
-  const shown = sources.slice(0, max).map((s) => s.name);
-  const more = sources.length - shown.length;
-  return more > 0
-    ? `${shown.join(", ")} and ${more} more`
-    : shown.join(" and ");
-};
-
-/** Who asserts a claim and who reports it, without naming an outlet twice. */
-export const claimByline = (claim: ClaimView): string => {
-  const outletNames = new Set(claim.sources.map((s) => s.name));
-  const parties = claim.asserters
-    .map((p) => p.label)
-    .filter((label) => !outletNames.has(label));
-  const outlets = sourceNames(claim.sources, 2);
-  return parties.length > 0
-    ? `${parties.slice(0, 2).join(", ")} · ${outlets}`
-    : outlets;
-};
-
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
-
-/** "10 outlets in 6 regions": the breadth of reporting in words. */
-export const coverageLine = (strip: StandingStrip): string =>
-  `${plural(strip.sources, "outlet", "outlets")} in ${plural(strip.blocs.length, "region", "regions")}`;
-
-export const disputedLine = (strip: StandingStrip): string | null =>
-  strip.counts.disputed > 0
-    ? `${plural(strip.counts.disputed, "point", "points")} disputed`
-    : null;

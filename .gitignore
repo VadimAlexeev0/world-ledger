@@ -62,5 +62,8 @@ packages/qa/.local/
 # Local trial ledgers and their sessions
 apps/pipeline/.local/
 
+# The local reader stack: its D1 and anything else kept on this machine
+/.local/
+
 # Raw canary exports the reader fixtures are built from
 packages/reader/fixtures/raw/

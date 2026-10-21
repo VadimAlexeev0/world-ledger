@@ -1,38 +1,15 @@
+import { storyTemplates } from "@world-ledger/ledger/vocabulary";
+import type { StoryTemplate } from "@world-ledger/ledger/vocabulary";
 import { z } from "zod";
 
 // What the story and entity editors write. Every sentence cites the records it rests on; code
 // checks each citation and computes everything else a reader sees from the cited records.
 
-export const templates = [
-  "conflict",
-  "diplomacy",
-  "election",
-  "disaster",
-  "economy",
-  "dispute",
-  "legal",
-  "science",
-] as const;
+export const templates = storyTemplates;
+export type Template = StoryTemplate;
 
-export type Template = (typeof templates)[number];
-
-export const relationTypes = [
-  "allied_with",
-  "member_of",
-  "leads",
-  "holds_office",
-  "backs",
-  "opposes",
-  "at_war_with",
-  "sanctions",
-  "negotiates_with",
-  "owns",
-  "part_of",
-  "located_in",
-  "successor_of",
-] as const;
-
-export type RelationType = (typeof relationTypes)[number];
+export { relationTypes } from "@world-ledger/ledger/vocabulary";
+export type { RelationType } from "@world-ledger/ledger/vocabulary";
 
 // The final review turn: the model reread its line against the evidence and kept or changed it.
 export const checkSchema = z.discriminatedUnion("status", [
@@ -173,26 +150,8 @@ export const storyEditorialSchema = z.object({
 
 export type StoryEditorial = z.infer<typeof storyEditorialSchema>;
 
-export const relationSchema = z.object({
-  id: z.string(),
-  subjectId: z.string(),
-  type: z.string(),
-  objectId: z.string(),
-  validFrom: z.string().nullable(),
-  validTo: z.string().nullable(),
-  claims: z
-    .array(
-      z.object({
-        claimId: z.string(),
-        stance: z.enum(["backs", "disputes"]),
-      })
-    )
-    .min(1),
-  // A type outside the list: applied at once, flagged for the owner's second look.
-  proposedType: z.object({ reason: z.string() }).nullable(),
-});
-
-export type Relation = z.infer<typeof relationSchema>;
+// An edition's body as the ledger stores it: the subject's ID lives on the edition row.
+export const storyEditionSchema = storyEditorialSchema.omit({ id: true });
 
 export const entityEditorialSchema = z.object({
   id: z.string(),
@@ -201,8 +160,21 @@ export const entityEditorialSchema = z.object({
 
 export type EntityEditorial = z.infer<typeof entityEditorialSchema>;
 
+export const entityEditionSchema = entityEditorialSchema.omit({ id: true });
+
+// A topic's arc summary, written by the story editor of the story that last changed it materially.
+export const topicEditorialSchema = z.object({
+  id: z.string(),
+  summary: z.array(sentenceSchema).min(1),
+});
+
+export type TopicEditorial = z.infer<typeof topicEditorialSchema>;
+
+export const topicEditionSchema = topicEditorialSchema.omit({ id: true });
+
+/** The current edition of each story, entity and topic a view reads. */
 export interface Editorial {
   stories: StoryEditorial[];
   entities: EntityEditorial[];
-  relations: Relation[];
+  topics: TopicEditorial[];
 }

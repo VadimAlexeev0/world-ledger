@@ -13,6 +13,9 @@ export interface ChartLayout {
 }
 
 const DAY_MS = 86_400_000;
+// Gridlines closer than this crowd their labels into one another.
+const MIN_TICK_GAP = 24;
+const MAX_Y_TICKS = 4;
 
 export interface ChartMargin {
   top: number;
@@ -43,9 +46,16 @@ export const layoutSeries = (
   const x = scaleUtc()
     .domain([minAt - span * 0.08, maxAt + span * 0.08])
     .range([margin.left, width - margin.right]);
+  const yTicks = Math.max(
+    1,
+    Math.min(
+      MAX_Y_TICKS,
+      Math.floor((height - margin.top - margin.bottom) / MIN_TICK_GAP)
+    )
+  );
   const y = scaleLinear()
     .domain([0, Math.max(1, ...all.map((p) => p.value))])
-    .nice(4)
+    .nice(yTicks)
     .range([height - margin.bottom, margin.top]);
   const path = line<{ at: number; value: number }>()
     .x((p) => x(p.at))
@@ -61,7 +71,7 @@ export const layoutSeries = (
         x: x(d),
         at: d.getTime(),
       })),
-    yTicks: y.ticks(4).map((value) => ({ y: y(value), value })),
+    yTicks: y.ticks(yTicks).map((value) => ({ y: y(value), value })),
     plot: {
       left: margin.left,
       top: margin.top,

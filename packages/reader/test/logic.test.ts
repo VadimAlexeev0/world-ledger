@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+
+import { fixtureReader } from "../fixtures/reader";
+import {
+  dateLeaf,
+  figureText,
+  formatPartialDate,
+  formatQuantity,
+  formatWhen,
+  quoted,
+  storyLinkPhrase,
+} from "../src/format";
+import { hitsAny } from "../src/geometry/peek";
+import {
+  activeAt,
+  dateBound,
+  filterGraph,
+  relationTypesIn,
+  timeSpanOf,
+} from "../src/graph-filter";
+import { ftsQuery, matchesWords, queryWords } from "../src/search";
+import { combineStandings, standings } from "../src/standing";
+
+const NOW = Date.UTC(2026, 9, 20);
+
+describe("standings", () => {
+  it("take the weakest standing a statement rests on", () => {
+    expect(combineStandings([])).toBe("uncorroborated");
+    expect(combineStandings(["established", "established"])).toBe(
+      "established"
+    );
+    expect(combineStandings(["established", "one_bloc"])).toBe("one_bloc");
+    expect(combineStandings(["one_bloc", "uncorroborated"])).toBe(
+      "uncorroborated"
+    );
+    expect(combineStandings(["doubtful", "uncorroborated"])).toBe("doubtful");
+    expect(combineStandings(["established", "disputed", "doubtful"])).toBe(
+      "disputed"
+    );
+  });
+});
+
+describe("dates of relations", () => {
+  it("read partial dates as the first or last moment they cover", () => {
+    expect(dateBound("2015", "start")).toBe(Date.UTC(2015, 0, 1));
+    expect(dateBound("2015", "end")).toBe(Date.UTC(2016, 0, 1) - 1);
+    expect(dateBound("2026-10", "end")).toBe(Date.UTC(2026, 10, 1) - 1);
+    expect(dateBound("2026-10-17", "start")).toBe(Date.UTC(2026, 9, 17));
+    expect(dateBound("2026-10-17", "end")).toBe(Date.UTC(2026, 9, 18) - 1);
+    expect(dateBound("soon", "start")).toBeNull();
+    expect(dateBound(null, "end")).toBeNull();
+  });
+
+  it("hold a relation from its start to its end, open where undated", () => {
+    const r = { validFrom: "2026-08", validTo: "2026-09" };
+    expect(activeAt(r, Date.UTC(2026, 6, 31))).toBe(false);
+    expect(activeAt(r, Date.UTC(2026, 7, 1))).toBe(true);
+    expect(activeAt(r, Date.UTC(2026, 8, 30, 23))).toBe(true);
+    expect(activeAt(r, Date.UTC(2026, 9, 1))).toBe(false);
+    expect(activeAt({ validFrom: null, validTo: null }, 0)).toBe(true);
+  });
+});
+
+describe("graph filters", () => {
+  const view = fixtureReader.graph("ent_0mve8zczvee4ec02174", 2);
+  const all = new Set(standings);
+
+  it("keep everything when nothing is filtered out", () => {
+    expect(view).not.toBeNull();
+    if (!view) {
+      return;
+    }
+    const kept = filterGraph(view, { standings: all, types: null, at: null });
+    expect(kept.edges.length).toBe(view.edges.length);
+    expect(kept.nodes.length).toBe(view.nodes.length);
+  });
+
+  it("drop entities no longer reachable from the centre", () => {
+    if (!view) {
+      return;
+    }
+    const kept = filterGraph(view, {
+      standings: all,
+      types: new Set(["at_war_with"]),
+      at: null,
+    });
+    expect(kept.edges.every((e) => e.type === "at_war_with")).toBe(true);
+    const ids = new Set(kept.nodes.map((n) => n.id));
+    for (const e of kept.edges) {
+      expect(ids.has(e.subject.id) && ids.has(e.object.id)).toBe(true);
+    }
+    expect(kept.nodes.length).toBeLessThan(view.nodes.length);
+  });
+
+  it("show only the relations in force on a date", () => {
+    if (!view) {
+      return;
+    }
+    const at = Date.UTC(2026, 7, 1);
+    const kept = filterGraph(view, { standings: all, types: null, at });
+    expect(kept.edges.every((e) => activeAt(e, at))).toBe(true);
+    expect(kept.edges.length).toBeLessThan(view.edges.length);
+  });
+
+  it("span the dated relations and count the types", () => {
+    if (!view) {
+      return;
+    }
+    const span = timeSpanOf(view.edges, NOW);
+    expect(span?.end).toBe(NOW);
+    expect(span?.start).toBe(Date.UTC(2026, 6, 1));
+    const types = relationTypesIn(view.edges);
+    expect(types[0]?.count).toBeGreaterThanOrEqual(types.at(-1)?.count ?? 0);
+  });
+});
+
+describe("search queries", () => {
+  it("keep words only, each a required prefix", () => {
+    expect(queryWords('Saudi "air" strikes*')).toEqual([
+      "saudi",
+      "air",
+      "strikes",
+    ]);
+    expect(ftsQuery("Saudi air")).toBe('"saudi"* "air"*');
+    expect(ftsQuery("a")).toBeNull();
+    expect(ftsQuery("  ")).toBeNull();
+    expect(ftsQuery("NEAR(a b) OR x:y")).toBe('"near"* "or"*');
+    expect(ftsQuery("Zelensky 2026")).toBe('"zelensky"* "2026"*');
+  });
+
+  it("match texts where every word starts a word", () => {
+    expect(matchesWords("Saudi air strikes widen", ["sau", "str"])).toBe(true);
+    expect(matchesWords("Saudi air strikes widen", ["audi"])).toBe(false);
+  });
+});
+
+const q = (
+  value: number,
+  bound: "exact" | "about" | "at_least",
+  measure = "people"
+) => ({
+  quantity: { value, upper: null, bound, measure },
+});
+
+describe("second tap on a name", () => {
+  // A name wrapped over two lines: the end of one line and the start of the next.
+  const lines = [
+    { top: 100, right: 380, bottom: 120, left: 300 },
+    { top: 124, right: 60, bottom: 144, left: 16 },
+  ];
+
+  it("lands on the name on either of its lines", () => {
+    expect(hitsAny(lines, 340, 110)).toBe(true);
+    expect(hitsAny(lines, 20, 130)).toBe(true);
+  });
+
+  it("misses between the lines and beside them", () => {
+    expect(hitsAny(lines, 340, 122)).toBe(false);
+    expect(hitsAny(lines, 200, 110)).toBe(false);
+    expect(hitsAny([], 0, 0)).toBe(false);
+  });
+});
+
+describe("format", () => {
+  it("writes a relation's date at the precision it was reported", () => {
+    expect(formatPartialDate("2015")).toBe("2015");
+    expect(formatPartialDate("2026-10")).toBe("Oct 2026");
+    expect(formatPartialDate("2026-10-17")).toBe("17 Oct 2026");
+    expect(formatPartialDate("autumn")).toBe("autumn");
+  });
+
+  it("writes figures with their bound and currency", () => {
+    expect(figureText(q(12, "about"))).toBe("~12");
+    expect(figureText(q(40, "at_least"))).toBe("40+");
+    expect(figureText(q(11_000_000_000, "about", "US dollars"))).toBe("~$11bn");
+    expect(
+      formatQuantity({ value: 12, upper: 15, bound: "exact", measure: "" })
+    ).toBe("12–15");
+  });
+
+  it("writes dates no finer than the record knows", () => {
+    const at = Date.UTC(2026, 2, 14);
+    expect(formatWhen({ at, precision: "day" }, NOW)).toBe("14 Mar");
+    expect(formatWhen({ at, precision: "month" }, NOW)).toBe("Mar 2026");
+    expect(
+      formatWhen({ at: Date.UTC(2015, 2, 14), precision: "day" }, NOW)
+    ).toBe("14 Mar 2015");
+    expect(dateLeaf("2026-10-27", "day")).toEqual(["27", "Oct"]);
+    expect(dateLeaf("2026-11-01", "month")).toEqual(["Nov", "2026"]);
+  });
+
+  it("keeps quotes verbatim inside our marks", () => {
+    expect(quoted("“We will only defend Saudi Arabia,”")).toBe(
+      "“We will only defend Saudi Arabia,”"
+    );
+    expect(quoted("will only defend")).toBe("“…will only defend”");
+  });
+
+  it("reads a story link from either side", () => {
+    expect(storyLinkPhrase("follows", true)).toBe("Follows");
+    expect(storyLinkPhrase("follows", false)).toBe("Followed by");
+  });
+});

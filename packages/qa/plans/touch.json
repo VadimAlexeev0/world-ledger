@@ -1,0 +1,61 @@
+{
+  "shots": [
+    {
+      "path": "/stories/st_egypt_saudi",
+      "name": "touch-peek-entity",
+      "width": 390,
+      "height": 844,
+      "tap": "header .rd-ref",
+      "wait": 900
+    },
+    {
+      "path": "/stories/st_egypt_saudi",
+      "name": "touch-peek-closed",
+      "width": 390,
+      "height": 844,
+      "tap": ["header .rd-ref", "dialog[open] footer button"],
+      "wait": 900
+    },
+    {
+      "path": "/stories/st_egypt_saudi",
+      "name": "touch-peek-again",
+      "width": 390,
+      "height": 844,
+      "tap": ["header .rd-ref", "header .rd-ref"],
+      "wait": 1200
+    },
+    {
+      "path": "/stories/st_egypt_saudi",
+      "name": "touch-sentence-dot",
+      "width": 390,
+      "height": 844,
+      "tap": "header p > span:nth-child(1) .rd-sentence > span:last-of-type",
+      "wait": 600,
+      "element": "header p"
+    },
+    {
+      "path": "/stories/st_houthi_strikes",
+      "name": "touch-peek-sentence",
+      "width": 390,
+      "height": 844,
+      "tap": "header p > span:nth-child(2) .rd-mark",
+      "wait": 900
+    },
+    {
+      "path": "/stories/st_houthi_strikes",
+      "name": "touch-sheet",
+      "width": 390,
+      "height": 844,
+      "tap": "button[aria-label^='Open How many died']",
+      "wait": 900
+    },
+    {
+      "path": "/topics/tp_russia_ukraine",
+      "name": "touch-sheet-arc",
+      "width": 390,
+      "height": 844,
+      "tap": "button[aria-label='Open The arc']",
+      "wait": 900
+    }
+  ]
+}

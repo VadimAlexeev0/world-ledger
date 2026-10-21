@@ -21,7 +21,18 @@ export interface Stage {
   database: string;
 }
 
+// The local reader stack: the web dev server, the local API server (`pnpm --filter server
+// dev:local`) and its D1 in the repository's .local/d1. Nothing in it touches a remote resource.
+export const LOCAL_STAGE = "local";
+const LOCAL_DATABASE = "local";
+
 export const stages: Record<string, Stage> = {
+  [LOCAL_STAGE]: {
+    web: "http://localhost:3001",
+    api: "http://localhost:3000",
+    database: LOCAL_DATABASE,
+  },
+  // Frozen until cut-over: nothing, not even a sign-in, may write to it.
   canary: {
     web: "https://canary.worldledger.co.uk",
     api: "https://api-canary.worldledger.co.uk",
@@ -58,6 +69,11 @@ export const queryD1 = (
   database: string,
   sql: string
 ): Record<string, unknown>[] => {
+  if (database === LOCAL_DATABASE) {
+    throw new Error(
+      "The local stage's D1 is a file in .local/d1, which wrangler can't reach"
+    );
+  }
   const output = execFileSync(
     "pnpm",
     [

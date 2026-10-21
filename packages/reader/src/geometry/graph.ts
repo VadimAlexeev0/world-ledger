@@ -109,3 +109,37 @@ export const layoutGraph = (
     ])
   );
 };
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/** An edge stopped short of the faces at both ends, so an arrowhead sits clear of the face. */
+export const trimEdge = (
+  from: Point,
+  to: Point,
+  gap: number
+): [Point, Point] => {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy) || 1;
+  const ux = dx / length;
+  const uy = dy / length;
+  return [
+    { x: from.x + ux * gap, y: from.y + uy * gap },
+    { x: to.x - ux * gap, y: to.y - uy * gap },
+  ];
+};
+
+const LIT = 1;
+const RESTING = 0.45;
+const STEPPED_BACK = 0.18;
+
+/** A lit edge is solid; while something is in focus, the rest step back (DESIGN.md §7.3). */
+export const edgeOpacity = (focused: boolean, lit: boolean): number => {
+  if (lit) {
+    return LIT;
+  }
+  return focused ? STEPPED_BACK : RESTING;
+};

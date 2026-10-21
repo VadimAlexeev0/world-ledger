@@ -1,23 +1,52 @@
-// Screenshots signed-in pages for visual QA, against a deployed stage or the local dev server.
+// Screenshots signed-in pages for visual QA, and checks each one for accessibility with axe.
 //
 // usage:
-//   pnpm --filter @world-ledger/qa shot plans/story.json [--local] [--dark] [--width 390]
-//   pnpm --filter @world-ledger/qa shot [--local] [--stage canary] [--width 1440] [--dark] [--full] /next /next/graph
+//   pnpm --filter @world-ledger/qa shot plans/pages.json --local [--dark] [--phone | --width 390] [--no-axe]
+//   pnpm --filter @world-ledger/qa shot [--stage <stage>] [--width 1440] [--dark] [--full] / /graph
+//   pnpm --filter @world-ledger/qa shot plans/pages.json --relay <stage>
 //
-// Against the local dev server (`pnpm dev:web`, port 3001) the app's calls to its API at
-// localhost:3000 are answered by the stage's API with the QA account's session, so local pages
-// render real data without a local server.
+// --local shoots the local stack: the web dev server (port 3001) talking straight to the local API
+// server (port 3000), signed in as the local QA account (`account local`). --relay <stage> shoots the
+// dev server too, but answers its API calls from that stage's API with the stage's QA account.
+// Canary is frozen until cut-over: don't relay to it or shoot it.
 //
-// A plan is { local?, stage?, shots: Shot[] }. Screenshots land in .local/shots/<name>.png.
+// A plan is { local?, relay?, stage?, shots: Shot[] }. Screenshots land in .local/shots/<name>.png and
+// axe results in .local/axe/<name>.json. Named shots get "-dark" with --dark and "-<width>" with
+// --width or --phone, so runs at other settings keep their files. Any axe violation exits with 1.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import type {
+  AxeResults,
+  ElementContext,
+  NodeResult,
+  Result,
+  RunOptions,
+} from "axe-core";
 import { launch } from "puppeteer";
-import type { Browser, HTTPRequest, Page } from "puppeteer";
+import type {
+  Browser,
+  CookieData,
+  HTTPRequest,
+  KeyInput,
+  Page,
+} from "puppeteer";
 
-import { accountFile, localDir, stageOf } from "./stage.ts";
+import { LOCAL_STAGE, accountFile, localDir, stageOf } from "./stage.ts";
 import type { Account, Stage } from "./stage.ts";
+
+declare global {
+  interface Window {
+    axe: {
+      run: (
+        context: ElementContext,
+        options: RunOptions
+      ) => Promise<AxeResults>;
+    };
+  }
+}
 
 interface Shot {
   path: string;
@@ -34,6 +63,13 @@ interface Shot {
   // Hovers this element, e.g. to open a peek.
   hover?: string;
   click?: string;
+  // Taps this element with a finger, e.g. to open a peek as a bottom sheet; a list taps each in
+  // turn, letting what the last tap opened settle between them.
+  tap?: string | string[];
+  // Types this text into whatever has focus after the click, e.g. the search palette.
+  type?: string;
+  // Presses these keys in turn after typing, e.g. ["ArrowDown", "Enter"].
+  keys?: KeyInput[];
   // Captures only this element.
   element?: string;
   wait?: number;
@@ -41,24 +77,60 @@ interface Shot {
 
 interface Plan {
   local?: boolean;
+  relay?: string;
   stage?: string;
+  axe?: boolean;
   shots: Shot[];
 }
 
-const LOCAL_WEB = "http://localhost:3001";
-const LOCAL_API = "http://localhost:3000";
+// Where the shots are taken and who signs in.
+interface Target {
+  stageName: string;
+  stage: Stage;
+  web: string;
+  relay: boolean;
+  devServer: boolean;
+}
+
+// Canary is frozen until cut-over: only an explicit --stage reaches a deployed stage.
+const DEFAULT_STAGE = LOCAL_STAGE;
+const LOCAL = stageOf(LOCAL_STAGE);
+const PHONE_WIDTH = 390;
+const DEFAULT_WIDTH = 1440;
+const DEFAULT_HEIGHT = 900;
 const SESSION_HOURS = 3;
 const HOUR_MS = 3_600_000;
 const SETTLE_MS = 400;
+const TYPE_DELAY_MS = 30;
 const NAVIGATION_TIMEOUT_MS = 60_000;
+const LOGIN_PATH = "/login";
+const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+const AXE_TARGETS_SHOWN = 3;
+// The dev server's devtools, found by the libraries' own class names. hideDevtools marks their
+// containers with the attribute, and axe leaves them out.
+const DEVTOOLS_SELECTOR =
+  ".tsqd-parent-container, [class*='TanStackRouterDevtools']";
+const DEVTOOLS_ATTRIBUTE = "data-qa-devtools";
+// tsx compiles with esbuild's keepNames, which wraps named functions inside page.evaluate callbacks
+// in a __name() helper. The callbacks run in the page, so the page gets a stand-in.
+const KEEP_NAMES_SHIM = "globalThis.__name = (fn) => fn;";
 
 interface Cookie {
   name: string;
   value: string;
 }
 
-// Flags apply on top of a plan file, so one committed plan can be shot locally or on a stage, and in
-// light or dark (dark shots get a "-dark" suffix so both runs keep their files).
+const widthOf = (value: string | undefined): number => {
+  const width = Number(value);
+  if (!Number.isInteger(width) || width <= 0) {
+    throw new Error(`--width needs a width in pixels, not ${value}`);
+  }
+  return width;
+};
+
+// Flags apply on top of a plan file, so one committed plan can be shot locally or on a stage, in
+// light or dark, at any width. Named shots get a suffix for each flag that changes them, so runs at
+// other settings keep their files.
 const parseArgs = (args: string[]): Plan => {
   const [first] = args;
   const fromFile = first?.endsWith(".json") ?? false;
@@ -69,31 +141,87 @@ const parseArgs = (args: string[]): Plan => {
   const paths: string[] = [];
   for (let i = fromFile ? 1 : 0; i < args.length; i += 1) {
     const arg = args[i] ?? "";
-    if (arg === "--local") {
-      plan.local = true;
-    } else if (arg === "--stage") {
-      i += 1;
-      plan.stage = args[i];
-    } else if (arg === "--width") {
-      i += 1;
-      shared.width = Number(args[i]);
-    } else if (arg === "--dark") {
-      shared.dark = true;
-    } else if (arg === "--full") {
-      shared.full = true;
-    } else {
-      paths.push(arg);
+    switch (arg) {
+      case "--local": {
+        plan.local = true;
+        break;
+      }
+      case "--relay": {
+        i += 1;
+        plan.relay = args[i];
+        break;
+      }
+      case "--stage": {
+        i += 1;
+        plan.stage = args[i];
+        break;
+      }
+      case "--width": {
+        i += 1;
+        shared.width = widthOf(args[i]);
+        break;
+      }
+      case "--phone": {
+        shared.width = PHONE_WIDTH;
+        break;
+      }
+      case "--dark": {
+        shared.dark = true;
+        break;
+      }
+      case "--full": {
+        shared.full = true;
+        break;
+      }
+      case "--no-axe": {
+        plan.axe = false;
+        break;
+      }
+      default: {
+        if (arg.startsWith("--")) {
+          throw new Error(`Unknown flag ${arg}`);
+        }
+        paths.push(arg);
+      }
     }
   }
   const shots: Shot[] = [...plan.shots, ...paths.map((p) => ({ path: p }))];
   plan.shots = shots.map((shot) => {
     const merged = { ...shot, ...shared };
-    if (shared.dark && merged.name && !shot.dark) {
-      merged.name = `${merged.name}-dark`;
+    if (merged.name) {
+      const dark = shared.dark && !shot.dark ? "-dark" : "";
+      const width = shared.width ? `-${shared.width}` : "";
+      merged.name = `${merged.name}${dark}${width}`;
     }
     return merged;
   });
   return plan;
+};
+
+const targetOf = (plan: Plan): Target => {
+  if (plan.relay) {
+    return {
+      stageName: plan.relay,
+      stage: stageOf(plan.relay),
+      web: LOCAL.web,
+      relay: true,
+      devServer: true,
+    };
+  }
+  if (plan.local && plan.stage && plan.stage !== LOCAL_STAGE) {
+    throw new Error(
+      `--local shoots the local stack; use --relay ${plan.stage} to answer the dev server's API calls from ${plan.stage}`
+    );
+  }
+  const stageName = plan.local ? LOCAL_STAGE : (plan.stage ?? DEFAULT_STAGE);
+  const stage = stageOf(stageName);
+  return {
+    stageName,
+    stage,
+    web: stage.web,
+    relay: false,
+    devServer: stageName === LOCAL_STAGE,
+  };
 };
 
 const signIn = async (stage: Stage, account: Account): Promise<Cookie[]> => {
@@ -114,6 +242,20 @@ const signIn = async (stage: Stage, account: Account): Promise<Cookie[]> => {
   });
 };
 
+const cookieHeader = (cookies: Cookie[]): string =>
+  cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+
+// Whether the API still knows the session these cookies carry.
+const sessionIsLive = async (
+  stage: Stage,
+  cookies: Cookie[]
+): Promise<boolean> => {
+  const response = await fetch(`${stage.api}/api/auth/get-session`, {
+    headers: { cookie: cookieHeader(cookies), origin: stage.web },
+  });
+  return response.ok && (await response.json()) !== null;
+};
+
 const sessionCookies = async (
   stageName: string,
   stage: Stage
@@ -124,14 +266,20 @@ const sessionCookies = async (
       at: number;
       cookies: Cookie[];
     };
-    if (Date.now() - saved.at < SESSION_HOURS * HOUR_MS) {
+    const fresh = Date.now() - saved.at < SESSION_HOURS * HOUR_MS;
+    // A new seed wipes the local D1 and its sessions, so local cookies are checked before use. The
+    // check is skipped on remote stages: reading a session can extend it, which is a write.
+    if (
+      fresh &&
+      (stageName !== LOCAL_STAGE || (await sessionIsLive(stage, saved.cookies)))
+    ) {
       return saved.cookies;
     }
   }
   const accountPath = accountFile(stageName);
   if (!existsSync(accountPath)) {
     throw new Error(
-      `No QA account for ${stageName}: run pnpm --filter @world-ledger/qa account`
+      `No QA account for ${stageName}: run pnpm --filter @world-ledger/qa account ${stageName}`
     );
   }
   const account = JSON.parse(readFileSync(accountPath, "utf-8")) as Account;
@@ -140,21 +288,39 @@ const sessionCookies = async (
   return cookies;
 };
 
+// The local API sets its cookies on localhost with SameSite=None, and the app's credentialed calls
+// from port 3001 to port 3000 carry them. Deployed stages share their parent domain.
+const browserCookies = (stage: Stage, cookies: Cookie[]): CookieData[] => {
+  const { hostname } = new URL(stage.web);
+  const local = hostname === "localhost";
+  const domain = local
+    ? hostname
+    : `.${hostname.split(".").slice(-3).join(".")}`;
+  return cookies.map((c) => ({
+    ...c,
+    domain,
+    path: "/",
+    secure: true,
+    httpOnly: true,
+    ...(local ? { sameSite: "None" as const } : {}),
+  }));
+};
+
 const corsHeaders = {
-  "access-control-allow-origin": LOCAL_WEB,
+  "access-control-allow-origin": LOCAL.web,
   "access-control-allow-credentials": "true",
   "access-control-allow-headers": "content-type, authorization",
   "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
 };
 
-// Answers the local app's API calls from the stage's API, signed in as the QA account.
+// With --relay: answers the dev server's API calls from the stage's API, signed in as the QA account.
 const relayToStage = async (
   request: HTTPRequest,
   stage: Stage,
   cookie: string
 ): Promise<void> => {
   const url = request.url();
-  if (!url.startsWith(LOCAL_API)) {
+  if (!url.startsWith(LOCAL.api)) {
     await request.continue();
     return;
   }
@@ -163,7 +329,7 @@ const relayToStage = async (
     return;
   }
   try {
-    const response = await fetch(stage.api + url.slice(LOCAL_API.length), {
+    const response = await fetch(stage.api + url.slice(LOCAL.api.length), {
       method: request.method(),
       headers: { ...request.headers(), cookie, origin: stage.web },
       body: request.postData(),
@@ -188,8 +354,7 @@ const relayToStage = async (
 
 const openPage = async (
   browser: Browser,
-  plan: Plan,
-  stage: Stage,
+  target: Target,
   cookies: Cookie[],
   shot: Shot
 ): Promise<Page> => {
@@ -199,29 +364,34 @@ const openPage = async (
   );
   page.on("console", (message) => {
     if (message.type() === "error") {
-      console.log(`  console: ${message.text().slice(0, 300)}`);
+      console.log(`  console: ${message.text().slice(0, 1000)}`);
     }
   });
   await page.setViewport({
-    width: shot.width ?? 1440,
-    height: shot.height ?? 900,
+    width: shot.width ?? DEFAULT_WIDTH,
+    height: shot.height ?? DEFAULT_HEIGHT,
     deviceScaleFactor: shot.scale ?? 1,
+    // A shot that taps is a touch screen.
+    hasTouch: shot.tap !== undefined,
   });
+  await page.evaluateOnNewDocument(KEEP_NAMES_SHIM);
   await page.evaluateOnNewDocument(
     (theme: string) => {
       localStorage.setItem("theme", theme);
     },
     shot.dark ? "dark" : "light"
   );
-  if (plan.local) {
-    const cookie = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
+  if (target.relay) {
+    const cookie = cookieHeader(cookies);
     await page.setRequestInterception(true);
-    page.on("request", (request) => relayToStage(request, stage, cookie));
+    page.on("request", (request) =>
+      relayToStage(request, target.stage, cookie)
+    );
   }
   return page;
 };
 
-const capture = async (page: Page, shot: Shot, file: string): Promise<void> => {
+const interact = async (page: Page, shot: Shot): Promise<void> => {
   if (shot.scroll) {
     await page.evaluate((selector: string) => {
       document.querySelector(selector)?.scrollIntoView({ block: "start" });
@@ -233,10 +403,28 @@ const capture = async (page: Page, shot: Shot, file: string): Promise<void> => {
   if (shot.click) {
     await page.click(shot.click);
   }
+  for (const [i, selector] of [shot.tap ?? []].flat().entries()) {
+    if (i > 0) {
+      // oxlint-disable-next-line no-await-in-loop -- each tap acts on what the last one opened
+      await sleep(SETTLE_MS);
+    }
+    // oxlint-disable-next-line no-await-in-loop -- taps land in order
+    await page.tap(selector);
+  }
+  if (shot.type) {
+    await page.keyboard.type(shot.type, { delay: TYPE_DELAY_MS });
+  }
+  for (const key of shot.keys ?? []) {
+    // oxlint-disable-next-line no-await-in-loop -- keys are pressed in order
+    await page.keyboard.press(key);
+  }
   if (shot.hover) {
     await page.hover(shot.hover);
   }
   await sleep(shot.wait ?? SETTLE_MS);
+};
+
+const capture = async (page: Page, shot: Shot, file: string): Promise<void> => {
   if (shot.element) {
     const element = await page.$(shot.element);
     if (!element) {
@@ -280,36 +468,116 @@ const applyHoverRules = (page: Page) =>
     document.head.append(style);
   });
 
-// The dev server's devtools buttons float in the bottom corners; they are not part of the page.
+// The dev server's devtools (TanStack Router's and Query's) float in the bottom corners; they are not
+// part of the page. Each mounts in its own container under <body>, which is hidden from the shot and
+// marked so axe leaves it out. A container that holds the page itself is never hidden.
 const hideDevtools = (page: Page) =>
-  page.evaluate(() => {
-    for (const el of document.body.querySelectorAll<HTMLElement>(
-      "body > *, body > * > *"
-    )) {
-      const rect = el.getBoundingClientRect();
-      const fixed = getComputedStyle(el).position === "fixed";
-      if (
-        fixed &&
-        rect.width < 400 &&
-        rect.bottom > window.innerHeight - 140 &&
-        !el.closest(".reader")
-      ) {
-        el.style.display = "none";
+  page.evaluate(
+    (selector: string, attribute: string) => {
+      for (const container of document.body.children) {
+        const devtools =
+          container.matches(selector) || container.querySelector(selector);
+        const holdsPage = container.querySelector(".reader, main");
+        if (devtools && !holdsPage && container instanceof HTMLElement) {
+          container.style.display = "none";
+          container.setAttribute(attribute, "");
+        }
       }
-    }
-  });
+    },
+    DEVTOOLS_SELECTOR,
+    DEVTOOLS_ATTRIBUTE
+  );
+
+const runAxe = async (page: Page, source: string): Promise<AxeResults> => {
+  await page.addScriptTag({ content: source });
+  return page.evaluate(
+    (exclude: string, tags: string[]) =>
+      window.axe.run({ exclude }, { runOnly: { type: "tag", values: tags } }),
+    `[${DEVTOOLS_ATTRIBUTE}]`,
+    AXE_TAGS
+  );
+};
+
+const targetText = (node: NodeResult): string =>
+  node.target
+    .map((part) => (typeof part === "string" ? part : part.join(" >>> ")))
+    .join(" | ");
+
+const describeViolation = (violation: Result): string => {
+  const shown = violation.nodes.slice(0, AXE_TARGETS_SHOWN).map(targetText);
+  const more = violation.nodes.length - shown.length;
+  const extra = more > 0 ? ` (+${more} more)` : "";
+  return `  axe ${violation.id} (${violation.impact ?? "unknown"}): ${violation.help}: ${shown.join(", ")}${extra}`;
+};
+
+interface RuleTally {
+  impact: string;
+  help: string;
+  nodes: number;
+  shots: string[];
+}
+
+const printAxeSummary = (checked: number, found: Map<string, RuleTally>) => {
+  const total = [...found.values()].reduce((sum, t) => sum + t.nodes, 0);
+  console.log(
+    `\naxe: ${checked} shots checked, ${found.size} rules violated, ${total} elements`
+  );
+  const rules = [...found.entries()].toSorted(
+    ([, a], [, b]) => b.nodes - a.nodes
+  );
+  for (const [id, tally] of rules) {
+    console.log(
+      `  ${id} (${tally.impact}): ${tally.nodes} elements in ${tally.shots.length} shots: ${tally.help}`
+    );
+    console.log(`    ${tally.shots.join(", ")}`);
+  }
+};
+
+const tallyViolations = (
+  found: Map<string, RuleTally>,
+  name: string,
+  results: AxeResults
+): void => {
+  for (const violation of results.violations) {
+    console.log(describeViolation(violation));
+    const tally = found.get(violation.id) ?? {
+      impact: violation.impact ?? "unknown",
+      help: violation.help,
+      nodes: 0,
+      shots: [],
+    };
+    tally.nodes += violation.nodes.length;
+    tally.shots.push(name);
+    found.set(violation.id, tally);
+  }
+};
 
 const nameOf = (shot: Shot): string =>
   shot.name ??
-  `${shot.path.replaceAll(/[^a-z0-9]+/giu, "-").replaceAll(/^-|-$/gu, "") || "root"}${shot.dark ? "-dark" : ""}-${shot.width ?? 1440}`;
+  `${shot.path.replaceAll(/[^a-z0-9]+/giu, "-").replaceAll(/^-|-$/gu, "") || "root"}${shot.dark ? "-dark" : ""}-${shot.width ?? DEFAULT_WIDTH}`;
+
+const outDirs = () => {
+  const shots = path.join(localDir, "shots");
+  const axe = path.join(localDir, "axe");
+  mkdirSync(shots, { recursive: true });
+  mkdirSync(axe, { recursive: true });
+  return { shots, axe };
+};
 
 const main = async (): Promise<void> => {
   const plan = parseArgs(process.argv.slice(2));
-  const stageName = plan.stage ?? "canary";
-  const stage = stageOf(stageName);
-  const cookies = await sessionCookies(stageName, stage);
-  const outDir = path.join(localDir, "shots");
-  mkdirSync(outDir, { recursive: true });
+  const target = targetOf(plan);
+  const cookies = await sessionCookies(target.stageName, target.stage);
+  const dirs = outDirs();
+  const axeSource =
+    plan.axe === false
+      ? null
+      : readFileSync(
+          createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
+          "utf-8"
+        );
+  const found = new Map<string, RuleTally>();
+  let checked = 0;
 
   const browser = await launch({
     headless: true,
@@ -319,37 +587,55 @@ const main = async (): Promise<void> => {
       "--force-color-profile=srgb",
     ],
   });
-  if (!plan.local) {
-    const domain = new URL(stage.web).hostname.split(".").slice(-3).join(".");
-    await browser.setCookie(
-      ...cookies.map((c) => ({
-        ...c,
-        domain: `.${domain}`,
-        path: "/",
-        secure: true,
-        httpOnly: true,
-      }))
-    );
-  }
-  const base = plan.local ? LOCAL_WEB : stage.web;
-  // Shots run in order, one page at a time, sharing the browser and its session.
-  for (const shot of plan.shots) {
-    const page = await openPage(browser, plan, stage, cookies, shot);
-    await page.goto(base + shot.path, {
-      waitUntil: "networkidle0",
-      timeout: NAVIGATION_TIMEOUT_MS,
-    });
-    await page.evaluate(() => document.fonts.ready);
-    await applyHoverRules(page);
-    if (plan.local) {
-      await hideDevtools(page);
+  try {
+    if (!target.relay) {
+      await browser.setCookie(...browserCookies(target.stage, cookies));
     }
-    const file = path.join(outDir, `${nameOf(shot)}.png`);
-    await capture(page, shot, file);
-    console.log(file);
-    await page.close();
+    // Shots run in order, one page at a time, sharing the browser and its session.
+    for (const shot of plan.shots) {
+      const page = await openPage(browser, target, cookies, shot);
+      await page.goto(target.web + shot.path, {
+        waitUntil: "networkidle0",
+        timeout: NAVIGATION_TIMEOUT_MS,
+      });
+      if (
+        new URL(page.url()).pathname === LOGIN_PATH &&
+        !shot.path.startsWith(LOGIN_PATH)
+      ) {
+        throw new Error(
+          `${shot.path} redirected to ${LOGIN_PATH}: the session was not accepted. Delete .local/cookies-${target.stageName}.json and try again.`
+        );
+      }
+      await page.evaluate(() => document.fonts.ready);
+      await applyHoverRules(page);
+      if (target.devServer) {
+        await hideDevtools(page);
+      }
+      const name = nameOf(shot);
+      const file = path.join(dirs.shots, `${name}.png`);
+      await interact(page, shot);
+      await capture(page, shot, file);
+      console.log(file);
+      if (axeSource) {
+        const results = await runAxe(page, axeSource);
+        writeFileSync(
+          path.join(dirs.axe, `${name}.json`),
+          JSON.stringify(results, null, 2)
+        );
+        tallyViolations(found, name, results);
+        checked += 1;
+      }
+      await page.close();
+    }
+  } finally {
+    await browser.close();
   }
-  await browser.close();
+  if (axeSource) {
+    printAxeSummary(checked, found);
+    if (found.size > 0) {
+      process.exitCode = 1;
+    }
+  }
 };
 
 await main();

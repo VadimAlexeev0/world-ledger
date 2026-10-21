@@ -8,6 +8,8 @@ export interface TileProps<C> {
   size: TileSize;
   // Drawn as a still picture, as on a story's card: nothing inside responds to the pointer.
   still?: boolean;
+  // On a phone's two columns a size covers half the width it covers on four: show less.
+  compact?: boolean;
 }
 
 // What pressing a tile does: open its detail in place, or go to another page.
