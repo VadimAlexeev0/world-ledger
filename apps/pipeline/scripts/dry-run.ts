@@ -3,7 +3,8 @@
 // they touched gets its editor, which judges and writes its edition; then each entity they touched
 // gets its editor if the change is material. Every model call goes through the gateway, and every
 // write through the runner the Ledger DO uses. It reports cost per admitted document, editors
-// included, with failures and timings, and keeps every session for reading call by call.
+// included, with failures and timings, and keeps every session for reading call by call. Sessions
+// and turns are recorded in the ledger as the Workflows record them, so the console shows the cost.
 //
 // usage: tsx scripts/dry-run.ts --out <dir> (--dir <corpus folder> | --match <regex> | --docs <ids>)
 //          [--skip 0] [--limit 100] [--parallel 6] [--editors 3] [--skip-entities]
@@ -28,6 +29,12 @@ import { applyProfile } from "@world-ledger/store/profile/apply";
 import { freshItem, nextRevision } from "@world-ledger/store/profile/dossier";
 import { materialChange } from "@world-ledger/store/profile/material";
 import { entityEditorPorts } from "@world-ledger/store/profile/ports";
+import {
+  closeSession,
+  openEditorSession,
+  openSession,
+  recordTurn,
+} from "@world-ledger/store/sessions";
 
 import { runEditor } from "../src/editor/run";
 import { runEntityEditor } from "../src/entity-editor/run";
@@ -140,8 +147,14 @@ const main = async () => {
     const turns: TurnRecord[] = [];
     let usage: Usage | null = null;
     const at = Date.now();
+    const readerSession = crypto.randomUUID();
+    await openSession(db, {
+      id: readerSession,
+      agent: "reader",
+      documentId: entry.id,
+    });
     const ending = await runReader({
-      sessionId: crypto.randomUUID(),
+      sessionId: readerSession,
       step: (_name, _kind, work) => work(),
       context: () =>
         Promise.resolve({
@@ -155,8 +168,14 @@ const main = async () => {
       record: (turn, totals) => {
         turns.push(turn);
         usage = totals;
-        return Promise.resolve();
+        return recordTurn(db, readerSession, turn, totals);
       },
+    });
+    await closeSession(db, readerSession, {
+      status: ending.status,
+      outcome: ending.outcome,
+      revised: false,
+      transcriptKey: null,
     });
     for (const id of ending.receipt?.touched.story ?? []) {
       stories.add(id);
@@ -194,8 +213,15 @@ const main = async () => {
     if (!view) {
       return;
     }
+    const storySession = crypto.randomUUID();
+    await openEditorSession(db, {
+      id: storySession,
+      agent: "story_editor",
+      subjectKind: "story",
+      subjectId: storyId,
+    });
     const ending = await runEditor({
-      sessionId: crypto.randomUUID(),
+      sessionId: storySession,
       revision: view.story.revision + 1,
       step: (_name, _kind, work) => work(),
       // Loaded again at the start, as the Workflow does: an editor before it may have merged it.
@@ -206,8 +232,14 @@ const main = async () => {
       record: (turn, totals) => {
         turns.push(turn);
         usage = totals;
-        return Promise.resolve();
+        return recordTurn(db, storySession, turn, totals);
       },
+    });
+    await closeSession(db, storySession, {
+      status: ending.status,
+      outcome: ending.outcome,
+      revised: false,
+      transcriptKey: null,
     });
     keep(
       "story",
@@ -238,8 +270,10 @@ const main = async () => {
       const turns: TurnRecord[] = [];
       let usage: Usage | null = null;
       const at = Date.now();
+      const entitySession = crypto.randomUUID();
+      let opened = false;
       const ending = await runEntityEditor({
-        sessionId: crypto.randomUUID(),
+        sessionId: entitySession,
         entityId,
         revision: await nextRevision(db, entityId),
         step: (_name, _kind, work) => work(),
@@ -247,14 +281,30 @@ const main = async () => {
         model,
         materiality: () => materialChange(db, entityId),
         enrichment: () => freshItem(db, trialWikidata, entityId),
-        open: () => Promise.resolve(),
+        open: async () => {
+          opened = true;
+          await openEditorSession(db, {
+            id: entitySession,
+            agent: "entity_editor",
+            subjectKind: "entity",
+            subjectId: entityId,
+          });
+        },
         profile: (write) => serial(() => applyProfile(db, write)),
         record: (turn, totals) => {
           turns.push(turn);
           usage = totals;
-          return Promise.resolve();
+          return recordTurn(db, entitySession, turn, totals);
         },
       });
+      if (opened) {
+        await closeSession(db, entitySession, {
+          status: ending.status,
+          outcome: ending.outcome,
+          revised: ending.revised,
+          transcriptKey: null,
+        });
+      }
       keep(
         "entity",
         entityId,
