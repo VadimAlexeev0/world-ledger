@@ -118,11 +118,15 @@ const pool = async <T>(
   );
 };
 
-/** The newest edition of each subject the column wrote, beside its name. */
+/**
+ * The newest edition of each subject the column wrote, beside its name. Only the column's own
+ * sessions count: an edition that came with the snapshot was not written here.
+ */
 const editionsOf = async (
   scratch: Database,
   kind: "story" | "entity",
-  ids: string[]
+  ids: string[],
+  sessionIds: ReadonlySet<string>
 ) => {
   if (ids.length === 0) {
     return [];
@@ -145,7 +149,10 @@ const editionsOf = async (
   return ids.map((id) => ({
     id,
     name: names.find((n) => n.id === id)?.name ?? null,
-    edition: rows.find((r) => r.subjectId === id) ?? null,
+    edition:
+      rows.find(
+        (r) => r.subjectId === id && sessionIds.has(r.sessionId ?? "")
+      ) ?? null,
   }));
 };
 
@@ -447,6 +454,7 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
       // What the column produced, for the tab, the advisor and a development session.
       const outputsKey = await step.do("outputs", QUICK, async () => {
         const key = `${prefix}/outputs.json`;
+        const own = new Set(sessions.map((x) => x.id));
         await this.env.DOCUMENTS.put(
           key,
           JSON.stringify({
@@ -456,8 +464,12 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
             config,
             receipt,
             filed,
-            stories: await editionsOf(scratch, "story", stories),
-            entities: await editionsOf(scratch, "entity", entities),
+            stories: config.storyEditor.run
+              ? await editionsOf(scratch, "story", stories, own)
+              : [],
+            entities: config.entityEditor.run
+              ? await editionsOf(scratch, "entity", entities, own)
+              : [],
             sessions,
           }),
           { httpMetadata: { contentType: "application/json" } }

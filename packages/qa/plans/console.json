@@ -82,6 +82,19 @@
       "wait": 2000
     },
     {
+      "path": "/console?tab=playground&run=pg_0mvimyp2ma615d41731",
+      "name": "console-playground-advisor",
+      "click": "button::-p-text(Search variant names)",
+      "full": true,
+      "wait": 2500
+    },
+    {
+      "path": "/console?tab=playground&run=pg_0mvioximv00d891a969",
+      "name": "console-playground-advisor-run",
+      "full": true,
+      "wait": 2500
+    },
+    {
       "path": "/console?tab=playground",
       "name": "console-playground-prompts",
       "click": "button::-p-text(Prompts)",

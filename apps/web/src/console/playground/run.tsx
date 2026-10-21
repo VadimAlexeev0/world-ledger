@@ -72,6 +72,14 @@ export const CopyId = ({ id }: { id: string }) => (
 
 const Outputs = ({ column }: { column: ColumnView }) => {
   const query = useColumnOutputs(column.id, column.hasOutputs);
+  if (!(column.config.storyEditor.run || column.config.entityEditor.run)) {
+    return (
+      <p className="text-rd-ink-3 text-[13px]">
+        The editors did not run in this column. What the reader filed is under
+        Filed.
+      </p>
+    );
+  }
   if (!column.hasOutputs) {
     return (
       <p className="text-rd-ink-3 text-[13px]">

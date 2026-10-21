@@ -12,6 +12,7 @@ const MAX_PROPOSE_TURNS = 14;
 const MAX_JUDGE_TURNS = 4;
 const MAX_REJECTIONS = 3;
 const MAX_EDITS = 12;
+const MAX_RECORDS = 8;
 
 export type Which = "best" | "base";
 
@@ -155,9 +156,16 @@ const readTools = [
   readTool({
     name: "read_record",
     description:
-      "Read one record of that ledger by its ID (ent_…, st_…, ev_…, cl_…), as the agents read it.",
-    schema: z.object({ id: z.string().min(1) }),
-    run: (input, ctx: AdvisorContext) => ctx.readRecord(input.id),
+      "Read records of that ledger by their IDs (ent_…, st_…, ev_…, cl_…), as the agents read them.",
+    schema: z.object({
+      ids: z.array(z.string().min(1)).min(1).max(MAX_RECORDS),
+    }),
+    run: async (input, ctx: AdvisorContext) => {
+      const records = await Promise.all(
+        input.ids.map((id) => ctx.readRecord(id))
+      );
+      return records.join("\n\n");
+    },
   }),
   readTool({
     name: "read_prompt_part",

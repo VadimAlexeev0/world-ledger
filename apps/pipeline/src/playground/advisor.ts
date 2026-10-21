@@ -78,8 +78,10 @@ export class AdvisorRun extends WorkflowEntrypoint<Env, AdvisorRunParams> {
         ended = await current.round(n);
       }
       const outcome = current.outcome(ended);
+      // A goal whose premise does not hold is a finding, not a failure.
       const allFailed =
-        current.rounds.length > 0 && current.rounds.every((r) => r.failed);
+        current.rounds.length > 0 &&
+        current.rounds.every((r) => r.failed && r.premiseHolds !== false);
       await step.do("end", QUICK, async () => {
         await current.save({
           status: allFailed && !stoppedByOwner(ended) ? "failed" : "done",

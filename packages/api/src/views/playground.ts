@@ -334,9 +334,14 @@ const writtenSchema = z.object({
   id: z.string(),
   name: z.string().nullable(),
   edition: z
-    .object({ revision: z.number(), body: editionBodySchema })
+    .object({
+      revision: z.number(),
+      body: editionBodySchema,
+      sessionId: z.string().nullable().default(null),
+    })
     .nullable(),
 });
+type Written = z.infer<typeof writtenSchema>;
 
 // The reader's record, as much of it as the tab draws.
 const filedSchema = z
@@ -522,6 +527,17 @@ export const findSubjects = (
         .limit(SUBJECT_LIMIT);
 };
 
+/**
+ * Only what the column's own editors wrote: a subject whose newest edition came with the snapshot
+ * was not written here. Columns written before 22 Oct kept the snapshot's editions too.
+ */
+const ownEditions = (written: Written[], own: ReadonlySet<string>) =>
+  written.map((w) =>
+    w.edition && !own.has(w.edition.sessionId ?? "")
+      ? { ...w, edition: null }
+      : w
+  );
+
 export const loadOutputs = async (
   db: Database,
   readObject: (key: string) => Promise<string | null>,
@@ -533,7 +549,17 @@ export const loadOutputs = async (
   }
   // A filing in a shape the tab does not draw is left out rather than failing the whole column.
   const filed = filedSchema.safeParse("filed" in raw ? raw.filed : null);
-  return outputsSchema.parse({ ...raw, filed: filed.data ?? null });
+  const sessions = await db
+    .select({ id: playgroundSession.id })
+    .from(playgroundSession)
+    .where(eq(playgroundSession.columnId, columnId));
+  const own = new Set(sessions.map((s) => s.id));
+  const outputs = outputsSchema.parse({ ...raw, filed: filed.data ?? null });
+  return {
+    ...outputs,
+    stories: ownEditions(outputs.stories, own),
+    entities: ownEditions(outputs.entities, own),
+  };
 };
 
 export const loadTranscript = async (
