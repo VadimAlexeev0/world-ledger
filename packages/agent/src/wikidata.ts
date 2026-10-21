@@ -63,7 +63,8 @@ export const createWikidata = (options: WikidataOptions): Wikidata => {
   const request = async (query: string, language: string) => {
     const at = Math.max(Date.now(), next);
     next = at + spacing;
-    await options.wait(at - Date.now());
+    // The clock can move on between the two reads: never ask for a negative wait.
+    await options.wait(Math.max(0, at - Date.now()));
     const params = new URLSearchParams({
       action: "wbsearchentities",
       format: "json",

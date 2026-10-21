@@ -83,12 +83,23 @@ export const renderConflict = <Ctx>(
       ];
     }
   );
+  // Two readers of one news, side by side, each open a story (FINDINGS.md §4): the later one is
+  // told it may move into the other's, and the occurrences that join its new story follow it there.
+  const opensStory = Object.keys(conflict.byOccurrence).some(
+    (key) => decisions.get(key)?.decision === "new_story"
+  );
   return [
     "Before your filing was written, the ledger gained these events, filed from other documents while you worked. Each shares entities and dates with an occurrence you are filing as new.",
     "",
     ...sections,
     "",
-    "If one is the same happening as your occurrence, attach that occurrence to the event, and give each of its claims a decision: same_as the event's claim that states the same proposition, or new. If none is, keep your filing.",
+    "If one is the same happening as your occurrence, attach that occurrence to the event, and give each of its claims a decision: same_as the event's claim that states the same proposition, or new.",
+    ...(opensStory
+      ? [
+          "If the new story you open follows the same news as a story shown here, file the occurrence that opens it as a new event in that story instead; the occurrences that join it follow it there.",
+        ]
+      : []),
+    "Otherwise keep your filing.",
     howToAnswer(spec),
   ].join("\n");
 };
