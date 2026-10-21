@@ -124,8 +124,10 @@ Each step ends deployed and checked on production. Findings go to FINDINGS.md, r
 6. **The advisor:** the `AdvisorRun` Workflow and its tools, its rounds shown in the tab, Stop, and its cost.
 7. **Retire the dry-run scripts' separate ledger setup;** the local stack keeps them for offline work.
 
-## 7. Open questions
+## 7. Decided since
 
-- **Anthropic's balance.** Anthropic has no API for the credit left (checked 21 Oct). Its Admin API gives the organisation's cost, all keys included, but needs an admin key.
-  - (a) The owner creates an Admin API key, stored as a secret. The console enters each top-up, and shows the top-ups minus the cost the Admin API reports since. This is exact across every key.
-  - (b) No new key. The console enters each top-up and subtracts what our own calls recorded. This misses any call made outside the pipeline and playground with the same key.
+- **Anthropic's balance** (owner, 21 Oct: "Admin key + top-ups"). Anthropic has no API for the credit left (checked 21 Oct). Its Admin API reports the organisation's cost across every key.
+  - The owner creates an Admin API key, kept as `ANTHROPIC_ADMIN_KEY` in `packages/infra/.env` beside the other provider keys.
+  - The console enters each top-up.
+  - The header shows the top-ups minus the cost the Admin API reports since the first of them.
+- **The order of §6** (owner, 21 Oct: "Build it as planned"): the scratch ledger's test build first, each step deployed and reported as it lands.
