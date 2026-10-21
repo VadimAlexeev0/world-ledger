@@ -1,8 +1,17 @@
-import { EDITOR_PROMPTS } from "@world-ledger/agent/editor/prompt";
+import {
+  EDITOR_PROMPT_VERSION,
+  EDITOR_PROMPTS,
+} from "@world-ledger/agent/editor/prompt";
 import { makeStoryEditorSpec } from "@world-ledger/agent/editor/spec";
-import { ENTITY_EDITOR_PROMPTS } from "@world-ledger/agent/entity-editor/prompt";
+import {
+  ENTITY_EDITOR_PROMPT_VERSION,
+  ENTITY_EDITOR_PROMPTS,
+} from "@world-ledger/agent/entity-editor/prompt";
 import { makeEntityEditorSpec } from "@world-ledger/agent/entity-editor/spec";
-import { READER_PROMPTS } from "@world-ledger/agent/reader/prompt";
+import {
+  READER_PROMPT_VERSION,
+  READER_PROMPTS,
+} from "@world-ledger/agent/reader/prompt";
 import { makeReaderSpec } from "@world-ledger/agent/reader/spec";
 import type { AgentSpec, RunOptions } from "@world-ledger/agent/session";
 import type { Tier } from "@world-ledger/agent/tiers";
@@ -24,6 +33,20 @@ export const modelSchema = z.object({
   maxTokens: z.number().int().min(1000).max(256_000).optional(),
 });
 export type ModelChoice = z.infer<typeof modelSchema>;
+
+/** Each agent's shipped prompt set and its version, for the prompt editor to start from. */
+export const SHIPPED_PROMPTS = {
+  reader: { version: READER_PROMPT_VERSION, parts: { ...READER_PROMPTS } },
+  storyEditor: { version: EDITOR_PROMPT_VERSION, parts: { ...EDITOR_PROMPTS } },
+  entityEditor: {
+    version: ENTITY_EDITOR_PROMPT_VERSION,
+    parts: { ...ENTITY_EDITOR_PROMPTS },
+  },
+} as const;
+export type PlaygroundAgent = keyof typeof SHIPPED_PROMPTS;
+export const playgroundAgents = Object.keys(
+  SHIPPED_PROMPTS
+) as PlaygroundAgent[];
 
 const PROMPT_PARTS = {
   reader: Object.keys(READER_PROMPTS),

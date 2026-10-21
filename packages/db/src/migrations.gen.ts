@@ -123,5 +123,11 @@ export const MIGRATIONS: Migration[] = [
       "CREATE INDEX `playground_session_column_idx` ON `playground_session` (`column_id`);",
       "CREATE INDEX `prompt_version_agent_idx` ON `prompt_version` (`agent`,`created_at`);"
     ]
+  },
+  {
+    "name": "20261021220531_playground_names",
+    "statements": [
+      "ALTER TABLE `playground_session` ADD `subject_name` text;"
+    ]
   }
 ];

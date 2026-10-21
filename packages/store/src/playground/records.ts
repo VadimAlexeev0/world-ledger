@@ -142,6 +142,7 @@ export const openPlaygroundSession = (
     agent: string;
     subjectKind: string;
     subjectId: string;
+    subjectName: string | null;
   }
 ) => db.insert(playgroundSession).values(session).onConflictDoNothing();
 

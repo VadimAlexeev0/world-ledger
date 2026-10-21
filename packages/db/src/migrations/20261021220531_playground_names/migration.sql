@@ -1,0 +1,1 @@
+ALTER TABLE `playground_session` ADD `subject_name` text;

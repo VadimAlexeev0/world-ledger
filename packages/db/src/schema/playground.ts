@@ -87,6 +87,8 @@ export const playgroundSession = sqliteTable(
     agent: text("agent").notNull(),
     subjectKind: text("subject_kind").notNull(),
     subjectId: text("subject_id").notNull(),
+    // Its name in the column's own ledger, where a new entity or story may be the only copy.
+    subjectName: text("subject_name"),
     model: text("model"),
     status: text("status", { enum: playgroundStatuses })
       .notNull()

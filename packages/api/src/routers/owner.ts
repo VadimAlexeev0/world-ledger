@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ownerProcedure } from "../index";
 import { hiddenOnPageSchema, loadHiddenOnPage } from "../views/hidden";
 import { consoleRouter } from "./console";
+import { playgroundRouter } from "./playground";
 
 const invites = {
   list: ownerProcedure.handler(({ context: { db } }) =>
@@ -39,6 +40,7 @@ const invites = {
 export const ownerRouter = {
   invites,
   console: consoleRouter,
+  playground: playgroundRouter,
   // What the owner's story or entity page keeps that readers no longer see, to show dimmed.
   hidden: ownerProcedure
     .input(

@@ -4,7 +4,9 @@
 //
 // usage: pnpm --filter server dev:local   (after pnpm --filter @world-ledger/qa seed)
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import type { IncomingMessage } from "node:http";
+import nodePath from "node:path";
 import type { Duplex } from "node:stream";
 
 import { serve } from "@hono/node-server";
@@ -24,6 +26,24 @@ import { WebSocketServer } from "ws";
 import { z } from "zod";
 
 const PORT = 3000;
+
+// Objects the documents bucket would hold, as files under .local/r2 by key: transcripts and the
+// playground's outputs, copied from a stage to read them in the local console. Missing ones read
+// as absent, as R2's would.
+const LOCAL_R2_DIR =
+  process.env.LOCAL_R2_DIR ?? nodePath.join(LOCAL_D1_DIR, "..", "r2");
+
+const readLocalObject = async (key: string): Promise<string | null> => {
+  const file = nodePath.resolve(LOCAL_R2_DIR, key);
+  if (!file.startsWith(nodePath.resolve(LOCAL_R2_DIR))) {
+    return null;
+  }
+  try {
+    return await readFile(file, "utf-8");
+  } catch {
+    return null;
+  }
+};
 const WEB_ORIGIN = "http://localhost:3001";
 
 const { db } = await localD1(LOCAL_D1_DIR);
@@ -115,7 +135,7 @@ app.use("/rpc/*", async (c, next) => {
     db,
     session,
     pipeline,
-    readObject: () => Promise.resolve(null),
+    readObject: readLocalObject,
   };
   const result = await rpcHandler.handle(c.req.raw, {
     prefix: "/rpc",

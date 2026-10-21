@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@world-ledger/ui/lib/utils";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { Ago } from "@/reader/ago";
@@ -13,6 +13,7 @@ import { ActivityTab } from "./activity";
 import { AnthropicChip } from "./anthropic";
 import { count, usd } from "./format";
 import { OverviewTab } from "./overview";
+import { PlaygroundTab } from "./playground/tab";
 import { QualityTab } from "./quality";
 import { QueueTab } from "./queue";
 import { SourcesTab } from "./sources";
@@ -166,8 +167,16 @@ const Tabs = ({
     queue: status?.waiting,
     quality: status?.proposals,
   };
+  const nav = useRef<HTMLElement>(null);
+  // On a phone the row scrolls: the open tab is brought into view.
+  useEffect(() => {
+    nav.current
+      ?.querySelector(`[data-tab="${active}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active]);
   return (
     <nav
+      ref={nav}
       aria-label="Console"
       className="border-rd-hair -mx-[var(--rd-page-gutter)] overflow-x-auto border-b px-[var(--rd-page-gutter)]"
     >
@@ -181,6 +190,7 @@ const Tabs = ({
                 to="/console"
                 search={tab === "overview" ? {} : { tab }}
                 aria-current={current ? "page" : undefined}
+                data-tab={tab}
                 className={cn(TAB_LINK, current && "border-rd-ink text-rd-ink")}
               >
                 {TAB_NAMES[tab]}
@@ -198,17 +208,30 @@ const Tabs = ({
   );
 };
 
-const TAB_BODY: Record<ConsoleTab, () => ReactNode> = {
+const TAB_BODY: Record<ConsoleTab, (run?: string) => ReactNode> = {
   overview: () => <OverviewTab />,
   queue: () => <QueueTab />,
   sources: () => <SourcesTab />,
   activity: () => <ActivityTab />,
   quality: () => <QualityTab />,
+  playground: (run) => <PlaygroundTab {...(run ? { run } : {})} />,
 };
 
 /** The console, for the owner; anyone else is refused by the server and told so. */
-export const ConsolePage = ({ tab }: { tab: ConsoleTab }) => {
-  useVisit(tab === "overview" ? "/console" : `/console?tab=${tab}`, "Console");
+export const ConsolePage = ({
+  tab,
+  run,
+}: {
+  tab: ConsoleTab;
+  // A playground run, when the address names one.
+  run?: string;
+}) => {
+  useVisit(
+    tab === "overview"
+      ? "/console"
+      : `/console?tab=${tab}${run ? `&run=${run}` : ""}`,
+    "Console"
+  );
   const status = useConsoleStatus();
   if (status.error && isNotFound(status.error)) {
     return (
@@ -235,7 +258,7 @@ export const ConsolePage = ({ tab }: { tab: ConsoleTab }) => {
         </div>
         <Tabs active={tab} status={status.data} />
       </header>
-      <div className="mt-4">{TAB_BODY[tab]()}</div>
+      <div className="mt-4">{TAB_BODY[tab](run)}</div>
     </div>
   );
 };

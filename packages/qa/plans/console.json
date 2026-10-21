@@ -50,6 +50,31 @@
       "wait": 600
     },
     {
+      "path": "/console?tab=playground",
+      "name": "console-playground",
+      "full": true,
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-playground-new",
+      "click": "button::-p-text(New run)",
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground&run=pg_0mvimyp2ma615d41731",
+      "name": "console-playground-run",
+      "full": true,
+      "wait": 2500
+    },
+    {
+      "path": "/console?tab=playground&run=pg_0mvimyp2ma615d41731",
+      "name": "console-playground-sessions",
+      "click": "button::-p-text(Sessions)",
+      "full": true,
+      "wait": 2000
+    },
+    {
       "path": "/stories/st_0mvicmc24c8f01eb6ca",
       "name": "owner-menu",
       "click": "header details summary",

@@ -3,6 +3,7 @@ import type { Database } from "@world-ledger/db";
 import { source } from "@world-ledger/db/schema/ingest";
 import type { DecisionRequest } from "@world-ledger/store/audit/decide";
 import type { CorrectionRequest } from "@world-ledger/store/correct";
+import type { NewRun } from "@world-ledger/store/playground/records";
 import { eq, notInArray, sql } from "drizzle-orm";
 
 import { editAgain } from "./editor/again";
@@ -21,6 +22,7 @@ import {
 } from "./ingest/sweep";
 import { runOwnerRequest } from "./owner-request";
 import { EUROPE } from "./placement";
+import { startPlayground } from "./playground/start";
 import { alertBudgetSpent, readingGate } from "./reader/gate";
 import { readNow } from "./reader/read-now";
 import { findUnreadDocuments, startReaders } from "./reader/start";
@@ -178,61 +180,74 @@ const CONFLICT = 409;
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
-const handleInternal = async (
-  request: Request,
-  env: Env
-): Promise<Response> => {
-  const { pathname } = new URL(request.url);
-  if (pathname === "/feed") {
-    return env.FEED_HUB.getByName("global", EUROPE).fetch(request);
-  }
-  if (request.method === "POST" && pathname === "/internal/ingest") {
+// The owner's actions, reached through the server's service binding: each POST path and its handler.
+const INTERNAL: Record<
+  string,
+  (request: Request, env: Env) => Promise<Response>
+> = {
+  "/internal/ingest": async (_request, env) => {
     await runIngest(env);
     return json({ ok: true });
-  }
+  },
   // The owner's hide, delete and undo, checked by the API and written by the one Ledger writer.
-  if (request.method === "POST" && pathname === "/internal/correct") {
+  "/internal/correct": async (request, env) => {
     const body: CorrectionRequest = await request.json();
     const outcome = await env.LEDGER.getByName("global", EUROPE).correct(body);
     return "invalid" in outcome
       ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
       : json(outcome.receipt);
-  }
+  },
   // The owner's approval or rejection of an auditor's proposal, written by the Ledger writer.
-  if (request.method === "POST" && pathname === "/internal/decide") {
+  "/internal/decide": async (request, env) => {
     const body: DecisionRequest = await request.json();
     const outcome = await env.LEDGER.getByName("global", EUROPE).decide(body);
     return "invalid" in outcome
       ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
       : json(outcome.receipt);
-  }
-  // The console's header: the daily cap and the model provider's credit.
-  if (request.method === "POST" && pathname === "/internal/status") {
-    return json(await pipelineStatus(env));
-  }
+  },
+  // The console's header: the daily cap and the model providers' balances.
+  "/internal/status": async (_request, env) => json(await pipelineStatus(env)),
   // The owner's "Read now": readers on chosen documents while the switch is off.
-  if (request.method === "POST" && pathname === "/internal/read-now") {
+  "/internal/read-now": async (request, env) => {
     const body: { documentIds: string[] } = await request.json();
     const outcome = await readNow(env, createDb(env), body.documentIds);
     return "refused" in outcome
       ? json({ error: outcome.refused }, CONFLICT)
       : json(outcome);
-  }
+  },
   // The owner's "Edit again": stories' editors start now.
-  if (request.method === "POST" && pathname === "/internal/edit-again") {
+  "/internal/edit-again": async (request, env) => {
     const body: { storyIds: string[] } = await request.json();
     const outcome = await editAgain(env, createDb(env), body.storyIds);
     return "refused" in outcome
       ? json({ error: outcome.refused }, CONFLICT)
       : json(outcome);
-  }
+  },
+  // A playground run the owner starts from the console (PLAYGROUND-PLAN.md): recorded, then run.
+  "/internal/playground/start": async (request, env) => {
+    const body: NewRun = await request.json();
+    return json(await startPlayground(env, body));
+  },
   // An audit the owner starts from the console or a story's menu, run as a Workflow on tier 1.
-  if (request.method === "POST" && pathname === "/internal/audit") {
+  "/internal/audit": async (request, env) => {
     const params: AuditParams = await request.json();
     const instance = await env.AUDIT.create({ params });
     return json({ id: instance.id });
+  },
+};
+
+const handleInternal = (request: Request, env: Env): Promise<Response> => {
+  const { pathname } = new URL(request.url);
+  if (pathname === "/feed") {
+    return env.FEED_HUB.getByName("global", EUROPE).fetch(request);
   }
-  return json({ error: "Not found" }, 404);
+  const handler =
+    request.method === "POST" && Object.hasOwn(INTERNAL, pathname)
+      ? INTERNAL[pathname]
+      : undefined;
+  return handler
+    ? handler(request, env)
+    : Promise.resolve(json({ error: "Not found" }, 404));
 };
 
 export default {

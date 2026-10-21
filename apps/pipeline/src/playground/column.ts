@@ -2,6 +2,7 @@ import type { Usage } from "@world-ledger/agent/model";
 import type { SessionState, TurnRecord } from "@world-ledger/agent/session";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
+import { document } from "@world-ledger/db/schema/ingest";
 import {
   agentTurn,
   edition,
@@ -146,6 +147,33 @@ const editionsOf = async (
   }));
 };
 
+/** A subject's name in the column's own ledger: a document's title, a story's, an entity's name. */
+const nameIn = async (
+  scratch: Database,
+  kind: string,
+  id: string
+): Promise<string | null> => {
+  if (kind === "entity") {
+    const [row] = await scratch
+      .select({ name: entity.name })
+      .from(entity)
+      .where(eq(entity.id, id));
+    return row?.name ?? null;
+  }
+  if (kind === "story") {
+    const [row] = await scratch
+      .select({ name: story.title })
+      .from(story)
+      .where(eq(story.id, id));
+    return row?.name ?? null;
+  }
+  const [row] = await scratch
+    .select({ name: document.title })
+    .from(document)
+    .where(eq(document.id, id));
+  return row?.name ?? null;
+};
+
 export class PlaygroundColumn extends WorkflowEntrypoint<
   Env,
   PlaygroundColumnParams
@@ -267,6 +295,7 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
           agent,
           subjectKind,
           subjectId,
+          subjectName: await nameIn(scratch, subjectKind, subjectId),
         });
         await (agent === "reader"
           ? openSession(scratch, { id, agent: "reader", documentId: subjectId })
