@@ -213,20 +213,21 @@ const loadSources = async (db: Database, from: Date) => {
       .from(document)
       .where(gte(document.discoveredAt, from))
       .groupBy(document.sourceId),
+    // Each source's last run and its error in one pass: with max(), SQLite takes the other columns
+    // from the row holding the maximum. A subquery per run read 4.8 million rows for 19,000 runs on
+    // production and held the database for 25 seconds, so every page waited (21 Oct).
     db
-      .select({ id: ingestRun.sourceId, last: max(ingestRun.finishedAt) })
+      .select({
+        id: ingestRun.sourceId,
+        last: max(ingestRun.finishedAt),
+        error: ingestRun.error,
+      })
       .from(ingestRun)
       .groupBy(ingestRun.sourceId),
   ]);
-  const lastErrors = await db
-    .select({ id: ingestRun.sourceId, error: ingestRun.error })
-    .from(ingestRun)
-    .where(
-      sql`${ingestRun.finishedAt} = (select max(r.finished_at) from ingest_run r where r.source_id = ${ingestRun.sourceId})`
-    );
   const foundBy = new Map(found.map((f) => [f.id, f]));
   const lastBy = new Map(runs.map((r) => [r.id, r.last]));
-  const errorBy = new Map(lastErrors.map((e) => [e.id, e.error]));
+  const errorBy = new Map(runs.map((r) => [r.id, r.error]));
   return rows.map((s) => ({
     id: s.id,
     name: s.name,

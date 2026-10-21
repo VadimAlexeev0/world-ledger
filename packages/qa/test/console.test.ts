@@ -4,6 +4,7 @@ import { loadHomeView } from "@world-ledger/api/views/home";
 import { loadStoryView } from "@world-ledger/api/views/story";
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
+import { ingestRun } from "@world-ledger/db/schema/ingest";
 import {
   AUDIT_SAMPLE,
   AUDIT_SYMMETRY,
@@ -48,6 +49,42 @@ describe("the owner's console", () => {
     expect(view.live).toEqual({ on: false, since: null });
     expect(view.sources.length).toBeGreaterThan(0);
     expect(view.corrections).toEqual([]);
+  });
+
+  it("shows each source's last run and that run's error", async () => {
+    const before = await loadConsoleView(local.db, capturedAt);
+    const [first] = before.sources;
+    if (!first) {
+      throw new Error("the fixture has a source");
+    }
+    const run = (id: string, at: number, error: string | null) => ({
+      id,
+      sourceId: first.id,
+      startedAt: new Date(at - 1000),
+      finishedAt: new Date(at),
+      feedItems: 0,
+      discovered: 0,
+      error,
+    });
+    await local.db
+      .insert(ingestRun)
+      .values([
+        run("run_old", capturedAt - 600_000, "feed returned 503"),
+        run("run_new", capturedAt - 60_000, null),
+        run("run_mid", capturedAt - 300_000, "timed out"),
+      ]);
+    const after = await loadConsoleView(local.db, capturedAt);
+    const shown = after.sources.find((s) => s.id === first.id);
+    expect(shown).toMatchObject({
+      lastRun: capturedAt - 60_000,
+      lastError: null,
+    });
+    await local.db
+      .insert(ingestRun)
+      .values(run("run_newest", capturedAt - 1000, "feed returned 404"));
+    const latest = await loadConsoleView(local.db, capturedAt);
+    const failing = latest.sources.find((s) => s.id === first.id);
+    expect(failing?.lastError).toBe("feed returned 404");
   });
 
   it("hides a story from the reader, lists the correction, and undoes it", async () => {
