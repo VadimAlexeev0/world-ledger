@@ -328,7 +328,7 @@ Everything the reader product must do at launch.
 
 | Area | Feature | Status |
 | --- | --- | --- |
-| Home | Lead, cards, more stories, latest feed in moments, coming up | Live |
+| Home | Lead, cards, more stories, latest feed in moments, coming up; only stories an editor has written up (owner, 21 Oct) | Live |
 | Home | Live-update pill; feed paging from the server | Live: home, topic and story pages; locally the server watches the write log as the Ledger DO pings in production |
 | Story | Header, glance grid, statement parts, event by event, analysis, checks, connected stories | Live |
 | Story | Addressable sheets (`?open=`); event anchors in shared links | Live |
@@ -340,9 +340,10 @@ Everything the reader product must do at launch.
 | Peeks | Relation peek | Live |
 | Peeks | Phone bottom-sheet peeks: a tap peeks, the sheet or a second tap goes on | Live |
 | Claims | "Why this label": judged dimensions and rationale, one tap from any claim | Live: the standing in every claim's meta line opens the sheet, from the claim's assessments |
+| Claims | "Not yet judged": its own dotted mark until the editor judges a claim (owner, 21 Oct) | Live |
 | Entity | Profile, relations, in the news, track record, appearances | Live |
 | Topic | Header, arc, figures, actors, coverage, stories, latest | Live |
-| Graph | Centre, reach 1–3, standing filter, relations as sentences | Live |
+| Graph | Centre, reach 1–3 (opens at 1 on phones), standing filter, relations as sentences | Live |
 | Graph | Relation-type filter, time scrubber, relation focus | Live |
 | Graph | Phone bottom sheet (the panel sits under the web on phones, not yet draggable) | Design |
 | Search | ⌘K palette | Live (server FTS5) |
@@ -558,11 +559,11 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 5. **Harness** ✔ (`packages/agent`): OpenRouter and Anthropic clients, sessions, tools, submit validation, self-check, recording, with tests.
 6. **Reader agent** ✔: trialled locally on canary documents, call by call, and benchmarked ([FINDINGS.md](FINDINGS.md)).
 7. **Ledger writer** ✔: apply functions and the single-writer DO; the freshness check, refused filings, the budget gate and the Wikidata gate.
-8. **Story editor:** judge, write and check; rules-5 labels; trials. In progress.
-9. **Entity editor,** relations and Wikidata enrichment. In progress.
-10. **Projections and the reader API;** the web reader on live data. Views over oRPC from D1 are built (UI milestones 1–5); refresh after writes is not.
-11. **Owner tools,** the slim console, and the auditor (tier 1 chosen by trial).
-12. **The rest of the UI scope** (§3.13, §11) and native.
+8. **Story editor** ✔: judge, write and check; rules-5 labels; trials and the dry run.
+9. **Entity editor** ✔, relations and Wikidata enrichment.
+10. **Projections and the reader API;** the web reader on live data. Views over oRPC from D1 and refresh after writes are built (UI milestones 1–5 and 10). The view cache, server rendering and server graph layout of §11.2 are being built before the switch (owner, 21 Oct).
+11. **Owner tools,** the slim console, and the auditor ✔ (tier 1 on Opus). Hidden records dimmed for the owner and the "Flagged" chip are being built.
+12. **The rest of the UI scope** (§3.13, §11) and native: corrections shown to readers before the switch; the rest after launch (§10.1, phase 5).
 13. **Cut-over:** deployed to production on 20 Oct with processing off; the switch goes on when the owner approves (§10.1).
 
 ### 10.1 Plan of action to launch (20 Oct)

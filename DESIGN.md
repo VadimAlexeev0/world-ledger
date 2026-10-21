@@ -448,9 +448,8 @@ Card covers use quieter variants. A dispute shows its question large with the si
 - **Stale or offline:** a quiet line under the page meta, "Showing the ledger as of 10:42", with a reload link.
 - **Not written up** (a story before its first edition):
   - its page shows the working title, one line saying it is not written up yet, the coverage tile, and its events and claims as filed; there is no standfirst, no chosen blocks and no checks part;
-  - its card has no picture or first line, and on home it follows the stories that are written up, and only once something has happened in it (background alone is not news);
-  - its scheduled events stand in for "what's next" in Coming up;
-  - its claims show as not yet corroborated until the editor judges them.
+  - it stays off home, its feed and Coming up until its first edition (owner, 21 Oct); it is reached by link, search, entity pages and its topic;
+  - its claims show as not yet judged until the editor judges them (§3).
 - **Not found:** a title, a sentence and a way back.
 - **Hidden or deleted** (owner view, to build): dimmed to 50%, with a "Hidden" chip and an undo. Until then it leaves the owner's views too, and the console's corrections list it with the undo.
 
