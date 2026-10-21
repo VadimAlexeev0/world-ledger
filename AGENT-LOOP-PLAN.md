@@ -567,19 +567,20 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ### 10.1 Plan of action to launch (20 Oct)
 
-**Where things stand (21 Oct, afternoon):**
+**Where things stand (21 Oct, midday, after the dry run):**
 
-- **Done:** steps 1–7 and 9.
-  - Both editors and the auditor are merged and trialled.
-  - The UI has milestones 1–7 and 10: the reader at `/`, the owner console at `/console`, the why sheet and `/method`, and the new-updates pill.
-  - A dry-run story renders with its edition in light and dark, on desktop and phone, with no axe violations.
-- **Production** is redeployed with all of it; live processing is still off.
-- **Measured, waiting on the owner:**
-  - step 8: the reader is at reader-8;
-  - step 10: the writer's model, with the options listed under step 10;
-  - step 17: the sources, with the evidence in FINDINGS.md §6.
-- **In progress:** step 11's dry run on production's captured documents: 15 done, 30 finishing, the last 55 running.
-- **Not yet tried end to end:** the Ledger DO's alarms starting the editor and audit Workflows in a deployed stage. The dry runs call the runners directly, and canary is frozen, so the first switch-on (step 15) is where this wiring first runs. Read it call by call.
+- **Done:** steps 1–9 and 11.
+  - Both editors and the auditor are merged and trialled; the auditor's sample mode scores agreement and, by bloc, symmetry (step 6).
+  - The UI has milestones 1–7 and 10.
+  - **The dry run (step 11) put 100 of production's captured documents through the whole loop:** 82 admitted, 15 skipped, 3 failed (two local D1 errors and a dropped connection, now recorded and retried). **$0.0291 per admitted document**, editors included ($0.0239 per captured one). At production's 896 captured documents a day that is **about $21 a day**, before the auditor. Seven blind samples on Opus agreed on 106 of 108 labels, with no lean by bloc. FINDINGS.md §5 has the tables.
+  - **Fixed from it:** editor 6 (the analysis kept a judgement; WRITING.md's rules taken into the prompt; an actors block only where relations join); reader 9 (a round-up's out-of-scope items left out); four digest series skipped at capture; figures with their units; the self-check's passive hedge, repetition and joined developments.
+- **Production** was redeployed on 21 Oct at 10:53 with all of it; live processing is still off. Its QA on the empty ledger passes (step 13).
+- **Waiting on the owner:**
+  - step 10: the writer's model (options under step 10; Muse copies the shape of its prompt's examples, Sonnet varied its prose);
+  - step 12: the OpenRouter top-up (about $5 left) and the daily cap (about $21 a day projected against $20);
+  - step 17: the sources (FINDINGS.md §6; Reuters is 22% of capture, and 44 of the sources are Western);
+  - step 14: the review of the dry run (local QA plans `dry-2.json` and `dry-3.json`) and the switch.
+- **Not yet tried end to end:** the Ledger DO's alarms starting the editor and audit Workflows in a deployed stage. The first switch-on (step 15) is where this wiring first runs; read it call by call.
 
 **Phase 1: put together what is built.**
 
