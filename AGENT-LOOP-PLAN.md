@@ -571,8 +571,8 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 
 - **Done:** steps 1–7.
 - **In production:** the lean-loop deploy, with capture on and live processing off.
-- **Merged into lean-loop (21 Oct):** the story editor and the entity editor, with the Ledger scheduling both. The entity editor has had one trial round (three entities, $0.004–0.005 each); the story editor's first trials are running.
-- **In progress:** UI milestones 1–5, on the UI agent's branch, ready to merge.
+- **Merged into lean-loop (21 Oct):** the story editor and the entity editor, with the Ledger scheduling both, and UI milestones 1–5 with the touch work (steps 1 and 2). The editors' first trials are in FINDINGS.md §5.
+- **In progress:** the first dry run on production's captured documents (`apps/pipeline/scripts/dry-run.ts`, step 3 and the start of step 11); the UI agent on step 3's render check, then steps 4, 5 and 7.
 - **Measured:** two identity audits of a 17-document seeded ledger (FINDINGS.md §4).
 
 **Phase 1: put together what is built.**
