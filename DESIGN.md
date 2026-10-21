@@ -688,5 +688,6 @@ The owner chose an advisor that "iterates on its own" (PLAYGROUND-PLAN.md §3.4)
   - A round opens to what it tried and why: the diagnosis, then each edit with the found text struck through and its replacement underlined, as in the prompt editor.
   - Below that, the judge's reasons, then the advisor's two sessions ("Proposal" and "Judgement"), each opening to its messages.
   - A failed round says why instead of a verdict.
+  - When the advisor finds the goal's premise false (the ledger or the outputs do not show what the goal assumes), the round says "Premise does not hold" with an amber mark, and its diagnosis says what the evidence shows.
 - **Its end** is one line: why it stopped (its last round, the goal met, or the owner), and the best version, which is saved in Prompts like any other.
 - **Live:** while it runs, the panel refetches every 5 seconds.

@@ -41,15 +41,19 @@ import {
 import type { PlaygroundAgent } from "@world-ledger/store/playground/config";
 import { failColumns } from "@world-ledger/store/playground/records";
 import type { PlaygroundSubject } from "@world-ledger/store/playground/records";
+import { readRecord } from "@world-ledger/store/records";
+import { searchLedger } from "@world-ledger/store/search";
 import type { WorkflowStep, WorkflowStepConfig } from "cloudflare:workers";
 import { and, asc, eq } from "drizzle-orm";
 
+import { EUROPE } from "../placement";
 import { loadDocument, readerModel } from "../reader/context";
 import type { StepRunner } from "../reader/run";
 import { applySessionDelta, sessionDelta } from "../reader/session-delta";
 import type { SessionDelta } from "../reader/session-delta";
 import { bucketStore, spilling } from "../reader/spill";
 import { ADVISOR_WAKE } from "./advisor-wake";
+import { scratchD1 } from "./scratch-d1";
 import { filedSnapshotId, manifestKey } from "./snapshot";
 
 // The advisor's rounds (PLAYGROUND-PLAN.md §3.4): on tier 1, it tunes one agent's prompt toward the owner's
@@ -279,6 +283,8 @@ export class Advising {
   private readonly db: Database;
   private readonly bucket: R2Bucket;
   private readonly model: Model;
+  // The ledger the tuned agent saw, seeded from the same snapshot as the rounds' columns.
+  private readonly ledger: Database;
 
   private readonly env: Env;
   private readonly step: WorkflowStep;
@@ -302,6 +308,9 @@ export class Advising {
     this.bucket = env.DOCUMENTS;
     this.model = readerModel(env);
     this.prefix = advisorPrefix(advisorId);
+    this.ledger = createDb({
+      DB: scratchD1(env.SCRATCH_LEDGER.getByName(advisorId, EUROPE)),
+    });
     this.best = {
       versionId: null,
       columnId: base.columnId,
@@ -397,6 +406,14 @@ export class Advising {
       shippedVersion: SHIPPED_PROMPTS[base.agent].version,
       sessions: look.sessions,
       source: () => this.source(),
+      searchLedger: async (query) => {
+        const found = await searchLedger(this.ledger, query);
+        return found.text;
+      },
+      readRecord: async (id) => {
+        const record = await readRecord(this.ledger, id);
+        return record.text;
+      },
       outputs: (which: Which) =>
         this.columnOutputs(which === "best" ? bestColumn : base.columnId),
       transcript: async (which, index, from, to) => {
@@ -638,8 +655,15 @@ export class Advising {
       name: proposal.name,
       reason: proposal.reason,
       diagnosis: proposal.diagnosis,
+      premiseHolds: proposal.premiseHolds,
       edits: proposal.edits,
     });
+    if (proposal.edits.length === 0) {
+      round.failed =
+        "The goal's premise does not hold, and nothing needs changing.";
+      await this.saved(`round ${n} premise`);
+      return "the goal's premise does not hold";
+    }
     const added = await this.startColumn(round, proposal);
     await this.saved(`round ${n} started`);
 

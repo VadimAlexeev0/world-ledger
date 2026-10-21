@@ -30,6 +30,9 @@ export interface AdvisorContext {
   // The tuned agent's sessions in the best column and the base one, by number, with their subjects.
   sessions: string;
   source: () => Promise<string>;
+  // The ledger as the tuned agent saw it: its search and its records, as the reader's tools show them.
+  searchLedger: (query: string) => Promise<string>;
+  readRecord: (id: string) => Promise<string>;
   outputs: (which: Which) => Promise<string>;
   // A session's messages by position, from the best column or the base one.
   transcript: (
@@ -49,6 +52,11 @@ const proposalSchema = z.object({
     .describe(
       "What in the outputs falls short of the goal, and which instruction in the prompt causes it"
     ),
+  premiseHolds: z
+    .boolean()
+    .describe(
+      "Whether the evidence bears out what the goal assumes about the ledger or the outputs"
+    ),
   edits: z
     .array(
       z.object({
@@ -62,14 +70,17 @@ const proposalSchema = z.object({
         replace: z.string().describe("What takes its place"),
       })
     )
-    .min(1)
-    .max(MAX_EDITS),
+    .max(MAX_EDITS)
+    .describe(
+      "Empty only when the premise does not hold and nothing needs changing"
+    ),
   name: z.string().min(1).max(60).describe("A short name for this version"),
   reason: z.string().min(1).max(400).describe("What it tries, in a sentence"),
 });
 
 export interface Proposal {
   diagnosis: string;
+  premiseHolds: boolean;
   name: string;
   reason: string;
   // The parts the edits changed, in full.
@@ -135,6 +146,20 @@ const readTools = [
     run: (_input, ctx: AdvisorContext) => ctx.source(),
   }),
   readTool({
+    name: "search_ledger",
+    description:
+      "Search the ledger as the tuned agent saw it, by name or words: entities, stories, events and claims, with their IDs.",
+    schema: z.object({ query: z.string().min(1) }),
+    run: (input, ctx: AdvisorContext) => ctx.searchLedger(input.query),
+  }),
+  readTool({
+    name: "read_record",
+    description:
+      "Read one record of that ledger by its ID (ent_…, st_…, ev_…, cl_…), as the agents read it.",
+    schema: z.object({ id: z.string().min(1) }),
+    run: (input, ctx: AdvisorContext) => ctx.readRecord(input.id),
+  }),
+  readTool({
     name: "read_prompt_part",
     description: "Read one prompt part in full, as the best version has it.",
     schema: z.object({ part: z.string() }),
@@ -192,6 +217,21 @@ ${renderParts(ctx.parts)}`),
         description: "Submit your diagnosis and the exact edits to the prompt.",
         schema: proposalSchema,
         check: (input, ctx: AdvisorContext) => {
+          if (input.edits.length === 0) {
+            return Promise.resolve(
+              input.premiseHolds
+                ? {
+                    ok: false as const,
+                    errors: [
+                      "Propose at least one edit, or set premiseHolds to false when the goal's premise does not hold.",
+                    ],
+                  }
+                : {
+                    ok: true as const,
+                    result: { ...input, parts: {} } satisfies Proposal,
+                  }
+            );
+          }
           const applied = applyEdits(ctx.parts, input.edits);
           return Promise.resolve(
             applied.ok
@@ -199,6 +239,7 @@ ${renderParts(ctx.parts)}`),
                   ok: true,
                   result: {
                     diagnosis: input.diagnosis,
+                    premiseHolds: input.premiseHolds,
                     name: input.name,
                     reason: input.reason,
                     parts: applied.parts,

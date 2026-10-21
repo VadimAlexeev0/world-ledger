@@ -19,6 +19,7 @@ const roundSchema = z.object({
   name: z.string().nullable(),
   reason: z.string().nullable(),
   diagnosis: z.string().nullable(),
+  premiseHolds: z.boolean().nullable().default(null),
   edits: z
     .array(
       z.object({ part: z.string(), find: z.string(), replace: z.string() })

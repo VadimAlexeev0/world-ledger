@@ -61,6 +61,13 @@ const VERDICT: Record<NonNullable<AdvisorRound["verdict"]>, string> = {
 
 const ROLE = { propose: "Proposal", judge: "Judgement" } as const;
 
+/** A round that ended the run because the goal assumed what the evidence did not bear out. */
+const unfounded = (round: AdvisorRound) =>
+  round.premiseHolds === false && round.edits.length === 0;
+
+const sentence = (text: string) =>
+  `${text.charAt(0).toUpperCase()}${text.slice(1)}${text.endsWith(".") ? "" : "."}`;
+
 const roundCost = (round: AdvisorRound) =>
   round.sessions.reduce((sum, s) => sum + s.costUsd, 0);
 
@@ -240,8 +247,8 @@ const RoundTitle = ({
     )}
     {round.failed && (
       <span className="text-rd-ink-2 inline-flex shrink-0 items-center gap-1 font-normal">
-        <ToneIcon tone="critical" />
-        Failed
+        <ToneIcon tone={unfounded(round) ? "warning" : "critical"} />
+        {unfounded(round) ? "Premise does not hold" : "Failed"}
       </span>
     )}
     {best && (
@@ -272,7 +279,13 @@ const Round = ({
     aside={usd(roundCost(round))}
   >
     <div className="space-y-2 text-[13px]">
-      {round.failed && <p className="text-rd-ink">{round.failed}</p>}
+      {round.failed && <p className="text-rd-ink">{sentence(round.failed)}</p>}
+      {round.premiseHolds === false && !unfounded(round) && (
+        <p className="text-rd-ink">
+          The goal&rsquo;s premise did not hold; it tuned toward what the
+          evidence showed.
+        </p>
+      )}
       {round.reason && <p className="text-rd-ink">{round.reason}</p>}
       {round.diagnosis && (
         <p className="text-rd-ink-2">

@@ -134,6 +134,8 @@ export interface AdvisorRound {
   name: string | null;
   reason: string | null;
   diagnosis: string | null;
+  // Whether the evidence bore out what the goal assumed; null before the proposal.
+  premiseHolds?: boolean | null;
   // The edits, each a find and replace on one prompt part.
   edits: { part: string; find: string; replace: string }[];
   columnId: string | null;

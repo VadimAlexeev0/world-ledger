@@ -11,6 +11,7 @@ import type {
   WorkflowStepConfig,
 } from "cloudflare:workers";
 
+import { EUROPE } from "../placement";
 import type { AdvisorRunParams } from "../rpc";
 import { stoppedBy } from "../stopped";
 import { Advising, loadBase, stoppedByOwner } from "./advising";
@@ -22,6 +23,10 @@ import type { Base } from "./advising";
 const QUICK: WorkflowStepConfig = {
   retries: { limit: 5, delay: "5 seconds", backoff: "exponential" },
   timeout: "2 minutes",
+};
+const SEED: WorkflowStepConfig = {
+  retries: { limit: 2, delay: "10 seconds", backoff: "exponential" },
+  timeout: "10 minutes",
 };
 
 export class AdvisorRun extends WorkflowEntrypoint<Env, AdvisorRunParams> {
@@ -57,6 +62,14 @@ export class AdvisorRun extends WorkflowEntrypoint<Env, AdvisorRunParams> {
           note: `Advisor, ${AGENT_NAMES[base.agent]}: ${base.goal}`,
         })
       );
+      // The ledger the tuned agent saw, for the advisor's own lookups.
+      await step.do("seed ledger", SEED, async () => {
+        const report = await this.env.SCRATCH_LEDGER.getByName(
+          advisorId,
+          EUROPE
+        ).seed(base.filing?.snapshotId ?? base.snapshotId);
+        return report.tables;
+      });
       const current = new Advising(this.env, step, advisorId, base, runId);
       advising = current;
       let ended: string | null = null;

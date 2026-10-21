@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { applyEdits } from "../src/advisor/spec";
+import { advisorProposeSpec, applyEdits } from "../src/advisor/spec";
+import type { AdvisorContext } from "../src/advisor/spec";
 import { renderOutputs, renderTranscript } from "../src/advisor/view";
 
 // The advisor's edits are exact find-and-replace pairs that code applies (PLAYGROUND-PLAN.md §3.4):
@@ -47,6 +48,38 @@ describe("the advisor's edits", () => {
     expect(applied.ok && applied.parts.read).toBe(
       "Read the document ($& costs $1)."
     );
+  });
+});
+
+const checkProposal = (input: Record<string, unknown>) => {
+  const submit = advisorProposeSpec.phases[0]?.submit;
+  if (!submit) {
+    throw new Error("the propose phase has no submit tool");
+  }
+  return submit.check(
+    { diagnosis: "d", name: "n", reason: "r", ...input },
+    { parts: PARTS } as unknown as AdvisorContext,
+    {},
+    {}
+  );
+};
+
+describe("the advisor's proposal", () => {
+  it("may end the run with no edit when the goal's premise does not hold", async () => {
+    expect(
+      await checkProposal({ premiseHolds: false, edits: [] })
+    ).toMatchObject({
+      ok: true,
+      result: { premiseHolds: false, parts: {} },
+    });
+  });
+
+  it("needs an edit when the premise holds", async () => {
+    expect(
+      await checkProposal({ premiseHolds: true, edits: [] })
+    ).toMatchObject({
+      ok: false,
+    });
   });
 });
 
