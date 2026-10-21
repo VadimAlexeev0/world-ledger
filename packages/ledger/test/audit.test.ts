@@ -223,6 +223,21 @@ describe("the blind sample", () => {
     expect(tallied.reduce((n, t) => n + t.agreed, 0)).toBe(apart.agreed);
   });
 
+  it("samples first the claims whose label the editor's judgement decides", () => {
+    const view = edited();
+    const rivalled: StoryView = {
+      ...view,
+      claims: view.claims.map((c) =>
+        c.id === "cl_toll"
+          ? { ...c, rivals: [{ claimId: "cl_other", kind: "competes" }] }
+          : c
+      ),
+    };
+    for (const seed of [1, 2, 3, 4, 5]) {
+      expect(sampleClaims(rivalled, 1, seed)).toEqual(["cl_toll"]);
+    }
+  });
+
   it("measures how differently the editor treats each bloc against the blind judge", () => {
     const sampled = addTallies(
       {

@@ -34,7 +34,24 @@ export const blindView = (view: StoryView): StoryView => ({
   editedAt: null,
 });
 
-/** Up to `size` judged claims, chosen by a seeded shuffle so a replay picks the same. */
+/**
+ * Whether the editor's judgement decides a claim's label: more than one outlet backs it, or a
+ * claim rivals it. One outlet alone caps a claim at unverified by rule, whatever is judged.
+ */
+const judgementDecides = (view: StoryView, claimId: string): boolean => {
+  const claim = view.claims.find((c) => c.id === claimId);
+  const outlets = new Set(
+    view.assertions
+      .filter((a) => a.claimId === claimId && isBacking(a))
+      .map((a) => a.sourceId)
+  );
+  return outlets.size > 1 || (claim?.rivals.length ?? 0) > 0;
+};
+
+/**
+ * Up to `size` judged claims, chosen by a seeded shuffle so a replay picks the same; claims whose
+ * label the editor's judgement decides come first.
+ */
 export const sampleClaims = (
   view: StoryView,
   size: number,
@@ -48,9 +65,13 @@ export const sampleClaims = (
   const judged = view.claims
     .filter((c) => c.label && c.judged)
     .map((c) => c.id);
-  const order = judged.map((id) => ({ id, at: next() }));
+  const order = judged.map((id) => ({
+    id,
+    first: judgementDecides(view, id) ? 0 : 1,
+    at: next(),
+  }));
   return order
-    .toSorted((a, b) => a.at - b.at)
+    .toSorted((a, b) => a.first - b.first || a.at - b.at)
     .slice(0, size)
     .map((o) => o.id);
 };

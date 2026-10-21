@@ -72,12 +72,15 @@ const pick = async (db: Database, params: AuditParams): Promise<Picked> => {
     return { stories: params.storyId ? [params.storyId] : [], clock };
   }
   if (params.mode === "sample") {
+    // A story one document carries has every label set by rule, so stories more than one
+    // document carries come first: there the editor's judgement decides.
     const rows = await db.all<{ id: string }>(sql`
       select e.story_id as id from claim c join event e on e.id = c.event_id
       join story s on s.id = e.story_id
+      join assertion a on a.claim_id = c.id
       where c.label is not null and c.merged_into is null and s.merged_into is null
-      group by e.story_id having count(*) >= ${MIN_JUDGED}
-      order by random() limit 1`);
+      group by e.story_id having count(distinct c.id) >= ${MIN_JUDGED}
+      order by count(distinct a.document_id) > 1 desc, random() limit 1`);
     return { stories: rows.map((r) => r.id), clock };
   }
   const since = Number((await readSetting(db, AUDIT_SINCE)) ?? 0);
