@@ -567,18 +567,19 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ### 10.1 Plan of action to launch (20 Oct)
 
-**Where things stand (21 Oct, morning):**
+**Where things stand (21 Oct, afternoon):**
 
-- **Done:** steps 1–7.
-- **In production:** the lean-loop deploy, with capture on and live processing off.
-- **Merged into lean-loop (21 Oct):** the story editor and the entity editor, with the Ledger scheduling both, and UI milestones 1–5 with the touch work (steps 1 and 2). The editors' first trials are in FINDINGS.md §5.
-- **Built (21 Oct):** the auditor (step 6): story audits, "since" audits and blind samples in the Audit Workflow, safe fixes through `Ledger.audit`, and the owner's decisions on proposals through `Ledger.decide`. Its console buttons are the UI agent's step 5.
-- **Production redeployed (21 Oct)** with both editors, the auditor and the reader UI at `/`; live processing still off.
-- **In progress:**
-  - the dry run on production's captured documents (`apps/pipeline/scripts/dry-run.ts`, steps 3 and 11): 15 documents done, 30 running;
-  - the writing benchmark (step 10): Muse, Haiku and Sonnet on five stories, judged by Opus;
-  - the UI agent: step 3's render check on the dry-run ledger, then steps 4, 5 and 7.
-- **Measured:** two identity audits of a 17-document seeded ledger (FINDINGS.md §4).
+- **Done:** steps 1–7 and 9.
+  - Both editors and the auditor are merged and trialled.
+  - The UI has milestones 1–7 and 10: the reader at `/`, the owner console at `/console`, the why sheet and `/method`, and the new-updates pill.
+  - A dry-run story renders with its edition in light and dark, on desktop and phone, with no axe violations.
+- **Production** is redeployed with all of it; live processing is still off.
+- **Measured, waiting on the owner:**
+  - step 8: the reader is at reader-8;
+  - step 10: the writer's model, with the options listed under step 10;
+  - step 17: the sources, with the evidence in FINDINGS.md §6.
+- **In progress:** step 11's dry run on production's captured documents: 15 done, 30 finishing, the last 55 running.
+- **Not yet tried end to end:** the Ledger DO's alarms starting the editor and audit Workflows in a deployed stage. The dry runs call the runners directly, and canary is frozen, so the first switch-on (step 15) is where this wiring first runs. Read it call by call.
 
 **Phase 1: put together what is built.**
 
