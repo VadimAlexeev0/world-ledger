@@ -57,6 +57,10 @@ export interface LedgerRpc extends Rpc.DurableObjectBranded {
   // without writing.
   edit: (edit: StoryEdit) => Promise<EditOutcome>;
   release: (storyId: string, revision: number) => Promise<void>;
+  // The owner's "Edit again": stories' editors start now; those held wait for their turn.
+  reedit: (
+    storyIds: string[]
+  ) => Promise<{ started: string[]; waiting: string[] }>;
   // The auditor's findings: safe fixes applied, the rest proposed to the owner.
   audit: (write: AuditWrite) => Promise<AuditOutcome>;
   // The owner's approval or rejection of an auditor's proposal.

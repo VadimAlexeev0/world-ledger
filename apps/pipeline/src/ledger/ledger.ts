@@ -210,6 +210,51 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
     });
   }
 
+  /**
+   * The owner's "Edit again": each story's editor starts now, not after a quiet spell. A story
+   * whose editor still runs, or that the gate holds, waits in `ready` and starts when it can.
+   */
+  reedit(
+    storyIds: string[]
+  ): Promise<{ started: string[]; waiting: string[] }> {
+    return this.serial(async () => {
+      const now = Date.now();
+      const { sql } = this.ctx.storage;
+      const started: string[] = [];
+      const waiting: string[] = [];
+      for (const id of storyIds) {
+        // oxlint-disable-next-line no-await-in-loop -- each start reads the gate and the story
+        const ok = await this.startEditStory({
+          kind: "story",
+          id,
+          since: now,
+          last: now,
+          impact: "medium",
+        });
+        if (ok) {
+          started.push(id);
+          continue;
+        }
+        waiting.push(id);
+        sql.exec(
+          `insert into ready (kind, id, since, quiet_at) values ('story', ?, ?, ?)
+           on conflict (kind, id) do update set quiet_at = excluded.quiet_at`,
+          id,
+          now,
+          now
+        );
+      }
+      if (waiting.length > 0) {
+        const at = now + READY_RETRY_MS;
+        const current = await this.ctx.storage.getAlarm();
+        if (current === null || at < current) {
+          await this.ctx.storage.setAlarm(at);
+        }
+      }
+      return { started, waiting };
+    });
+  }
+
   /** An editor ended without writing: the story is free, and waits if it was touched meanwhile. */
   release(storyId: string, revision: number): Promise<void> {
     return this.serial(async () => {

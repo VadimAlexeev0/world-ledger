@@ -73,6 +73,23 @@ export const useReadNow = () => {
   );
 };
 
+/** The owner's "Edit again": the editor runs now, and the story's page updates when it is done. */
+export const useEditAgain = () =>
+  useMutation(
+    orpc.owner.console.editAgain.mutationOptions({
+      onSuccess: ({ started }) => {
+        notify.success(
+          started.length > 0
+            ? "The editor is at work. The page updates when the new edition is in, usually within five minutes."
+            : "The editor is busy with this story; it starts again when the current edit ends."
+        );
+      },
+      onError: (error) => {
+        notify.error(`Could not start the editor: ${error.message}`);
+      },
+    })
+  );
+
 const DONE: Record<"hide" | "delete" | "undo" | "rename", string> = {
   hide: "Hidden from readers. You still see it, dimmed, with an undo.",
   delete: "Deleted. You still see it, dimmed, with an undo.",

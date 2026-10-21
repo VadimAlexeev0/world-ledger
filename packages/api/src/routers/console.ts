@@ -19,6 +19,7 @@ const MAX_REASON = 500;
 const MAX_NAME = 200;
 // At most this many documents for one "Read now", as the pipeline also holds.
 const MAX_READ_NOW = 20;
+const MAX_EDIT_AGAIN = 30;
 const MIN_SAMPLE = 5;
 const MAX_SAMPLE = 50;
 
@@ -67,6 +68,22 @@ export const consoleRouter = {
           documentIds: input.ids,
         })
       )
+    ),
+
+  // Run stories' editors now: to try a new prompt, or after a correction, with the switch off.
+  editAgain: ownerProcedure
+    .input(z.object({ ids: z.array(id).min(1).max(MAX_EDIT_AGAIN) }))
+    .output(
+      z.object({ started: z.array(z.string()), waiting: z.array(z.string()) })
+    )
+    .handler(async ({ context, input }) =>
+      z
+        .object({ started: z.array(z.string()), waiting: z.array(z.string()) })
+        .parse(
+          await context.pipeline("/internal/edit-again", {
+            storyIds: input.ids,
+          })
+        )
     ),
 
   pauseSource: ownerProcedure

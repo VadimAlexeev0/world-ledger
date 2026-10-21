@@ -76,6 +76,27 @@ export const holdReadNow = async (
   return until;
 };
 
+// Work asked of production through its database, taken up by the next cron (apps/pipeline/src/
+// owner-request.ts), and how it went.
+const OWNER_REQUEST = "owner_request";
+export const OWNER_REQUEST_DONE = "owner_request_done";
+
+/** The waiting request, parsed, and gone from the table; null when none waits or it is not JSON. */
+export const takeOwnerRequest = async (db: Database): Promise<unknown> => {
+  const [row] = await db
+    .delete(setting)
+    .where(eq(setting.key, OWNER_REQUEST))
+    .returning({ value: setting.value });
+  if (!row) {
+    return null;
+  }
+  try {
+    return JSON.parse(row.value) as unknown;
+  } catch {
+    return { invalid: row.value };
+  }
+};
+
 /** Any setting, as stored: null when it was never set. */
 export const readSetting = (
   db: Database,

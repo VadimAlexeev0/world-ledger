@@ -3,11 +3,16 @@ import { EllipsisIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
-import { useCorrect, useIsOwner, useStartAudit } from "./data/console";
+import {
+  useCorrect,
+  useEditAgain,
+  useIsOwner,
+  useStartAudit,
+} from "./data/console";
 import { COST_PER_STORY, PILL } from "./pages/console-audit";
 
-// The owner's "⋯" on a record (DESIGN.md §6, owner controls): hide, delete, and on a story "audit
-// this". Readers never see it. Hiding keeps a record counted but out of view; deleting takes it out
+// The owner's "⋯" on a record (DESIGN.md §6, owner controls): hide, delete, and on a story "edit
+// again" and "audit this". Readers never see it. Hiding keeps a record counted but out of view; deleting takes it out
 // of every count. Both are undone from the console, where the audit's edits and proposals land.
 
 type CorrectableKind =
@@ -18,6 +23,9 @@ type CorrectableKind =
   | "entity"
   | "relation"
   | "topic";
+
+// One story editor run, as the dry runs measured it (FINDINGS.md §5).
+const COST_PER_EDIT = "$0.02";
 
 const ITEM =
   "rd-callout rd-focus hover:bg-rd-tile disabled:text-rd-ink-3 block w-full rounded-lg px-3 py-2 text-left disabled:hover:bg-transparent";
@@ -34,9 +42,12 @@ const Menu = ({
   className?: string;
 }) => {
   const ref = useRef<HTMLDetailsElement>(null);
-  const [asking, setAsking] = useState<"delete" | "audit" | null>(null);
+  const [asking, setAsking] = useState<"delete" | "audit" | "edit" | null>(
+    null
+  );
   const correct = useCorrect();
   const audit = useStartAudit();
+  const again = useEditAgain();
   const close = () => {
     setAsking(null);
     ref.current?.removeAttribute("open");
@@ -47,6 +58,10 @@ const Menu = ({
   };
   const startAudit = () => {
     audit.mutate({ mode: "story", storyId: id });
+    close();
+  };
+  const editAgain = () => {
+    again.mutate({ ids: [id] });
     close();
   };
   return (
@@ -80,6 +95,23 @@ const Menu = ({
         >
           {asking === "delete" ? `Delete this ${what}: sure?` : "Delete"}
         </button>
+        {kind === "story" && (
+          <button
+            type="button"
+            className={ITEM}
+            disabled={again.isPending}
+            onClick={() =>
+              asking === "edit" ? editAgain() : setAsking("edit")
+            }
+          >
+            {asking === "edit" ? "Start the editor" : "Edit again"}
+            <span className="rd-footnote text-rd-ink-3 block">
+              {asking === "edit"
+                ? `About ${COST_PER_EDIT}, within the day’s budget`
+                : "The editor rewrites the story now"}
+            </span>
+          </button>
+        )}
         {kind === "story" && (
           <button
             type="button"

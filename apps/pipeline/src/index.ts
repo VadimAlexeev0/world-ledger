@@ -5,6 +5,7 @@ import type { DecisionRequest } from "@world-ledger/store/audit/decide";
 import type { CorrectionRequest } from "@world-ledger/store/correct";
 import { eq, notInArray, sql } from "drizzle-orm";
 
+import { editAgain } from "./editor/again";
 import { captureDocument, markScrapeFailed } from "./ingest/capture";
 import { discoverSource, pruneIngestRuns } from "./ingest/discover";
 import { MAX_FETCH_ATTEMPTS } from "./ingest/fetch-queue";
@@ -18,6 +19,7 @@ import {
   settleStuckCapture,
   settleStuckProcessing,
 } from "./ingest/sweep";
+import { runOwnerRequest } from "./owner-request";
 import { EUROPE } from "./placement";
 import { alertBudgetSpent, readingGate } from "./reader/gate";
 import { readNow } from "./reader/read-now";
@@ -208,6 +210,14 @@ const handleInternal = async (
       ? json({ error: outcome.refused }, CONFLICT)
       : json(outcome);
   }
+  // The owner's "Edit again": stories' editors start now.
+  if (request.method === "POST" && pathname === "/internal/edit-again") {
+    const body: { storyIds: string[] } = await request.json();
+    const outcome = await editAgain(env, createDb(env), body.storyIds);
+    return "refused" in outcome
+      ? json({ error: outcome.refused }, CONFLICT)
+      : json(outcome);
+  }
   // An audit the owner starts from the console or a story's menu, run as a Workflow on tier 1.
   if (request.method === "POST" && pathname === "/internal/audit") {
     const params: AuditParams = await request.json();
@@ -230,7 +240,12 @@ export default {
   },
 
   async scheduled(controller, env) {
-    await runIngest(env, controller.scheduledTime);
+    // The owner's request first: it is quick, and a failing source must not hold it back.
+    try {
+      await runOwnerRequest(env);
+    } finally {
+      await runIngest(env, controller.scheduledTime);
+    }
   },
 
   async queue(batch, env) {
