@@ -450,7 +450,7 @@ Card covers use quieter variants. A dispute shows its question large with the si
   - the tile grid uses 2 columns;
   - reading parts stack with the label above;
   - home cards go one per row;
-  - the graph panel becomes a bottom sheet over the web.
+  - the graph panel sits along the bottom, at most `--rd-graph-sheet` tall, and the web keeps to the room above it (dragging it is still to build).
 - **Touch replaces hover:**
   - a tap peeks, and the peek opens as a bottom sheet;
   - established sentences show their quiet dot when tapped;

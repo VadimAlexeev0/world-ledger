@@ -346,7 +346,7 @@ Everything the reader product must do at launch.
 | Graph | Relation-type filter, time scrubber, relation focus | Live |
 | Graph | Phone bottom sheet (the panel sits under the web on phones, not yet draggable) | Design |
 | Search | ⌘K palette | Live (server FTS5) |
-| Search | Results page; server search across stories, entities, events and claims | Live; needs the Ledger writer to fill the `search` table |
+| Search | Results page; server search across stories, entities, events and claims | Live; the Ledger writer fills the `search` table, one row per name and alias, and each record counts once |
 | Method | How verification works, with live examples | Design |
 | Corrections | Correction entries in the feed; corrected sentences show their history in the peek | Design + pipeline |
 | Owner | Hide, delete, audit this; proposal diffs; flagged relation types | Design + pipeline |
@@ -356,7 +356,7 @@ Everything the reader product must do at launch.
 | Account | Sign-in, invite, verification, settings in the reader's style | Design |
 | Platforms | Phone and tablet layouts on the web | Live at phone width, checked at 390px, with bottom-sheet peeks, full-height sheets and touch targets on marks; the graph panel's sheet is still Design |
 | Platforms | Native app (Expo, Uniwind) at parity | Design |
-| Data | Views served over oRPC from D1, replacing fixtures | Live locally; real data waits on the Ledger writer |
+| Data | Views served over oRPC from D1, replacing fixtures | Live locally, on the fixtures and on a ledger the real reader filled (seed-1, `plans/seed-1.json`); a story before its first edition reads on its working title, events and claims |
 
 ## 4. What the UI demands of the pipeline
 
@@ -636,7 +636,7 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
 **Phase 5: after launch** (step 12).
 
 18. The rest of the UI scope:
-    - phone bottom sheets;
+    - the graph panel as a draggable sheet on phones (bottom-sheet peeks and full-height sheets are done);
     - the map sheet with pan and zoom;
     - the stale state;
     - account screens in the reader's style.
