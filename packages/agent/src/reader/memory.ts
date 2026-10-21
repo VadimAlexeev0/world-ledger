@@ -108,9 +108,11 @@ export const fileContextOf = (memory: Memory): FileContext => {
   const m = readerMemory(memory);
   const eventTimes = new Map<string, ResolvedTime>();
   const eventClaims = new Map<string, Set<string>>();
+  const storyOfEvent = new Map<string, string>();
   const shown = m.shownEvents ?? [];
   for (const e of Object.values(m.candidates?.events ?? {}).flat()) {
     eventTimes.set(e.id, { start: e.start, precision: e.precision });
+    storyOfEvent.set(e.id, e.storyId);
     // An event shown with only some of its claims is checked by the writer instead.
     if (e.moreClaims === 0) {
       eventClaims.set(e.id, new Set(e.claims.map((c) => c.id)));
@@ -122,5 +124,5 @@ export const fileContextOf = (memory: Memory): FileContext => {
       eventClaims.set(e.id, new Set(e.claims));
     }
   }
-  return { seen: new Set(m.seen), eventTimes, eventClaims };
+  return { seen: new Set(m.seen), eventTimes, eventClaims, storyOfEvent };
 };

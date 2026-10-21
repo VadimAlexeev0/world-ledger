@@ -127,12 +127,51 @@ const tidyRelations = (
   return kept;
 };
 
+type OccurrenceDecision = FileSubmission["occurrences"][number];
+
+/**
+ * An occurrence that joins another's new story, when that other now attaches to a ledger event or
+ * opens an event in a ledger story, joins that story instead: it meant to sit beside it. This is
+ * what a switch in the self-check leaves behind, and rejecting it cost a turn each time.
+ */
+const rejoin = (
+  occurrences: OccurrenceDecision[],
+  storyOfEvent: ReadonlyMap<string, string>,
+  notes: string[]
+): OccurrenceDecision[] => {
+  const byKey = new Map(occurrences.map((o) => [o.key, o]));
+  const storyOf = (d: OccurrenceDecision | undefined): string | null => {
+    if (d?.decision === "attach") {
+      return storyOfEvent.get(d.event) ?? null;
+    }
+    return d?.decision === "new_event" ? d.story : null;
+  };
+  return occurrences.map((o) => {
+    if (o.decision !== "new_story" || !o.with) {
+      return o;
+    }
+    const story = storyOf(byKey.get(o.with));
+    if (!story) {
+      return o;
+    }
+    notes.push(
+      `${o.key} joined ${o.with}'s new story, but ${o.with} is filed in ${story}, so ${o.key} is now a new event in ${story}`
+    );
+    return { key: o.key, decision: "new_event", story };
+  });
+};
+
 export const tidyFile = (
   file: FileSubmission,
-  read: ResolvedRead
+  read: ResolvedRead,
+  storyOfEvent: ReadonlyMap<string, string> = new Map()
 ): TidiedFile => {
   const notes: string[] = [];
-  const occurrences = remapOccurrences(file.occurrences, read.merged, notes);
+  const occurrences = rejoin(
+    remapOccurrences(file.occurrences, read.merged, notes),
+    storyOfEvent,
+    notes
+  );
   return {
     file: {
       entities: keepWanted(

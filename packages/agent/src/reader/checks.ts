@@ -130,8 +130,13 @@ export const checkFiling = (
   memory: Memory
 ): Verdict => {
   const read = results.read as ResolvedRead;
-  const { file, notes } = tidyFile(withDefaults(input, read, memory), read);
-  const filed = checkFile(file, read, fileContextOf(memory));
+  const context = fileContextOf(memory);
+  const { file, notes } = tidyFile(
+    withDefaults(input, read, memory),
+    read,
+    context.storyOfEvent
+  );
+  const filed = checkFile(file, read, context);
   return filed.ok
     ? { ok: true, result: filed.file, ...tidied(notes) }
     : { ok: false, errors: filed.errors };
@@ -185,8 +190,13 @@ export const checkReview = (
     input.file || removed.size > 0
       ? applyFilePatch(file, input.file ?? NO_FILE_PATCH, removed)
       : file;
-  const { file: tidy, notes } = tidyFile(nextFile, nextRead);
-  const filed = checkFile(tidy, nextRead, fileContextOf(memory));
+  const context = fileContextOf(memory);
+  const { file: tidy, notes } = tidyFile(
+    nextFile,
+    nextRead,
+    context.storyOfEvent
+  );
+  const filed = checkFile(tidy, nextRead, context);
   if (!filed.ok) {
     return { ok: false, errors: filed.errors };
   }

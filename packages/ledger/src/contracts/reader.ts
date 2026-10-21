@@ -349,18 +349,22 @@ export type FilePatch = z.infer<typeof filePatchSchema>;
 
 // One flat object, not a union: a tool's parameters must be an object at the top, and models
 // given a top-level union sent empty arguments.
+// The corrections come before the reason: models write fields in order, and a reason written first
+// was often sent alone, a fix with nothing in it that cost a turn (FINDINGS.md §3).
 export const checkSchema = z.object({
   verdict: z.enum(["confirm", "fix"]),
+  read: readPatchSchema
+    .optional()
+    .describe("For a fix: corrections to the reading, in this same call"),
+  file: filePatchSchema
+    .optional()
+    .describe("For a fix: corrections to the filing, in this same call"),
   reason: z
     .string()
     .min(1)
     .optional()
-    .describe("For a fix: what was wrong, in one sentence"),
-  read: readPatchSchema
-    .optional()
-    .describe("For a fix: corrections to the reading"),
-  file: filePatchSchema
-    .optional()
-    .describe("For a fix: corrections to the filing"),
+    .describe(
+      "For a fix: what was wrong, in one sentence, after the corrections"
+    ),
 });
 export type CheckSubmission = z.infer<typeof checkSchema>;
