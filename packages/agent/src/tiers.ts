@@ -28,6 +28,14 @@ export const tiers = {
     effort: "high",
     maxTokens: 128_000,
   },
+  // The story editor's writing and its self-check (owner, 21 Oct: Haiku, on Anthropic through the
+  // gateway, at the medium effort the writing benchmark measured). Its judging stays on work.
+  write: {
+    provider: "anthropic",
+    model: "claude-haiku-5-5",
+    effort: "medium",
+    maxTokens: 64_000,
+  },
   // The auditor (owner, 20 Oct: Anthropic, direct through the gateway): a different family from
   // the agents it checks.
   audit: {

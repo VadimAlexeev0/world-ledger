@@ -5,7 +5,7 @@
 // compared on the write phase over the same judgements.
 //
 // usage: tsx scripts/edit-story.ts --ledger <d1 dir> --story <id> --out <file>
-//          [--variant muse|haiku-low|haiku-medium|sonnet-medium|...] [--apply]
+//          [--variant production|muse|haiku-low|sonnet-medium|...] [--apply]
 //          [--now <epoch ms>] [--from <session file>]
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -19,6 +19,7 @@ import type {
   SessionState,
   TurnRecord,
 } from "@world-ledger/agent/session";
+import { tiers } from "@world-ledger/agent/tiers";
 import type { Tier } from "@world-ledger/agent/tiers";
 import { localD1 } from "@world-ledger/db/local";
 import { editStory } from "@world-ledger/store/editing/edit";
@@ -56,8 +57,10 @@ const writing = (tier: Partial<Tier>, judge = false): RunOptions => ({
   },
 });
 
+// production is the tiers as deployed: Muse judges, Haiku writes and checks (owner, 21 Oct).
 const VARIANTS: Record<string, RunOptions> = {
-  muse: {},
+  production: {},
+  muse: writing(tiers.work),
   "haiku-low": writing(onClaude("claude-haiku-5-5", "low")),
   "haiku-medium": writing(onClaude("claude-haiku-5-5", "medium")),
   "sonnet-medium": writing(onClaude("claude-sonnet-5-5", "medium")),
@@ -86,7 +89,7 @@ const main = async () => {
   if (!(ledger && storyId && out)) {
     throw new Error("usage: --ledger <d1 dir> --story <id> --out <file>");
   }
-  const variant = flag("variant") ?? "muse";
+  const variant = flag("variant") ?? "production";
   const options = VARIANTS[variant];
   if (!options) {
     throw new Error(

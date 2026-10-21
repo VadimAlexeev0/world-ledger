@@ -154,7 +154,7 @@ const judgePhase: Phase<StoryContext> = {
 
 const writePhase: Phase<StoryContext> = {
   name: "write",
-  tier: "work",
+  tier: "write",
   fresh: true,
   enter: (ctx, results) =>
     Promise.resolve(writeInstructions(ctx, results.judge as JudgeResult)),
@@ -170,7 +170,7 @@ const writePhase: Phase<StoryContext> = {
 
 const checkPhase: Phase<StoryContext> = {
   name: "check",
-  tier: "work",
+  tier: "write",
   fresh: true,
   enter: (ctx, results) => {
     const judge = results.judge as JudgeResult;

@@ -240,10 +240,11 @@ The last content phase is always followed by the **self-check** (plan §6). Code
 | Tier | Model | Used for |
 | --- | --- | --- |
 | 1 | `claude-opus-5-5` on Anthropic, direct through the gateway (owner, 20 Oct), medium effort | Auditor, benchmark judge |
-| 2 | `meta/muse-spark-1.3-contributor` on OpenRouter through the gateway, high effort | Read, file, judge, write |
+| write | `claude-haiku-5-5` on Anthropic through the gateway (owner, 21 Oct), medium effort | The story editor's write and check phases |
+| 2 | `meta/muse-spark-1.3-contributor` on OpenRouter through the gateway, high effort | Read, file, judge; the entity editor |
 | 3 | The same, low effort | Scope |
 
-The owner chose Muse for extraction on 20 Oct: on two rubrics it read as well as Haiku, Sonnet and Opus, at the lowest cost ([FINDINGS.md](FINDINGS.md) §2). The story editor's writing will be benchmarked on Muse, Haiku and Sonnet before its tier is set. The owner has Anthropic credit to put there if a Claude model writes measurably better.
+The owner chose Muse for extraction on 20 Oct: on two rubrics it read as well as Haiku, Sonnet and Opus, at the lowest cost ([FINDINGS.md](FINDINGS.md) §2). After the writing benchmark the owner chose Haiku for the story editor's writing (21 Oct), paid from the Anthropic credit; its judging stays on Muse, so each edition's judgements and words come from different families. An edition costs about $0.022–0.024 on Haiku against $0.007–0.015 on Muse.
 
 Each tier names its provider, and one model function routes each request to that provider's client (`routeModels`). The Anthropic client speaks the Messages API behind the same interface: thinking blocks travel as reasoning, the prefix is cached, and cost is computed from list prices because the API returns none.
 

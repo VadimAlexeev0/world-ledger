@@ -576,9 +576,8 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
   - **Fixed from it:** editor 6 (the analysis kept a judgement; WRITING.md's rules taken into the prompt; an actors block only where relations join); reader 9 (a round-up's out-of-scope items left out); four digest series skipped at capture; figures with their units; the self-check's passive hedge, repetition and joined developments.
 - **Production** was redeployed on 21 Oct at 10:53 with all of it; live processing is still off. Its QA on the empty ledger passes (step 13).
 - **Waiting on the owner:**
-  - step 10: the writer's model (options under step 10; Muse copies the shape of its prompt's examples, Sonnet varied its prose);
-  - step 12: the OpenRouter top-up (about $5 left) and the daily cap (about $21 a day projected against $20);
-  - step 17: the sources (FINDINGS.md §6; Reuters is 22% of capture, and 44 of the sources are Western);
+  - step 12: the OpenRouter top-up (about $5 left) and the daily cap. About $21 a day was projected before Haiku took the writing (which adds roughly $0.01 an edition); the owner finds that too dear and will revisit cost once the rest of the plan is done;
+  - step 17, continuing: a leaner, more authoritative source list. On 21 Oct the owner switched off Efecto Cocuyo, China's foreign ministry, Fox News, Responsible Statecraft, Science and the Taipei Times, and kept Reuters whole and every government feed;
   - step 14: the review of the dry run (local QA plans `dry-2.json` and `dry-3.json`) and the switch.
 - **Not yet tried end to end:** the Ledger DO's alarms starting the editor and audit Workflows in a deployed stage. The first switch-on (step 15) is where this wiring first runs; read it call by call.
 
@@ -627,6 +626,7 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
       - keep Muse for every edition;
       - Sonnet for stories of significance 4–5 only, the few that lead the page;
       - Sonnet for every edition, about $30–50 a day more.
+    - **Decided 21 Oct: Haiku writes** (the write and check phases, at medium effort); Muse still judges. Trialled on two dry-run stories: $0.022–0.024 an edition, about 2.5 minutes, significance 3 where Muse gave 2.
 11. **Dry run at volume.**
     - Put 100 recent captured documents through the whole loop locally.
     - Measure:
