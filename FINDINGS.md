@@ -111,6 +111,9 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
 - **Haiku 5.5 is priced by prompt length.** Past 100k prompt tokens (cache reads and writes included), the whole request costs five times as much. Phases that start fresh from the opening keep the reader under that.
 - **Strict structured output on Anthropic doesn't fit our schemas.** Its limits are 24 optional fields and 16 unions, and it has no minimum or maximum.
 - **`session_id` on Muse requests:** the cache hit 11 of 12 turns with it and 8 of 12 without (probe, 20 Oct).
+- **Rejected self-checks cost 15% of the seed-1 reading (21 Oct).** Across the 17 seed-1 sessions, 22 turns went on rejected checks:
+  - **16 were empty fixes.** Muse sent `{"verdict": "fix", "reason": …}` with nothing to fix, then the corrections in the next turn. The schema listed the reason before the corrections, and models write fields in order. The schema now orders verdict, read, file, reason.
+  - **9 were orphaned joins:** "o3.with: o1 must open a new story itself", after o1 had switched to attach in the freshness turn. The join meant "beside o1", so code now rewrites it to a new event in o1's story and tells the model (`tidyFile`'s rejoin).
 
 ## 4. The write path
 
@@ -155,6 +158,22 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
     - 1 duplicate story pair.
 
     The editor's judge turn relinks claims filed in parallel and merges young duplicates; these pairs are its trial targets.
+- **The second audit, with those fixes (21 Oct).** Same 17 documents, same settings; Muse $0.31, audit $0.48.
+
+  | Audit finding                  | Seed-1 | Seed-2 |
+  | ------------------------------ | ------ | ------ |
+  | Duplicate events               | 5      | 5      |
+  | Duplicate stories              | 1      | 2      |
+  | Duplicate entities             | 7      | 5      |
+  | Duplicate claims               | 19     | 20     |
+  | Misfiled claims or events      | 5      | 2      |
+  | Wrong merges and entity errors | 2      | 0      |
+  - The bad alias and the wrong entity are gone, and misfiling fell from 5 to 2.
+  - **Duplicate events and stories now come from readers working side by side, not from search.** Every one of the 5 event pairs and 2 story pairs was filed by sessions reading at once, and in each the later session was shown the other's events in its freshness turn.
+    - For events the turn worked where the match was plain: the Makkah pact signing and the parliament's emergency session were attached. The pairs left were ones the reader judged apart, mostly by a day's difference: the drone interceptions were dated the 17th by one outlet and the 18th by another.
+    - **For stories the turn had a gap.** It told the reader how to attach to an event, but not that its new story could move into the other session's story on the same news, so it kept its own. The conflict turn now says so; with the rejoin, one changed decision moves the whole group.
+  - **Entity duplicates also come from parallel sessions or from names with no word in common.** "Saudi-led coalition" and "Saudi-led coalition in Yemen" were opened at once; "Mecca Pact", "Makkah agreement" and "Makkah Defence Alliance" share no word with "Makkah Joint Defence Agreement" (Q140932341). The freshness check looks at events only, so both cases fall to the entity editor.
+
 - **Not yet measured:**
   - how often the gate's cache answers, in production;
   - the same counts with real roster results, on the corpus documents;
