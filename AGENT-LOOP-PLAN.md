@@ -305,15 +305,14 @@ The full design system is [DESIGN.md](DESIGN.md): principles with the owner feed
   - hide or delete;
   - "audit this";
   - the auditor's proposals, shown as a visible diff on the affected page.
-- **A slim console:**
-  - sources;
-  - cost and models;
-  - audit runs and the list of proposals.
+- **A console, as a dashboard** ([DESIGN.md](DESIGN.md) §13; owner, 21 Oct: "not like a apple support page"):
+  - a header that keeps processing, spend against the cap, credit, capture and the editors' hold in view;
+  - tabs for the overview, the Read now queue, sources, agent activity and quality (audits, proposals, flags, corrections).
 - **Owner tools use the reader's own parts** ([DESIGN.md](DESIGN.md) §6):
   - a "⋯" menu on any record;
   - hidden content is dimmed and labelled for the owner;
   - proposals appear as diff rows;
-  - the console is built from rows, tiles and sheets.
+  - the console keeps the reader's tokens in a denser register of its own: panels, tables and charts.
 
 ### 3.13 Scope and status
 
@@ -351,7 +350,7 @@ Everything the reader product must do at launch.
 | Method | How verification works, with live examples | Live at `/method`: standings with counts and a recent claim each, the judged questions, the rules in order, blocs |
 | Corrections | Correction entries in the feed; corrected sentences show their history in the peek | Live ✔ (21 Oct): the auditor's applied fixes, withdrawn events and combined duplicates write feed lines an undo takes away; a corrected sentence is dated in its peek and listed under "Corrected since publishing" |
 | Owner | Hide, delete, audit this; proposal diffs; flagged relation types | Live: the "⋯" menu on stories, events and entities; "audit this" starts the Audit Workflow; proposals approve or reject through `Ledger.decide`; hidden and deleted records stay on the owner's story and entity pages, dimmed with an undo, and a relation of a proposed type wears a "Flagged" chip ✔ |
-| Owner | Console: sources, cost and models, audit runs, proposals | Live at `/console`: the live switch (asks first), cost by day, agent and model, proposals as diffs, audits since and sample with the last score, corrections with undo, flagged markers, sources with pause |
+| Owner | Console: sources, cost and models, audit runs, proposals | Live at `/console` as a dashboard ✔ (21 Oct): a header with the live switch (asks first), spend against the cap, credit, capture and the editors' hold; Overview (stat tiles, 14 days of spend by agent and captures by outcome, what needs the owner, the ledger's size, the latest sessions); Read now, Sources, Activity and Quality as paged, filtered tables, each read by its own bounded, indexed query |
 | States | Loading, empty, error and not found, per DESIGN.md §8 | Live |
 | States | Stale | Design |
 | Account | Sign-in, invite, verification, settings in the reader's style | Design |
@@ -562,7 +561,7 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 8. **Story editor** ✔: judge, write and check; rules-5 labels; trials and the dry run.
 9. **Entity editor** ✔, relations and Wikidata enrichment.
 10. **Projections and the reader API;** the web reader on live data. Views over oRPC from D1 and refresh after writes are built (UI milestones 1–5 and 10). The view cache, server rendering and server graph layout of §11.2 ✔ (21 Oct, before the switch as the owner asked): views keyed by the ledger's change clock and held five minutes at most; signed-in pages drawn on the server with the reader's cookie; the graph explorer's positions settled on the server.
-11. **Owner tools,** the slim console, and the auditor ✔ (tier 1 on Opus). Hidden records dimmed for the owner and the "Flagged" chip ✔ (21 Oct).
+11. **Owner tools,** the console (a dashboard since 21 Oct), and the auditor ✔ (tier 1 on Opus). Hidden records dimmed for the owner and the "Flagged" chip ✔ (21 Oct).
 12. **The rest of the UI scope** (§3.13, §11) and native: corrections shown to readers before the switch ✔ (21 Oct); the read path's performance work before launch (owner, 21 Oct: view cache, server rendering, server graph layout, bundle budgets ✔); the rest after launch (§10.1, phase 5).
 13. **Cut-over:** deployed to production on 20 Oct with processing off; the switch goes on when the owner approves (§10.1).
 
