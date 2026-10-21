@@ -4,6 +4,7 @@ import { newId } from "@world-ledger/ledger/ids";
 import type { SubjectKind, Visibility } from "@world-ledger/ledger/vocabulary";
 import { eq, sql } from "drizzle-orm";
 
+import { undoAuditEdit } from "./audit/undo";
 import { runBatch } from "./statements";
 import type { Statement } from "./statements";
 
@@ -158,7 +159,12 @@ const plan = async (
   request: CorrectionRequest,
   current: Visibility
 ): Promise<
-  { visibility: Visibility; payload: Before | Undoes } | { invalid: string[] }
+  | {
+      visibility: Visibility;
+      payload: Before | Undoes;
+      statements?: Statement[];
+    }
+  | { invalid: string[] }
 > => {
   const { kind, id } = request.subject;
   const target = TARGET[request.action];
@@ -169,6 +175,17 @@ const plan = async (
     return { visibility: target, payload: { before: current } };
   }
   const latest = await latestStanding(db, kind, id);
+  if (latest?.action === "audit_edit") {
+    // An auditor's applied edit: its own statements restore what it changed.
+    const undo = await undoAuditEdit(db, latest.payload);
+    return "invalid" in undo
+      ? undo
+      : {
+          visibility: current,
+          payload: { undoes: latest.id },
+          statements: undo.statements,
+        };
+  }
   const before = (latest?.payload as Partial<Before> | null)?.before;
   if (!(latest && before)) {
     return { invalid: [`${kind} ${id} has no correction to undo`] };
@@ -211,8 +228,10 @@ export const correct = async (
   };
   const correctionId = newId("cor");
   const statements: Statement[] = [
-    db.run(sql`update ${sql.identifier(kind)} set visibility = ${planned.visibility}
-      where id = ${id}`) as Statement,
+    ...(planned.statements ?? [
+      db.run(sql`update ${sql.identifier(kind)} set visibility = ${planned.visibility}
+        where id = ${id}`) as Statement,
+    ]),
     db.insert(correction).values({
       id: correctionId,
       subjectKind: kind,
