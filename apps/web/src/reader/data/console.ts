@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { notify } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
 // The owner's console and record tools (UI milestone 7, DESIGN.md §6 owner controls).
@@ -50,11 +50,11 @@ export const useCorrect = () => {
   return useMutation(
     orpc.owner.console.correct.mutationOptions({
       onSuccess: (_, input) => {
-        toast.success(DONE[input.action]);
+        notify.success(DONE[input.action]);
         refresh();
       },
       onError: (error) => {
-        toast.error(`Could not correct it: ${error.message}`);
+        notify.error(`Could not correct it: ${error.message}`);
       },
     })
   );
@@ -72,10 +72,10 @@ export const useStartAudit = () =>
   useMutation(
     orpc.owner.console.audit.mutationOptions({
       onSuccess: (_, input) => {
-        toast.success(STARTED[input.mode]);
+        notify.success(STARTED[input.mode]);
       },
       onError: (error) => {
-        toast.error(`Could not start the audit: ${error.message}`);
+        notify.error(`Could not start the audit: ${error.message}`);
       },
     })
   );
@@ -86,11 +86,13 @@ export const useDecide = () => {
   return useMutation(
     orpc.owner.console.decide.mutationOptions({
       onSuccess: (_, input) => {
-        toast.success(input.decision === "approve" ? "Approved." : "Rejected.");
+        notify.success(
+          input.decision === "approve" ? "Approved." : "Rejected."
+        );
         refresh();
       },
       onError: (error) => {
-        toast.error(`Could not decide it: ${error.message}`);
+        notify.error(`Could not decide it: ${error.message}`);
       },
     })
   );

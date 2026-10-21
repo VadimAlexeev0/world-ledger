@@ -3,7 +3,8 @@ import { RPCLink } from "@orpc/client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { QueryCache, QueryClient } from "@tanstack/react-query";
 import type { AppRouterClient } from "@world-ledger/api/routers/index";
-import { toast } from "sonner";
+
+import { notify } from "@/lib/toast";
 
 import { ENV } from "../env.public";
 
@@ -34,7 +35,7 @@ export const createQueryClient = () =>
         if (query.state.data === undefined || isRefusal(error)) {
           return;
         }
-        toast.error(`Could not refresh: ${error.message}`, {
+        notify.error(`Could not refresh: ${error.message}`, {
           id: "refresh-failed",
           action: {
             label: "retry",

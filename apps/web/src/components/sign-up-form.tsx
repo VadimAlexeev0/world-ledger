@@ -2,10 +2,10 @@ import { useForm } from "@tanstack/react-form";
 import { Button } from "@world-ledger/ui/components/button";
 import { Input } from "@world-ledger/ui/components/input";
 import { Label } from "@world-ledger/ui/components/label";
-import { toast } from "sonner";
 import { z } from "zod";
 
 import { authClient } from "@/lib/auth-client";
+import { notify } from "@/lib/toast";
 
 import Loader from "./loader";
 
@@ -29,10 +29,10 @@ const SignUpForm = ({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) => {
         {
           onSuccess: () => {
             onSwitchToSignIn();
-            toast.success("Check your email to verify your address");
+            notify.success("Check your email to verify your address");
           },
           onError: (error) => {
-            toast.error(error.error.message || error.error.statusText);
+            notify.error(error.error.message || error.error.statusText);
           },
         }
       );

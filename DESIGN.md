@@ -534,7 +534,7 @@ Adding a tile kind means adding all of these:
   - peeks prefetch on hover intent and are cached by reference;
   - cache keys carry the story's version.
 - **Performance budgets:**
-  - at most 200KB of gzipped JS per route;
+  - at most 200KB of gzipped JS per route, measured by `pnpm --filter @world-ledger/qa bundle` after a build (21 Oct: every route within it, a story page the heaviest at 196KB). Route definitions load with the entry on every page, so they validate search parameters with plain functions, not a schema library; charts and toasts load when first shown;
   - the world map data loads only with a map;
   - images are requested at the size drawn;
   - no layout shift;

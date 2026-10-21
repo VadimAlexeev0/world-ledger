@@ -3,9 +3,9 @@ import { Button } from "@world-ledger/ui/components/button";
 import { Input } from "@world-ledger/ui/components/input";
 import { useState } from "react";
 import type { FormEvent, ReactNode } from "react";
-import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { notify } from "@/lib/toast";
 
 import Field from "./field";
 
@@ -42,11 +42,13 @@ export const ForgotPasswordForm = ({ onBack }: { onBack: () => void }) => {
     });
     setPending(false);
     if (error) {
-      toast.error(error.message || error.statusText);
+      notify.error(error.message || error.statusText);
       return;
     }
     // The answer is the same whether or not the address has an account.
-    toast.success("If that address has an account, a reset link is on its way");
+    notify.success(
+      "If that address has an account, a reset link is on its way"
+    );
     onBack();
   };
 
@@ -106,10 +108,10 @@ export const NewPasswordForm = ({ token }: { token: string | undefined }) => {
     });
     setPending(false);
     if (error) {
-      toast.error(error.message || error.statusText);
+      notify.error(error.message || error.statusText);
       return;
     }
-    toast.success("Password changed");
+    notify.success("Password changed");
     navigate({ to: "/login" });
   };
 

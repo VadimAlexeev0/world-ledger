@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
 
+import { optionalInt } from "@/lib/search-params";
 import { StoryPage } from "@/reader/pages/story";
 
 const Story = () => {
@@ -18,6 +18,8 @@ const Story = () => {
 
 export const Route = createFileRoute("/_auth/stories/$id")({
   // An open sheet is part of the address (?open=<block>), so it survives a reload and can be shared.
-  validateSearch: z.object({ open: z.number().int().min(0).optional() }),
+  validateSearch: (search: Record<string, unknown>): { open?: number } => ({
+    open: optionalInt(search.open, 0),
+  }),
   component: Story,
 });

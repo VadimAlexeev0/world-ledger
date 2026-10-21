@@ -7,12 +7,20 @@ import {
   createRootRouteWithContext,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
-import { Toaster } from "@world-ledger/ui/components/sonner";
 import { ThemeProvider } from "next-themes";
+import { Suspense, lazy } from "react";
 
 import type { orpc } from "@/utils/orpc";
 
 import appCss from "../index.css?url";
+
+// The toaster and its library load after the page: toasts only follow a failed refresh or an
+// owner's action, by which time it has arrived (DESIGN.md §11.3).
+const Toaster = lazy(async () => {
+  const { Toaster: Loaded } =
+    await import("@world-ledger/ui/components/sonner");
+  return { default: Loaded };
+});
 
 export interface RouterAppContext {
   orpc: typeof orpc;
@@ -45,7 +53,9 @@ const RootDocument = () => (
             <Outlet />
           </div>
         </div>
-        <Toaster />
+        <Suspense fallback={null}>
+          <Toaster />
+        </Suspense>
       </ThemeProvider>
       <TanStackRouterDevtools position="bottom-left" />
       <ReactQueryDevtools position="bottom" buttonPosition="bottom-right" />

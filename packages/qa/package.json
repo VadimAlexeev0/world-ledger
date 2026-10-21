@@ -8,7 +8,8 @@
     "shot": "tsx src/shot.ts",
     "check-types": "tsc -b ../db && tsc --noEmit",
     "corpus": "tsx src/corpus.ts",
-    "seed": "tsx src/seed.ts"
+    "seed": "tsx src/seed.ts",
+    "bundle": "tsx src/bundle.ts"
   },
   "dependencies": {
     "@world-ledger/db": "workspace:*",

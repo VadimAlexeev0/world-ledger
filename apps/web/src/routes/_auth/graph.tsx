@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback } from "react";
-import { z } from "zod";
 
+import { optionalInt, optionalText } from "@/lib/search-params";
 import { usePhone } from "@/reader/data/columns";
 import { GraphPage } from "@/reader/pages/graph";
 import type { GraphRoute } from "@/reader/pages/graph";
@@ -28,10 +28,12 @@ const Graph = () => {
 
 export const Route = createFileRoute("/_auth/graph")({
   // The centre, the reach and a focused relation are all in the address.
-  validateSearch: z.object({
-    center: z.string().optional(),
-    depth: z.number().int().min(1).max(3).optional(),
-    relation: z.string().optional(),
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { center?: string; depth?: number; relation?: string } => ({
+    center: optionalText(search.center),
+    depth: optionalInt(search.depth, 1, 3),
+    relation: optionalText(search.relation),
   }),
   component: Graph,
 });

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
 
+import { optionalInt } from "@/lib/search-params";
 import { TopicPage } from "@/reader/pages/topic";
 
 const Topic = () => {
@@ -17,6 +17,8 @@ const Topic = () => {
 };
 
 export const Route = createFileRoute("/_auth/topics/$id")({
-  validateSearch: z.object({ open: z.number().int().min(0).optional() }),
+  validateSearch: (search: Record<string, unknown>): { open?: number } => ({
+    open: optionalInt(search.open, 0),
+  }),
   component: Topic,
 });
