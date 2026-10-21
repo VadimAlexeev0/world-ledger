@@ -21,7 +21,8 @@ import {
 } from "./checks";
 import { claimsOf, dossierOf, factsOf, noteDossier, noteQids } from "./memory";
 import type { EntityEditorContext } from "./ports";
-import { ENTITY_EDITOR_SYSTEM, PROFILE, UPKEEP } from "./prompt";
+import { ENTITY_EDITOR_PROMPTS } from "./prompt";
+import type { EntityEditorPrompts } from "./prompt";
 import { renderOpening, renderProfilePhase, renderReview } from "./render";
 
 // The entity editor (ARCHITECTURE.md §6, AGENT-LOOP-PLAN.md §6.3): upkeep of relations and identity,
@@ -79,85 +80,98 @@ const readTools = [
   }),
 ];
 
-export const entityEditorSpec: AgentSpec<EntityEditorContext> = {
-  agent: "entity_editor",
-  system: ENTITY_EDITOR_SYSTEM,
-  opening: async (ctx, memory) => {
-    const dossier = await ctx.ports.dossier(ctx.entityId);
-    if (!dossier) {
-      throw new Error(`entity ${ctx.entityId} is no longer in the ledger`);
-    }
-    noteDossier(memory, dossier);
-    return renderOpening(dossier);
-  },
-  maxTurns: MAX_TURNS,
-  maxRejections: MAX_REJECTIONS,
-  phases: [
-    {
-      name: "upkeep",
-      tier: "work",
-      enter: () => Promise.resolve(UPKEEP),
-      read: readTools,
-      giveUp: setUpkeepAside,
-      submit: submitTool({
-        name: "submit_upkeep",
-        description:
-          "Submit the changes to the entity's relations and identity; an empty submission when nothing needs doing.",
-        schema: upkeepSchema,
-        check: (input, ctx: EntityEditorContext, _results, memory) =>
-          checkUpkeepPhase(input, ctx, memory),
-      }),
+export interface EntityEditorSpecOptions {
+  // Prompt parts in place of the shipped ones, for trials and the playground.
+  prompts?: Partial<EntityEditorPrompts>;
+}
+
+export const makeEntityEditorSpec = ({
+  prompts: replaced = {},
+}: EntityEditorSpecOptions = {}): AgentSpec<EntityEditorContext> => {
+  const prompts = { ...ENTITY_EDITOR_PROMPTS, ...replaced };
+  return {
+    agent: "entity_editor",
+    system: prompts.system,
+    opening: async (ctx, memory) => {
+      const dossier = await ctx.ports.dossier(ctx.entityId);
+      if (!dossier) {
+        throw new Error(`entity ${ctx.entityId} is no longer in the ledger`);
+      }
+      noteDossier(memory, dossier);
+      return renderOpening(dossier);
     },
-    {
-      name: "profile",
-      tier: "work",
-      enter: async (ctx, results, memory) => {
-        const upkeep = results.upkeep as ResolvedUpkeep;
-        const item = await readGivenItem(ctx, memory, upkeep.qid);
-        return renderProfilePhase(
-          upkeep,
-          dossierOf(memory),
-          claimsOf(memory),
-          factsOf(memory, null),
-          item,
-          PROFILE
-        );
+    maxTurns: MAX_TURNS,
+    maxRejections: MAX_REJECTIONS,
+    phases: [
+      {
+        name: "upkeep",
+        tier: "work",
+        enter: () => Promise.resolve(prompts.upkeep),
+        read: readTools,
+        giveUp: setUpkeepAside,
+        submit: submitTool({
+          name: "submit_upkeep",
+          description:
+            "Submit the changes to the entity's relations and identity; an empty submission when nothing needs doing.",
+          schema: upkeepSchema,
+          check: (input, ctx: EntityEditorContext, _results, memory) =>
+            checkUpkeepPhase(input, ctx, memory),
+        }),
       },
-      read: readTools,
-      submit: submitTool({
-        name: "submit_profile",
-        description: "Submit the profile and, if needed, a new description.",
-        schema: profileSchema,
-        check: (input, ctx: EntityEditorContext, results, memory) =>
-          checkProfilePhase(input, ctx, results, memory),
-      }),
-    },
-    {
-      name: "check",
-      tier: "work",
-      fresh: true,
-      enter: (_ctx, results, memory) => {
-        const upkeep = results.upkeep as ResolvedUpkeep;
-        return Promise.resolve(
-          renderReview(
-            results.profile as CheckedProfile,
+      {
+        name: "profile",
+        tier: "work",
+        enter: async (ctx, results, memory) => {
+          const upkeep = results.upkeep as ResolvedUpkeep;
+          const item = await readGivenItem(ctx, memory, upkeep.qid);
+          return renderProfilePhase(
             upkeep,
             dossierOf(memory),
             claimsOf(memory),
-            factsOf(memory, upkeep.qid)
-          )
-        );
+            factsOf(memory, null),
+            item,
+            prompts.profile
+          );
+        },
+        read: readTools,
+        submit: submitTool({
+          name: "submit_profile",
+          description: "Submit the profile and, if needed, a new description.",
+          schema: profileSchema,
+          check: (input, ctx: EntityEditorContext, results, memory) =>
+            checkProfilePhase(input, ctx, results, memory),
+        }),
       },
-      read: readTools,
-      giveUp: keepUnrevised,
-      submit: submitTool({
-        name: "submit_check",
-        description:
-          'Confirm the profile and upkeep, or send verdict "fix" with the reason and the whole corrected profile, upkeep or both.',
-        schema: entityCheckSchema,
-        check: (input, ctx: EntityEditorContext, results, memory) =>
-          checkReviewPhase(input, ctx, results, memory),
-      }),
-    },
-  ],
+      {
+        name: "check",
+        tier: "work",
+        fresh: true,
+        enter: (_ctx, results, memory) => {
+          const upkeep = results.upkeep as ResolvedUpkeep;
+          return Promise.resolve(
+            renderReview(
+              results.profile as CheckedProfile,
+              upkeep,
+              dossierOf(memory),
+              claimsOf(memory),
+              factsOf(memory, upkeep.qid),
+              prompts.reviewQuestions
+            )
+          );
+        },
+        read: readTools,
+        giveUp: keepUnrevised,
+        submit: submitTool({
+          name: "submit_check",
+          description:
+            'Confirm the profile and upkeep, or send verdict "fix" with the reason and the whole corrected profile, upkeep or both.',
+          schema: entityCheckSchema,
+          check: (input, ctx: EntityEditorContext, results, memory) =>
+            checkReviewPhase(input, ctx, results, memory),
+        }),
+      },
+    ],
+  };
 };
+
+export const entityEditorSpec = makeEntityEditorSpec();

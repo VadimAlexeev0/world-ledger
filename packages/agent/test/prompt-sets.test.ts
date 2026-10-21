@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  EDITOR_PROMPTS,
+  EDITOR_SYSTEM,
+  JUDGE_CHECKLIST,
+  JUDGE_SHAPE,
+  REVIEW_QUESTIONS as EDITOR_REVIEW,
+  WRITE_CHECKLIST,
+} from "../src/editor/prompt";
+import { makeStoryEditorSpec, storyEditorSpec } from "../src/editor/spec";
+import {
+  ENTITY_EDITOR_PROMPTS,
+  ENTITY_EDITOR_SYSTEM,
+  PROFILE,
+  REVIEW_QUESTIONS as ENTITY_REVIEW,
+  UPKEEP,
+} from "../src/entity-editor/prompt";
+import {
+  entityEditorSpec,
+  makeEntityEditorSpec,
+} from "../src/entity-editor/spec";
+import {
+  EDIT_QUESTIONS,
+  FILE_RULES,
+  READ,
+  READER_PROMPTS,
+  READER_SYSTEM,
+  REVIEW_QUESTIONS as READER_REVIEW,
+  SCOPE,
+} from "../src/reader/prompt";
+import { makeReaderSpec, readerSpec } from "../src/reader/spec";
+import type { AgentSpec } from "../src/session";
+
+// Prompt sets (PLAYGROUND-PLAN.md §3.3): production's specs say exactly what they said before, and
+// a playground version changes only the parts it names.
+
+/** A phase's instructions where they need nothing from the session. */
+const fixedEntry = <Ctx>(spec: AgentSpec<Ctx>, name: string) => {
+  const phase = spec.phases.find((p) => p.name === name);
+  if (!phase) {
+    throw new Error(`no phase ${name}`);
+  }
+  return phase.enter({} as Ctx, {}, {});
+};
+
+describe("prompt sets", () => {
+  it("are the shipped texts", () => {
+    expect(READER_PROMPTS).toEqual({
+      system: READER_SYSTEM,
+      scope: SCOPE,
+      read: READ,
+      fileRules: FILE_RULES,
+      reviewQuestions: READER_REVIEW,
+      editQuestions: EDIT_QUESTIONS,
+    });
+    expect(EDITOR_PROMPTS).toEqual({
+      system: EDITOR_SYSTEM,
+      judgeShape: JUDGE_SHAPE,
+      judgeChecklist: JUDGE_CHECKLIST,
+      writeChecklist: WRITE_CHECKLIST,
+      reviewQuestions: EDITOR_REVIEW,
+    });
+    expect(ENTITY_EDITOR_PROMPTS).toEqual({
+      system: ENTITY_EDITOR_SYSTEM,
+      upkeep: UPKEEP,
+      profile: PROFILE,
+      reviewQuestions: ENTITY_REVIEW,
+    });
+  });
+
+  it("leave production's specs as they were", async () => {
+    expect(readerSpec.system).toBe(READER_SYSTEM);
+    expect(storyEditorSpec.system).toBe(EDITOR_SYSTEM);
+    expect(entityEditorSpec.system).toBe(ENTITY_EDITOR_SYSTEM);
+    expect(await fixedEntry(readerSpec, "scope")).toBe(SCOPE);
+    expect(await fixedEntry(readerSpec, "read")).toBe(READ);
+    expect(await fixedEntry(entityEditorSpec, "upkeep")).toBe(UPKEEP);
+  });
+
+  it("replace only the parts a version names", async () => {
+    const reader = makeReaderSpec({ prompts: { scope: "Is it news?" } });
+    expect(await fixedEntry(reader, "scope")).toBe("Is it news?");
+    expect(await fixedEntry(reader, "read")).toBe(READ);
+    expect(reader.system).toBe(READER_SYSTEM);
+
+    const editor = makeStoryEditorSpec({ prompts: { system: "Edit." } });
+    expect(editor.system).toBe("Edit.");
+    expect(editor.phases.map((p) => p.name)).toEqual(
+      storyEditorSpec.phases.map((p) => p.name)
+    );
+
+    const entity = makeEntityEditorSpec({ prompts: { upkeep: "Tidy up." } });
+    expect(await fixedEntry(entity, "upkeep")).toBe("Tidy up.");
+    expect(entity.system).toBe(ENTITY_EDITOR_SYSTEM);
+  });
+});

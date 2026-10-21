@@ -23,13 +23,8 @@ import { editRecord, finishCheck, startEditing } from "./edit-check";
 import { editSchema } from "./edits";
 import { lookUp, noteCandidates, readerMemory } from "./memory";
 import type { ReaderContext } from "./ports";
-import {
-  EDIT_QUESTIONS,
-  FILE_RULES,
-  READ,
-  READER_SYSTEM,
-  SCOPE,
-} from "./prompt";
+import { READER_PROMPTS } from "./prompt";
+import type { ReaderPrompts } from "./prompt";
 import { renderRecord } from "./record";
 import { renderCandidates, renderOpening, renderReview } from "./render";
 import { prepareRead } from "./synonyms";
@@ -57,9 +52,8 @@ export interface ReaderSpecOptions {
   notices?: boolean;
   // The self-check: one submission of patches, or edits verified by code after every call.
   check?: "patch" | "edit";
-  // Prompt texts, for trials comparing versions.
-  system?: string;
-  read?: string;
+  // Prompt parts in place of the shipped ones, for trials and the playground.
+  prompts?: Partial<ReaderPrompts>;
 }
 
 const noticesFor = (ctx: ReaderContext, read: ResolvedRead): string[] =>
@@ -74,7 +68,7 @@ const review = (
   ctx: ReaderContext,
   results: Record<string, unknown>,
   notices: boolean,
-  closing?: string
+  closing: string
 ) => {
   const read = results.read as ResolvedRead;
   return renderReview(
@@ -86,11 +80,15 @@ const review = (
   );
 };
 
-const patchCheck = (notices: boolean): Phase<ReaderContext> => ({
+const patchCheck = (
+  notices: boolean,
+  prompts: ReaderPrompts
+): Phase<ReaderContext> => ({
   name: "check",
   tier: "work",
   fresh: true,
-  enter: (ctx, results) => Promise.resolve(review(ctx, results, notices)),
+  enter: (ctx, results) =>
+    Promise.resolve(review(ctx, results, notices, prompts.reviewQuestions)),
   giveUp: keepUnrevised,
   submit: submitTool({
     name: "submit_check",
@@ -101,13 +99,18 @@ const patchCheck = (notices: boolean): Phase<ReaderContext> => ({
   }),
 });
 
-const editCheck = (notices: boolean): Phase<ReaderContext> => ({
+const editCheck = (
+  notices: boolean,
+  prompts: ReaderPrompts
+): Phase<ReaderContext> => ({
   name: "check",
   tier: "work",
   fresh: true,
   enter: (ctx, results, memory) => {
     startEditing(results, memory);
-    return Promise.resolve(review(ctx, results, notices, EDIT_QUESTIONS));
+    return Promise.resolve(
+      review(ctx, results, notices, prompts.editQuestions)
+    );
   },
   read: [
     readTool({
@@ -138,64 +141,65 @@ const editCheck = (notices: boolean): Phase<ReaderContext> => ({
 export const makeReaderSpec = ({
   notices = true,
   check = "patch",
-  system = READER_SYSTEM,
-  read: readInstructions = READ,
-}: ReaderSpecOptions = {}): AgentSpec<ReaderContext> => ({
-  agent: "reader",
-  system,
-  opening: async (ctx, memory) => {
-    const roster = await ctx.ports.roster(ctx.doc);
-    const m = readerMemory(memory);
-    m.roster = roster;
-    m.seen = roster.map((e) => e.id);
-    return renderOpening(ctx.doc, ctx.sentences, roster);
-  },
-  maxTurns: MAX_TURNS,
-  maxRejections: MAX_REJECTIONS,
-  phases: [
-    {
-      name: "scope",
-      tier: "quick",
-      enter: () => Promise.resolve(SCOPE),
-      submit: submitTool({
-        name: "submit_scope",
-        description: "Submit whether the document is in scope.",
-        schema: scopeSchema,
-        check: (input) =>
-          Promise.resolve(
-            input.in_scope
-              ? { ok: true, result: input }
-              : {
-                  ok: true,
-                  result: input,
-                  stop: { status: "skipped", outcome: input.reason },
-                }
-          ),
-      }),
+  prompts: replaced = {},
+}: ReaderSpecOptions = {}): AgentSpec<ReaderContext> => {
+  const prompts = { ...READER_PROMPTS, ...replaced };
+  return {
+    agent: "reader",
+    system: prompts.system,
+    opening: async (ctx, memory) => {
+      const roster = await ctx.ports.roster(ctx.doc);
+      const m = readerMemory(memory);
+      m.roster = roster;
+      m.seen = roster.map((e) => e.id);
+      return renderOpening(ctx.doc, ctx.sentences, roster);
     },
-    {
-      name: "read",
-      tier: "work",
-      enter: () => Promise.resolve(readInstructions),
-      submit: submitTool({
-        name: "submit_read",
-        description:
-          "Submit a part of what the document reports; done on the last part.",
-        schema: readPartSchema,
-        prepare: prepareRead,
-        check: (input, ctx: ReaderContext, _results, memory) =>
-          Promise.resolve(checkReadPart(input, ctx, memory)),
-      }),
-    },
-    {
-      name: "file",
-      tier: "work",
-      fresh: true,
-      enter: async (ctx, results, memory) => {
-        const read = results.read as ResolvedRead;
-        const candidates = await ctx.ports.candidates(read, ctx.doc);
-        noteCandidates(memory, candidates);
-        return `Phase 3 of 4: file. Your record of this document, accepted by code:
+    maxTurns: MAX_TURNS,
+    maxRejections: MAX_REJECTIONS,
+    phases: [
+      {
+        name: "scope",
+        tier: "quick",
+        enter: () => Promise.resolve(prompts.scope),
+        submit: submitTool({
+          name: "submit_scope",
+          description: "Submit whether the document is in scope.",
+          schema: scopeSchema,
+          check: (input) =>
+            Promise.resolve(
+              input.in_scope
+                ? { ok: true, result: input }
+                : {
+                    ok: true,
+                    result: input,
+                    stop: { status: "skipped", outcome: input.reason },
+                  }
+            ),
+        }),
+      },
+      {
+        name: "read",
+        tier: "work",
+        enter: () => Promise.resolve(prompts.read),
+        submit: submitTool({
+          name: "submit_read",
+          description:
+            "Submit a part of what the document reports; done on the last part.",
+          schema: readPartSchema,
+          prepare: prepareRead,
+          check: (input, ctx: ReaderContext, _results, memory) =>
+            Promise.resolve(checkReadPart(input, ctx, memory)),
+        }),
+      },
+      {
+        name: "file",
+        tier: "work",
+        fresh: true,
+        enter: async (ctx, results, memory) => {
+          const read = results.read as ResolvedRead;
+          const candidates = await ctx.ports.candidates(read, ctx.doc);
+          noteCandidates(memory, candidates);
+          return `Phase 3 of 4: file. Your record of this document, accepted by code:
 
 <record>
 ${renderRecord(read)}
@@ -207,46 +211,49 @@ Here is what the ledger holds that this document may belong to.
 ${renderCandidates(read, candidates)}
 </candidates>
 
-${FILE_RULES}
+${prompts.fileRules}
 
 Decide from the candidates where you can. When they leave you unsure, look up everything you need in one go (each tool takes a list), then call submit_file.`;
+        },
+        read: [
+          readTool({
+            name: "search_ledger",
+            description:
+              "Search the ledger's entities, stories, events and claims, by one to three words per query. Give every query you need at once.",
+            schema: queries,
+            run: (input, ctx: ReaderContext, memory) =>
+              lookUp(memory, input.queries, (q) => ctx.ports.searchLedger(q)),
+          }),
+          readTool({
+            name: "read_record",
+            description:
+              "Read ledger events (ev_…) with all their claims, or stories (st_…) with their events. Give every ID you need at once.",
+            schema: records,
+            run: (input, ctx: ReaderContext, memory) =>
+              lookUp(memory, input.ids, (id) => ctx.ports.readRecord(id)),
+          }),
+          readTool({
+            name: "search_wikidata",
+            description:
+              "Search Wikidata by name, for the IDs of entities no match shown fits. Give every name you need at once.",
+            schema: queries,
+            run: (input, ctx: ReaderContext, memory) =>
+              lookUp(memory, input.queries, (q) => ctx.ports.searchWikidata(q)),
+          }),
+        ],
+        submit: submitTool({
+          name: "submit_file",
+          description: "Submit how this document's record joins the ledger.",
+          schema: fileSchema,
+          check: (input, _ctx: ReaderContext, results, memory) =>
+            Promise.resolve(checkFiling(input, results, memory)),
+        }),
       },
-      read: [
-        readTool({
-          name: "search_ledger",
-          description:
-            "Search the ledger's entities, stories, events and claims, by one to three words per query. Give every query you need at once.",
-          schema: queries,
-          run: (input, ctx: ReaderContext, memory) =>
-            lookUp(memory, input.queries, (q) => ctx.ports.searchLedger(q)),
-        }),
-        readTool({
-          name: "read_record",
-          description:
-            "Read ledger events (ev_…) with all their claims, or stories (st_…) with their events. Give every ID you need at once.",
-          schema: records,
-          run: (input, ctx: ReaderContext, memory) =>
-            lookUp(memory, input.ids, (id) => ctx.ports.readRecord(id)),
-        }),
-        readTool({
-          name: "search_wikidata",
-          description:
-            "Search Wikidata by name, for the IDs of entities no match shown fits. Give every name you need at once.",
-          schema: queries,
-          run: (input, ctx: ReaderContext, memory) =>
-            lookUp(memory, input.queries, (q) => ctx.ports.searchWikidata(q)),
-        }),
-      ],
-      submit: submitTool({
-        name: "submit_file",
-        description: "Submit how this document's record joins the ledger.",
-        schema: fileSchema,
-        check: (input, _ctx: ReaderContext, results, memory) =>
-          Promise.resolve(checkFiling(input, results, memory)),
-      }),
-    },
-    check === "edit" ? editCheck(notices) : patchCheck(notices),
-  ],
-});
+      check === "edit"
+        ? editCheck(notices, prompts)
+        : patchCheck(notices, prompts),
+    ],
+  };
+};
 
 export const readerSpec = makeReaderSpec();

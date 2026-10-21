@@ -3,7 +3,12 @@ import type { ReaderResult } from "@world-ledger/agent/reader/checks";
 import type { ReaderContext } from "@world-ledger/agent/reader/ports";
 import { readerSpec } from "@world-ledger/agent/reader/spec";
 import { advance, newSession } from "@world-ledger/agent/session";
-import type { SessionState, TurnRecord } from "@world-ledger/agent/session";
+import type {
+  AgentSpec,
+  RunOptions,
+  SessionState,
+  TurnRecord,
+} from "@world-ledger/agent/session";
 import type {
   FileOptions,
   FileOutcome,
@@ -39,6 +44,9 @@ export interface ReaderDeps {
   file: (filing: Filing, options?: FileOptions) => Promise<FileOutcome>;
   // Records one model turn and the session's totals.
   record: (turn: TurnRecord, totals: Usage) => Promise<void>;
+  // The playground and trials only: other prompts, other models by phase.
+  spec?: AgentSpec<ReaderContext>;
+  options?: RunOptions;
 }
 
 export interface ReaderEnding {
@@ -133,6 +141,7 @@ export const runReader = async (deps: ReaderDeps): Promise<ReaderEnding> => {
     return ctx;
   };
 
+  const spec = deps.spec ?? readerSpec;
   /** One model turn, from the saved state or from it reopened, saved as its change from the saved state. */
   const turn = async (reopen?: Reopen) => {
     turns += 1;
@@ -140,7 +149,7 @@ export const runReader = async (deps: ReaderDeps): Promise<ReaderEnding> => {
     const text = await deps.step(`turn ${turns}`, "turn", async () => {
       const ctx = await context();
       const from = reopen ? await reopen(ctx, base) : base;
-      const next = await advance(readerSpec, from, ctx, deps.model);
+      const next = await advance(spec, from, ctx, deps.model, deps.options);
       if (next.turn) {
         await deps.record(next.turn, next.state.usage);
       }
@@ -194,7 +203,7 @@ export const runReader = async (deps: ReaderDeps): Promise<ReaderEnding> => {
         await run(async (ctx, at) => {
           const { read } = at.results.check as ReaderResult;
           const current = await ctx.ports.candidates(read, ctx.doc);
-          return reopenForInvalid(readerSpec, at, outcome, current);
+          return reopenForInvalid(spec, at, outcome, current);
         });
       } else if (reopened.conflicts >= CONFLICT_TURNS) {
         acknowledged = ANY_CLOCK;
@@ -203,9 +212,7 @@ export const runReader = async (deps: ReaderDeps): Promise<ReaderEnding> => {
         reopened.conflicts += 1;
         acknowledged = outcome.conflict.clock;
         // oxlint-disable-next-line no-await-in-loop -- the session answers before it files again
-        await run((_ctx, at) =>
-          reopenForConflict(readerSpec, at, outcome.conflict)
-        );
+        await run((_ctx, at) => reopenForConflict(spec, at, outcome.conflict));
       }
       if (state.status !== "done") {
         return stopped(state);

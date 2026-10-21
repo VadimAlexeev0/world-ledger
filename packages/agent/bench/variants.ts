@@ -66,7 +66,9 @@ export const variants: Variant[] = [
     name: "v4",
     about:
       "Prompt reader-4, before the 21 Oct fixes to rules 11, 19, 27 and 29 (same notices)",
-    spec: makeReaderSpec({ system: READER_SYSTEM_V4, read: READ_V4 }),
+    spec: makeReaderSpec({
+      prompts: { system: READER_SYSTEM_V4, read: READ_V4 },
+    }),
   },
   {
     name: "v1",
@@ -74,8 +76,7 @@ export const variants: Variant[] = [
       "Prompt reader-1, no notices (the check layout and questions are the new ones)",
     spec: makeReaderSpec({
       notices: false,
-      system: READER_SYSTEM_V1,
-      read: READ_V1,
+      prompts: { system: READER_SYSTEM_V1, read: READ_V1 },
     }),
   },
   {
@@ -83,20 +84,23 @@ export const variants: Variant[] = [
     about: "Prompt reader-2, no notices",
     spec: makeReaderSpec({
       notices: false,
-      system: READER_SYSTEM_V2,
-      read: READ_V2,
+      prompts: { system: READER_SYSTEM_V2, read: READ_V2 },
     }),
   },
   {
     name: "v3",
     about: "Prompt reader-3, with notices (the round 4 base)",
-    spec: makeReaderSpec({ system: READER_SYSTEM_V3, read: READ_V3 }),
+    spec: makeReaderSpec({
+      prompts: { system: READER_SYSTEM_V3, read: READ_V3 },
+    }),
   },
   {
     name: "haiku-low-v3",
     about: "Claude Haiku 5.5, low effort, prompt reader-3",
     options: haiku("low"),
-    spec: makeReaderSpec({ system: READER_SYSTEM_V3, read: READ_V3 }),
+    spec: makeReaderSpec({
+      prompts: { system: READER_SYSTEM_V3, read: READ_V3 },
+    }),
   },
   {
     name: "v3-plain",

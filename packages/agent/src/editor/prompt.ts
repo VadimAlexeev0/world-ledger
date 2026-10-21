@@ -160,3 +160,23 @@ If every sentence is right, submit {"verdict":"confirm"}. Otherwise submit {"ver
 
 export const EMPTY_FIX =
   'a fix must change something. If every sentence is right, submit {"verdict":"confirm"}; otherwise give fixes, each with the sentence number, what replaces it and the reason.';
+
+/**
+ * Everything the story editor is told, part by part: the shipped texts. A playground version
+ * replaces some parts and keeps the rest (PLAYGROUND-PLAN.md §3.3); code's own fix messages stay.
+ */
+export interface EditorPrompts {
+  system: string;
+  judgeShape: string;
+  judgeChecklist: string;
+  writeChecklist: string;
+  reviewQuestions: string;
+}
+
+export const EDITOR_PROMPTS: EditorPrompts = {
+  system: EDITOR_SYSTEM,
+  judgeShape: JUDGE_SHAPE,
+  judgeChecklist: JUDGE_CHECKLIST,
+  writeChecklist: WRITE_CHECKLIST,
+  reviewQuestions: REVIEW_QUESTIONS,
+};

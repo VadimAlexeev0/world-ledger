@@ -23,12 +23,8 @@ import {
 } from "./checks";
 import type { WriteDraft } from "./checks";
 import type { StoryContext } from "./ports";
-import {
-  EDITOR_SYSTEM,
-  JUDGE_CHECKLIST,
-  JUDGE_SHAPE,
-  WRITE_CHECKLIST,
-} from "./prompt";
+import { EDITOR_PROMPTS } from "./prompt";
+import type { EditorPrompts } from "./prompt";
 import {
   renderJudgeChanges,
   renderReview,
@@ -99,7 +95,10 @@ export const READ_TOOLS: ReadTool<StoryContext>[] = [
   }),
 ];
 
-const judgeInstructions = (ctx: StoryContext): string => {
+const judgeInstructions = (
+  ctx: StoryContext,
+  prompts: EditorPrompts
+): string => {
   const due = [...ctx.due]
     .map((id) => ctx.keys.key.get(id) ?? id)
     .toSorted((a, b) => Number(a.slice(2)) - Number(b.slice(2)));
@@ -122,25 +121,29 @@ ${task}
 Leave out every field that would be null or empty.
 
 The shape:
-${JUDGE_SHAPE}
+${prompts.judgeShape}
 
-${JUDGE_CHECKLIST}`;
+${prompts.judgeChecklist}`;
 };
 
-const writeInstructions = (ctx: StoryContext, judge: JudgeResult): string => {
+const writeInstructions = (
+  ctx: StoryContext,
+  judge: JudgeResult,
+  prompts: EditorPrompts
+): string => {
   const changes = renderJudgeChanges(ctx, judge);
   return `Phase 2 of 3: write. Your judgements are in. Each claim's standing, as the page will mark the sentences that cite it:
 ${renderStandings(ctx, labelsOf(ctx, judge))}
 ${changes.length > 0 ? `\nWhat the judge phase changed:\n${changes.map((c) => `- ${c}`).join("\n")}\n` : ""}
 Write the story's edition from the story above${ctx.view.edition ? ", keeping what still holds in its current edition and bringing it up to date with what is marked new" : ""}: its title, standfirst, template, status and significance; its blocks in order of importance, with at least one facts block; shorter headlines for timeline events whose filed ones are long; its topics; links to related stories it follows from or answers; an arc summary for a topic whose arc this story changes; and markers for anything the owner or the auditor should look at. Submit it with submit_write. Leave out every field that would be null or empty.
 
-${WRITE_CHECKLIST}`;
+${prompts.writeChecklist}`;
 };
 
-const judgePhase: Phase<StoryContext> = {
+const judgePhase = (prompts: EditorPrompts): Phase<StoryContext> => ({
   name: "judge",
   tier: "work",
-  enter: (ctx) => Promise.resolve(judgeInstructions(ctx)),
+  enter: (ctx) => Promise.resolve(judgeInstructions(ctx, prompts)),
   read: READ_TOOLS,
   submit: submitTool({
     name: "submit_judge",
@@ -150,14 +153,16 @@ const judgePhase: Phase<StoryContext> = {
     check: (input, ctx: StoryContext, results) =>
       Promise.resolve(checkJudge(input, ctx, results)),
   }),
-};
+});
 
-const writePhase: Phase<StoryContext> = {
+const writePhase = (prompts: EditorPrompts): Phase<StoryContext> => ({
   name: "write",
   tier: "write",
   fresh: true,
   enter: (ctx, results) =>
-    Promise.resolve(writeInstructions(ctx, results.judge as JudgeResult)),
+    Promise.resolve(
+      writeInstructions(ctx, results.judge as JudgeResult, prompts)
+    ),
   read: READ_TOOLS,
   submit: submitTool({
     name: "submit_write",
@@ -166,9 +171,9 @@ const writePhase: Phase<StoryContext> = {
     check: (input, ctx: StoryContext, results) =>
       Promise.resolve(checkEdition(input, ctx, results)),
   }),
-};
+});
 
-const checkPhase: Phase<StoryContext> = {
+const checkPhase = (prompts: EditorPrompts): Phase<StoryContext> => ({
   name: "check",
   tier: "write",
   fresh: true,
@@ -182,7 +187,14 @@ const checkPhase: Phase<StoryContext> = {
       labels,
     });
     return Promise.resolve(
-      renderReview(ctx, labels, written.draft, written.result, noticed)
+      renderReview(
+        ctx,
+        labels,
+        written.draft,
+        written.result,
+        noticed,
+        prompts.reviewQuestions
+      )
     );
   },
   read: READ_TOOLS,
@@ -194,22 +206,25 @@ const checkPhase: Phase<StoryContext> = {
     check: (input, ctx: StoryContext, results) =>
       Promise.resolve(checkReview(input, ctx, results)),
   }),
-};
+});
 
 export interface EditorSpecOptions {
-  // Prompt texts, for trials comparing versions.
-  system?: string;
+  // Prompt parts in place of the shipped ones, for trials and the playground.
+  prompts?: Partial<EditorPrompts>;
 }
 
 export const makeStoryEditorSpec = ({
-  system = EDITOR_SYSTEM,
-}: EditorSpecOptions = {}): AgentSpec<StoryContext> => ({
-  agent: "story_editor",
-  system,
-  opening: (ctx) => Promise.resolve(renderStory(ctx)),
-  maxTurns: MAX_TURNS,
-  maxRejections: MAX_REJECTIONS,
-  phases: [judgePhase, writePhase, checkPhase],
-});
+  prompts: replaced = {},
+}: EditorSpecOptions = {}): AgentSpec<StoryContext> => {
+  const prompts = { ...EDITOR_PROMPTS, ...replaced };
+  return {
+    agent: "story_editor",
+    system: prompts.system,
+    opening: (ctx) => Promise.resolve(renderStory(ctx)),
+    maxTurns: MAX_TURNS,
+    maxRejections: MAX_REJECTIONS,
+    phases: [judgePhase(prompts), writePhase(prompts), checkPhase(prompts)],
+  };
+};
 
 export const storyEditorSpec = makeStoryEditorSpec();

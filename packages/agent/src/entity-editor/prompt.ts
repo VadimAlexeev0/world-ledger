@@ -96,3 +96,21 @@ If everything holds, call submit_check with verdict "confirm". If anything is wr
 
 export const EMPTY_FIX =
   'verdict "fix" needs the corrected profile or upkeep; to keep everything as it is, send verdict "confirm"';
+
+/**
+ * Everything the entity editor is told, part by part: the shipped texts. A playground version
+ * replaces some parts and keeps the rest (PLAYGROUND-PLAN.md §3.3); code's own fix messages stay.
+ */
+export interface EntityEditorPrompts {
+  system: string;
+  upkeep: string;
+  profile: string;
+  reviewQuestions: string;
+}
+
+export const ENTITY_EDITOR_PROMPTS: EntityEditorPrompts = {
+  system: ENTITY_EDITOR_SYSTEM,
+  upkeep: UPKEEP,
+  profile: PROFILE,
+  reviewQuestions: REVIEW_QUESTIONS,
+};

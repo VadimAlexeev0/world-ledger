@@ -168,3 +168,25 @@ Fix what is wrong with edit_record. Give every edit you need in one call: set a 
 
 export const EMPTY_FIX =
   'a fix must change something. If nothing needs changing, submit {"verdict":"confirm"}. Otherwise give each corrected item whole, with its key, as objects (not text), e.g. {"verdict":"fix","reason":"c4 names the wrong speaker","read":{"claims":[{"key":"c4", …the whole corrected claim…}]}}';
+
+/**
+ * Everything the reader is told, part by part: the shipped texts. A playground version replaces
+ * some parts and keeps the rest (PLAYGROUND-PLAN.md §3.3); code's own fix messages stay as they are.
+ */
+export interface ReaderPrompts {
+  system: string;
+  scope: string;
+  read: string;
+  fileRules: string;
+  reviewQuestions: string;
+  editQuestions: string;
+}
+
+export const READER_PROMPTS: ReaderPrompts = {
+  system: READER_SYSTEM,
+  scope: SCOPE,
+  read: READ,
+  fileRules: FILE_RULES,
+  reviewQuestions: REVIEW_QUESTIONS,
+  editQuestions: EDIT_QUESTIONS,
+};

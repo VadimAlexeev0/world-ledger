@@ -459,7 +459,8 @@ export const renderReview = (
   labels: ReadonlyMap<string, TrustLabel>,
   draft: WriteSubmission,
   result: WriteResult,
-  noticed: WriteNotices
+  noticed: WriteNotices,
+  questions: string = REVIEW_QUESTIONS
 ): string => {
   const lines: string[] = [
     "Phase 3 of 3: check. Here is your edition, each sentence beside the claims it cites, with their standing as the page marks it and who asserts and denies them.",
@@ -498,6 +499,6 @@ export const renderReview = (
   if (noticed.unused.length > 0) {
     lines.push("", ...noticed.unused);
   }
-  lines.push("", REVIEW_QUESTIONS);
+  lines.push("", questions);
   return lines.join("\n");
 };

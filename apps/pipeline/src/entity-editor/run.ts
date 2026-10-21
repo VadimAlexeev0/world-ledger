@@ -1,9 +1,17 @@
 import type { EntityEditorResult } from "@world-ledger/agent/entity-editor/checks";
-import type { EntityEditorPorts } from "@world-ledger/agent/entity-editor/ports";
+import type {
+  EntityEditorContext,
+  EntityEditorPorts,
+} from "@world-ledger/agent/entity-editor/ports";
 import { entityEditorSpec } from "@world-ledger/agent/entity-editor/spec";
 import type { Model, Usage } from "@world-ledger/agent/model";
 import { advance, newSession } from "@world-ledger/agent/session";
-import type { SessionState, TurnRecord } from "@world-ledger/agent/session";
+import type {
+  AgentSpec,
+  RunOptions,
+  SessionState,
+  TurnRecord,
+} from "@world-ledger/agent/session";
 import { emptyUpkeep } from "@world-ledger/ledger/contracts/check-upkeep";
 import type { WikidataItem } from "@world-ledger/ledger/wikidata";
 import type { Materiality } from "@world-ledger/store/profile/material";
@@ -40,6 +48,9 @@ export interface EntityEditorDeps {
   // The Ledger writer's profile call.
   profile: (write: ProfileWrite) => Promise<ProfileOutcome>;
   record: (turn: TurnRecord, totals: Usage) => Promise<void>;
+  // The playground and trials only: other prompts, other models by phase.
+  spec?: AgentSpec<EntityEditorContext>;
+  options?: RunOptions;
 }
 
 export interface EntityEditorEnding {
@@ -94,10 +105,11 @@ export const runEntityEditor = async (
     const base = state;
     const text = await deps.step(`turn ${turns}`, "turn", async () => {
       const next = await advance(
-        entityEditorSpec,
+        deps.spec ?? entityEditorSpec,
         base,
         { entityId: deps.entityId, ports: deps.ports() },
-        deps.model
+        deps.model,
+        deps.options
       );
       if (next.turn) {
         await deps.record(next.turn, next.state.usage);

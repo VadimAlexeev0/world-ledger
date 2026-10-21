@@ -281,7 +281,8 @@ export const renderReview = (
   upkeep: ResolvedUpkeep,
   dossier: EntityDossier,
   claims: ReadonlyMap<string, DossierClaim>,
-  facts: ReadonlyMap<string, WikidataFact>
+  facts: ReadonlyMap<string, WikidataFact>,
+  questions: string = REVIEW_QUESTIONS
 ): string => `Phase 3 of 3: check. Here is what you submitted for ${escape(dossier.entity.name)} (${dossier.entity.id}), accepted by code, beside its evidence. Each claim shows its standing and who asserts it.
 
 <profile>
@@ -293,4 +294,4 @@ ${profile.profile.flatMap((s, i) => sentenceLines(s, i, claims, facts)).join("\n
 ${upkeepLines(upkeep, dossier, claims, facts).join("\n")}
 </upkeep>
 
-${REVIEW_QUESTIONS}`;
+${questions}`;
