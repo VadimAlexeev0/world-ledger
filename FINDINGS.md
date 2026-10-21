@@ -251,7 +251,16 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - **What it means:** Sonnet writes about 6–8 points better, at ten times Muse's cost. At 300–500 editor runs a day that is $30–50 a day for writing alone, past the $20 cap. Haiku shows no gain. The owner decides the writer's model; the options are in the plan's step 10.
   - **Opus spent judging:** $0.61 and $0.60.
 
-## 6. Open questions
+## 6. Sources in production (21 Oct, for the source review before the switch)
+
+- **Capture:** 84 sources ran 9,340 capture runs in a day, and 229 failed (2.5%). None failed every run; KCNA, failing every run on 20 Oct, recovered and captured 12 documents.
+  - **The weakest:** Efecto Cocuyo (19 of 118 runs failed, HTTP 403, nothing captured that day) and China's foreign ministry (15 of 118, HTTP 403, nothing captured).
+  - **Intermittent, still capturing:** Reuters (10 failures, HTTP 401) and Israel Hayom (10, HTTP 403).
+- **Volume is lopsided.** In the last day Reuters captured 121 documents, Anadolu 38, The Japan Times 34, Yonhap 28 and TASS 27. Many official sources captured none: their first listing was taken as the baseline, and they publish rarely.
+- **In the two dry runs (45 documents)** Reuters gave 13, all admitted, about 29% of the reader's spend. Several were consumer business (an earnings report, an investment, supplements and cosmetics); reader prompt 8 now rules routine market and company news out at the scope step, which costs about $0.002 a document. Global Times gave 7 (6 admitted).
+- **For the owner's decision** (plan step 17): drop or replace Efecto Cocuyo and China's foreign ministry, and decide whether Reuters' business feeds stay.
+
+## 7. Open questions
 
 - **Does a populated ledger help, and does it matter which model filled it?** The owner asked on 20 Oct. The trial:
   - fill a local ledger with the eight other corpus documents on the Egypt–Saudi story;
