@@ -14,6 +14,17 @@ The reader runs on this machine against a local D1 in the repository's `.local/d
 4. `pnpm --filter @world-ledger/qa account local` creates the QA reader account in the local D1. Run it once, and again after a fresh seed: it keeps the saved credentials and puts the account back if the database lost it.
 5. `pnpm --filter @world-ledger/qa shot plans/pages.json --local [--dark] [--phone]` signs in and shoots.
 
+### On a ledger the real reader filled
+
+`apps/pipeline/scripts/seed-ledger.ts` fills a local ledger from corpus documents with the real reader (`apps/pipeline/.local/seed-1/`). Copy its `d1` folder rather than pointing at it, since the server and the account tool write to the database they open, then point the whole stack at the copy with `LOCAL_D1_DIR`:
+
+1. `cp -a apps/pipeline/.local/seed-1/d1 .local/seed-1/`
+2. `LOCAL_D1_DIR=$PWD/.local/seed-1/d1 pnpm --filter @world-ledger/qa account local`
+3. `LOCAL_D1_DIR=$PWD/.local/seed-1/d1 pnpm --filter server dev:local`, with the web app as above.
+4. `pnpm --filter @world-ledger/qa shot plans/seed-1.json [--dark] [--phone]`. Its paths name records in seed-1, so it needs that ledger.
+
+A ledger kept on disk takes any migration it lacks when it is opened.
+
 ## Tools
 
 - `pnpm --filter @world-ledger/qa account [stage]`: creates a verified reader account (sign-up is invite-only and sends mail, so a bot can't use it). On `local` it writes to the local D1; on a deployed stage it goes through wrangler.
