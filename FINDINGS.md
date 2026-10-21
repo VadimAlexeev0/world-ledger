@@ -196,7 +196,25 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - how often the writer refuses a filing (a conflict or a gone reference), which needs concurrent sessions;
   - D1 latency of a filing batch: local timings on Miniflare don't predict it.
 
-## 5. Open questions
+## 5. The editors
+
+- **The entity editor's first round (21 Oct, on the seed-1 ledger).** Three entities (Sisi, the Houthis, Egypt's House of Representatives) on Muse: 3–5 turns, $0.004–0.005 each, every write landing as designed (relation dates and backing, labels by rule, an edition at revision 1).
+  - One profile opened "Deutsche Welle and Anadolu Agency say", repeating the page's mark in words. Its prompt's outlet rule lagged WRITING.md; entity editor prompt 2 states rule 15 as the story editor has it.
+  - The Houthi profile's self-check joined a Houthi threat and a Saudi accusation in one sentence. Code refuses mixed standings, but the trial ledger had no labels yet; in production the story editor judges first.
+- **The story editor's first trials (21 Oct, on seed-2's largest story: 45 events, 215 claims).**
+
+  | Run | Turns | Cost | Minutes | Rejected | Merged of the audit's 12 pairs |
+  | --- | --- | --- | --- | --- | --- |
+  | 1, clock 8 hours after filing | 16 | $0.050 | 7.6 | 4 | none (records no longer young) |
+  | 2, clock 10 minutes after filing | 10 | $0.038 | 10.1 | 0 | 6 |
+  - **Young means filed within 6 hours** and since the last edition. The first run's clock was past that, so every merge was refused; in production the editor runs minutes after a filing. A trial must pass `--now`.
+  - **Merges:** code's suspects found 7 of the audit's 12 pairs and the editor merged 6 of them (one event, five claims), plus five claim merges the audit hadn't listed. Four of those five were right; one merged "parliament postponed the vote" on the session into "parliament will vote" on the vote itself. A same_as now has to leave both claims on one event.
+  - **Left unmerged:** the duplicate story (suspected at 42% alike and shown as new, but judged apart), the drone interceptions dated a day apart, and two background events code didn't suspect.
+  - **Harness:** Muse sent the judgements as a JSON string in all nine parts. It parses once a stray closing brace is dropped, but when a parsed array held a bad value, the error reported was "expected array, received string", so the model retried blind. Two turns were lost that way; the parsed submission's own errors are now reported.
+  - **The edition:** run 2 named roles on first mention and wrote real analysis (Cairo's leverage from acting only on a Saudi request; Raei's warning as deterrence). Its first facts block opened with background (Egypt's part in the 2015 coalition); a lead resting only on background events is now noticed in the self-check.
+  - **Caching:** run 1's check phase read nothing from cache in three turns (about $0.015 of $0.050), though its prefix repeated. Not yet explained.
+
+## 6. Open questions
 
 - **Does a populated ledger help, and does it matter which model filled it?** The owner asked on 20 Oct. The trial:
   - fill a local ledger with the eight other corpus documents on the Egypt–Saudi story;
