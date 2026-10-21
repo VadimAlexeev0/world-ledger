@@ -5,7 +5,7 @@ import {
   storyEditionSchema,
   topicEditionSchema,
 } from "@world-ledger/reader/contract";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { fresh, inList } from "./state";
@@ -105,9 +105,15 @@ export const loadStoryEditions = async (
   const rows = await state.db
     .select({ subjectId: edition.subjectId, body: edition.body })
     .from(edition)
+    // Only a story a reader may see: hidden, deleted and merged-away stories draw nothing.
     .innerJoin(
       story,
-      and(eq(story.id, edition.subjectId), eq(story.revision, edition.revision))
+      and(
+        eq(story.id, edition.subjectId),
+        eq(story.revision, edition.revision),
+        eq(story.visibility, "visible"),
+        isNull(story.mergedInto)
+      )
     )
     .where(
       and(

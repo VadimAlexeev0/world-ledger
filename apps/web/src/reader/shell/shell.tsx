@@ -5,10 +5,12 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
+import { useIsOwner } from "../data/console";
 import { PeekContent } from "../peek/content";
 import { PeekProvider } from "../peek/peek";
 import type { PeekTarget } from "../peek/peek";
 import { useTrail } from "../trail";
+import { WhySheetHost } from "../why/why-sheet";
 import { Palette } from "./palette";
 
 /** One step back along the reader's trail, named for where it leads. */
@@ -57,6 +59,7 @@ const NAV_LINK =
 /** The reader's frame: the glass bar with the wordmark, Today, Graph, search and theme. */
 export const ReaderShell = ({ children }: { children: ReactNode }) => {
   const [searching, setSearching] = useState(false);
+  const owner = useIsOwner();
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -88,6 +91,11 @@ export const ReaderShell = ({ children }: { children: ReactNode }) => {
               <Link to="/graph" className={NAV_LINK}>
                 Graph
               </Link>
+              {owner && (
+                <Link to="/console" className={NAV_LINK}>
+                  Console
+                </Link>
+              )}
             </nav>
             <button
               type="button"
@@ -110,6 +118,7 @@ export const ReaderShell = ({ children }: { children: ReactNode }) => {
         <main id="reader-main">{children}</main>
       </div>
       {searching && <Palette onClose={() => setSearching(false)} />}
+      <WhySheetHost />
     </PeekProvider>
   );
 };

@@ -33,7 +33,10 @@ const newAccount = (): Account => ({
 });
 
 // Returns false when the account was already there.
-const insertLocal = async (account: Account): Promise<boolean> => {
+const insertLocal = async (
+  account: Account,
+  role: "reader" | "admin"
+): Promise<boolean> => {
   const { db, dispose } = await localD1(LOCAL_D1_DIR);
   try {
     const existing = await db.query.user.findFirst({
@@ -50,7 +53,7 @@ const insertLocal = async (account: Account): Promise<boolean> => {
         name: "QA bot",
         email: account.email,
         emailVerified: true,
-        role: "reader",
+        role,
         banned: false,
         createdAt: now,
         updatedAt: now,
@@ -89,8 +92,13 @@ const insertRemote = async (
 const main = async (): Promise<void> => {
   const stageName = process.argv[2] ?? "canary";
   const stage = stageOf(stageName);
-  const file = accountFile(stageName);
+  // The owner's account, for shooting the console and record menus, exists only on the local stack.
+  const owner = process.argv.includes("--owner");
   const local = stageName === LOCAL_STAGE;
+  if (owner && !local) {
+    throw new Error("An owner account is made only on the local stack");
+  }
+  const file = accountFile(stageName, owner);
   if (existsSync(file) && !local) {
     console.log(`${file} already exists; delete it to make a new account`);
     return;
@@ -101,7 +109,7 @@ const main = async (): Promise<void> => {
     ? (JSON.parse(readFileSync(file, "utf-8")) as Account)
     : newAccount();
   if (local) {
-    const created = await insertLocal(account);
+    const created = await insertLocal(account, owner ? "admin" : "reader");
     if (!created) {
       console.log(`${account.email} is already in the local D1 (${file})`);
       return;

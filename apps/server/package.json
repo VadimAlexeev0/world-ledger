@@ -16,7 +16,9 @@
     "@world-ledger/api": "workspace:*",
     "@world-ledger/auth": "workspace:*",
     "@world-ledger/db": "workspace:*",
+    "@world-ledger/store": "workspace:*",
     "better-auth": "catalog:",
+    "drizzle-orm": "catalog:",
     "hono": "^4.13.7",
     "varlock": "catalog:",
     "zod": "catalog:"

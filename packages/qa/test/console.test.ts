@@ -1,0 +1,177 @@
+import { loadConsoleView } from "@world-ledger/api/views/console";
+import { loadHomeView } from "@world-ledger/api/views/home";
+import { loadStoryView } from "@world-ledger/api/views/story";
+import { localD1 } from "@world-ledger/db/local";
+import type { LocalD1 } from "@world-ledger/db/local";
+import {
+  AUDIT_SAMPLE,
+  AUDIT_SINCE,
+  writeSetting,
+} from "@world-ledger/db/settings";
+import type { ResolvedFinding } from "@world-ledger/ledger/contracts/audit";
+import { applyAudit } from "@world-ledger/store/audit/apply";
+import { decideProposal } from "@world-ledger/store/audit/decide";
+import { correct } from "@world-ledger/store/correct";
+import { sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { capturedAt, seedLedger } from "../src/seed-ledger.ts";
+
+// The owner's console reads the fixture ledger, and a correction (the function the Ledger writer
+// runs) takes a story out of every reader view until it is undone.
+
+const STORY = "st_wainwright_fire";
+let local: LocalD1;
+
+beforeAll(async () => {
+  local = await localD1();
+  await seedLedger(local, 0);
+}, 60_000);
+
+afterAll(async () => {
+  await local.dispose();
+});
+
+const request = (key: string, action: "hide" | "undo") => ({
+  key,
+  author: "owner",
+  subject: { kind: "story" as const, id: STORY },
+  action,
+  reason: "QA",
+});
+
+describe("the owner's console", () => {
+  it("lists the sources and starts with live processing off and nothing corrected", async () => {
+    const view = await loadConsoleView(local.db, capturedAt);
+    expect(view.live).toEqual({ on: false, since: null });
+    expect(view.sources.length).toBeGreaterThan(0);
+    expect(view.corrections).toEqual([]);
+  });
+
+  it("hides a story from the reader, lists the correction, and undoes it", async () => {
+    const hidden = await correct(local.db, request("qa-hide", "hide"));
+    expect("receipt" in hidden && hidden.receipt.visibility).toBe("hidden");
+    expect(await loadStoryView(local.db, STORY, capturedAt)).toBeNull();
+    const home = await loadHomeView(local.db, capturedAt);
+    expect([...home.top, ...home.more].map((c) => c.id)).not.toContain(STORY);
+    const view = await loadConsoleView(local.db, capturedAt);
+    expect(view.corrections[0]).toMatchObject({
+      subject: { kind: "story", id: STORY },
+      action: "hide",
+      undoable: true,
+    });
+    expect(view.corrections[0]?.subject.label).toBeTruthy();
+
+    await correct(local.db, request("qa-undo", "undo"));
+    expect(await loadStoryView(local.db, STORY, capturedAt)).not.toBeNull();
+  });
+
+  it("draws the auditor's applied edits as diffs to undo, its proposals, and its last sample", async () => {
+    const [entity] = await local.db.all<{ id: string; type: string }>(
+      sql`select id, type from entity order by id limit 1`
+    );
+    const claims = await local.db.all<{ id: string }>(sql`
+      select c.id from claim c join event e on e.id = c.event_id
+      where e.story_id = ${STORY} order by c.id limit 2`);
+    const [claimA, claimB] = claims.map((c) => c.id);
+    if (!(entity && claimA && claimB)) {
+      throw new Error("The fixture lacks an entity or two claims");
+    }
+    const after = entity.type === "person" ? "organization" : "person";
+    const findings: ResolvedFinding[] = [
+      {
+        check: "incoherent_link",
+        about: [{ kind: "entity", id: entity.id }],
+        note: "Typed wrongly",
+        safe: true,
+        fix: {
+          kind: "retype",
+          entityId: entity.id,
+          before: entity.type as never,
+          after,
+        },
+      },
+      {
+        check: "duplicate",
+        about: [{ kind: "claim", id: claimB }],
+        note: "Says the same as the other",
+        safe: false,
+        fix: { kind: "merge", record: "claim", fromId: claimB, intoId: claimA },
+      },
+    ];
+    await applyAudit(local.db, {
+      sessionId: "ses_qa_audit",
+      storyId: STORY,
+      findings,
+    });
+    await writeSetting(local.db, AUDIT_SINCE, "1");
+    await writeSetting(
+      local.db,
+      AUDIT_SAMPLE,
+      JSON.stringify({
+        at: capturedAt,
+        storyId: STORY,
+        sessionId: "ses_qa_sample",
+        score: {
+          claims: 4,
+          agreed: 3,
+          rate: 0.75,
+          byDimension: { specificity: 1 },
+          disagreements: [{}],
+        },
+      })
+    );
+
+    const view = await loadConsoleView(local.db, capturedAt);
+    const edit = view.corrections.find((c) => c.action === "audit_edit");
+    expect(edit).toMatchObject({
+      subject: { kind: "entity", id: entity.id },
+      undoable: true,
+      diff: { kind: "retype", before: entity.type, after },
+    });
+    expect(view.proposals).toHaveLength(1);
+    expect(view.proposals[0]).toMatchObject({
+      check: "duplicate",
+      diff: { kind: "merge", from: { id: claimB }, into: { id: claimA } },
+    });
+    expect(view.proposals[0]?.diff).toMatchObject({
+      from: { label: expect.any(String) },
+    });
+    expect(view.audit.sample).toMatchObject({
+      claims: 4,
+      agreed: 3,
+      disagreements: 1,
+    });
+    expect(view.audit.sinceAt).toEqual(expect.any(Number));
+
+    await correct(local.db, {
+      key: "qa-undo-audit",
+      author: "owner",
+      subject: { kind: "entity", id: entity.id },
+      action: "undo",
+      reason: null,
+    });
+    const undone = await loadConsoleView(local.db, capturedAt);
+    expect(undone.corrections.find((c) => c.id === edit?.id)).toMatchObject({
+      undoable: false,
+      undone: true,
+    });
+
+    // Approved, the merge leaves the proposals for the corrections, final: no undo is offered.
+    const proposal = view.proposals[0]?.id ?? "";
+    const decided = await decideProposal(local.db, {
+      key: "qa-approve",
+      author: "owner",
+      correctionId: proposal,
+      decision: "approve",
+    });
+    expect("receipt" in decided).toBe(true);
+    const approved = await loadConsoleView(local.db, capturedAt);
+    expect(approved.proposals).toEqual([]);
+    expect(approved.corrections.find((c) => c.id === proposal)).toMatchObject({
+      status: "applied",
+      undoable: false,
+      diff: { kind: "merge" },
+    });
+  });
+});

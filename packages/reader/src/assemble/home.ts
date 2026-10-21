@@ -2,6 +2,7 @@ import { formatQuantity } from "../format";
 import type { EventRecord, UpdateRecord } from "../records";
 import { combineStandings, standingOf } from "../standing";
 import type {
+  FeedCursor,
   FeedGroup,
   FeedItem,
   HomeView,
@@ -97,21 +98,104 @@ export const feedGroups = (items: readonly FeedItem[]): FeedGroup[] => {
   });
 };
 
-/** The feed over the updates the view holds: the last three days, newest first. */
+// Newest first, and among updates one write filed together, the order the server pages them in.
+const newestFirst = (a: FeedItem, b: FeedItem): number =>
+  b.at - a.at || (a.id < b.id ? 1 : -1);
+
+const itemsOf = (ix: LedgerIndex, updates: readonly UpdateRecord[]) =>
+  updates
+    .flatMap((u) => {
+      const item = feedItem(ix, u);
+      return item ? [item] : [];
+    })
+    .toSorted(newestFirst);
+
+/**
+ * The feed over the updates the view holds: the last three days, newest first, and where an older
+ * page starts (the oldest update drawn, or the window's start when none was).
+ */
 export const feedOf = (
   ix: LedgerIndex,
   keep: (u: UpdateRecord) => boolean = () => true
-): FeedGroup[] =>
-  feedGroups(
-    ix.records.updates
-      .filter((u) => ix.now - u.at < FEED_WINDOW_MS && keep(u))
-      .flatMap((u) => {
-        const item = feedItem(ix, u);
-        return item ? [item] : [];
-      })
-      .toSorted((a, b) => b.at - a.at)
-      .slice(0, FEED_ITEMS)
-  );
+): { feed: FeedGroup[]; feedNext: FeedCursor } => {
+  const items = itemsOf(
+    ix,
+    ix.records.updates.filter((u) => ix.now - u.at < FEED_WINDOW_MS && keep(u))
+  ).slice(0, FEED_ITEMS);
+  const oldest = items.at(-1);
+  return {
+    feed: feedGroups(items),
+    feedNext: oldest
+      ? { at: oldest.at, id: oldest.id }
+      : { at: ix.now - FEED_WINDOW_MS, id: "" },
+  };
+};
+
+/** Every update the view holds, newest first, as moments: a page of the feed from the server. */
+export const feedPageOf = (ix: LedgerIndex): FeedGroup[] =>
+  feedGroups(itemsOf(ix, ix.records.updates));
+
+/**
+ * One moment from two halves. A half of corroborations alone stood one up as its headline; joined,
+ * corroborations are counted again, and one leads only if nothing else happened.
+ */
+const joinMoments = (newer: FeedGroup, older: FeedGroup): FeedGroup => {
+  const items = [...newer.items, ...older.items];
+  const listed = items.filter((i) => i.change !== "corroborated");
+  const counted = items.length - listed.length;
+  const corroborated = newer.corroborated + older.corroborated + counted;
+  const [lead] = items;
+  if (listed.length > 0 || !lead) {
+    return { ...newer, items: listed, corroborated };
+  }
+  return { ...newer, items: [lead], corroborated: corroborated - 1 };
+};
+
+/**
+ * The feed so far with an older page after it. A story's moment the page boundary cut is joined
+ * again, as one page would have grouped it: the first moment of each story in the older page joins
+ * that story's last moment so far when it falls within a moment's span of it.
+ */
+export const joinFeedPages = (
+  shown: readonly FeedGroup[],
+  older: readonly FeedGroup[]
+): FeedGroup[] => {
+  const joined = [...shown];
+  // Each story's last moment so far, by its place in the joined list.
+  const open = new Map(joined.map((g, i) => [g.storyId, i]));
+  const seen = new Set<string>();
+  for (const group of older) {
+    const at = open.get(group.storyId);
+    const last = at === undefined ? undefined : joined[at];
+    const first = !seen.has(group.storyId);
+    seen.add(group.storyId);
+    const lastAt = last?.items.at(-1)?.at ?? last?.at;
+    if (
+      first &&
+      at !== undefined &&
+      last &&
+      lastAt !== undefined &&
+      lastAt - group.at < FEED_MOMENT_MS
+    ) {
+      joined[at] = joinMoments(last, group);
+    } else {
+      joined.push(group);
+    }
+  }
+  return joined;
+};
+
+/** The feed a page came with, followed by the older pages fetched after it, in order. */
+export const withOlderPages = (
+  shown: readonly FeedGroup[],
+  pages: readonly (readonly FeedGroup[])[]
+): FeedGroup[] => {
+  let feed = [...shown];
+  for (const page of pages) {
+    feed = joinFeedPages(feed, page);
+  }
+  return feed;
+};
 
 // The calendar is kept to the day, week or month; a date known only to its year is not listed.
 const CALENDAR_PRECISION: Partial<
@@ -200,7 +284,7 @@ export const homeView = (ix: LedgerIndex): HomeView => {
     now: ix.now,
     top: cards.slice(0, TOP_STORIES),
     more: cards.slice(TOP_STORIES),
-    feed: feedOf(ix),
+    ...feedOf(ix),
     upcoming: upcomingOf(ix),
   };
 };

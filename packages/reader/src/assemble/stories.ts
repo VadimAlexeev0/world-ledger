@@ -222,6 +222,7 @@ export const storyView = (ix: LedgerIndex, id: string): StoryView | null => {
   );
   return {
     ...card,
+    now: ix.now,
     cover: coverOf(glance),
     standfirst: (story?.standfirst ?? []).map((s) => sentenceView(ix, s)),
     blocks,

@@ -1,0 +1,22 @@
+{
+  "shots": [
+    { "path": "/method", "name": "method", "full": true, "wait": 1500 },
+    {
+      "path": "/method",
+      "name": "why-sheet",
+      "click": "button::-p-text(Why this label)",
+      "wait": 1200
+    },
+    {
+      "path": "/stories/st_0mvhsh2sh1133880672",
+      "name": "why-touch",
+      "width": 390,
+      "height": 844,
+      "tap": [
+        "header p > span:nth-child(1) .rd-mark",
+        "button[aria-label^='Why this label']"
+      ],
+      "wait": 1200
+    }
+  ]
+}

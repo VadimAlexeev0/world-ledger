@@ -1,5 +1,6 @@
 import { dateLeaf } from "@world-ledger/reader/format";
 import type { TileOf } from "@world-ledger/reader/views/blocks";
+import { cn } from "@world-ledger/ui/lib/utils";
 
 import { TileBody } from "./frame";
 import type { TileProps } from "./frame";
@@ -38,7 +39,13 @@ export const NextTile = ({
           <span className="rd-figure text-rd-ink text-figure-m">{big}</span>
           <span className="rd-headline text-rd-ink-2">{small}</span>
         </div>
-        <p className="rd-callout text-rd-ink mt-3 line-clamp-3">
+        {/* A phone's square has room for two lines under the date. */}
+        <p
+          className={cn(
+            "rd-callout text-rd-ink mt-3",
+            compact ? "line-clamp-2" : "line-clamp-3"
+          )}
+        >
           {first.label}
         </p>
       </TileBody>

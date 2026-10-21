@@ -1,6 +1,7 @@
 import type { BlockView } from "@world-ledger/reader/views/blocks";
 import { XIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
+import type { ReactNode } from "react";
 
 import { useNow } from "../data/now";
 import { Eyebrow, StandingKey } from "../detail";
@@ -67,19 +68,23 @@ export const detailOf = (block: BlockView, now: number): Detail | null => {
   }
 };
 
-/** A block opened in full over the page; ×, Escape or a click outside closes it. */
-export const BlockSheet = ({
-  block,
-  context,
+/** A sheet over the page, titled, with its own close; ×, Escape or a click outside closes it. */
+export const SheetFrame = ({
+  title,
+  eyebrow,
+  note,
   onClose,
+  children,
 }: {
-  block: BlockView;
-  // What the block belongs to, such as the story's title.
-  context?: string;
+  title: ReactNode;
+  // What it belongs to, such as the story's title.
+  eyebrow?: string;
+  note?: ReactNode;
   onClose: () => void;
+  children: ReactNode;
 }) => {
   const ref = useRef<HTMLDialogElement>(null);
-  const now = useNow();
+  const titleId = useId();
   // Opened once; unmounting removes it. Closing here would fire `close` and undo a re-run effect.
   useEffect(() => {
     const dialog = ref.current;
@@ -87,10 +92,6 @@ export const BlockSheet = ({
       dialog.showModal();
     }
   }, []);
-  const detail = detailOf(block, now);
-  if (!detail) {
-    return null;
-  }
   return (
     // Escape closes the dialog natively; a click on the backdrop lands on the dialog itself.
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events -- backdrop click mirrors Escape
@@ -102,7 +103,7 @@ export const BlockSheet = ({
           onClose();
         }
       }}
-      aria-label={detail.title}
+      aria-labelledby={titleId}
       // On a phone, a card the full height of the screen with a grabber; elsewhere, centred.
       className="reader rd-sheet rounded-t-rd-sheet tablet:m-auto tablet:h-auto tablet:max-h-[88vh] tablet:w-[min(var(--rd-sheet-width),calc(100vw-2rem))] tablet:rounded-rd-sheet m-0 mt-auto h-[calc(100svh-0.75rem)] max-h-none w-full max-w-none overflow-y-auto overscroll-contain p-0"
     >
@@ -110,11 +111,11 @@ export const BlockSheet = ({
       <div className="tablet:px-12 tablet:pt-10 tablet:pb-12 px-5 pt-2 pb-10">
         <header className="mb-8 flex items-start justify-between gap-6">
           <div className="min-w-0">
-            {context && <Eyebrow className="mb-1.5">{context}</Eyebrow>}
-            <h2 className="rd-sheet-title">{detail.title}</h2>
-            {detail.note && (
-              <p className="rd-callout text-rd-ink-2 mt-1.5">{detail.note}</p>
-            )}
+            {eyebrow && <Eyebrow className="mb-1.5">{eyebrow}</Eyebrow>}
+            <h2 id={titleId} className="rd-sheet-title">
+              {title}
+            </h2>
+            {note && <p className="rd-callout text-rd-ink-2 mt-1.5">{note}</p>}
           </div>
           <button
             type="button"
@@ -125,9 +126,37 @@ export const BlockSheet = ({
             <XIcon className="size-4" aria-hidden="true" />
           </button>
         </header>
-        {detail.body}
-        {detail.keyed && <StandingKey className="mt-8" />}
+        {children}
       </div>
     </dialog>
+  );
+};
+
+/** A block opened in full over the page. */
+export const BlockSheet = ({
+  block,
+  context,
+  onClose,
+}: {
+  block: BlockView;
+  // What the block belongs to, such as the story's title.
+  context?: string;
+  onClose: () => void;
+}) => {
+  const now = useNow();
+  const detail = detailOf(block, now);
+  if (!detail) {
+    return null;
+  }
+  return (
+    <SheetFrame
+      title={detail.title}
+      eyebrow={context}
+      note={detail.note}
+      onClose={onClose}
+    >
+      {detail.body}
+      {detail.keyed && <StandingKey className="mt-8" />}
+    </SheetFrame>
   );
 };

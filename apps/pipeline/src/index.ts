@@ -1,6 +1,8 @@
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import { source } from "@world-ledger/db/schema/ingest";
+import type { DecisionRequest } from "@world-ledger/store/audit/decide";
+import type { CorrectionRequest } from "@world-ledger/store/correct";
 import { eq, notInArray, sql } from "drizzle-orm";
 
 import { captureDocument, markScrapeFailed } from "./ingest/capture";
@@ -19,6 +21,7 @@ import {
 import { EUROPE } from "./placement";
 import { alertBudgetSpent, readingGate } from "./reader/gate";
 import { findUnreadDocuments, startReaders } from "./reader/start";
+import type { AuditParams } from "./rpc";
 
 export { Audit } from "./auditor/audit";
 export { EditStory } from "./editor/edit-story";
@@ -163,6 +166,8 @@ const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
   }
 };
 
+const BAD_REQUEST = 400;
+
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 const handleInternal = async (
@@ -176,6 +181,28 @@ const handleInternal = async (
   if (request.method === "POST" && pathname === "/internal/ingest") {
     await runIngest(env);
     return json({ ok: true });
+  }
+  // The owner's hide, delete and undo, checked by the API and written by the one Ledger writer.
+  if (request.method === "POST" && pathname === "/internal/correct") {
+    const body: CorrectionRequest = await request.json();
+    const outcome = await env.LEDGER.getByName("global", EUROPE).correct(body);
+    return "invalid" in outcome
+      ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
+      : json(outcome.receipt);
+  }
+  // The owner's approval or rejection of an auditor's proposal, written by the Ledger writer.
+  if (request.method === "POST" && pathname === "/internal/decide") {
+    const body: DecisionRequest = await request.json();
+    const outcome = await env.LEDGER.getByName("global", EUROPE).decide(body);
+    return "invalid" in outcome
+      ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
+      : json(outcome.receipt);
+  }
+  // An audit the owner starts from the console or a story's menu, run as a Workflow on tier 1.
+  if (request.method === "POST" && pathname === "/internal/audit") {
+    const params: AuditParams = await request.json();
+    const instance = await env.AUDIT.create({ params });
+    return json({ id: instance.id });
   }
   return json({ error: "Not found" }, 404);
 };

@@ -3,8 +3,8 @@ import type { Standing, TrustLabel } from "@world-ledger/ledger/vocabulary";
 
 // What a reader sees of a trust label: five standings, each with a mark shape as well as a colour,
 // so the standing never rests on colour alone (DESIGN.md §3).
-export { standings } from "@world-ledger/ledger/vocabulary";
-export type { Standing } from "@world-ledger/ledger/vocabulary";
+export { standings, trustLabels } from "@world-ledger/ledger/vocabulary";
+export type { Standing, TrustLabel } from "@world-ledger/ledger/vocabulary";
 
 export const standingNames: Record<Standing, string> = {
   established: "Established",

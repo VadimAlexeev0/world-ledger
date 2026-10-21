@@ -14,6 +14,7 @@ import { useNow } from "../data/now";
 import { useEntityView } from "../data/views";
 import { Part } from "../fold";
 import { StandingGlyph } from "../marks";
+import { OwnerMenu } from "../owner-menu";
 import { RefLink } from "../peek/ref-link";
 import { Prose } from "../prose";
 import { BlockSheet } from "../sheets/sheet";
@@ -81,7 +82,17 @@ const EntityHeader = ({ entity }: { entity: EntityView }) => {
       <div className="tablet:flex-row tablet:items-center tablet:gap-7 flex flex-col gap-5">
         <Avatar name={entity.name} image={entity.image} size={104} />
         <div className="min-w-0">
-          <h1 className="rd-display text-balance">{entity.name}</h1>
+          <div className="flex items-start gap-3">
+            <h1 className="rd-display min-w-0 flex-1 text-balance">
+              {entity.name}
+            </h1>
+            <OwnerMenu
+              kind="entity"
+              id={entity.id}
+              what="entity"
+              className="mt-3"
+            />
+          </div>
           {line && (
             <p className="rd-lede text-rd-ink-2 mt-2 first-letter:uppercase">
               {line}

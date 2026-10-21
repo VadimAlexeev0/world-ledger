@@ -1,0 +1,35 @@
+{
+  "shots": [
+    {
+      "path": "/",
+      "name": "fresh-home-pill",
+      "post": "/dev/update/st_houthi_strikes"
+    },
+    {
+      "path": "/stories/st_houthi_strikes",
+      "name": "fresh-story-pill",
+      "y": 900,
+      "post": "/dev/update/st_houthi_strikes"
+    },
+    {
+      "path": "/stories/st_egypt_saudi",
+      "name": "fresh-other-story",
+      "post": "/dev/update/st_houthi_strikes"
+    },
+    {
+      "path": "/",
+      "name": "fresh-home-shown",
+      "post": "/dev/update/st_houthi_strikes",
+      "click": "output button",
+      "wait": 1500,
+      "element": "main section:has(> h2 + ol)"
+    },
+    {
+      "path": "/",
+      "name": "fresh-feed-earlier",
+      "click": "button::-p-text(Show earlier)",
+      "wait": 2500,
+      "element": "main section:has(> h2 + ol)"
+    }
+  ]
+}

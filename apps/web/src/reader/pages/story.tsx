@@ -11,10 +11,14 @@ import type { StoryView } from "@world-ledger/reader/views/story";
 import { PencilLineIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { orpc } from "@/utils/orpc";
+
 import { useNow } from "../data/now";
 import { useStoryView } from "../data/views";
 import { EventEntry } from "../events";
 import { Fold, Part } from "../fold";
+import { PageUpdates } from "../new-updates";
+import { OwnerMenu } from "../owner-menu";
 import { RefLink } from "../peek/ref-link";
 import { Prose, Statements } from "../prose";
 import { BlockSheet } from "../sheets/sheet";
@@ -72,7 +76,12 @@ const StoryHeader = ({ story }: { story: StoryView }) => {
           <span className="text-rd-ink-3">Developing</span>
         )}
       </div>
-      <h1 className="rd-display mt-3 text-balance">{story.title}</h1>
+      <div className="mt-3 flex items-start gap-3">
+        <h1 className="rd-display min-w-0 flex-1 text-balance">
+          {story.title}
+        </h1>
+        <OwnerMenu kind="story" id={story.id} what="story" className="mt-3" />
+      </div>
       {story.edited ? (
         <Prose
           sentences={story.standfirst}
@@ -137,6 +146,12 @@ const Checks = ({ checks }: { checks: StoryView["checks"] }) => (
         ))}
       </ul>
     )}
+    <Link
+      to="/method"
+      className="rd-footnote rd-focus text-rd-accent mt-6 inline-block rounded hover:underline"
+    >
+      How verification works
+    </Link>
   </Part>
 );
 
@@ -164,6 +179,11 @@ const StoryBody = ({
   const openBlock = open === undefined ? undefined : story.blocks[open];
   return (
     <article>
+      <PageUpdates
+        scope={{ storyId: story.id }}
+        since={story.now}
+        queryKey={orpc.reader.story.key({ input: { id: story.id } })}
+      />
       <StoryHeader story={story} />
       {story.glance.length > 0 && (
         <GlanceGrid

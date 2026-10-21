@@ -66,6 +66,8 @@ export const checksSummarySchema = z.object({
 export type ChecksSummary = z.infer<typeof checksSummarySchema>;
 
 export const storyViewSchema = storyCardSchema.extend({
+  // When the server drew it: updates after this are new to the reader.
+  now: z.number(),
   standfirst: z.array(sentenceViewSchema),
   blocks: z.array(blockViewSchema),
   // The visual blocks as tiles for the glance grid, in the editor's order.
@@ -119,6 +121,19 @@ export const upcomingItemSchema = nextItemSchema.extend({
 });
 export type UpcomingItem = z.infer<typeof upcomingItemSchema>;
 
+// Where the feed a reader has ends: the oldest update it was drawn from. Updates share a time when
+// one write files several, so the ID breaks the tie.
+export const feedCursorSchema = z.object({ at: z.number(), id: z.string() });
+export type FeedCursor = z.infer<typeof feedCursorSchema>;
+
+// A page of the feed, older than what the reader has: moments, and where the next page starts.
+export const feedPageSchema = z.object({
+  groups: z.array(feedGroupSchema),
+  // Null when there is nothing older.
+  next: feedCursorSchema.nullable(),
+});
+export type FeedPage = z.infer<typeof feedPageSchema>;
+
 export const homeViewSchema = z.object({
   now: z.number(),
   // The lead and the stories beside it.
@@ -126,6 +141,8 @@ export const homeViewSchema = z.object({
   // Further stories, told by headline only.
   more: z.array(storyCardSchema),
   feed: z.array(feedGroupSchema),
+  // Where an older page of the feed starts.
+  feedNext: feedCursorSchema,
   upcoming: z.array(upcomingItemSchema),
 });
 export type HomeView = z.infer<typeof homeViewSchema>;

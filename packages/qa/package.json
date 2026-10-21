@@ -20,6 +20,7 @@
     "@types/node": "catalog:",
     "@world-ledger/api": "workspace:*",
     "@world-ledger/config": "workspace:*",
+    "@world-ledger/store": "workspace:*",
     "axe-core": "4.14.0",
     "better-auth": "catalog:",
     "puppeteer": "24.10.0",

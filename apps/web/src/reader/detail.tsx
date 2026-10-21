@@ -13,6 +13,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { StandingGlyph } from "./marks";
+import { openWhy } from "./why/open";
 
 // The shared language of sheets and peeks: an eyebrow, a title, rows on one grid, quotes set off by
 // a rule, and colour only in the standing glyphs. Links rest in grey and turn blue under the
@@ -104,11 +105,14 @@ export const MetaLine = ({
   standing,
   parts,
   spelled = false,
+  why,
   className,
 }: {
   standing?: Standing;
   parts: readonly (string | null | undefined)[];
   spelled?: boolean;
+  // A claim's ID: its standing opens "why this label".
+  why?: string;
   className?: string;
 }) => {
   const rest = parts.filter(Boolean);
@@ -116,6 +120,28 @@ export const MetaLine = ({
     standing && (spelled || isAlarm(standing) || rest.length === 0)
       ? standingNames[standing]
       : null;
+  if (standing && why) {
+    return (
+      <p className={cn("rd-footnote text-rd-ink-3", className)}>
+        <button
+          type="button"
+          onClick={() => openWhy(why)}
+          aria-label={`Why this label: ${standingNames[standing]}`}
+          className="rd-focus hover:text-rd-ink -mx-1 -my-0.5 rounded px-1 py-0.5 hover:underline"
+        >
+          <StandingGlyph
+            standing={standing}
+            size={8}
+            labelled={false}
+            className="mr-1.5 -translate-y-px"
+          />
+          {word ?? <span className="sr-only">{standingNames[standing]}</span>}
+        </button>
+        {word && rest.length > 0 ? " · " : null}
+        {joinParts(rest)}
+      </p>
+    );
+  }
   return (
     <p className={cn("rd-footnote text-rd-ink-3", className)}>
       {standing && (
@@ -146,6 +172,7 @@ export const ClaimMeta = ({
   return (
     <MetaLine
       standing={claim.standing}
+      why={claim.id}
       parts={[
         claimParties(claim).join(", "),
         sourceNames(claim.sources, 2),

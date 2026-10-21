@@ -16,6 +16,7 @@
     "@world-ledger/auth": "workspace:*",
     "@world-ledger/db": "workspace:*",
     "@world-ledger/reader": "workspace:*",
+    "@world-ledger/store": "workspace:*",
     "drizzle-orm": "catalog:",
     "zod": "catalog:"
   },

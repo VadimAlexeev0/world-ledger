@@ -163,10 +163,11 @@ export const topicView = (ix: LedgerIndex, id: string): TopicView | null => {
       ? "developing"
       : "settled",
     updatedAt: newest?.updatedAt ?? ix.now,
+    now: ix.now,
     blocks,
     glance: tilesOf(blocks),
     stories: cards.filter((c) => c.status === "developing"),
     ended: cards.filter((c) => c.status === "settled"),
-    feed: feedOf(ix, (u) => inTopic.has(u.storyId)),
+    ...feedOf(ix, (u) => inTopic.has(u.storyId)),
   };
 };

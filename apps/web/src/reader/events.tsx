@@ -7,6 +7,7 @@ import { useNow } from "./data/now";
 import { joinParts } from "./detail";
 import { Fold } from "./fold";
 import { StandingGlyph } from "./marks";
+import { OwnerMenu } from "./owner-menu";
 import { RefLink } from "./peek/ref-link";
 
 const KEY_CLAIMS = 3;
@@ -53,7 +54,10 @@ export const EventEntry = ({ event }: { event: EventSection }) => {
           event.scheduled ? "Scheduled" : null,
         ])}
       </div>
-      <h3 className="rd-title-3 mt-1">{event.headline}</h3>
+      <div className="mt-1 flex items-start gap-2">
+        <h3 className="rd-title-3 min-w-0 flex-1">{event.headline}</h3>
+        <OwnerMenu kind="event" id={event.id} what="event" />
+      </div>
       <ul className="mt-4 space-y-3">
         {lead.map((c) => (
           <ClaimLine key={c.id} claim={c} />
