@@ -395,6 +395,7 @@ Card covers use quieter variants. A dispute shows its question large with the si
 ### 7.1 Charts
 
 - **Choose the form by the job.** One number is a figure tile, not a chart. Change over time is a line. A comparison of a few values is a row of figures or bars.
+- **A number carries its unit.** Currency leads it and a percent follows it (£24.5bn, 3.5%), read from the words of the claim's measure (`figureText` in `packages/reader/src/format.ts`); the label names what is measured. In the second dry run inflation of 3.5% and borrowing of £24.5 billion showed as a bare "3.5" and "24.5B" (21 Oct 2026).
 - **One y-axis, from zero.** Never two y-axes; two measures make two charts.
 - **Marks:** 2px lines, 3px point markers with a ring of the surface colour, and hairline horizontal gridlines only. The axis shows only the first and last dates at tile size.
 - **Direct labels at the line ends.** A legend appears only for two or more series, and identity is never by colour alone.

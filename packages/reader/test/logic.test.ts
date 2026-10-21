@@ -176,6 +176,15 @@ describe("format", () => {
     expect(figureText(q(40, "at_least"))).toBe("40+");
     expect(figureText(q(11_000_000_000, "about", "US dollars"))).toBe("~$11bn");
     expect(
+      figureText(q(24_520_000_000, "exact", "British pounds borrowed"))
+    ).toBe("£24.5bn");
+    expect(figureText(q(3.5, "exact", "percent annual inflation rate"))).toBe(
+      "3.5%"
+    );
+    expect(figureText(q(40, "at_least", "per cent of voters"))).toBe("40%+");
+    expect(figureText(q(2, "exact", "percentage points cut"))).toBe("2");
+    expect(figureText(q(500, "exact", "Indian rupees per litre"))).toBe("₹500");
+    expect(
       formatQuantity({ value: 12, upper: 15, bound: "exact", measure: "" })
     ).toBe("12–15");
   });

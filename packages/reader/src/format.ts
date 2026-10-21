@@ -40,18 +40,25 @@ export const formatQuantity = (q: ClaimQuantity | null): string => {
   }
 };
 
-const DOLLARS = /^US dollars?\s*/iu;
-const EUROS = /^euros?\s*/iu;
+// The reader names a figure's unit in the words of its measure ("percent annual inflation rate",
+// "British pounds borrowed"), so the headline number takes its sign from them. In the second dry
+// run, inflation of 3.5% and borrowing of £24.5 billion showed as a bare "3.5" and "24.5B".
+const CURRENCIES: [RegExp, string][] = [
+  [/^(?:US )?dollars?\b/iu, "$"],
+  [/^euros?\b/iu, "€"],
+  [/^(?:British )?(?:pounds?(?: sterling)?|sterling)\b/iu, "£"],
+  [/^(?:Japanese )?yen\b/iu, "¥"],
+  [/^(?:Chinese )?(?:yuan|renminbi)\b/iu, "CN¥"],
+  [/^(?:Indian )?rupees?\b/iu, "₹"],
+  [/^(?:Russian )?(?:roubles?|rubles?)\b/iu, "₽"],
+];
+const PERCENT = /^(?:percent|per cent|%)(?!age)/iu;
 const BOUND_SIGN = /^(?<sign>[~≤]?)/u;
 
-const currencyOf = (measure: string): string => {
-  if (DOLLARS.test(measure)) {
-    return "$";
-  }
-  return EUROS.test(measure) ? "€" : "";
-};
+const currencyOf = (measure: string): string =>
+  CURRENCIES.find(([pattern]) => pattern.test(measure.trim()))?.[1] ?? "";
 
-/** A claim's figure as a headline number: currency first, bound as a sign. */
+/** A claim's figure as a headline number: currency first, percent after, bound as a sign. */
 export const figureText = (claim: Pick<ClaimView, "quantity">): string => {
   const q = claim.quantity;
   if (!q) {
@@ -61,7 +68,12 @@ export const figureText = (claim: Pick<ClaimView, "quantity">): string => {
   const currency = currencyOf(q.measure);
   // The bound sign leads the currency: ~$11B, not $~11B.
   const sign = BOUND_SIGN.exec(text)?.groups?.sign ?? "";
-  return `${sign}${currency}${text.slice(sign.length)}`;
+  const body = `${sign}${currency}${text.slice(sign.length)}`;
+  if (!PERCENT.test(q.measure.trim())) {
+    return body;
+  }
+  // The percent sits on the number, before an at-least sign: 40%+, 3–4%.
+  return body.endsWith("+") ? `${body.slice(0, -1)}%+` : `${body}%`;
 };
 
 const QUOTE_EDGES = /^["“”]+|["“”]+$/gu;
