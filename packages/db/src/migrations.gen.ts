@@ -129,5 +129,12 @@ export const MIGRATIONS: Migration[] = [
     "statements": [
       "ALTER TABLE `playground_session` ADD `subject_name` text;"
     ]
+  },
+  {
+    "name": "20261021221712_advisor",
+    "statements": [
+      "CREATE TABLE `advisor_run` (\n\t`id` text PRIMARY KEY,\n\t`base_run_id` text NOT NULL,\n\t`base_column_id` text NOT NULL,\n\t`run_id` text,\n\t`agent` text NOT NULL,\n\t`goal` text NOT NULL,\n\t`max_rounds` integer NOT NULL,\n\t`status` text DEFAULT 'waiting' NOT NULL,\n\t`outcome` text,\n\t`stop_requested` integer DEFAULT false NOT NULL,\n\t`rounds` text DEFAULT '[]' NOT NULL,\n\t`best_version_id` text,\n\t`best_column_id` text,\n\t`cost_usd` real DEFAULT 0 NOT NULL,\n\t`started_by` text NOT NULL,\n\t`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,\n\t`ended_at` integer,\n\tCONSTRAINT `fk_advisor_run_base_run_id_playground_run_id_fk` FOREIGN KEY (`base_run_id`) REFERENCES `playground_run`(`id`) ON DELETE CASCADE\n);",
+      "CREATE INDEX `advisor_run_base_idx` ON `advisor_run` (`base_run_id`,`created_at`);"
+    ]
   }
 ];

@@ -17,6 +17,8 @@ export interface StatementResult {
   // Rows as objects, or as arrays in column order for `raw`.
   rows: unknown[];
   changes: number;
+  // For `raw`: the columns' names, in that order.
+  columns?: string[];
 }
 
 /** Where statements run: the Durable Object itself, or a stub that reaches it. */
@@ -35,7 +37,7 @@ export const runStatement = (
   const cursor = sql.exec(statement.sql, ...statement.params);
   if (statement.mode === "raw") {
     const rows = [...cursor.raw()];
-    return { rows, changes: cursor.rowsWritten };
+    return { rows, changes: cursor.rowsWritten, columns: cursor.columnNames };
   }
   const rows = cursor.toArray();
   return {
@@ -112,11 +114,8 @@ class ScratchStatement {
   }
 
   async raw(options?: { columnNames?: boolean }) {
-    if (options?.columnNames) {
-      throw new Error("A scratch ledger's raw() does not return column names");
-    }
-    const { rows } = await this.execute("raw");
-    return rows;
+    const { rows, columns } = await this.execute("raw");
+    return options?.columnNames ? [columns ?? [], ...rows] : rows;
   }
 
   async first(column?: string) {

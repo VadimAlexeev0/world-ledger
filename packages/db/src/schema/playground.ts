@@ -126,3 +126,70 @@ export const promptVersion = sqliteTable(
   },
   (t) => [index("prompt_version_agent_idx").on(t.agent, t.createdAt)]
 );
+
+/** One round of the advisor: its edit, the column that ran it, and its judgement. */
+export interface AdvisorRound {
+  n: number;
+  versionId: string | null;
+  name: string | null;
+  reason: string | null;
+  diagnosis: string | null;
+  // The edits, each a find and replace on one prompt part.
+  edits: { part: string; find: string; replace: string }[];
+  columnId: string | null;
+  verdict: "better" | "same" | "worse" | null;
+  score: number | null;
+  goalMet: boolean | null;
+  reasons: string | null;
+  // Why the round stopped short, when it did.
+  failed: string | null;
+  // The advisor's own two sessions, with their transcripts in R2.
+  sessions: {
+    id: string;
+    role: "propose" | "judge";
+    turns: number;
+    costUsd: number;
+    transcriptKey: string | null;
+  }[];
+}
+
+/**
+ * The advisor tuning one agent's prompt toward a goal (PLAYGROUND-PLAN.md §3.4), from a column of a
+ * finished run. Each round's column runs in a playground run of the advisor's own, from the same
+ * snapshot; the best version is saved as a prompt version like any other, and never goes live.
+ */
+export const advisorRun = sqliteTable(
+  "advisor_run",
+  {
+    id: text("id").primaryKey(),
+    baseRunId: text("base_run_id")
+      .notNull()
+      .references(() => playgroundRun.id, { onDelete: "cascade" }),
+    baseColumnId: text("base_column_id").notNull(),
+    // The playground run its rounds' columns run in.
+    runId: text("run_id"),
+    // "reader", "storyEditor" or "entityEditor".
+    agent: text("agent").notNull(),
+    goal: text("goal").notNull(),
+    maxRounds: integer("max_rounds").notNull(),
+    status: text("status", { enum: playgroundStatuses })
+      .notNull()
+      .default("waiting"),
+    outcome: text("outcome"),
+    stopRequested: integer("stop_requested", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    rounds: text("rounds", { mode: "json" })
+      .$type<AdvisorRound[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    bestVersionId: text("best_version_id"),
+    bestColumnId: text("best_column_id"),
+    // The advisor's own sessions; the columns' cost is its run's.
+    costUsd: real("cost_usd").notNull().default(0),
+    startedBy: text("started_by").notNull(),
+    createdAt: createdAt(),
+    endedAt: integer("ended_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [index("advisor_run_base_idx").on(t.baseRunId, t.createdAt)]
+);

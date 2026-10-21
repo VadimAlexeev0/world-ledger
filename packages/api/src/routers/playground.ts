@@ -1,4 +1,5 @@
 import { ORPCError } from "@orpc/server";
+import { MAX_ADVISOR_ROUNDS } from "@world-ledger/store/playground/advisor";
 import {
   MAX_COLUMNS,
   columnConfigSchema,
@@ -6,6 +7,11 @@ import {
 import { z } from "zod";
 
 import { ownerProcedure } from "../index";
+import {
+  advisorSchema,
+  loadAdvisorTranscript,
+  loadAdvisors,
+} from "../views/advisor";
 import { pageSchema } from "../views/console-tables";
 import {
   findSubjects,
@@ -26,6 +32,11 @@ import {
 // and outputs from R2, and a run started in the pipeline, which records it and runs its Workflows.
 
 const id = z.string().min(1).max(64);
+
+const advisedSchema = z.union([
+  z.object({ advisorId: z.string() }),
+  z.object({ refused: z.string() }),
+]);
 
 const startedSchema = z.union([
   z.object({ runId: z.string(), columns: z.array(z.string()) }),
@@ -83,6 +94,51 @@ export const playgroundRouter = {
           ...input,
           startedBy: "owner",
         })
+      )
+    ),
+
+  // The advisor (PLAYGROUND-PLAN.md §3.4): started from a finished column, run in the pipeline.
+  advisors: ownerProcedure
+    .input(z.object({ runId: id }))
+    .output(z.array(advisorSchema))
+    .handler(({ context, input }) => loadAdvisors(context.db, input.runId)),
+
+  advise: ownerProcedure
+    .input(
+      z.object({
+        baseColumnId: id,
+        agent: z.enum(["reader", "storyEditor", "entityEditor"]),
+        goal: z.string().trim().min(1).max(2000),
+        maxRounds: z.number().int().min(1).max(MAX_ADVISOR_ROUNDS),
+      })
+    )
+    .output(advisedSchema)
+    .handler(async ({ context, input }) =>
+      advisedSchema.parse(
+        await context.pipeline("/internal/playground/advise", {
+          ...input,
+          startedBy: "owner",
+        })
+      )
+    ),
+
+  stopAdvisor: ownerProcedure
+    .input(z.object({ advisorId: id }))
+    .output(z.object({ ok: z.literal(true) }))
+    .handler(async ({ context, input }) => {
+      await context.pipeline("/internal/playground/advisor-stop", input);
+      return { ok: true as const };
+    }),
+
+  advisorTranscript: ownerProcedure
+    .input(z.object({ advisorId: id, sessionId: id }))
+    .output(transcriptSchema.nullable())
+    .handler(({ context, input }) =>
+      loadAdvisorTranscript(
+        context.db,
+        context.readObject,
+        input.advisorId,
+        input.sessionId
       )
     ),
 

@@ -20,7 +20,12 @@ import type {
   Statement,
   StatementResult,
 } from "../src/playground/scratch-d1";
-import { SNAPSHOT_TABLES } from "../src/playground/snapshot";
+import {
+  SNAPSHOT_TABLES,
+  snapshotKey,
+  snapshotLedger,
+} from "../src/playground/snapshot";
+import type { TableDump } from "../src/playground/snapshot";
 
 // The scratch ledger's D1-shaped binding (PLAYGROUND-PLAN.md §3.2) on Node's SQLite, standing in
 // for a Durable Object's: the store's own filing code must leave the same ledger through it as
@@ -36,7 +41,11 @@ const nodeSql = (db: DatabaseSync): ScratchSql => {
     const params = statement.params.map(valueOf);
     if (statement.mode === "raw") {
       prepared.setReturnArrays(true);
-      return { rows: prepared.all(...params), changes: 0 };
+      return {
+        rows: prepared.all(...params),
+        changes: 0,
+        columns: prepared.columns().map((c) => c.name),
+      };
     }
     const rows = prepared.all(...params).map((row) => ({ ...row }));
     return {
@@ -123,6 +132,26 @@ describe("the scratch ledger's binding", () => {
       .bind("Netanyahu")
       .all<{ kind: string; id: string }>();
     expect(results.length).toBeGreaterThan(0);
+  });
+
+  it("snapshots a scratch ledger whole, as the advisor's rounds start from one", async () => {
+    const mine = await scratch();
+    await fileAll(mine);
+    const objects = new Map<string, string>();
+    const bucket = {
+      put: (key: string, body: string) => {
+        objects.set(key, body);
+        return Promise.resolve(null);
+      },
+    } as unknown as R2Bucket;
+    const manifest = await snapshotLedger(mine.d1, bucket, "pgc_test-filed");
+    expect(manifest.tables).toEqual(await countsOf(mine));
+    const claims = JSON.parse(
+      objects.get(snapshotKey("pgc_test-filed", "claim")) ?? "{}"
+    ) as TableDump;
+    expect(claims.columns).toContain("id");
+    expect(claims.columns).not.toContain("_rowid");
+    expect(claims.rows.length).toBe(manifest.tables.claim);
   });
 
   it("refuses a value SQLite cannot store, as D1 does", () => {

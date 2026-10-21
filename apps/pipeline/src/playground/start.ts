@@ -2,13 +2,25 @@ import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import { document } from "@world-ledger/db/schema/ingest";
 import { entity, story } from "@world-ledger/db/schema/ledger";
-import { MAX_COLUMNS } from "@world-ledger/store/playground/config";
+import { playgroundColumn } from "@world-ledger/db/schema/playground";
+import {
+  MAX_ADVISOR_ROUNDS,
+  createAdvisor,
+  requestAdvisorStop,
+} from "@world-ledger/store/playground/advisor";
+import {
+  MAX_COLUMNS,
+  columnConfigSchema,
+} from "@world-ledger/store/playground/config";
+import type { PlaygroundAgent } from "@world-ledger/store/playground/config";
 import { createRun } from "@world-ledger/store/playground/records";
 import type {
   NewRun,
   PlaygroundSubject,
 } from "@world-ledger/store/playground/records";
 import { eq } from "drizzle-orm";
+
+import { ADVISOR_WAKE } from "./advisor-wake";
 
 // Starting a playground run (PLAYGROUND-PLAN.md §3): the subject checked, the run and its columns
 // recorded, and its Workflow started. Called from the owner request now, and from the console later.
@@ -68,4 +80,61 @@ export const startPlayground = async (
   const { runId, columns } = await createRun(db, run);
   await env.PLAYGROUND_RUN.create({ id: runId, params: { runId } });
   return { runId, columns: columns.map((c) => c.id) };
+};
+
+export interface NewAdvisor {
+  baseColumnId: string;
+  agent: PlaygroundAgent;
+  goal: string;
+  maxRounds: number;
+  startedBy: string;
+}
+
+/** Records an advisor run and starts it; refused when its column has not finished or ran no such agent. */
+export const startAdvisor = async (
+  env: Env,
+  advisor: NewAdvisor
+): Promise<{ advisorId: string } | { refused: string }> => {
+  const db = createDb(env);
+  const [column] = await db
+    .select({
+      runId: playgroundColumn.runId,
+      status: playgroundColumn.status,
+      config: playgroundColumn.config,
+    })
+    .from(playgroundColumn)
+    .where(eq(playgroundColumn.id, advisor.baseColumnId));
+  if (!column) {
+    return { refused: "No such column" };
+  }
+  if (column.status !== "done") {
+    return { refused: "The advisor starts from a finished column" };
+  }
+  if (!columnConfigSchema.parse(column.config)[advisor.agent].run) {
+    return { refused: "The column did not run that agent" };
+  }
+  if (advisor.maxRounds < 1 || advisor.maxRounds > MAX_ADVISOR_ROUNDS) {
+    return { refused: `An advisor runs 1 to ${MAX_ADVISOR_ROUNDS} rounds` };
+  }
+  const advisorId = await createAdvisor(db, {
+    ...advisor,
+    baseRunId: column.runId,
+  });
+  await env.ADVISOR_RUN.create({ id: advisorId, params: { advisorId } });
+  return { advisorId };
+};
+
+/** Asks an advisor to stop after what it is doing, and wakes it if it is waiting on a column. */
+export const stopAdvisor = async (
+  env: Env,
+  advisorId: string
+): Promise<{ ok: true }> => {
+  await requestAdvisorStop(createDb(env), advisorId);
+  try {
+    const instance = await env.ADVISOR_RUN.get(advisorId);
+    await instance.sendEvent({ type: ADVISOR_WAKE, payload: "stop" });
+  } catch {
+    // It ended already, or looks for itself at its next step.
+  }
+  return { ok: true };
 };

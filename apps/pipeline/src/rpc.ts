@@ -129,4 +129,13 @@ export interface PlaygroundColumnParams {
   columnId: string;
   snapshotId: string;
   subject: PlaygroundSubject;
+  // When the reader does not run but its kept filing is the snapshot: what that filing touched.
+  touched?: { story: string[]; entity: string[] };
+  // The advisor run to wake when the column ends.
+  notify?: string;
+}
+
+/** The advisor tuning one agent's prompt toward a goal, round by round (PLAYGROUND-PLAN.md §3.4). */
+export interface AdvisorRunParams {
+  advisorId: string;
 }

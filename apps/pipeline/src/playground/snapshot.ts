@@ -54,7 +54,9 @@ export interface SnapshotManifest {
 
 export const snapshotKey = (id: string, table: string) =>
   `${PREFIX}/${id}/${table}.json`;
-const manifestKey = (id: string) => `${PREFIX}/${id}/manifest.json`;
+export const manifestKey = (id: string) => `${PREFIX}/${id}/manifest.json`;
+/** The snapshot of a column's ledger as its reader left it. */
+export const filedSnapshotId = (columnId: string) => `${columnId}-filed`;
 
 // The FTS table's columns are named; every other table is read whole.
 const selectOf = (table: SnapshotTable) =>

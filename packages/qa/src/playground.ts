@@ -1,9 +1,9 @@
 // Prints a playground run for reading together (PLAYGROUND-PLAN.md §5): its columns and sessions
 // with their figures, and with --full every session's transcript, turn by turn, and each column's
-// outputs. Given a column's ID, prints that column alone. --save <dir> also writes the raw
-// transcripts and outputs there, for reading at length.
+// outputs. Given a column's ID, prints that column alone; given an advisor's, its rounds and, with
+// --full, its own sessions. --save <dir> also writes the raw transcripts and outputs there.
 //
-// usage: pnpm --filter @world-ledger/qa playground <pg_… | pgc_…> [--full] [--save <dir>] [--stage prod]
+// usage: pnpm --filter @world-ledger/qa playground <pg_… | pgc_… | adv_…> [--full] [--save <dir>] [--stage prod]
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -16,7 +16,9 @@ const flag = (name: string): string | undefined => {
 };
 const [id] = args;
 if (!id || id.startsWith("--")) {
-  throw new Error("usage: playground <pg_… | pgc_…> [--full] [--save <dir>]");
+  throw new Error(
+    "usage: playground <pg_… | pgc_… | adv_…> [--full] [--save <dir>]"
+  );
 }
 const stage = stageOf(flag("stage") ?? "prod");
 const full = args.includes("--full");
@@ -45,7 +47,7 @@ interface Transcript {
   subjectId: string;
   status: string;
   outcome: string;
-  turns: {
+  turns?: {
     n: number;
     phase: string;
     model: string;
@@ -72,7 +74,7 @@ const printTranscript = (key: string) => {
   }
   const t = JSON.parse(text) as Transcript;
   console.log(
-    `    turns: ${t.turns.map((u) => `${u.n} ${u.phase} ${u.model} ${money(u.costUsd ?? u.cost_usd)}`).join(" · ")}`
+    `    turns: ${(t.turns ?? []).map((u) => `${u.n} ${u.phase} ${u.model} ${money(u.costUsd ?? u.cost_usd)}`).join(" · ")}`
   );
   for (const m of t.messages) {
     console.log(`\n    — ${m.role}`);
@@ -142,7 +144,64 @@ const printColumn = (column: Record<string, unknown>) => {
 if (save) {
   mkdirSync(save, { recursive: true });
 }
-if (id.startsWith("pgc_")) {
+interface Round {
+  n: number;
+  name: string | null;
+  reason: string | null;
+  diagnosis: string | null;
+  edits?: { part: string; find: string; replace: string }[];
+  columnId: string | null;
+  verdict: string | null;
+  score: number | null;
+  reasons: string | null;
+  failed: string | null;
+  sessions: {
+    id: string;
+    role: string;
+    turns: number;
+    costUsd: number;
+    transcriptKey: string | null;
+  }[];
+}
+
+const printAdvisor = (advisor: Record<string, unknown>) => {
+  console.log(
+    `# ${String(advisor.id)}: ${String(advisor.agent)} from ${String(advisor.base_column_id)}, ${String(advisor.status)}, advisor ${money(advisor.cost_usd)}, its run ${String(advisor.run_id ?? "")}${advisor.outcome ? ` — ${String(advisor.outcome)}` : ""}`
+  );
+  console.log(`  goal: ${String(advisor.goal)}`);
+  for (const r of JSON.parse(String(advisor.rounds)) as Round[]) {
+    console.log(
+      `\n## Round ${r.n}: ${r.name ?? "(no proposal)"} → ${r.failed ? `failed: ${r.failed}` : `${r.verdict} ${r.score}/10`} (column ${r.columnId ?? "none"})`
+    );
+    console.log(
+      `  tried: ${r.reason ?? ""}\n  diagnosis: ${clip(r.diagnosis ?? "")}`
+    );
+    for (const e of r.edits ?? []) {
+      console.log(
+        `  edit ${e.part}:\n    - ${clip(e.find)}\n    + ${clip(e.replace)}`
+      );
+    }
+    if (r.reasons) {
+      console.log(`  judged: ${clip(r.reasons)}`);
+    }
+    for (const session of r.sessions) {
+      console.log(
+        `\n  ### ${session.role} (${session.id}): ${session.turns} turns, ${money(session.costUsd)}`
+      );
+      if (full && session.transcriptKey) {
+        printTranscript(session.transcriptKey);
+      }
+    }
+  }
+};
+
+if (id.startsWith("adv_")) {
+  const [advisor] = rows(`select * from advisor_run where id = '${id}'`);
+  if (!advisor) {
+    throw new Error(`No advisor run ${id}`);
+  }
+  printAdvisor(advisor);
+} else if (id.startsWith("pgc_")) {
   const [column] = rows(`select * from playground_column where id = '${id}'`);
   if (!column) {
     throw new Error(`No column ${id}`);

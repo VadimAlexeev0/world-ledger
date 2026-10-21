@@ -15,6 +15,7 @@ import { useNow } from "@/reader/data/now";
 import { duration, usd } from "../format";
 import { Nothing, Panel, ToneIcon } from "../ui";
 import type { Tone } from "../ui";
+import { AdvisorSection } from "./advisor";
 import { useColumnOutputs, usePlaygroundRun } from "./data";
 import type { ColumnView, RunView } from "./data";
 import { FiledView } from "./filed";
@@ -231,6 +232,7 @@ export const RunPage = ({ id }: { id: string }) => {
   return (
     <div className="space-y-4">
       <RunHeader run={run} />
+      <AdvisorSection run={run} />
       <FoldsProvider initial={["written"]}>
         <div className="-mx-[var(--rd-page-gutter)] flex items-start gap-3 overflow-x-auto px-[var(--rd-page-gutter)] pb-2">
           {run.columns.map((c) => (

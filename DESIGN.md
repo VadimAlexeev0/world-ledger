@@ -667,3 +667,26 @@ The owner, 21 Oct: "test and compare models in a rich way side by side collapsib
 
 - **The prompt editor** lists an agent's parts. Each part is a text area beside the shipped text, with the difference marked line by line: removed lines struck through, added ones underlined.
 - A version is saved with a name and a reason, and listed under its agent with the shipped version it changes and who made it (the owner, the advisor, or a development session).
+
+### 14.5 The advisor
+
+The owner chose an advisor that "iterates on its own" (PLAYGROUND-PLAN.md §3.4). It sits on a run's page, between the header and the columns.
+
+- **Starting:** "Tune a prompt" opens a form with these fields:
+  - the column to start from (finished columns only);
+  - the agent, from those that column ran;
+  - the goal (required): what should change, in the owner's words;
+  - the rounds: 1 to 8, 4 by default.
+
+  A line under the form says it runs on tier 1 with no cap, and what a round costs so far when one has run.
+
+- **Each advisor run** is a panel:
+  - its header: the agent and the goal, its status (icon and word), the rounds run against the rounds allowed, and its cost as the advisor's own plus its columns' (the total first);
+  - "Stop" while it runs, "Stopping…" once asked;
+  - "Open its columns", which opens the advisor's own run, where its rounds' columns sit side by side.
+- **Rounds** are listed in order, one row each: number, the version's name, the verdict (icon and word: better, same, worse), the score out of 10, and the round's cost. The best version so far is marked "Best" in words, not colour alone.
+  - A round opens to what it tried and why: the diagnosis, then each edit with the found text struck through and its replacement underlined, as in the prompt editor.
+  - Below that, the judge's reasons, then the advisor's two sessions ("Proposal" and "Judgement"), each opening to its messages.
+  - A failed round says why instead of a verdict.
+- **Its end** is one line: why it stopped (its last round, the goal met, or the owner), and the best version, which is saved in Prompts like any other.
+- **Live:** while it runs, the panel refetches every 5 seconds.

@@ -67,16 +67,25 @@ What a column shows is therefore what production would do with that model and pr
 
 ### 3.4 The advisor
 
-- **On tier 1** (`tiers.audit`: Opus through the gateway). It runs as an `AdvisorRun` Workflow, one model turn per step.
-- **Its tools:**
-  - read the source document;
-  - read a column's summary, a session's turns (one turn at a time, so its context stays small) and a column's outputs;
-  - read WRITING.md's rules and the prompt in force;
-  - save a prompt version;
-  - start a column (the agents being tuned only, on the same snapshot), and wait for it;
-  - judge two columns against the goal.
-- **Rounds:** at most 4 by default, adjustable. Each round is a prompt change, a column and a judgement. It ends with the best version, why it is best, what it tried and the total cost.
-- **Its own cost** shows as it runs. After each run ends I report the Opus cost, as for every Opus run.
+- **On tier 1** (`tiers.audit`: Opus through the gateway). It runs as an `AdvisorRun` Workflow (`apps/pipeline/src/playground/advisor.ts`, its rounds in `advising.ts`), one model turn per step.
+- **It starts from a finished column.** The owner picks the column, the agent to tune and the goal, and how many rounds it may run.
+- **Each round, two sessions:**
+  - **Propose.** It reads what it needs with its tools:
+    - the source;
+    - a prompt part in full;
+    - the best column's outputs, or those of the column it started from;
+    - a session's messages, a range at a time, so its context stays small.
+
+    It submits a diagnosis and exact edits, each a find and replace on one prompt part. Code applies them and refuses any whose text does not occur exactly once, and the advisor tries again. The edited prompt is saved as a prompt version, by the advisor.
+
+  - **A column** runs the edited agent on the same snapshot, with the base column's models.
+    - Tuning the reader runs the reader alone.
+    - Tuning an editor from a document starts from the base column's kept filing: each column snapshots its ledger after the reader files (`<column>-filed`). So a difference between rounds is the prompt's, not a new reading's. Without a kept filing, the reader runs again.
+    - The columns sit in a playground run of the advisor's own; a column wakes the advisor when it ends.
+  - **Judge.** It compares the column's outputs with the best so far against the goal and the record's standards, and gives a verdict (better, same, worse), a score out of 10, whether the goal is met, and its reasons. A better column becomes the best.
+- **Rounds:** 4 by default, 1 to 8. It stops at its last round, when a better round meets the goal, or when the owner stops it. It ends with the best version, why it is best, what it tried and the total cost.
+- **Its own cost** shows as it runs, beside its columns'. After each run ends I report the Opus cost, as for every Opus run.
+- **Transcripts** of its sessions go to R2 under `playground/advisor/<id>/`; `advisor_run` keeps its rounds, its best version and its cost.
 
 ## 4. Data considerations
 
@@ -121,7 +130,7 @@ Each step ends deployed and checked on production. Findings go to FINDINGS.md, r
 3. **The `PlaygroundRun` Workflow:** the chain from `dry-run.ts` on the scratch ledger, per column, with models and prompt sets from the column. Transcripts go to R2, the index to D1, and the `qa playground` reader prints them. The owner-request path starts a run.
 4. **The header's balances** (as soon as §7 is answered; independent of the rest).
 5. **The Playground tab** (DESIGN.md §14 first): pick a document, set columns, run, and follow each column live (a refetch every few seconds while a column runs). Collapsible columns, the outputs drawn with the reader's parts, the baseline column, and the prompt editor with its difference.
-6. **The advisor:** the `AdvisorRun` Workflow and its tools, its rounds shown in the tab, Stop, and its cost.
+6. **The advisor:** the `AdvisorRun` Workflow and its tools, its rounds shown in the tab, Stop, and its cost. Built 21 Oct (§3.4, DESIGN.md §14.5).
 7. **Retire the dry-run scripts' separate ledger setup;** the local stack keeps them for offline work.
 
 ## 7. Decided since

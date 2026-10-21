@@ -1,6 +1,7 @@
 import { READ, READER_SYSTEM } from "@world-ledger/agent/reader/prompt";
 import { describe, expect, it } from "vitest";
 
+import { roundConfig } from "../src/playground/advisor";
 import { columnConfigSchema, compileColumn } from "../src/playground/config";
 
 // A playground column's configuration (PLAYGROUND-PLAN.md §2): defaults run every agent as shipped;
@@ -57,5 +58,50 @@ describe("a playground column's configuration", () => {
         reader: { prompts: { judgeShape: "…" } },
       })
     ).toThrow(/Prompt parts are/u);
+  });
+});
+
+describe("an advisor round's column", () => {
+  const base = columnConfigSchema.parse({
+    label: "Haiku reads",
+    reader: { model: HAIKU },
+    storyEditor: { prompts: { system: "owner's" } },
+  });
+
+  it("runs the reader alone when the reader is tuned", () => {
+    const config = roundConfig(
+      base,
+      "reader",
+      { read: "edited" },
+      "Round 1",
+      false
+    );
+    expect(config.reader).toMatchObject({
+      run: true,
+      model: HAIKU,
+      prompts: { read: "edited" },
+    });
+    expect(config.storyEditor.run).toBe(false);
+    expect(config.entityEditor.run).toBe(false);
+  });
+
+  it("runs an editor from the kept filing, or after a new reading without one", () => {
+    const kept = roundConfig(
+      base,
+      "storyEditor",
+      { writeChecklist: "edited" },
+      "Round 1",
+      true
+    );
+    expect(kept.reader.run).toBe(false);
+    expect(kept.storyEditor).toMatchObject({
+      run: true,
+      prompts: { writeChecklist: "edited" },
+    });
+    expect(kept.entityEditor.run).toBe(false);
+    const fresh = roundConfig(base, "storyEditor", {}, "Round 1", false);
+    expect(fresh.reader.run).toBe(true);
+    // The version's parts replace the column's own.
+    expect(fresh.storyEditor.prompts).toEqual({});
   });
 });

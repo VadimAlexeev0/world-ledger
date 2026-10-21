@@ -22,7 +22,8 @@ import {
 } from "./ingest/sweep";
 import { runOwnerRequest } from "./owner-request";
 import { EUROPE } from "./placement";
-import { startPlayground } from "./playground/start";
+import { startAdvisor, startPlayground, stopAdvisor } from "./playground/start";
+import type { NewAdvisor } from "./playground/start";
 import { alertBudgetSpent, readingGate } from "./reader/gate";
 import { readNow } from "./reader/read-now";
 import { findUnreadDocuments, startReaders } from "./reader/start";
@@ -34,6 +35,7 @@ export { EditStory } from "./editor/edit-story";
 export { EditEntity } from "./entity-editor/edit-entity";
 export { FeedHub } from "./feed-hub";
 export { Ledger } from "./ledger/ledger";
+export { AdvisorRun } from "./playground/advisor";
 export { PlaygroundColumn } from "./playground/column";
 export { PlaygroundRun } from "./playground/run";
 export { ScratchLedger } from "./playground/scratch-ledger";
@@ -227,6 +229,15 @@ const INTERNAL: Record<
   "/internal/playground/start": async (request, env) => {
     const body: NewRun = await request.json();
     return json(await startPlayground(env, body));
+  },
+  // The advisor tuning one agent's prompt from a finished column, and the owner's stop.
+  "/internal/playground/advise": async (request, env) => {
+    const body: NewAdvisor = await request.json();
+    return json(await startAdvisor(env, body));
+  },
+  "/internal/playground/advisor-stop": async (request, env) => {
+    const body: { advisorId: string } = await request.json();
+    return json(await stopAdvisor(env, body.advisorId));
   },
   // An audit the owner starts from the console or a story's menu, run as a Workflow on tier 1.
   "/internal/audit": async (request, env) => {

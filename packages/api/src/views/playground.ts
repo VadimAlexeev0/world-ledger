@@ -7,12 +7,13 @@ import {
   playgroundSession,
   promptVersion,
 } from "@world-ledger/db/schema/playground";
-import { newId } from "@world-ledger/ledger/ids";
+import { savePromptVersion } from "@world-ledger/store/playground/advisor";
 import {
   SHIPPED_PROMPTS,
   columnConfigSchema,
   playgroundAgents,
 } from "@world-ledger/store/playground/config";
+import type { PlaygroundAgent } from "@world-ledger/store/playground/config";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -478,25 +479,10 @@ export const savePrompt = async (
   author: string,
   input: z.infer<typeof savePromptSchema>
 ) => {
-  const agent = input.agent as keyof typeof SHIPPED_PROMPTS;
-  const shipped = SHIPPED_PROMPTS[agent];
-  // Only parts that differ from the shipped text are kept.
-  const parts = Object.fromEntries(
-    Object.entries(input.parts).filter(
-      ([name, text]) =>
-        name in shipped.parts &&
-        text !== shipped.parts[name as keyof typeof shipped.parts]
-    )
-  );
-  const id = newId("pv");
-  await db.insert(promptVersion).values({
-    id,
-    agent,
-    name: input.name,
-    parent: shipped.version,
-    parts,
+  const { id } = await savePromptVersion(db, {
+    ...input,
+    agent: input.agent as PlaygroundAgent,
     author,
-    reason: input.reason,
   });
   return { id };
 };

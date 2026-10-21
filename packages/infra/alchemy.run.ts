@@ -7,6 +7,7 @@ import * as Redacted from "effect/Redacted";
 import "varlock/auto-load";
 
 import type {
+  AdvisorRunParams,
   AuditParams,
   EditEntityParams,
   EditStoryParams,
@@ -123,6 +124,10 @@ export const pipeline = Cloudflare.Worker(
           "PlaygroundColumn",
           { className: "PlaygroundColumn" }
         ),
+        // The advisor tuning one agent's prompt, round by round, on tier 1 (PLAYGROUND-PLAN.md §3.4).
+        ADVISOR_RUN: Cloudflare.Workflow<AdvisorRunParams>("AdvisorRun", {
+          className: "AdvisorRun",
+        }),
         EMAIL: Cloudflare.Email.SendEmail("digest-email", {
           allowedSenderAddresses: [DIGEST_SENDER],
         }),

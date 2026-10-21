@@ -55,7 +55,9 @@ import type { StepKind, StepRunner } from "../reader/run";
 import { bucketStore, spilling } from "../reader/spill";
 import type { PlaygroundColumnParams } from "../rpc";
 import { stoppedBy } from "../stopped";
+import { ADVISOR_WAKE } from "./advisor-wake";
 import { scratchD1 } from "./scratch-d1";
+import { filedSnapshotId, snapshotLedger } from "./snapshot";
 
 // A playground column (PLAYGROUND-PLAN.md §3.1): production's own agents, with the column's models
 // and prompts, on the column's scratch ledger. From a document the reader reads and files, the
@@ -147,6 +149,22 @@ const editionsOf = async (
   }));
 };
 
+/**
+ * What a column's editors of a kind edit: the subject when it is of that kind, else what the reader
+ * touched, or, when the column starts from a kept filing, what that filing touched.
+ */
+const editedOf = (
+  kind: "story" | "entity",
+  subject: PlaygroundColumnParams["subject"],
+  receipt: FilingReceipt | null,
+  touched: PlaygroundColumnParams["touched"]
+): string[] => {
+  if (subject.kind === kind) {
+    return [subject.id];
+  }
+  return receipt?.touched[kind] ?? touched?.[kind] ?? [];
+};
+
 /** A subject's name in the column's own ledger: a document's title, a story's, an entity's name. */
 const nameIn = async (
   scratch: Database,
@@ -182,7 +200,8 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
     event: Readonly<WorkflowEvent<PlaygroundColumnParams>>,
     step: WorkflowStep
   ): Promise<string> {
-    const { runId, columnId, snapshotId, subject } = event.payload;
+    const { runId, columnId, snapshotId, subject, touched, notify } =
+      event.payload;
     const prod = createDb(this.env);
     const ledger = this.env.SCRATCH_LEDGER.getByName(columnId, EUROPE);
     const scratch = createDb({ DB: scratchD1(ledger) });
@@ -332,13 +351,22 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
         ({ receipt } = ending);
         filed = ending.state.results.check ?? null;
         await end(sessionId, "reader", subject.id, ending, { receipt, filed });
+        // The ledger as the reader left it, so the advisor's rounds can start the editors from
+        // this filing rather than a new reading (PLAYGROUND-PLAN.md §3.4).
+        if (receipt) {
+          await step.do("keep filing", SEED, async () => {
+            const manifest = await snapshotLedger(
+              scratchD1(ledger),
+              this.env.DOCUMENTS,
+              filedSnapshotId(columnId)
+            );
+            return manifest.bytes;
+          });
+        }
       }
 
       // Story editors: what the reader touched, or the story asked for.
-      const stories =
-        subject.kind === "story"
-          ? [subject.id]
-          : (receipt?.touched.story ?? []);
+      const stories = editedOf("story", subject, receipt, touched);
       if (config.storyEditor.run) {
         for (const storyId of stories) {
           // oxlint-disable-next-line no-await-in-loop -- one editor at a time, as their writes land in order
@@ -374,10 +402,7 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
       }
 
       // Entity editors: what the reader touched, or the entity asked for, which always gets one.
-      const entities =
-        subject.kind === "entity"
-          ? [subject.id]
-          : (receipt?.touched.entity ?? []);
+      const entities = editedOf("entity", subject, receipt, touched);
       if (config.entityEditor.run) {
         await pool(entities, ENTITY_WIDTH, async (entityId) => {
           const revision = await step.do(
@@ -449,6 +474,7 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
         });
         return outcome;
       });
+      await this.wake(step, notify, columnId);
       return outcome;
     } catch (error) {
       const outcome = stoppedBy(error);
@@ -460,7 +486,28 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
         });
         return outcome;
       });
+      await this.wake(step, notify, columnId);
       return outcome;
+    }
+  }
+
+  /** Wakes the advisor waiting on this column; it also looks by itself, so a lost wake only delays it. */
+  private async wake(
+    step: WorkflowStep,
+    advisorId: string | undefined,
+    columnId: string
+  ) {
+    if (!advisorId) {
+      return;
+    }
+    try {
+      await step.do("wake advisor", QUICK, async () => {
+        const advisor = await this.env.ADVISOR_RUN.get(advisorId);
+        await advisor.sendEvent({ type: ADVISOR_WAKE, payload: columnId });
+        return true;
+      });
+    } catch {
+      // The advisor looks at the column's status every few minutes regardless.
     }
   }
 }

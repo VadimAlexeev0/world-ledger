@@ -65,7 +65,7 @@ const ROLE: Record<Transcript["messages"][number]["role"], string> = {
   tool: "Tool result",
 };
 
-const Messages = ({ transcript }: { transcript: Transcript }) => (
+export const Messages = ({ transcript }: { transcript: Transcript }) => (
   <ol className="space-y-2">
     {transcript.messages.map((m, i) => {
       const rejected = m.role === "user" && REJECTED.test(m.content ?? "");

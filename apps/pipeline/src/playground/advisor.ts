@@ -1,0 +1,94 @@
+import { AGENT_NAMES } from "@world-ledger/agent/advisor/view";
+import { createDb } from "@world-ledger/db";
+import {
+  openAdvisorRun,
+  updateAdvisor,
+} from "@world-ledger/store/playground/advisor";
+import { WorkflowEntrypoint } from "cloudflare:workers";
+import type {
+  WorkflowEvent,
+  WorkflowStep,
+  WorkflowStepConfig,
+} from "cloudflare:workers";
+
+import type { AdvisorRunParams } from "../rpc";
+import { stoppedBy } from "../stopped";
+import { Advising, loadBase, stoppedByOwner } from "./advising";
+import type { Base } from "./advising";
+
+// The AdvisorRun Workflow (PLAYGROUND-PLAN.md §3.4): what it starts from loaded, a playground run of
+// its own opened for its rounds' columns, then its rounds (advising.ts) until one ends it.
+
+const QUICK: WorkflowStepConfig = {
+  retries: { limit: 5, delay: "5 seconds", backoff: "exponential" },
+  timeout: "2 minutes",
+};
+
+export class AdvisorRun extends WorkflowEntrypoint<Env, AdvisorRunParams> {
+  async run(
+    event: Readonly<WorkflowEvent<AdvisorRunParams>>,
+    step: WorkflowStep
+  ): Promise<string> {
+    const { advisorId } = event.payload;
+    const db = createDb(this.env);
+    const loaded = JSON.parse(
+      await step.do("load", QUICK, async () =>
+        JSON.stringify(await loadBase(db, this.env.DOCUMENTS, advisorId))
+      )
+    ) as Base | { refused: string };
+    if ("refused" in loaded) {
+      await step.do("refused", QUICK, async () => {
+        await updateAdvisor(db, advisorId, {
+          status: "failed",
+          outcome: loaded.refused,
+          endedAt: new Date(),
+        });
+        return loaded.refused;
+      });
+      return loaded.refused;
+    }
+    const base = loaded;
+    let advising: Advising | null = null;
+    try {
+      const runId = await step.do("open run", QUICK, () =>
+        openAdvisorRun(db, advisorId, {
+          subject: base.subject,
+          snapshotId: base.snapshotId,
+          note: `Advisor, ${AGENT_NAMES[base.agent]}: ${base.goal}`,
+        })
+      );
+      const current = new Advising(this.env, step, advisorId, base, runId);
+      advising = current;
+      let ended: string | null = null;
+      for (let n = 1; n <= base.maxRounds && ended === null; n += 1) {
+        // oxlint-disable-next-line no-await-in-loop -- rounds run one after another
+        ended = await current.round(n);
+      }
+      const outcome = current.outcome(ended);
+      const allFailed =
+        current.rounds.length > 0 && current.rounds.every((r) => r.failed);
+      await step.do("end", QUICK, async () => {
+        await current.save({
+          status: allFailed && !stoppedByOwner(ended) ? "failed" : "done",
+          outcome,
+          endedAt: new Date(),
+        });
+        return outcome;
+      });
+      return outcome;
+    } catch (error) {
+      const outcome = stoppedBy(error);
+      const last = advising;
+      await step.do("failed", QUICK, async () => {
+        const patch = {
+          status: "failed" as const,
+          outcome,
+          endedAt: new Date(),
+        };
+        await (last ? last.save(patch) : updateAdvisor(db, advisorId, patch));
+        return outcome;
+      });
+      return outcome;
+    }
+  }
+}
