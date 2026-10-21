@@ -3,7 +3,8 @@
 // the ReadDocument Workflow and the Ledger DO use, one filing at a time. The editors' trials and
 // filing audits start from it.
 //
-// usage: tsx scripts/seed-ledger.ts --out <dir> (--docs <id,...> | --match <cluster regex>)
+// usage: tsx scripts/seed-ledger.ts --out <dir> (--docs <id,...> | --match <cluster regex> |
+//          --dir <corpus folder>)
 //          [--parallel 4]
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -39,6 +40,8 @@ interface CorpusEntry {
   publishedAt: number | null;
   discoveredAt: number;
   cluster: string | null;
+  // The corpus folder it was read from.
+  folder?: string;
   source: {
     id: string;
     name: string;
@@ -60,23 +63,30 @@ const corpusEntries = (): CorpusEntry[] =>
   readdirSync(CORPUS).flatMap((dir) =>
     readdirSync(path.join(CORPUS, dir))
       .filter((f) => f.endsWith(".json"))
-      .map(
-        (f) =>
-          JSON.parse(
-            readFileSync(path.join(CORPUS, dir, f), "utf-8")
-          ) as CorpusEntry
-      )
+      .map((f) => ({
+        ...(JSON.parse(
+          readFileSync(path.join(CORPUS, dir, f), "utf-8")
+        ) as CorpusEntry),
+        folder: dir,
+      }))
   );
 
 /** The documents asked for, oldest first, as production would have read them. */
 const chosen = (): CorpusEntry[] => {
   const ids = flag("docs")?.split(",").filter(Boolean);
   const match = flag("match");
+  const folder = flag("dir");
   const pattern = match ? new RegExp(match, "iu") : null;
   const all = corpusEntries();
-  const picked = ids
-    ? all.filter((e) => ids.some((id) => e.id.startsWith(id)))
-    : all.filter((e) => pattern?.test(e.cluster ?? ""));
+  const pick = (e: CorpusEntry) => {
+    if (ids) {
+      return ids.some((id) => e.id.startsWith(id));
+    }
+    return folder
+      ? e.folder === folder
+      : (pattern?.test(e.cluster ?? "") ?? false);
+  };
+  const picked = all.filter(pick);
   return picked.toSorted(
     (a, b) =>
       (a.publishedAt ?? a.discoveredAt) - (b.publishedAt ?? b.discoveredAt)
@@ -151,7 +161,9 @@ const counts = async (db: Database) =>
 const main = async () => {
   const out = flag("out");
   if (!out) {
-    throw new Error("usage: --out <dir> (--docs <ids> | --match <regex>)");
+    throw new Error(
+      "usage: --out <dir> (--docs <ids> | --match <regex> | --dir <corpus folder>)"
+    );
   }
   const entries = chosen();
   const parallel = Number(flag("parallel") ?? "4");

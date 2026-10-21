@@ -55,6 +55,24 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - The commonest errors are the same kinds as on Mada Masr in every model: misattribution and speech put in the outlet's voice.
   - Every model failed the checkpoint for Beglov's confirmation in all 8 runs. The rubric wants a confirmation recorded as a stance on the attack, not as a separate fact. Prompt rule 29 is not working.
   - Muse made no malformed tool calls on this document.
+- **Prompt reader-5 (21 Oct) lifted the holdout by 6 points and held Mada Masr.** Muse, 3 runs each:
+  - Kyiv went from 80.3 (78–83) to 86.3 (83–88). Mada Masr went from 91.3 to 91.7 (91–92).
+  - The changes, aimed at what every model got wrong:
+    - rule 29 now shows a confirmation as a supports stance on the claim it confirms;
+    - rule 11 says hoped-for talks are not scheduled;
+    - rule 19 makes a next-day development its own occurrence;
+    - rule 27 keeps an appositive that continues a reported clause with its speaker;
+    - two code notices: a confirming or denying sentence that no stance cites, and an occurrence kept to its month while its sentences name the day.
+  - On Kyiv, the Beglov checkpoint went from partial in all 3 runs to passing in all 3. Hoped-for talks, the next-day restoration and the relayed intelligence report went from mixed to passing in all runs.
+  - On Mada Masr, the Axios report date is still partial in 2 of 3 runs.
+  - The Kyiv errors left:
+    - headline lines that summarise someone's account ("…, Zelensky says") recorded in the outlet's voice;
+    - details in a paragraph about one official's report put in the outlet's voice;
+    - a relay left out when an official passes on another party's account;
+    - new strike news marked background.
+- **The headline rule (rule 30, 21 Oct) lifted Kyiv again:** from 86.3 to 89.7 (88–91), Muse, 3 runs.
+  - The rule: headlines and key-development lists restate the body, so cite the body and never make a headline the outlet's assertion.
+  - A code count of the outlet's assertions citing the headline lines dropped from 0–7 per run to 0 in all three.
 - **The owner chose Muse for extraction (20 Oct)** on this evidence: as good as any reader measured, and the cheapest.
 - **A stronger model does not read better on this rubric.**
   - All four are within noise of each other.
@@ -93,6 +111,9 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
 - **Haiku 5.5 is priced by prompt length.** Past 100k prompt tokens (cache reads and writes included), the whole request costs five times as much. Phases that start fresh from the opening keep the reader under that.
 - **Strict structured output on Anthropic doesn't fit our schemas.** Its limits are 24 optional fields and 16 unions, and it has no minimum or maximum.
 - **`session_id` on Muse requests:** the cache hit 11 of 12 turns with it and 8 of 12 without (probe, 20 Oct).
+- **Rejected self-checks cost 15% of the seed-1 reading (21 Oct).** Across the 17 seed-1 sessions, 22 turns went on rejected checks:
+  - **16 were empty fixes.** Muse sent `{"verdict": "fix", "reason": …}` with nothing to fix, then the corrections in the next turn. The schema listed the reason before the corrections, and models write fields in order. The schema now orders verdict, read, file, reason.
+  - **9 were orphaned joins:** "o3.with: o1 must open a new story itself", after o1 had switched to attach in the freshness turn. The join meant "beside o1", so code now rewrites it to a new event in o1's story and tells the model (`tidyFile`'s rejoin).
 
 ## 4. The write path
 
@@ -122,6 +143,53 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
 - **So every session asks through one gate (20 Oct).** Without it, concurrent sessions spacing their own requests would add up to several clients at once.
   - The `WikidataGate` Durable Object sends one request at a time, at most 150 a minute.
   - It pauses for as long as a 429 or 503 asks, and keeps each answer for 30 days.
+- **The first identity audit of a filled ledger (21 Oct).**
+  - **How:** `apps/pipeline/scripts/seed-ledger.ts` filed 17 corpus documents from three clusters through the production runner and writer, six at a time. Then `apps/pipeline/scripts/audit-ledger.ts` had Opus audit the whole ledger. The audit cost $0.48.
+  - **Reading:** all 17 filed; none failed and none was refused. Muse cost $0.37 in all ($0.010–0.045 a document, 4–12 turns). The ledger held 6 stories, 81 events, 523 claims, 159 entities and 43 relations.
+  - **News events were right:** every report of the same news joined the same event. In 11 of 17 sessions the freshness turn fired, and the reader attached to the events filed while it worked.
+  - **5 background events were filed twice:**
+    - **3 by a gap in the event search.** An event known only to its month is stored at the 1st, and a report that gave the day searched only ±7 days around it. Fixed: the search now uses the wider window of either date's precision, as the filing guard already did.
+    - **2 by sessions filing at once.** A second freshness conflict files regardless, by design, so these fall to the story editor's young-merge.
+  - **7 entities were split by spelling,** about 11 extra records in 159. In nearly every pair one record had the Wikidata ID and the other had none; the reader was never shown the first, because the ledger search needed every word of the name. Fixed: an entity that matches nothing on every word is also shown same-type entities sharing any word. Variants with no word in common ("Mecca Pact", "Makkah Joint Defence Agreement") are left to the entity editor's duplicate proposals.
+  - **One bad alias:** the United States held the alias "Sanaa". A wrong ID reference or a metonym becomes an alias, and then the roster offers the entity for every later mention. Fixed: a name reached by ID reference joins the aliases only when it shares a word with one of the entity's names.
+  - **Left to the story editor:**
+    - 19 near-identical claim pairs within events;
+    - 5 claims on the wrong event;
+    - 1 duplicate story pair.
+
+    The editor's judge turn relinks claims filed in parallel and merges young duplicates; these pairs are its trial targets.
+- **The second audit, with those fixes (21 Oct).** Same 17 documents, same settings; Muse $0.31, audit $0.48.
+
+  | Audit finding                  | Seed-1 | Seed-2 |
+  | ------------------------------ | ------ | ------ |
+  | Duplicate events               | 5      | 5      |
+  | Duplicate stories              | 1      | 2      |
+  | Duplicate entities             | 7      | 5      |
+  | Duplicate claims               | 19     | 20     |
+  | Misfiled claims or events      | 5      | 2      |
+  | Wrong merges and entity errors | 2      | 0      |
+  - The bad alias and the wrong entity are gone, and misfiling fell from 5 to 2.
+  - **Duplicate events and stories now come from readers working side by side, not from search.** Every one of the 5 event pairs and 2 story pairs was filed by sessions reading at once, and in each the later session was shown the other's events in its freshness turn.
+    - For events the turn worked where the match was plain: the Makkah pact signing and the parliament's emergency session were attached. The pairs left were ones the reader judged apart, mostly by a day's difference: the drone interceptions were dated the 17th by one outlet and the 18th by another.
+    - **For stories the turn had a gap.** It told the reader how to attach to an event, but not that its new story could move into the other session's story on the same news, so it kept its own. The conflict turn now says so; with the rejoin, one changed decision moves the whole group.
+  - **Entity duplicates also come from parallel sessions or from names with no word in common.** "Saudi-led coalition" and "Saudi-led coalition in Yemen" were opened at once; "Mecca Pact", "Makkah agreement" and "Makkah Defence Alliance" share no word with "Makkah Joint Defence Agreement" (Q140932341). The freshness check looks at events only, so both cases fall to the entity editor.
+
+- **The third audit, with the story move and the check fixes (21 Oct).** Same 17 documents; Muse $0.37, audit $0.52.
+
+  | Audit finding                  | Seed-1 | Seed-2 | Seed-3 |
+  | ------------------------------ | ------ | ------ | ------ |
+  | Duplicate events               | 5      | 5      | 6      |
+  | Duplicate stories              | 1      | 2      | 0      |
+  | Duplicate entities             | 7      | 5      | 6      |
+  | Duplicate claims               | 19     | 20     | 22     |
+  | Misfiled claims or events      | 5      | 2      | 9      |
+  | Wrong merges and entity errors | 2      | 0      | 4      |
+  - **Duplicate stories went to none:** readers side by side now move into one story.
+  - **Rejected self-checks fell from 18 to 11:** empty fixes from 12 to 7, orphaned joins from 3 to none.
+  - **The other counts move by run as much as by fix.** One 17-document sample can't separate them, so a change to misfiling needs a larger set (the dry run of 100 documents).
+  - **What seed-3's misfilings were:** 7 of 9 were background claims put on a neighbouring event, such as the Riyadh airport toll on the campaign event rather than on the 10 October attack. Moving a young claim is the story editor's job; these are its trial targets.
+  - **What its entity errors were:** two were countries typed as places (Yemen, Lebanon); one was an office ("Prime Minister of Egypt") recorded as a person; one was a name that didn't fit its body.
+
 - **Not yet measured:**
   - how often the gate's cache answers, in production;
   - the same counts with real roster results, on the corpus documents;

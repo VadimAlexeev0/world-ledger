@@ -16,6 +16,8 @@ export interface FileContext {
   eventTimes: ReadonlyMap<string, ResolvedTime>;
   // Claims of the events shown in full, by event.
   eventClaims: ReadonlyMap<string, ReadonlySet<string>>;
+  // The story of each event shown in candidates, for tidying a join whose story moved.
+  storyOfEvent?: ReadonlyMap<string, string>;
 }
 
 export type FileVerdict =

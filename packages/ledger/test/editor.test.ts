@@ -1,0 +1,471 @@
+import { describe, expect, it } from "vitest";
+
+import { checkJudgePart } from "../src/contracts/check-judge";
+import type { JudgeContext } from "../src/contracts/check-judge";
+import { checkWrite } from "../src/contracts/check-write";
+import type { ClaimJudgement, WriteSubmission } from "../src/contracts/editor";
+import { noticeWrite } from "../src/contracts/notice-write";
+import { reviseDraft, withRevisions } from "../src/contracts/review-write";
+import {
+  dueClaims,
+  evidenceByClaim,
+  settleJudgements,
+} from "../src/contracts/settle-judge";
+import { keyStory } from "../src/contracts/story";
+import { evidenceKey, labelOf } from "../src/evidence";
+import type { TrustLabel } from "../src/vocabulary";
+import { storyView } from "./story-fixture";
+
+const judgement = (
+  claim: string,
+  extra: Partial<ClaimJudgement> = {}
+): ClaimJudgement => ({
+  claim,
+  self_attested: false,
+  independent_corroboration: "none",
+  evidence_proximity: "official",
+  incentive_alignment: "self_serving",
+  contestation: "none",
+  specificity: "high",
+  plausibility: "medium",
+  contradicted_against_interest: false,
+  ...extra,
+});
+
+const judgeContext = (view = storyView()): JudgeContext => ({
+  view,
+  keys: keyStory(view),
+  due: dueClaims(view),
+});
+
+describe("keys", () => {
+  it("keys events oldest first, claims by event and assertions by claim", () => {
+    const keys = keyStory(storyView());
+    expect(keys.key.get("ev_strike")).toBe("ev1");
+    expect(keys.key.get("ev_vote")).toBe("ev2");
+    expect(keys.key.get("ev_dup")).toBe("ev3");
+    expect(keys.key.get("cl_civilian")).toBe("cl1");
+    expect(keys.key.get("cl_postponed")).toBe("cl6");
+    expect(keys.key.get("st_a")).toBe("st1");
+    expect(keys.key.get("st_b")).toBe("st2");
+    expect(keys.id.get("en1")).toBe("ent_aram");
+  });
+});
+
+describe("evidence", () => {
+  it("keeps a claim's key when another outlet repeats the same speaker through the same reporter", () => {
+    const view = storyView();
+    const claim = view.claims.find((c) => c.id === "cl_toll");
+    const evidence = evidenceByClaim(view).get("cl_toll") ?? [];
+    const [first] = evidence;
+    if (!(claim && first)) {
+      throw new Error("the fixture lacks cl_toll or its evidence");
+    }
+    const repeated = [...evidence, { ...first, source: { ...first.source } }];
+    expect(evidenceKey(claim, repeated, [])).toBe(
+      evidenceKey(claim, evidence, [])
+    );
+    expect(
+      evidenceKey(claim, evidence, [{ claimId: "cl_x", kind: "competes" }])
+    ).not.toBe(evidenceKey(claim, evidence, []));
+  });
+
+  it("holds corroboration to what the backing allows", () => {
+    const evidence = evidenceByClaim(storyView()).get("cl_toll") ?? [];
+    const { label, dimensions } = labelOf(
+      {
+        ...judgement("cl2", {
+          independent_corroboration: "cross_bloc",
+          evidence_proximity: "primary",
+        }),
+      },
+      evidence
+    );
+    expect(dimensions.independent_corroboration).toBe("none");
+    expect(label).toBe("unverified");
+  });
+
+  it("settles labels, assessments and relation labels from the judgements", () => {
+    const view = storyView();
+    const settled = settleJudgements(view, {
+      judgements: [
+        {
+          claimId: "cl_postponed",
+          dimensions: {
+            ...judgement("cl6", {
+              self_attested: true,
+              independent_corroboration: "cross_bloc",
+              incentive_alignment: "neutral",
+            }),
+          },
+          incentives: [],
+          rationale: "",
+        },
+      ],
+      relinks: [
+        {
+          claimId: "cl_struck2",
+          otherId: "cl_struck",
+          kind: "same_as",
+          rationale: "",
+        },
+      ],
+      merges: [],
+      moves: [],
+    });
+    expect(settled.labels.get("cl_postponed")).toBe("corroborated");
+    expect(settled.labels.has("cl_struck2")).toBe(false);
+    expect(settled.assessments[0]?.evidenceKey).toMatch(/^rules-5:/u);
+    expect(settled.relations).toEqual([
+      { relationId: "rel_1", label: "unverified" },
+    ]);
+  });
+});
+
+describe("judge phase", () => {
+  it("keeps parts until every due claim is judged", () => {
+    const ctx = judgeContext();
+    const first = checkJudgePart(
+      { judgements: [judgement("cl1"), judgement("cl2")] },
+      ctx
+    );
+    expect(first.ok && first.remaining).toEqual(["cl3", "cl4", "cl5", "cl6"]);
+    const early = checkJudgePart(
+      { judgements: [judgement("cl3")], done: true },
+      ctx,
+      first.ok ? first.result : undefined
+    );
+    expect(early.ok).toBe(false);
+    const last = checkJudgePart(
+      {
+        judgements: ["cl3", "cl4", "cl5", "cl6"].map((c) => judgement(c)),
+        done: true,
+      },
+      ctx,
+      first.ok ? first.result : undefined
+    );
+    expect(last.ok && last.remaining).toEqual([]);
+    expect(last.ok && last.result.judgements).toHaveLength(6);
+  });
+
+  it("rejects keys the story does not have", () => {
+    const verdict = checkJudgePart(
+      { judgements: [judgement("cl99")] },
+      judgeContext()
+    );
+    expect(verdict).toEqual({
+      ok: false,
+      errors: ["judgements[0]: cl99 is not a claim key shown to you"],
+    });
+  });
+
+  it("merges young duplicates, across stories too, and drops a merged claim's judgement", () => {
+    const verdict = checkJudgePart(
+      {
+        judgements: ["cl1", "cl2", "cl3", "cl4", "cl5", "cl6"].map((c) =>
+          judgement(c)
+        ),
+        relinks: [
+          { claim: "cl4", other: "cl3", kind: "same_as", why: "same strike" },
+        ],
+        merges: [
+          { kind: "event", from: "ev3", into: "ev1", why: "same strike" },
+          { kind: "story", from: "st2", into: "st1", why: "same story" },
+        ],
+        moves: [{ claim: "cl6", event: "ev1", why: "test" }],
+      },
+      judgeContext()
+    );
+    expect(verdict.ok).toBe(true);
+    if (verdict.ok) {
+      expect(verdict.result.judgements.map((j) => j.claimId)).not.toContain(
+        "cl_struck2"
+      );
+      expect(
+        verdict.result.merges.map((m) => [m.kind, m.fromId, m.intoId])
+      ).toEqual([
+        ["event", "ev_dup", "ev_strike"],
+        ["story", "st_b", "st_a"],
+      ]);
+      expect(verdict.result.moves).toEqual([
+        { claimId: "cl_postponed", eventId: "ev_strike", rationale: "test" },
+      ]);
+    }
+  });
+
+  it("leaves records an edition has shown to the auditor", () => {
+    const view = { ...storyView(), editedAt: storyView().loadedAt - 1000 };
+    const verdict = checkJudgePart(
+      {
+        judgements: [],
+        relinks: [{ claim: "cl4", other: "cl3", kind: "same_as", why: "same" }],
+        merges: [{ kind: "story", from: "st2", into: "st2", why: "x" }],
+      },
+      judgeContext(view)
+    );
+    expect(verdict.ok).toBe(false);
+    if (!verdict.ok) {
+      expect(verdict.errors[0]).toContain("not marked new");
+      expect(verdict.errors[1]).toContain('give into "st1"');
+    }
+  });
+});
+
+const goodDraft = (): WriteSubmission => ({
+  title: "Veloria says Kestrian strike near Aram killed two workers",
+  standfirst: [
+    {
+      text: "Two workers were killed when Kestrian forces struck a fuel depot near Aram, Veloria's defence ministry says.",
+      cites: ["cl3", "cl5"],
+      links: [
+        { text: "Aram", ref: "en1" },
+        { text: "Veloria's defence ministry", ref: "en3" },
+      ],
+    },
+    {
+      text: "Kestria's military says the site was 'a military logistics hub'.",
+      cites: ["cl2"],
+      links: [{ text: "Kestria's military", ref: "en2" }],
+    },
+  ],
+  template: "conflict",
+  status: "developing",
+  significance: 3,
+  blocks: [
+    {
+      kind: "key_figures",
+      caption: "The toll",
+      items: [{ claim: "cl5", label: "Workers killed" }],
+    },
+    {
+      kind: "facts",
+      title: "What happened",
+      sentences: [
+        {
+          text: "Kestrian forces struck a fuel depot near Aram, Veloria's defence ministry says.",
+          cites: ["cl3"],
+          links: [
+            { text: "Aram", ref: "en1" },
+            { text: "Veloria's defence ministry", ref: "en3" },
+          ],
+        },
+        {
+          text: "The ministry says two workers were killed near Aram.",
+          cites: ["cl5"],
+          links: [{ text: "Aram", ref: "en1" }],
+        },
+        {
+          text: "Veloria's parliament postponed its vote on emergency powers.",
+          cites: ["cl6"],
+        },
+      ],
+    },
+    { kind: "timeline", caption: "How it unfolded", events: ["ev1", "ev2"] },
+  ],
+  headlines: [
+    {
+      event: "ev1",
+      headline: "Kestrian strike near Aram kills two, Veloria says",
+    },
+  ],
+  topics: [{ topic: "tp1" }, { name: "Aram port" }],
+});
+
+const writeContext = () => {
+  const view = storyView();
+  return { view, keys: keyStory(view), gone: new Set<string>() };
+};
+
+describe("write phase", () => {
+  it("builds the edition with ledger IDs, links marked once per section, and a coverage block", () => {
+    const verdict = checkWrite(goodDraft(), writeContext());
+    expect(verdict.ok ? [] : verdict.errors).toEqual([]);
+    if (!verdict.ok) {
+      return;
+    }
+    const { edition, topics } = verdict.result;
+    expect(edition.standfirst[0]).toEqual({
+      text: "Two workers were killed when Kestrian forces struck a fuel depot near [Aram](ent_aram), [Veloria's defence ministry](ent_mod) says.",
+      cites: ["cl_struck", "cl_toll"],
+      check: { status: "confirmed" },
+    });
+    const facts = edition.blocks.find((b) => b.kind === "facts");
+    expect(
+      facts?.kind === "facts" && facts.sentences.map((s) => s.text)
+    ).toEqual([
+      "Kestrian forces struck a fuel depot near [Aram](ent_aram), [Veloria's defence ministry](ent_mod) says.",
+      "The ministry says two workers were killed near Aram.",
+      "Veloria's parliament postponed its vote on emergency powers.",
+    ]);
+    expect(edition.blocks.at(-1)).toEqual({ kind: "sources" });
+    expect(edition.eventHeadlines).toEqual({
+      ev_strike: "Kestrian strike near Aram kills two, Veloria says",
+    });
+    expect(topics).toEqual([
+      { id: "tp_war" },
+      { name: "Aram port", slug: "aram-port" },
+    ]);
+    expect(verdict.notes.join(" ")).toContain(
+      "dropped the repeated link to en1"
+    );
+  });
+
+  it("says exactly what fails: budgets, banned words, links, figures, places and headlines", () => {
+    const draft = goodDraft();
+    draft.title =
+      "Kestria's strike near the port of Aram killed two workers, Reuters reports, citing Veloria";
+    draft.standfirst[1] = {
+      text: "Kestria reportedly hit 'a military logistics hub'.",
+      cites: ["cl2"],
+      links: [{ text: "Kestrian army", ref: "en2" }],
+    };
+    draft.blocks = [
+      {
+        kind: "key_figures",
+        caption: "The toll",
+        items: [{ claim: "cl3", label: "Strikes" }],
+      },
+      {
+        kind: "map",
+        caption: "Where",
+        places: [{ entity: "en2", label: "Kestria", events: [] }],
+      },
+      {
+        kind: "facts",
+        title: "What happened",
+        sentences: [{ text: "It happened on 2026-03-02.", cites: ["cl3"] }],
+      },
+      { kind: "timeline", caption: "How it unfolded", events: ["ev1"] },
+    ];
+    draft.headlines = [];
+    const verdict = checkWrite(draft, writeContext());
+    expect(verdict.ok).toBe(false);
+    const errors = verdict.ok ? "" : verdict.errors.join("\n");
+    expect(errors).toContain(
+      "the title (a story card's two lines of title) runs to 90 characters; at most 70 fit"
+    );
+    expect(errors).toContain("title: it names Reuters reporting");
+    expect(errors).toContain('"reportedly"');
+    expect(errors).toContain('"Kestrian army" is not in the sentence');
+    expect(errors).toContain("cl3 carry no figure; claims that do: cl5");
+    expect(errors).toContain("en2 has no coordinates");
+    expect(errors).toContain('"2026-03-02"');
+    expect(errors).toContain("headlines: ev1 appear in a timeline");
+  });
+});
+
+describe("self-check", () => {
+  it("splits a sentence and records the reason and the earlier wording", () => {
+    const ctx = writeContext();
+    const draft = goodDraft();
+    // p3 is the facts block's first sentence; split it in two.
+    const revised = reviseDraft(draft, {
+      verdict: "fix",
+      fixes: [
+        {
+          sentence: "p3",
+          sentences: [
+            {
+              text: "Kestrian forces struck a fuel depot near Aram.",
+              cites: ["cl3"],
+            },
+            {
+              text: "Veloria's defence ministry says the depot was struck.",
+              cites: ["cl3"],
+            },
+          ],
+          reason: "Split the strike from who reports it.",
+        },
+      ],
+    });
+    expect(revised.ok).toBe(true);
+    if (!revised.ok) {
+      return;
+    }
+    const checked = checkWrite(revised.draft, ctx);
+    expect(checked.ok ? [] : checked.errors).toEqual([]);
+    if (!checked.ok) {
+      return;
+    }
+    const { edition } = withRevisions(checked.result, revised.revisions);
+    const facts = edition.blocks.find((b) => b.kind === "facts");
+    const sentences = facts?.kind === "facts" ? facts.sentences : [];
+    expect(sentences).toHaveLength(4);
+    const before =
+      draft.blocks[1]?.kind === "facts"
+        ? draft.blocks[1].sentences[0]?.text
+        : "";
+    for (const s of sentences.slice(0, 2)) {
+      expect(s.check).toEqual({
+        status: "revised",
+        reason: "Split the strike from who reports it.",
+        before,
+      });
+    }
+    expect(sentences[2]?.check).toEqual({ status: "confirmed" });
+    expect(
+      edition.standfirst.every((s) => s.check.status === "confirmed")
+    ).toBe(true);
+  });
+
+  it("keeps reasons short enough to show", () => {
+    const revised = reviseDraft(goodDraft(), {
+      verdict: "fix",
+      fixes: [
+        {
+          sentence: "p2",
+          sentences: [
+            { text: "Kestria's military says it hit a hub.", cites: ["cl2"] },
+          ],
+          reason:
+            "This reason goes on for far too many words to fit in the peek footer",
+        },
+      ],
+    });
+    expect(revised.ok).toBe(false);
+  });
+});
+
+describe("notices", () => {
+  it("notices mixed standings, a party's claim told as fact, a stronger verb and an outlet named", () => {
+    const view = storyView();
+    const ctx = { view, keys: keyStory(view) };
+    const labels = new Map<string, TrustLabel>([
+      ["cl_struck", "unverified"],
+      ["cl_toll", "unverified"],
+      ["cl_hub", "unverified"],
+      ["cl_civilian", "contested"],
+      ["cl_postponed", "corroborated"],
+      ["cl_struck2", "unverified"],
+    ]);
+    const draft = goodDraft();
+    draft.blocks = [
+      {
+        kind: "facts",
+        title: "What happened",
+        sentences: [
+          {
+            text: "Parliament refused to vote as the strike killed two workers.",
+            cites: ["cl6", "cl5"],
+          },
+          {
+            text: "Reuters says the site was a military logistics hub.",
+            cites: ["cl2"],
+          },
+        ],
+      },
+    ];
+    const { notices } = noticeWrite(draft, { ...ctx, labels });
+    const text = notices.join("\n");
+    expect(text).toContain(
+      "p3 joins claims of different standing (cl6 established; cl5 not yet corroborated)"
+    );
+    expect(text).toContain(
+      "p3 tells cl5 as fact, but only the Velorian defence ministry asserts it"
+    );
+    expect(text).toContain('p3 says "refused", but no claim it cites says so');
+    expect(text).toContain(
+      "p4 names Reuters, but the claims it cites are not its own reporting"
+    );
+  });
+});

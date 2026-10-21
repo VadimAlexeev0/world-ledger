@@ -1,0 +1,407 @@
+import type { JudgedDimensions } from "../trust";
+import type { ClaimRelationKind } from "../vocabulary";
+import type { ClaimJudgement, JudgePart, RelinkKind } from "./editor";
+import { kindOfKey } from "./story";
+import type { StoryKeys, StoryView } from "./story";
+
+// Code's half of the judge phase: every judgement names a claim of the story, every relink, move
+// and merge joins records the model was shown, and only young records are merged or moved
+// (ARCHITECTURE.md §6: the editor merges only minutes-old duplicates; merging mature records is
+// the auditor's job). The phase ends when every claim whose evidence changed has a judgement.
+
+// A record is young when no edition has shown it yet and it was filed within this long.
+export const YOUNG_MS = 6 * 3_600_000;
+const SHOWN_KEYS = 20;
+
+export interface ResolvedJudgement {
+  claimId: string;
+  dimensions: JudgedDimensions;
+  incentives: NonNullable<ClaimJudgement["incentives"]>;
+  rationale: string;
+}
+
+export interface ResolvedRelink {
+  claimId: string;
+  otherId: string;
+  kind: RelinkKind;
+  rationale: string;
+}
+
+export interface ResolvedMerge {
+  kind: "event" | "story";
+  fromId: string;
+  intoId: string;
+  rationale: string;
+}
+
+export interface ResolvedMove {
+  claimId: string;
+  eventId: string;
+  rationale: string;
+}
+
+export interface JudgeResult {
+  judgements: ResolvedJudgement[];
+  relinks: ResolvedRelink[];
+  merges: ResolvedMerge[];
+  moves: ResolvedMove[];
+}
+
+export interface JudgeContext {
+  view: StoryView;
+  keys: StoryKeys;
+  // Claims whose evidence changed since their last judgement, by ID: each needs one now.
+  due: ReadonlySet<string>;
+}
+
+export type JudgeVerdict =
+  | { ok: true; result: JudgeResult; remaining: string[]; notes: string[] }
+  | { ok: false; errors: string[] };
+
+export const emptyJudgeResult = (): JudgeResult => ({
+  judgements: [],
+  relinks: [],
+  merges: [],
+  moves: [],
+});
+
+/** Filed since its story's last edition, and recently: no reader has been shown it as settled. */
+export const isYoung = (
+  createdAt: number,
+  editedAt: number | null,
+  now: number
+): boolean =>
+  (editedAt === null || createdAt > editedAt) && now - createdAt <= YOUNG_MS;
+
+const listKeys = (keys: string[]): string =>
+  keys.length > SHOWN_KEYS
+    ? `${keys.slice(0, SHOWN_KEYS).join(", ")} … (${keys.length} in all)`
+    : keys.join(", ");
+
+const dimensionsOf = (j: ClaimJudgement): JudgedDimensions => ({
+  self_attested: j.self_attested,
+  independent_corroboration: j.independent_corroboration,
+  evidence_proximity: j.evidence_proximity,
+  incentive_alignment: j.incentive_alignment,
+  contestation: j.contestation,
+  specificity: j.specificity,
+  plausibility: j.plausibility,
+  contradicted_against_interest: j.contradicted_against_interest,
+});
+
+const NOT_YOUNG =
+  "so it is not young; only records filed since the last edition merge here. Leave it, and raise a marker in the write phase for the auditor.";
+
+interface EventPlace {
+  createdAt: number;
+  // The story it belongs to, and when that story's edition was last written.
+  storyId: string;
+  editedAt: number | null;
+}
+
+class JudgeChecker {
+  readonly errors: string[] = [];
+  readonly notes: string[] = [];
+  readonly ctx: JudgeContext;
+  readonly claims: Map<string, StoryView["claims"][number]>;
+  readonly events = new Map<string, EventPlace>();
+  readonly related: Map<string, StoryView["related"][number]>;
+
+  constructor(ctx: JudgeContext) {
+    this.ctx = ctx;
+    const { view } = ctx;
+    this.claims = new Map(view.claims.map((c) => [c.id, c]));
+    this.related = new Map(view.related.map((s) => [s.id, s]));
+    for (const e of view.events) {
+      this.events.set(e.id, {
+        createdAt: e.createdAt,
+        storyId: view.story.id,
+        editedAt: view.editedAt,
+      });
+    }
+    for (const s of view.related) {
+      for (const e of s.events) {
+        this.events.set(e.id, {
+          createdAt: e.createdAt,
+          storyId: s.id,
+          editedAt: s.editedAt,
+        });
+      }
+    }
+  }
+
+  idOf(key: string, kind: "claim" | "event" | "story", where: string) {
+    const id = kindOfKey(key) === kind ? this.ctx.keys.id.get(key) : undefined;
+    if (!id) {
+      this.errors.push(`${where}: ${key} is not a ${kind} key shown to you`);
+      return null;
+    }
+    return id;
+  }
+
+  young(createdAt: number, editedAt: number | null) {
+    return isYoung(createdAt, editedAt, this.ctx.view.loadedAt);
+  }
+
+  judgements(part: JudgePart): ResolvedJudgement[] {
+    const out = new Map<string, ResolvedJudgement>();
+    for (const [i, j] of part.judgements.entries()) {
+      const claimId = this.idOf(j.claim, "claim", `judgements[${i}]`);
+      if (!claimId) {
+        continue;
+      }
+      if (out.has(claimId)) {
+        this.notes.push(`kept your last judgement of ${j.claim}`);
+      }
+      out.set(claimId, {
+        claimId,
+        dimensions: dimensionsOf(j),
+        incentives: j.incentives ?? [],
+        rationale: j.why?.trim() ?? "",
+      });
+    }
+    return [...out.values()];
+  }
+
+  relink(r: NonNullable<JudgePart["relinks"]>[number], i: number) {
+    const where = `relinks[${i}]`;
+    const claimId = this.idOf(r.claim, "claim", where);
+    const otherId = this.idOf(r.other, "claim", where);
+    if (!(claimId && otherId)) {
+      return null;
+    }
+    if (claimId === otherId) {
+      this.errors.push(`${where}: a claim cannot be linked to itself`);
+      return null;
+    }
+    if (r.kind === "same_as") {
+      const claim = this.claims.get(claimId);
+      if (claim && !this.young(claim.createdAt, this.ctx.view.editedAt)) {
+        this.errors.push(
+          `${where}: ${r.claim} is not marked new, ${NOT_YOUNG}`
+        );
+        return null;
+      }
+      return { claimId, otherId, kind: r.kind, rationale: r.why };
+    }
+    const existing = this.claims
+      .get(claimId)
+      ?.rivals.some(
+        (x) => x.claimId === otherId && x.kind === (r.kind as ClaimRelationKind)
+      );
+    if (existing) {
+      this.notes.push(
+        `dropped the relink of ${r.claim} and ${r.other}: the ledger already links them`
+      );
+      return null;
+    }
+    return { claimId, otherId, kind: r.kind, rationale: r.why };
+  }
+
+  eventMerge(m: NonNullable<JudgePart["merges"]>[number], where: string) {
+    const fromId = this.idOf(m.from, "event", where);
+    const intoId = this.idOf(m.into, "event", where);
+    if (!(fromId && intoId) || fromId === intoId) {
+      return null;
+    }
+    const from = this.events.get(fromId);
+    const into = this.events.get(intoId);
+    const story = this.ctx.view.story.id;
+    if (from?.storyId !== story && into?.storyId !== story) {
+      this.errors.push(
+        `${where}: neither ${m.from} nor ${m.into} is an event of this story`
+      );
+      return null;
+    }
+    if (from && !this.young(from.createdAt, from.editedAt)) {
+      this.errors.push(`${where}: ${m.from} is not marked new, ${NOT_YOUNG}`);
+      return null;
+    }
+    return { fromId, intoId };
+  }
+
+  storyMerge(m: NonNullable<JudgePart["merges"]>[number], where: string) {
+    const fromId = this.idOf(m.from, "story", where);
+    if (!fromId) {
+      return null;
+    }
+    if (m.into !== "st1") {
+      this.errors.push(
+        `${where}: a story merges into this story, st1; give into "st1"`
+      );
+      return null;
+    }
+    const from = this.related.get(fromId);
+    if (!from) {
+      this.errors.push(`${where}: ${m.from} is this story; it cannot merge`);
+      return null;
+    }
+    if (from.revision > 0 || !this.young(from.createdAt, from.editedAt)) {
+      this.errors.push(`${where}: ${m.from} is not marked new, ${NOT_YOUNG}`);
+      return null;
+    }
+    return { fromId, intoId: this.ctx.view.story.id };
+  }
+
+  merges(part: JudgePart): ResolvedMerge[] {
+    const out: ResolvedMerge[] = [];
+    for (const [i, m] of (part.merges ?? []).entries()) {
+      const where = `merges[${i}]`;
+      const ends =
+        m.kind === "event"
+          ? this.eventMerge(m, where)
+          : this.storyMerge(m, where);
+      if (ends) {
+        out.push({ kind: m.kind, ...ends, rationale: m.why });
+      }
+    }
+    return out;
+  }
+
+  moves(part: JudgePart): ResolvedMove[] {
+    return (part.moves ?? []).flatMap((m, i) => {
+      const where = `moves[${i}]`;
+      const claimId = this.idOf(m.claim, "claim", where);
+      const eventId = this.idOf(m.event, "event", where);
+      if (!(claimId && eventId)) {
+        return [];
+      }
+      const claim = this.claims.get(claimId);
+      if (this.events.get(eventId)?.storyId !== this.ctx.view.story.id) {
+        this.errors.push(
+          `${where}: ${m.event} is not an event of this story; a claim moves only within it`
+        );
+        return [];
+      }
+      if (claim && !this.young(claim.createdAt, this.ctx.view.editedAt)) {
+        this.errors.push(
+          `${where}: ${m.claim} is not marked new, ${NOT_YOUNG}`
+        );
+        return [];
+      }
+      return claim?.eventId === eventId
+        ? []
+        : [{ claimId, eventId, rationale: m.why }];
+    });
+  }
+}
+
+const byKey = <T>(earlier: T[], later: T[], keyOf: (x: T) => string) => {
+  const next = new Map(earlier.map((x) => [keyOf(x), x]));
+  for (const x of later) {
+    next.set(keyOf(x), x);
+  }
+  return [...next.values()];
+};
+
+const pairKey = (r: ResolvedRelink) =>
+  [r.claimId, r.otherId].toSorted().join("|");
+
+/** What conflicts in a combined result: a record merged twice, or into one merged away. */
+const consistency = (result: JudgeResult, keyOf: (id: string) => string) => {
+  const errors: string[] = [];
+  const mergedAway = new Map<string, string>();
+  for (const r of result.relinks.filter((x) => x.kind === "same_as")) {
+    const earlier = mergedAway.get(r.claimId);
+    if (earlier && earlier !== r.otherId) {
+      errors.push(
+        `${keyOf(r.claimId)} is merged into both ${keyOf(earlier)} and ${keyOf(r.otherId)}; keep one`
+      );
+    }
+    mergedAway.set(r.claimId, r.otherId);
+  }
+  for (const r of result.relinks) {
+    const into = mergedAway.get(r.otherId);
+    if (into) {
+      errors.push(
+        `${keyOf(r.otherId)} is itself merged away; link ${keyOf(r.claimId)} to ${keyOf(into)} instead`
+      );
+    }
+  }
+  const eventsAway = new Set(
+    result.merges.filter((m) => m.kind === "event").map((m) => m.fromId)
+  );
+  for (const m of result.merges) {
+    if (m.kind === "event" && eventsAway.has(m.intoId)) {
+      errors.push(
+        `${keyOf(m.intoId)} is itself merged away; merge ${keyOf(m.fromId)} into what it joins`
+      );
+    }
+  }
+  for (const m of result.moves) {
+    if (eventsAway.has(m.eventId)) {
+      errors.push(
+        `${keyOf(m.eventId)} is merged away; move ${keyOf(m.claimId)} to what it joins`
+      );
+    }
+  }
+  return { errors, mergedAway };
+};
+
+/** Claims a finished judge phase still owes a judgement: changed evidence, or a new link. */
+const owed = (
+  result: JudgeResult,
+  due: ReadonlySet<string>,
+  mergedAway: ReadonlyMap<string, string>
+): string[] => {
+  const judged = new Set(result.judgements.map((j) => j.claimId));
+  const needed = new Set<string>(due);
+  for (const r of result.relinks) {
+    needed.add(r.otherId);
+    if (r.kind !== "same_as") {
+      needed.add(r.claimId);
+    }
+  }
+  return [...needed].filter((id) => !(judged.has(id) || mergedAway.has(id)));
+};
+
+const keyNumber = (key: string) => Number(key.replaceAll(/\D/gu, ""));
+
+/** One part of the judge phase, added to the parts before it. */
+export const checkJudgePart = (
+  part: JudgePart,
+  ctx: JudgeContext,
+  sofar: JudgeResult = emptyJudgeResult()
+): JudgeVerdict => {
+  const checker = new JudgeChecker(ctx);
+  const judgements = checker.judgements(part);
+  const relinks = (part.relinks ?? []).flatMap((r, i) => {
+    const resolved = checker.relink(r, i);
+    return resolved ? [resolved] : [];
+  });
+  const merges = checker.merges(part);
+  const moves = checker.moves(part);
+  if (checker.errors.length > 0) {
+    return { ok: false, errors: checker.errors };
+  }
+  const result: JudgeResult = {
+    judgements: byKey(sofar.judgements, judgements, (j) => j.claimId),
+    relinks: byKey(sofar.relinks, relinks, pairKey),
+    merges: byKey(sofar.merges, merges, (m) => m.fromId),
+    moves: byKey(sofar.moves, moves, (m) => m.claimId),
+  };
+  const keyOf = (id: string) => ctx.keys.key.get(id) ?? id;
+  const { errors, mergedAway } = consistency(result, keyOf);
+  if (errors.length > 0) {
+    return { ok: false, errors };
+  }
+  // A claim merged away needs no label of its own.
+  result.judgements = result.judgements.filter(
+    (j) => !mergedAway.has(j.claimId)
+  );
+  const remaining = owed(result, ctx.due, mergedAway)
+    .map(keyOf)
+    .toSorted((a, b) => keyNumber(a) - keyNumber(b));
+  if (part.done === true && remaining.length > 0) {
+    return {
+      ok: false,
+      errors: [
+        `done is true, but these claims still need a judgement: ${listKeys(remaining)}. Judge them, or leave done out and submit them in the next part.`,
+      ],
+    };
+  }
+  return { ok: true, result, remaining, notes: checker.notes };
+};
+
+export const describeRemaining = (remaining: string[]): string =>
+  listKeys(remaining);

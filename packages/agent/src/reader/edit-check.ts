@@ -41,8 +41,9 @@ const verify = (
   if (!checked.ok) {
     return { ok: false, errors: checked.errors };
   }
-  const { file } = tidyFile(working.file, checked.read);
-  const filed = checkFile(file, checked.read, fileContextOf(memory));
+  const context = fileContextOf(memory);
+  const { file } = tidyFile(working.file, checked.read, context.storyOfEvent);
+  const filed = checkFile(file, checked.read, context);
   return filed.ok
     ? { ok: true, read: checked.read, file: filed.file }
     : { ok: false, errors: filed.errors };

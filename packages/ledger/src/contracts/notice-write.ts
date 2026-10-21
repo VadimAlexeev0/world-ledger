@@ -1,0 +1,371 @@
+import { nameKey } from "../keys";
+import { standingOfLabel } from "../vocabulary";
+import type { Standing, TrustLabel } from "../vocabulary";
+import { proseSlots } from "./check-write";
+import type { WriteSubmission } from "./editor";
+import type { StoryAssertion, StoryKeys, StoryView } from "./story";
+
+// What code notices in an edition before the self-check (WRITING.md §5), only where it can be
+// precise: a sentence joining claims of different standings, a party's claim told as fact, a verb
+// no cited claim uses, an outlet named for a party's words, wording that echoes a disputed claim it
+// does not cite, and central claims nothing uses. Each may be fine; the model decides.
+
+type DraftBlock = WriteSubmission["blocks"][number];
+
+/** The claims a non-prose block cites. */
+const blockCites = (b: DraftBlock): string[] => {
+  switch (b.kind) {
+    case "key_figures": {
+      return b.items.map((i) => i.claim);
+    }
+    case "figures_over_time": {
+      return b.series.flatMap((s) => s.claims);
+    }
+    case "whats_next": {
+      return b.items.flatMap((i) => i.cites);
+    }
+    case "rival_accounts": {
+      return b.disputes.flatMap((d) => d.accounts.map((a) => a.claim));
+    }
+    default: {
+      return [];
+    }
+  }
+};
+
+export interface NoticeWriteContext {
+  view: StoryView;
+  keys: StoryKeys;
+  // Each claim's label after the judge phase, by ID.
+  labels: ReadonlyMap<string, TrustLabel>;
+}
+
+const STANDING_WORDS: Record<Standing, string> = {
+  established: "established",
+  one_bloc: "within one bloc",
+  disputed: "disputed",
+  uncorroborated: "not yet corroborated",
+  doubtful: "doubtful",
+};
+
+// Verbs whose strength a reader takes at its word, each with the forms a claim would use.
+const STRONG_VERBS: { said: RegExp; claimed: RegExp }[] = [
+  ["refus", "refus"],
+  ["reject", "reject"],
+  ["order", "order"],
+  ["confirm", "confirm"],
+  ["admit", "admi"],
+  ["prove|proof", "prov|proof"],
+  ["shows?|showed|shown", "show"],
+  ["broke|break", "broke|break|breach"],
+  ["violat", "violat|breach"],
+  ["bann?", "ban"],
+  ["vow", "vow|pledg"],
+  ["den(?:y|ie)", "den(?:y|ie)"],
+  ["block", "block"],
+  ["seiz", "seiz"],
+  ["threat", "threat|warn"],
+  ["demand", "demand"],
+  ["condemn", "condemn"],
+  ["approv", "approv|authori|pass"],
+  ["agree", "agree|accept"],
+  ["kill", "kill|dead|death|died"],
+].map(([said, claimed]) => ({
+  said: new RegExp(`\\b(?:${said})\\w*`, "iu"),
+  claimed: new RegExp(`\\b(?:${claimed})`, "iu"),
+}));
+
+const STOP = new Set(
+  "about after against also among and are around been before being between both but by can could did does for from had has have her his into its may might more most not now officials only other over said say says some such than that the their them then there these they this those through under was were what when where which while who will with would year years".split(
+    " "
+  )
+);
+const MIN_WORD = 4;
+const ECHO_SHARE = 0.6;
+const ECHO_MIN_WORDS = 3;
+const SHOWN = 12;
+const RECENT_DAYS_MS = 3 * 86_400_000;
+const QUOTE_CHARS = 90;
+
+const contentWords = (text: string): string[] => [
+  ...new Set(
+    nameKey(text)
+      .split(" ")
+      .filter((w) => w.length >= MIN_WORD && !STOP.has(w))
+  ),
+];
+
+const clip = (text: string) =>
+  text.length > QUOTE_CHARS ? `${text.slice(0, QUOTE_CHARS)}…` : text;
+
+const QUOTED = /"[^"]*"|“[^”]*”|(?<=^|[\s(])'[^']+'(?=[\s.,;:!?)]|$)/gu;
+
+class Noticer {
+  readonly ctx: NoticeWriteContext;
+  readonly claims: Map<string, StoryView["claims"][number]>;
+  readonly assertionsOf = new Map<string, StoryAssertion[]>();
+  readonly sources: Map<string, StoryView["sources"][number]>;
+  readonly entities: Map<string, StoryView["entities"][number]>;
+
+  constructor(ctx: NoticeWriteContext) {
+    this.ctx = ctx;
+    this.claims = new Map(ctx.view.claims.map((c) => [c.id, c]));
+    this.sources = new Map(ctx.view.sources.map((s) => [s.id, s]));
+    this.entities = new Map(ctx.view.entities.map((e) => [e.id, e]));
+    for (const a of ctx.view.assertions) {
+      const list = this.assertionsOf.get(a.claimId) ?? [];
+      list.push(a);
+      this.assertionsOf.set(a.claimId, list);
+    }
+  }
+
+  idOf(key: string) {
+    return this.ctx.keys.id.get(key) ?? null;
+  }
+
+  keyOf(id: string) {
+    return this.ctx.keys.key.get(id) ?? id;
+  }
+
+  standing(claimId: string): Standing {
+    const label = this.ctx.labels.get(claimId);
+    return label ? standingOfLabel[label] : "uncorroborated";
+  }
+
+  /** Whether the outlet speaks for itself: its own reporting, not a party's words it carries. */
+  ownReporting(a: StoryAssertion): boolean {
+    const outlet = this.sources.get(a.sourceId)?.name ?? "";
+    return (
+      a.actorEntityId === null &&
+      a.via.length === 0 &&
+      nameKey(a.actorLabel) === nameKey(outlet)
+    );
+  }
+
+  backers(claimId: string) {
+    return (this.assertionsOf.get(claimId) ?? []).filter(
+      (a) => a.stance === "asserts" || a.stance === "supports"
+    );
+  }
+
+  partyNames(a: StoryAssertion): string[] {
+    const entity = a.actorEntityId ? this.entities.get(a.actorEntityId) : null;
+    return [a.actorLabel, entity?.name ?? ""].filter(Boolean);
+  }
+
+  mixed(p: string, cited: string[]): string | null {
+    const standings = new Map<Standing, string[]>();
+    for (const id of cited) {
+      const s = this.standing(id);
+      standings.set(s, [...(standings.get(s) ?? []), this.keyOf(id)]);
+    }
+    if (standings.size < 2) {
+      return null;
+    }
+    const parts = [...standings].map(
+      ([s, keys]) => `${keys.join(", ")} ${STANDING_WORDS[s]}`
+    );
+    return `${p} joins claims of different standing (${parts.join("; ")}): one standing per sentence, so split it or cite only what it says.`;
+  }
+
+  /** A claim only a party asserts, not yet established, in a sentence that names no one who says it. */
+  toldAsFact(p: string, text: string, links: string[], cited: string[]) {
+    const words = new Set(contentWords(text));
+    const out: string[] = [];
+    for (const id of cited) {
+      const claim = this.claims.get(id);
+      if (!claim || this.standing(id) === "established" || claim.selfAttested) {
+        continue;
+      }
+      const backers = this.backers(id);
+      if (backers.length === 0 || backers.some((a) => this.ownReporting(a))) {
+        continue;
+      }
+      const named = backers.some(
+        (a) =>
+          (a.actorEntityId && links.includes(a.actorEntityId)) ||
+          this.partyNames(a).some((n) =>
+            contentWords(n).some((w) => words.has(w))
+          )
+      );
+      if (!named) {
+        const who = [...new Set(backers.map((a) => a.actorLabel))]
+          .slice(0, 2)
+          .join(" and ");
+        out.push(
+          `${p} tells ${this.keyOf(id)} as fact, but only ${who} asserts it (${STANDING_WORDS[this.standing(id)]}): name who says it.`
+        );
+      }
+    }
+    return out;
+  }
+
+  strongVerbs(p: string, text: string, cited: string[]) {
+    const own = text.replaceAll(QUOTED, " ");
+    const basis = cited
+      .flatMap((id) => [
+        this.claims.get(id)?.proposition ?? "",
+        ...(this.assertionsOf.get(id) ?? []).map(
+          (a) => a.textEnglish ?? a.text
+        ),
+      ])
+      .join(" ");
+    return STRONG_VERBS.flatMap(({ said, claimed }) => {
+      const found = said.exec(own);
+      if (!found || claimed.test(basis)) {
+        return [];
+      }
+      const first = cited[0] ? this.claims.get(cited[0]) : undefined;
+      return [
+        `${p} says "${found[0]}", but no claim it cites says so${first ? ` (${this.keyOf(first.id)}: "${clip(first.proposition)}")` : ""}: match the verb to the claim.`,
+      ];
+    });
+  }
+
+  /** Whether a claim stands unchallenged: a fact no one denies, rivals or disputes. */
+  plainFact(id: string) {
+    const claim = this.claims.get(id);
+    return (
+      claim?.modality === "fact" &&
+      claim.rivals.length === 0 &&
+      !["disputed", "doubtful"].includes(this.standing(id)) &&
+      !(this.assertionsOf.get(id) ?? []).some((a) => a.stance === "denies")
+    );
+  }
+
+  outletNamed(p: string, text: string, cited: string[]) {
+    const own = text.replaceAll(QUOTED, " ").toLowerCase();
+    return this.ctx.view.sources.flatMap((source) => {
+      if (!own.includes(source.name.toLowerCase())) {
+        return [];
+      }
+      const itsOwn = cited.filter((id) =>
+        (this.assertionsOf.get(id) ?? []).some(
+          (a) => a.sourceId === source.id && this.ownReporting(a)
+        )
+      );
+      if (itsOwn.length === 0) {
+        return [
+          `${p} names ${source.name}, but the claims it cites are not its own reporting: name the party whose words they are.`,
+        ];
+      }
+      return itsOwn.every((id) => this.plainFact(id))
+        ? [
+            `${p} names ${source.name} for its own report of ${itsOwn.map((id) => this.keyOf(id)).join(", ")}, a fact no one disputes: the mark already shows how far it holds, so tell it plainly as what happened.`,
+          ]
+        : [];
+    });
+  }
+
+  /** Wording close to a disputed claim the sentence does not cite: a presupposition the sources dispute. */
+  echoes(p: string, text: string, cited: Set<string>) {
+    const words = new Set(contentWords(text));
+    return this.ctx.view.claims.flatMap((claim) => {
+      if (cited.has(claim.id)) {
+        return [];
+      }
+      const denied = (this.assertionsOf.get(claim.id) ?? []).filter(
+        (a) => a.stance === "denies"
+      );
+      const disputed =
+        denied.length > 0 ||
+        ["disputed", "doubtful"].includes(this.standing(claim.id));
+      const own = contentWords(claim.proposition);
+      if (!disputed || own.length < ECHO_MIN_WORDS) {
+        return [];
+      }
+      const share = own.filter((w) => words.has(w)).length / own.length;
+      if (share < ECHO_SHARE) {
+        return [];
+      }
+      const by = denied[0] ? `, denied by ${denied[0].actorLabel}` : "";
+      return [
+        `${p} echoes ${this.keyOf(claim.id)} ("${clip(claim.proposition)}"), which is ${STANDING_WORDS[this.standing(claim.id)]}${by}, without citing it: does it take for granted what the sources dispute?`,
+      ];
+    });
+  }
+
+  /** Central claims of the latest news that no sentence or block uses. */
+  unused(draft: WriteSubmission): string[] {
+    const used = new Set<string>();
+    const note = (key: string) => {
+      const id = this.idOf(key);
+      if (id) {
+        used.add(id);
+      }
+    };
+    for (const slot of proseSlots(draft)) {
+      for (const k of slot.prose.cites) {
+        note(k);
+      }
+    }
+    for (const b of draft.blocks) {
+      for (const k of blockCites(b)) {
+        note(k);
+      }
+    }
+    const news = this.ctx.view.events.filter(
+      (e) => !(e.background || e.scheduled)
+    );
+    const latest = Math.max(0, ...news.map((e) => e.time.start));
+    const recent = new Set(
+      news
+        .filter((e) => latest - e.time.start <= RECENT_DAYS_MS)
+        .map((e) => e.id)
+    );
+    const missed = this.ctx.view.claims.filter(
+      (c) => c.central && recent.has(c.eventId) && !used.has(c.id)
+    );
+    if (missed.length === 0) {
+      return [];
+    }
+    return [
+      `Central claims of the latest news that nothing uses (${missed.length}); is a central development missing?`,
+      ...missed
+        .slice(0, SHOWN)
+        .map(
+          (c) =>
+            `  ${this.keyOf(c.id)} (${this.keyOf(c.eventId)}) ${clip(c.proposition)}`
+        ),
+      ...(missed.length > SHOWN
+        ? [`  … and ${missed.length - SHOWN} more`]
+        : []),
+    ];
+  }
+}
+
+export interface WriteNotices {
+  // One line per thing noticed, by sentence number.
+  notices: string[];
+  // Central claims of the latest news that nothing uses: a heading, then one line each.
+  unused: string[];
+}
+
+/** What code notices in a draft, each line ready to show the model. */
+export const noticeWrite = (
+  draft: WriteSubmission,
+  ctx: NoticeWriteContext
+): WriteNotices => {
+  const n = new Noticer(ctx);
+  const notices: string[] = [];
+  for (const slot of proseSlots(draft)) {
+    const cited = slot.prose.cites.flatMap((k) => {
+      const id = n.idOf(k);
+      return id ? [id] : [];
+    });
+    const links = (slot.prose.links ?? []).flatMap((l) => {
+      const id = n.idOf(l.ref);
+      return id ? [id] : [];
+    });
+    const { text } = slot.prose;
+    const mixed = n.mixed(slot.p, cited);
+    notices.push(
+      ...(mixed ? [mixed] : []),
+      ...n.toldAsFact(slot.p, text, links, cited),
+      ...n.strongVerbs(slot.p, text, cited),
+      ...n.outletNamed(slot.p, text, cited),
+      ...n.echoes(slot.p, text, new Set(cited))
+    );
+  }
+  return { notices, unused: n.unused(draft) };
+};

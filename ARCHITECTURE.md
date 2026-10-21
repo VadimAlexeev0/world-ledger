@@ -116,7 +116,7 @@ packages/ui      Shared components; tokens move here for web and native
 | `story_card` | Projection: the home card and ranking inputs per story |
 | `search` | FTS5 over names, aliases, titles, headlines and propositions |
 
-**Hide and delete** set the subject's visibility and append a correction. Undo appends another correction. A hidden record still counts toward standings; a deleted one doesn't count anywhere (§3.12 of the plan).
+**Hide and delete** set the subject's visibility and append a correction. Undo appends another correction and restores the visibility the latest standing correction found. A hidden record still counts toward standings; a deleted one doesn't count anywhere (§3.12 of the plan). `correct` in `packages/store` writes all three as one batch, idempotent by the caller's key; through `Ledger.correct` the story goes back to its editor and FeedHub pings open pages.
 
 ## 4. The write path
 
@@ -172,7 +172,7 @@ Calls run one at a time, so a D1 round trip cannot let a second filing in betwee
   - several matches file under the oldest and raise an `ambiguous_entity` marker.
 - One D1 batch writes the rest: stories, events and participants, claims and assertions, claim relations, relations and their backing, feed entries, markers, search rows, the document's `processed` status and the `change` row.
 
-**Freshness.** A reader session records the ledger clock when it loads candidates. Before writing, the writer looks at the events created after that clock (not ones that merely gained a report) that share an entity with an occurrence the filing opens, inside its time window. If there are any, `file` returns them and writes nothing. The session gets one more turn in its check phase, with those events beside what it filed, and confirms or switches; it files again acknowledging that clock. A second conflict is filed regardless. Two documents about one happening converge without a lock.
+**Freshness.** A reader session records the ledger clock when it loads candidates. Before writing, the writer looks at the events created after that clock (not ones that merely gained a report) that share an entity with an occurrence the filing opens, inside its time window. If there are any, `file` returns them and writes nothing. The session gets a turn in its check phase, with those events beside what it filed, and confirms or switches; it files again acknowledging that clock. Sessions filing at once can overtake each other more than once, so a session gets up to three such turns (`CONFLICT_TURNS`); a conflict past the third is filed regardless, and the story editor's young-merge catches what is left. Two documents about one happening converge without a lock.
 
 **Refused filings.** A filing whose references no longer hold is refused with the reasons and the IDs that are gone, such as an event deleted since the session saw it or a `same_as` claim of another event. The session gets one more turn in its check phase, with the reasons and the ledger's current candidates, and the gone IDs are withdrawn from what it may use. A second refusal fails the document with a marker.
 

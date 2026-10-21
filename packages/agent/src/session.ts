@@ -175,21 +175,49 @@ const revive = (v: unknown): unknown => {
   return v;
 };
 
+/** Top-level fields sent as JSON text that does not parse, even with its brackets balanced. */
+const unparsedFields = (value: unknown): string[] =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? Object.entries(value).flatMap(([k, v]) =>
+        typeof v === "string" &&
+        JSON_TEXT.test(v) &&
+        parseLooseJson(v) === undefined
+          ? [
+              `${k} was sent as a string of JSON that does not parse; send it as an array or object itself, not inside quotes`,
+            ]
+          : []
+      )
+    : [];
+
+type Lenient =
+  | { success: true; data: unknown }
+  | { success: false; errors: string[] };
+
 /**
  * Models sometimes send a nested object as a JSON string. When a submission fails its schema, any
- * string that is a JSON object or array is parsed and the submission checked again.
+ * string that is a JSON object or array is parsed and the submission checked again; if that fails
+ * too, its errors are the ones reported, since they are what the model must fix (Muse was told
+ * "expected array, received string" about arrays that parsed but held a bad item).
  */
 const parseLenient = (
   schema: z.ZodType,
   value: unknown,
   prepare: (v: unknown) => unknown = (v) => v
-) => {
+): Lenient => {
   const first = schema.safeParse(prepare(value));
   if (first.success) {
-    return first;
+    return { success: true, data: first.data };
   }
-  const second = schema.safeParse(prepare(revive(value)));
-  return second.success ? second : first;
+  const revived = revive(value);
+  const changed = JSON.stringify(revived) !== JSON.stringify(value);
+  const second = changed ? schema.safeParse(prepare(revived)) : first;
+  if (second.success) {
+    return { success: true, data: second.data };
+  }
+  return {
+    success: false,
+    errors: [...unparsedFields(value), ...describeIssues(second.error)],
+  };
 };
 
 const answerRead = async <Ctx>(
@@ -200,7 +228,7 @@ const answerRead = async <Ctx>(
 ): Promise<CallAnswer> => {
   const input = parseLenient(tool.schema, value);
   if (!input.success) {
-    const content = `Invalid input for ${tool.name}: ${describeIssues(input.error).join("; ")}`;
+    const content = `Invalid input for ${tool.name}: ${input.errors.join("; ")}`;
     return { content, verdict: null, errors: [content] };
   }
   const content = await tool
@@ -219,7 +247,7 @@ const answerSubmit = async <Ctx>(
   const input = parseLenient(tool.schema, value, tool.prepare);
   const verdict: Verdict = input.success
     ? await tool.check(input.data as never, ctx, results, memory)
-    : { ok: false, errors: describeIssues(input.error) };
+    : { ok: false, errors: input.errors };
   if (verdict.ok) {
     const content = verdict.note ? `Accepted. ${verdict.note}` : "Accepted.";
     return { content, verdict, errors: [] };

@@ -24,6 +24,7 @@ import {
   updateKinds,
   visibilities,
 } from "@world-ledger/ledger/vocabulary";
+import type { WikidataItem } from "@world-ledger/ledger/wikidata";
 import { sql } from "drizzle-orm";
 import {
   index,
@@ -89,6 +90,9 @@ export const entity = sqliteTable(
     image: text("image", { mode: "json" }).$type<EntityImage>(),
     longitude: real("longitude"),
     latitude: real("latitude"),
+    // Its Wikidata item as the entity editor last read it: the facts a profile may cite by Q…/P….
+    wikidata: text("wikidata", { mode: "json" }).$type<WikidataItem>(),
+    enrichedAt: integer("enriched_at", { mode: "timestamp_ms" }),
     mergedInto: text("merged_into"),
     visibility: visibility(),
     createdAt: createdAt(),
