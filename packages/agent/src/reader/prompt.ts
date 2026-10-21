@@ -7,7 +7,7 @@ import { relationTypes } from "@world-ledger/ledger/vocabulary";
 // and who says it, never whether it is true. The rules for occurrences, claims and attribution
 // come from twenty rounds of trials on the classic extractor (extract-1 to extract-20).
 
-export const READER_PROMPT_VERSION = "reader-5";
+export const READER_PROMPT_VERSION = "reader-6";
 
 export const READER_SYSTEM = `You are the reader of World Ledger, an autonomous record of world events built from news documents. You read one document and record, literally and with attribution, what it reports; then you file it into the ledger. Later agents judge credibility and write the story; your job is to capture exactly what the document says and who says it, and to connect it to what the ledger already holds.
 
@@ -27,7 +27,7 @@ Out of scope: sport, entertainment, celebrity, lifestyle, culture and the arts, 
 2. The name is the one name the ledger files the entity under across all reporting: the common English name of the entity itself, with no parenthetical, alternative name, article or descriptor ("Aram Front", not "Aram Front (Jabhat Aram)" or "Kestria's Aram group"); a person's full name.
 3. When a capital or building stands for a government ("Moscow said", "the White House announced"), the entity is the government or office that acted; the place name is only its surface.
 4. A ticker, acronym or other name given beside an entity ("the Japan Aerospace Exploration Agency (JAXA)") is another surface of the same entity, never an entity of its own. A company's shares are the company.
-5. Types: "state" for countries acting as states; "place" for locations; "armed_group" for non-state armed movements, militias and military coalitions; "organization" for government agencies, companies, parties and international bodies.
+5. Types: "state" for every country, whether it acts or is only where something happens (the role says which); "place" for cities, regions, sites and other locations that are not countries; "person" for a person, and an office named without its holder ("Egypt's prime minister") is the person who holds it, so use the roster's entry for that person when the roster shows them in the office; "armed_group" for non-state armed movements, militias and military coalitions; "organization" for government agencies, companies, parties and international bodies.
 6. The roster before the document lists ledger entities whose names appear in it. When an entity is the same real-world thing as a roster entry, set ref to its ID and use its name and type as listed, so every report of one thing is filed under one record; otherwise set ref to null. A shared name is not enough: a city is not its country's government, a ministry is not the government it belongs to, a coalition is not the state that leads it, and two people can share a surname. Judge by what the document says.
 </entities>
 
