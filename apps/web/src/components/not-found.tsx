@@ -1,16 +1,16 @@
-import { Link } from "@tanstack/react-router";
+import { NotFoundState } from "@/reader/states";
 
-// Shown for an address the app has no page for (DESIGN.md §8).
+// Shown for an address the app has no page for (DESIGN.md §8), in the reader's own style: the same
+// title, sentence and way back as a story or entity that is not there.
 const NotFound = () => (
-  <main className="mx-auto flex min-h-[60svh] max-w-md flex-col items-center justify-center px-6 text-center">
-    <h1 className="text-2xl font-semibold tracking-tight">Not found</h1>
-    <p className="text-muted-foreground mt-2">
-      There is no page at this address.
-    </p>
-    <Link to="/" className="mt-6 underline-offset-4 hover:underline">
-      Back to Today
-    </Link>
-  </main>
+  <div className="reader bg-rd-bg text-rd-ink min-h-svh">
+    <main className="rd-page">
+      <NotFoundState
+        title="No such page"
+        sentence="There is no page at this address."
+      />
+    </main>
+  </div>
 );
 
 export default NotFound;
