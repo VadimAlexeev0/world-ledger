@@ -237,6 +237,7 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - **A blind sample** re-judged a story's 8 judged claims for $0.10. All 8 labels agreed with the editor's; dimensions agreed fully except incentive alignment (7 of 8) and specificity and plausibility (5 of 8).
   - **Expected cost:** about $0.1–0.4 per story audit, so a "since" audit of eight stories is $1–3.
 
+- **Significance was always 2.** All 44 editions of the first two dry runs had significance 2, including the capture of Venezuela's president and an Ebola case in Abuja, so the home page could not rank by it. Editor prompt 4 anchors every level. Re-editing four stories, the capture became 5 and the Adidas outlook stayed 2, but the Ebola case and the Netanyahu–Iran story stayed 2 where the anchors suggest 3 or 4: better at the top, still drawn to 2.
 - **The writing benchmark (21 Oct, step 10; `apps/pipeline/scripts/judge-edition.ts`).** Five stories from the first dry run, their editions removed. Muse judged and wrote each; Haiku 5.5 and Sonnet 5.5 (medium effort) wrote and self-checked from Muse's judge phase, so only the writing differs. Opus graded each story's three editions together against the editor's writing rules: a major fault costs 10 points, a minor one 3.
 
   | Writer | Cost per edition | Time | Score, first judging | Score, second judging | Without the drone story | Major faults (second) |
