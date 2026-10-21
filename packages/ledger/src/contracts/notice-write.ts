@@ -133,12 +133,13 @@ class Noticer {
   }
 
   /** Whether the outlet speaks for itself: its own reporting, not a party's words it carries. */
+  /** The outlet speaking for itself, whether or not the reader linked it to an entity record. */
   ownReporting(a: StoryAssertion): boolean {
-    const outlet = this.sources.get(a.sourceId)?.name ?? "";
+    const outlet = nameKey(this.sources.get(a.sourceId)?.name ?? "");
+    const entity = a.actorEntityId ? this.entities.get(a.actorEntityId) : null;
     return (
-      a.actorEntityId === null &&
       a.via.length === 0 &&
-      nameKey(a.actorLabel) === nameKey(outlet)
+      [a.actorLabel, entity?.name ?? ""].some((n) => n && nameKey(n) === outlet)
     );
   }
 

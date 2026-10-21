@@ -20,6 +20,7 @@ import { EUROPE } from "./placement";
 import { alertBudgetSpent, readingGate } from "./reader/gate";
 import { findUnreadDocuments, startReaders } from "./reader/start";
 
+export { Audit } from "./auditor/audit";
 export { EditStory } from "./editor/edit-story";
 export { EditEntity } from "./entity-editor/edit-entity";
 export { FeedHub } from "./feed-hub";
