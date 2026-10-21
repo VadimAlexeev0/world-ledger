@@ -2,6 +2,7 @@ import { FIT, wordCount } from "../fit";
 import { slugify } from "../keys";
 import { splitSentences } from "../sentences";
 import type { StoryLinkType, SubjectKind } from "../vocabulary";
+import { RELATIVE_TIME } from "./check-read";
 import type { DraftBlock, Prose, WriteSubmission } from "./editor";
 import { kindOfKey } from "./story";
 import type {
@@ -644,6 +645,12 @@ class WriteChecker {
         where
       );
       this.wording(h.headline, where);
+      const relative = RELATIVE_TIME.exec(h.headline)?.[0];
+      if (relative) {
+        this.errors.push(
+          `${where}: "${relative}" is relative to the day it was written; the timeline shows when, so leave the time out`
+        );
+      }
       out[id] = h.headline.trim();
     }
     const shown = new Set(

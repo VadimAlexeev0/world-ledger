@@ -323,3 +323,25 @@ describe("a story before its first edition", () => {
     expect(upcoming.map((u) => u.storyId)).not.toContain("st_sanctions_thaw");
   });
 });
+
+describe("connected stories", () => {
+  it("lists a story linked both ways once, with this story's own link", () => {
+    const [a, b] = fixtureReader.storyIds();
+    if (!(a && b)) {
+      throw new Error("the fixture has two stories");
+    }
+    const reader = createReader(
+      {
+        ...fixtureRecords,
+        storyLinks: [
+          { fromStoryId: b, toStoryId: a, type: "related" },
+          { fromStoryId: a, toStoryId: b, type: "related" },
+        ],
+      },
+      fixtureEditorial
+    );
+    expect(reader.story(a)?.related).toEqual([
+      expect.objectContaining({ id: b, via: "related", outgoing: true }),
+    ]);
+  });
+});

@@ -171,16 +171,26 @@ export const eventSection = (
   };
 };
 
-const relatedOf = (ix: LedgerIndex, id: string): StoryView["related"] =>
-  ix.records.storyLinks.flatMap((link) => {
+/**
+ * The stories linked to this one, each once: two editors may each link the pair (dry-4 linked
+ * Nigeria's two election stories both ways), and this story's own link is kept.
+ */
+const relatedOf = (ix: LedgerIndex, id: string): StoryView["related"] => {
+  const related = new Map<string, StoryView["related"][number]>();
+  for (const link of ix.records.storyLinks) {
     const outgoing = link.fromStoryId === id;
     if (!(outgoing || link.toStoryId === id)) {
-      return [];
+      continue;
     }
     const otherId = outgoing ? link.toStoryId : link.fromStoryId;
     const title = storyTitle(ix, otherId);
-    return title ? [{ id: otherId, title, via: link.type, outgoing }] : [];
-  });
+    const key = `${otherId} ${link.type}`;
+    if (title && (outgoing || !related.has(key))) {
+      related.set(key, { id: otherId, title, via: link.type, outgoing });
+    }
+  }
+  return [...related.values()];
+};
 
 // The roles that make an entity a party to what happened, not its place or a passing mention.
 const PARTY_ROLES: ReadonlySet<string> = new Set(["actor", "target"]);

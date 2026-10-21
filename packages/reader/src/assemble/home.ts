@@ -221,11 +221,22 @@ const whatsNextOf = (ix: LedgerIndex): UpcomingItem[] =>
     )
   );
 
+// Home's "Coming up" takes each story's soonest few, so one story's schedule never fills it
+// (DESIGN.md §5.2).
+const UPCOMING_PER_STORY = 2;
+
 /** Scheduled happenings from yesterday on, as the editors put them in each story's "what's next". */
-export const upcomingOf = (ix: LedgerIndex): UpcomingItem[] =>
-  whatsNextOf(ix)
+export const upcomingOf = (ix: LedgerIndex): UpcomingItem[] => {
+  const perStory = new Map<string, number>();
+  return whatsNextOf(ix)
     .filter((item) => Date.parse(item.at) >= ix.now - DAY_MS)
-    .toSorted((a, b) => a.at.localeCompare(b.at));
+    .toSorted((a, b) => a.at.localeCompare(b.at))
+    .filter((item) => {
+      const n = perStory.get(item.storyId) ?? 0;
+      perStory.set(item.storyId, n + 1);
+      return n < UPCOMING_PER_STORY;
+    });
+};
 
 /** The stories an editor has written up, as cards, heaviest first. */
 export const rankedCards = (ix: LedgerIndex): StoryCard[] =>

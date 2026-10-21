@@ -198,3 +198,38 @@ describe("checkRead", () => {
     }
   });
 });
+
+describe("event headlines", () => {
+  it("refuse a time relative to the day the document was written", () => {
+    const read: ReadSubmission = {
+      entities: [
+        {
+          key: "e1",
+          ref: null,
+          surface: "Kestrian",
+          name: "Kestria",
+          type: "state",
+        },
+      ],
+      occurrences: [
+        {
+          ...occurrence("o1"),
+          headline: "Kestria strikes Velorian depot last week",
+        },
+      ],
+      claims: [claim("c1", "o1", 1)],
+      claim_links: [],
+      relations: [],
+    };
+    const checked = checkRead(read, {
+      final: true,
+      body,
+      sentences,
+      roster: new Set(),
+      publishedAt: new Date("2026-10-20T00:00:00Z"),
+    });
+    expect(checked.ok ? [] : checked.errors.join(" ")).toContain(
+      'o1.headline: "last week" is relative'
+    );
+  });
+});

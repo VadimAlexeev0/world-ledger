@@ -59,6 +59,7 @@ Each rule carries its reason and, where it came from a failure, the failure. A m
 **Event headlines** (timeline and event sections)
 
 - About 8 words, present tense, one development each: _Sisi asks parliament to authorise the defence of Saudi Arabia_.
+- No date or relative time: the timeline and the event's line show when. The fourth dry run filed _Erdoğan dismisses SPK chairman on 20 October_ beside its date, and _MSCI repeats Türkiye status warning last week_, wrong a week later (21 Oct 2026; code refuses a relative time). Only a scheduled event names its date, since the date is the news: _Israel to hold general election on 27 October_.
 - One occasion is one occurrence: a press briefing is one event whose points are claims, not nine events (2c2bad9).
 
 **Feed headlines**
@@ -71,6 +72,10 @@ Each rule carries its reason and, where it came from a failure, the failure. A m
 
 - The question each side's claim answers, phrased so neither answer is presumed: _Was there an energy ceasefire?_, _How many died at Riyadh airport?_, _Is Iran behind the escalation?_
 - Each side is given in its own words, with the party named.
+
+**Key figures**
+
+- The numbers the story turns on: a toll, a sum, a vote, a range, a deadline. Never procedure: the fourth dry run filled the Makkah Defence Pact's figures with the Secretary General's three-year term and the number of language texts, and since the first figure stands for the story on its card, home led the story with "3" (21 Oct 2026).
 
 **Captions**
 

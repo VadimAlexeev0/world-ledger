@@ -30,6 +30,12 @@ export interface ReadContext {
 const OWN_VOICE =
   /^(?:the|this|our)\s+(?:author|reporter|writer|article|newspaper|paper|correspondent|outlet|piece|story)$/iu;
 
+// A time relative to the day a document was written: in a headline the page shows when, and "last
+// week" is wrong a week later (WRITING.md §3; dry-4 filed "MSCI repeats Türkiye status warning last
+// week").
+export const RELATIVE_TIME =
+  /\b(?:yesterday|today|tonight|tomorrow|(?:last|this|next) (?:week|weekend|month|year)|earlier this (?:week|month|year)|recently)\b/iu;
+
 // Epoch milliseconds, so resolved submissions survive a JSON round trip between steps.
 export interface ResolvedTime {
   start: number;
@@ -180,6 +186,12 @@ class ReadChecker {
     if (!isOccurrenceType(o.type)) {
       this.fail(
         `${o.key}: type ${o.type} is not in the taxonomy; pick the nearest listed type`
+      );
+    }
+    const relative = RELATIVE_TIME.exec(o.headline)?.[0];
+    if (relative) {
+      this.fail(
+        `${o.key}.headline: "${relative}" is relative to the day the document was written; the page shows when, so leave the time out`
       );
     }
     this.entity(o.place, `${o.key}.place`);
