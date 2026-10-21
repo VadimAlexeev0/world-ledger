@@ -303,6 +303,10 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - **What it means:** Sonnet writes about 6–8 points better, at ten times Muse's cost. At 300–500 editor runs a day that is $30–50 a day for writing alone, past the $20 cap. Haiku shows no gain. The owner decides the writer's model; the options are in the plan's step 10.
   - **Opus spent judging:** $0.61 and $0.60.
 
+- **A party's terms in the ledger's own voice (21 Oct, editor 7).** QA of dry-3 found a story from an Israel Hayom report titled _Extremist Israelis repeat nationalist violence in Judea and Samaria_ under the topic _Settler violence in Judea and Samaria_: the outlet's verdict and its name for the place, as the ledger's. The title came from the reader's event headline ("in the source's own terms"), and editor 6 kept it. Editor 7 tells the title, event headlines and new topic names to carry no party's label or verdict and to name places as the registry does (WRITING.md §2). Re-editing the story with Haiku ($0.014): the title became _IDF chief Zamir convenes Shin Bet, police over settler violence_; the standfirst quotes 'Jewish rioters' and 'extremist Israelis' as Israel Hayom's.
+  - **What editor 7 cannot fix:** the reader matched the place to Wikidata Q513200, Israel's administrative district named Judea and Samaria, rather than the West Bank (Q36678). So the registry's name for the place is the party's term, and the editor, told to spell names as the registry does, keeps it in the event headline and the standfirst's link. The topic keeps its name too: topics are named once and the editor only chooses among them.
+  - **For the owner:** whether a place a party names by its own term resolves to the common geographic entity (the West Bank, the term kept as an alias) unless the claim is about that party's administration; and whether an editor may rename a topic or the owner's console should.
+
 ## 6. Sources in production (21 Oct, for the source review before the switch)
 
 - **Capture:** 84 sources ran 9,340 capture runs in a day, and 229 failed (2.5%). None failed every run; KCNA, failing every run on 20 Oct, recovered and captured 12 documents.
