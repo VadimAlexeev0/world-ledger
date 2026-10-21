@@ -7,6 +7,7 @@ import type { RenderPage } from "./capture";
 import { parseFeed, parseListing } from "./feed";
 import type { FeedItem } from "./feed";
 import { FetchFailureError, USER_AGENT } from "./fetch-page";
+import { plausiblePublished } from "./published";
 import { listingPages, sourceTrims } from "./sources";
 import type { SourceDefinition } from "./sources";
 import { canonicalizeUrl, isSkippedPage, sha256 } from "./url";
@@ -123,7 +124,7 @@ const readFeed = async (
       fingerprint: await sha256(url),
       title: item.title,
       language: src.language,
-      publishedAt: item.publishedAt,
+      publishedAt: plausiblePublished(item.publishedAt, now),
     }))
   );
   return { items: items.length, rows };

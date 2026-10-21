@@ -7,6 +7,7 @@ import type { ExtractedArticle } from "./extract";
 import { FetchFailureError, fetchDirect, fetchJson } from "./fetch-page";
 import { findSameSourceMatch } from "./near-duplicate";
 import type { SameSourceMatch } from "./near-duplicate";
+import { plausiblePublished } from "./published";
 import { sourceTrims, sources } from "./sources";
 import type { ArticleApi, SourceTrim } from "./sources";
 import { sha256 } from "./url";
@@ -240,7 +241,11 @@ export const captureDocument = async (
       language: article.language ?? row.language,
       // Listing pages carry no dates and their first read is a baseline, so a link found later
       // appeared within one read of being found: extraction still needs a date to read "on Sunday".
-      publishedAt: row.publishedAt ?? article.publishedAt ?? row.discoveredAt,
+      publishedAt:
+        plausiblePublished(
+          row.publishedAt ?? article.publishedAt,
+          row.discoveredAt
+        ) ?? row.discoveredAt,
       bodyKey: key,
       bodyChars: article.text.length,
       bodyHash: await sha256(article.text),
