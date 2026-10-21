@@ -359,3 +359,18 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - have the judge grade the filing: right joins, duplicates, wrong merges and entity matches.
   - The store's writer and local ports are ready for it: `readerPorts` and `fileDocument` in `packages/store` run on a local D1 (`localD1()`). The owner chooses how many documents to seed only if the trial shows seeding helps.
 - **Where a stronger model pays.** The reader shows no gain. Filing and the story editor's writing are untested and are the likeliest places.
+
+## 8. The playground
+
+- **A scratch ledger works on production (21 Oct, PLAYGROUND-PLAN.md §6 step 1).** A Durable Object's SQLite, answering as D1 through a D1-shaped binding, seeded from a snapshot of production's ledger in R2. Measured on production's data, through the owner request's `scratchCheck`:
+
+  |  | Production's D1 | The scratch ledger |
+  | --- | --- | --- |
+  | Rows, 26 tables (3,581 documents, 1,305 claims, 2,836 search rows) | as is | the same in every table |
+  | One story's editor view (`loadStoryView`) | 231 ms | 106 ms, identical |
+  | Full-text search for "Iran" | 20 hits | 20 hits |
+  | Hiding a claim (`correct`, a batch) | untouched: 0 hidden before and after | 44 ms, 1 hidden |
+  - The snapshot took 8.3 s and 5.8 MB of JSON in R2; seeding a scratch ledger from it took 4.0 s, and the ledger came to 8.2 MB.
+  - A Durable Object's clock stands still during synchronous work, so the migrations timed at 0 ms: time only what crosses I/O.
+  - The binding is checked locally too: filing the benchmark fixtures through it leaves the same rows in every table as through D1 (`apps/pipeline/test/scratch-d1.test.ts`).
+  - At this size every column can have its own full copy. Narrowing the snapshot (PLAYGROUND-PLAN.md §3.2) waits until seeding passes about 30 s.
