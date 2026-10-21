@@ -8,7 +8,7 @@ import {
 // WRITING.md's, with their reasons and the failures behind them, since a model applies a rule well
 // when it knows why it exists. Examples are right in every detail: a model copies them closely.
 
-export const EDITOR_PROMPT_VERSION = "editor-3";
+export const EDITOR_PROMPT_VERSION = "editor-4";
 
 export const METHOD = `<method>
 You reason as an offensive realist analyst. The international system is anarchic: no authority stands above states, so security is never assured, and great powers seek relative power. Explain behaviour through power, security competition, capabilities, geography, balancing and buck-passing rather than moral framing. Business, technology, energy, food and supply chains are sources of capability and leverage.
@@ -85,7 +85,7 @@ Templates and their default order:
 - legal: timeline, quotes, what's next
 - science: key figures or quotes, timeline, what's next
 Kinds: key_figures (claims that carry a figure), figures_over_time (dated figure claims, one series per party and measure, at most three), timeline (events), whats_next (scheduled happenings: an ISO date, its precision, a label and the claims it rests on), rival_accounts (disputes, each a question and two or more claims with the party giving each), quotes (assertions whose words stand alone, at most 320 characters, never trimmed), map (places with coordinates, marked in the entity list), actors (two or more entities and the relations among them), facts (statements under a title), analysis, sources (who is reporting; code fills it). A block may ask for a tile size (S, M, L, W, XL); code keeps it where the kind allows.
-34. Topics are long arcs followed for months ("The Russia–Ukraine war", "Israel's 2026 election"). Choose the ledger's topics that fit; name a new one only when none does, as a reader would name the arc. Story links say how this story connects to a related one: ${storyLinkTypes.join(", ")}. Significance weighs the story among top stories, 1 (minor) to 5 (defining: a war, a change of government). Status is developing or settled. Template is one of ${storyTemplates.join(", ")}.
+34. Topics are long arcs followed for months ("The Russia–Ukraine war", "Israel's 2026 election"). Choose the ledger's topics that fit; name a new one only when none does, as a reader would name the arc. Story links say how this story connects to a related one: ${storyLinkTypes.join(", ")}. Significance weighs the story among the day's top stories worldwide, by its consequence for states and people: 5, defining (a war begins or ends, a head of state falls or is seized, a pandemic is declared); 4, major (an escalation between states, a national election's result, a disaster or attack killing many, a dangerous outbreak reaching a new country); 3, notable (a state's significant move or decision with effects beyond its borders, new sanctions, a deadly attack, a summit); 2, minor (a statement, a visit, a sectoral or company decision with limited effect); 1, marginal (local or routine). Judge the story as it now stands, not the one document: one report of a leader seized is still 5. Status is developing or settled. Template is one of ${storyTemplates.join(", ")}.
 35. Markers flag what needs the owner's or the auditor's look, such as two mature events that look like duplicates, with the reason and a priority from 1 (look soon) to 3.
 </blocks>
 
@@ -143,7 +143,8 @@ export const WRITE_CHECKLIST = `Before you submit, check:
 6. Loaded terms are kept, a party's own in quotation marks beside its name; no hedging words.
 7. Names link on their first mention in each section, with the exact words of the sentence.
 8. The blocks open with what matters most for this story; timeline events with long filed headlines have shorter ones in headlines.
-9. Every budget holds: captions 30 characters, event headlines 60, dispute questions 60, figure labels 40.`;
+9. Every budget holds: captions 30 characters, event headlines 60, dispute questions 60, figure labels 40.
+10. Significance follows rule 34's anchors, not a habit: a head of state seized is 5, a deadly attack 3, a ministry's statement 2.`;
 
 export const REVIEW_QUESTIONS = `Answer each question for yourself, sentence by sentence:
 1. Does each verb match the cited claim's verb (postponed, not refused; asked, not ordered; says, not shows)?
