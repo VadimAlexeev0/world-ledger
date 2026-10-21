@@ -1,4 +1,5 @@
 import { loadEntityView, loadGraphView } from "@world-ledger/api/views/entity";
+import { countUpdatesSince, loadFeedPage } from "@world-ledger/api/views/feed";
 import { loadHomeView } from "@world-ledger/api/views/home";
 import { loadPeek } from "@world-ledger/api/views/peek";
 import { loadSearchView } from "@world-ledger/api/views/search";
@@ -6,12 +7,14 @@ import { loadStoryView } from "@world-ledger/api/views/story";
 import { loadTopicView } from "@world-ledger/api/views/topic";
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
+import { joinFeedPages } from "@world-ledger/reader/assemble/home";
 import {
   fixtureEditorial,
   fixtureReader,
   fixtureRecords,
 } from "@world-ledger/reader/fixtures/reader";
 import { createReader } from "@world-ledger/reader/reader";
+import type { FeedCursor, FeedGroup } from "@world-ledger/reader/views/story";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { capturedAt, seedLedger } from "../src/seed-ledger.ts";
@@ -98,6 +101,42 @@ describe("views loaded from D1 equal the fixtures' views", () => {
     expect(await loadPeek(local.db, target, capturedAt)).toEqual(
       fixtureReader.peek(target)
     );
+  });
+});
+
+describe("the feed past the first page", () => {
+  // Small pages, so moments are cut at their boundaries and must be joined again.
+  const PAGE = 7;
+
+  it("pages back from home to the oldest update, and the pages join into the whole feed", async () => {
+    const home = await loadHomeView(local.db, capturedAt);
+    let feed: FeedGroup[] = home.feed;
+    let next: FeedCursor | null = home.feedNext;
+    let pages = 0;
+    while (next) {
+      // oxlint-disable-next-line no-await-in-loop -- each page starts where the last ended
+      const page = await loadFeedPage(local.db, next, PAGE, {}, capturedAt);
+      feed = joinFeedPages(feed, page.groups);
+      ({ next } = page);
+      pages += 1;
+    }
+    expect(pages).toBeGreaterThan(1);
+    expect(feed).toEqual(fixtureReader.feedPage());
+  });
+
+  it("counts the updates in a story, a topic or the whole ledger since a time", async () => {
+    const all = fixtureReader.feedPage().flatMap((g) => g.items);
+    const since = Math.min(...all.map((i) => i.at));
+    expect(await countUpdatesSince(local.db, 0)).toBeGreaterThanOrEqual(
+      all.length
+    );
+    expect(
+      await countUpdatesSince(local.db, since, { storyId: "st_houthi_strikes" })
+    ).toBeGreaterThan(0);
+    expect(
+      await countUpdatesSince(local.db, since, { topicId: "tp_russia_ukraine" })
+    ).toBeGreaterThan(0);
+    expect(await countUpdatesSince(local.db, capturedAt + 1)).toBe(0);
   });
 });
 

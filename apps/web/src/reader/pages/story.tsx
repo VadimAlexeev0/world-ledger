@@ -11,10 +11,13 @@ import type { StoryView } from "@world-ledger/reader/views/story";
 import { PencilLineIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { orpc } from "@/utils/orpc";
+
 import { useNow } from "../data/now";
 import { useStoryView } from "../data/views";
 import { EventEntry } from "../events";
 import { Fold, Part } from "../fold";
+import { PageUpdates } from "../new-updates";
 import { RefLink } from "../peek/ref-link";
 import { Prose, Statements } from "../prose";
 import { BlockSheet } from "../sheets/sheet";
@@ -164,6 +167,11 @@ const StoryBody = ({
   const openBlock = open === undefined ? undefined : story.blocks[open];
   return (
     <article>
+      <PageUpdates
+        scope={{ storyId: story.id }}
+        since={story.now}
+        queryKey={orpc.reader.story.key({ input: { id: story.id } })}
+      />
       <StoryHeader story={story} />
       {story.glance.length > 0 && (
         <GlanceGrid

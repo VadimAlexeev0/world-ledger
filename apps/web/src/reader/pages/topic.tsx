@@ -1,11 +1,14 @@
 import { formatAgo, plural } from "@world-ledger/reader/format";
 import type { TopicView } from "@world-ledger/reader/views/topic";
 
+import { orpc } from "@/utils/orpc";
+
 import { useNow } from "../data/now";
 import { useTopicView } from "../data/views";
 import { Fold, Part } from "../fold";
 import { StoryCardView } from "../home/cards";
 import { Feed } from "../home/feed";
+import { PageUpdates } from "../new-updates";
 import { Prose } from "../prose";
 import { BlockSheet } from "../sheets/sheet";
 import { BackLink } from "../shell/shell";
@@ -61,6 +64,11 @@ const TopicBody = ({
   const openBlock = open === undefined ? undefined : topic.blocks[open];
   return (
     <article>
+      <PageUpdates
+        scope={{ topicId: topic.id }}
+        since={topic.now}
+        queryKey={orpc.reader.topic.key({ input: { id: topic.id } })}
+      />
       <TopicHeader topic={topic} />
       {topic.glance.length > 0 && (
         <GlanceGrid
@@ -92,7 +100,12 @@ const TopicBody = ({
           )}
         </Part>
         <Part label="Latest">
-          <Feed groups={topic.feed} />
+          <Feed
+            key={`${topic.feedNext.at}${topic.feedNext.id}`}
+            groups={topic.feed}
+            next={topic.feedNext}
+            scope={{ topicId: topic.id }}
+          />
         </Part>
       </div>
       {openBlock && (

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { fixtureReader } from "../fixtures/reader";
+import { joinFeedPages } from "../src/assemble/home";
 import {
   dateLeaf,
   figureText,
@@ -20,6 +21,7 @@ import {
 } from "../src/graph-filter";
 import { ftsQuery, matchesWords, queryWords } from "../src/search";
 import { combineStandings, standings } from "../src/standing";
+import type { FeedGroup, FeedItem } from "../src/views/story";
 
 const NOW = Date.UTC(2026, 9, 20);
 
@@ -199,5 +201,54 @@ describe("format", () => {
   it("reads a story link from either side", () => {
     expect(storyLinkPhrase("follows", true)).toBe("Follows");
     expect(storyLinkPhrase("follows", false)).toBe("Followed by");
+  });
+});
+
+const HOUR = 3_600_000;
+const item = (id: string, storyId: string, at: number): FeedItem => ({
+  id,
+  at,
+  storyId,
+  storyTitle: storyId,
+  eventId: null,
+  headline: id,
+  change: "development",
+  figure: null,
+  standing: "uncorroborated",
+  sources: [],
+});
+const moment = (storyId: string, ...items: FeedItem[]): FeedGroup => ({
+  id: items[0]?.id ?? storyId,
+  storyId,
+  storyTitle: storyId,
+  at: items[0]?.at ?? 0,
+  items,
+  corroborated: 1,
+});
+
+describe("feed pages", () => {
+  it("joins a moment the page boundary cut, as one page would have grouped it", () => {
+    const shown = [moment("st_a", item("u1", "st_a", 10 * HOUR))];
+    const older = [
+      moment("st_a", item("u2", "st_a", 8 * HOUR)),
+      moment("st_b", item("u3", "st_b", 7 * HOUR)),
+    ];
+    const joined = joinFeedPages(shown, older);
+    expect(joined.map((g) => g.items.map((i) => i.id))).toEqual([
+      ["u1", "u2"],
+      ["u3"],
+    ]);
+    expect(joined[0]?.corroborated).toBe(2);
+  });
+
+  it("keeps moments apart across the boundary when they are another story or hours apart", () => {
+    const shown = [moment("st_a", item("u1", "st_a", 20 * HOUR))];
+    expect(
+      joinFeedPages(shown, [moment("st_a", item("u2", "st_a", 10 * HOUR))])
+    ).toHaveLength(2);
+    expect(
+      joinFeedPages(shown, [moment("st_b", item("u3", "st_b", 19 * HOUR))])
+    ).toHaveLength(2);
+    expect(joinFeedPages([], shown)).toEqual(shown);
   });
 });

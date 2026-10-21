@@ -3,6 +3,7 @@
 // it touches no remote resource.
 //
 // usage: pnpm --filter server dev:local   (after pnpm --filter @world-ledger/qa seed)
+import { randomUUID } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 
@@ -13,6 +14,8 @@ import type { Context as ApiContext } from "@world-ledger/api/context";
 import { appRouter } from "@world-ledger/api/routers/index";
 import { createAuth } from "@world-ledger/auth";
 import { LOCAL_D1_DIR, localD1 } from "@world-ledger/db/local";
+import { change, event, feedEntry } from "@world-ledger/db/schema/ledger";
+import { and, desc, eq, gt, max } from "drizzle-orm";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { WebSocketServer } from "ws";
@@ -89,23 +92,77 @@ app.use("/rpc/*", async (c, next) => {
 
 app.get("/", (c) => c.text("OK"));
 
+// Local only, for QA: files a copy of a story's newest update the feed shows (not background) as
+// new, with its change row, so open pages see what a real filing would bring them.
+app.post("/dev/update/:storyId", async (c) => {
+  const storyId = c.req.param("storyId");
+  const [found] = await db
+    .select()
+    .from(feedEntry)
+    .innerJoin(event, eq(event.id, feedEntry.eventId))
+    .where(and(eq(feedEntry.storyId, storyId), eq(event.background, false)))
+    .orderBy(desc(feedEntry.createdAt))
+    .limit(1);
+  const latest = found?.feed_entry;
+  if (!latest) {
+    return c.text(`No updates to copy for ${storyId}`, 404);
+  }
+  const id = `up_dev_${randomUUID()}`;
+  const now = new Date();
+  await db.batch([
+    db.insert(feedEntry).values({ ...latest, id, createdAt: now }),
+    db.insert(change).values({
+      kind: "dev_update",
+      actor: "local",
+      key: id,
+      touched: { story: [storyId] },
+      createdAt: now,
+    }),
+  ]);
+  return c.json({ id });
+});
+
 const server = serve({ fetch: app.fetch, port: PORT }, (info) => {
   console.log(
     `local server on http://localhost:${info.port}, D1 at ${LOCAL_D1_DIR}`
   );
 });
 
-// The reader holds a socket open for live pings (FeedHub on the Worker). Nothing changes the local
-// ledger while it is open, so the socket only stays quiet.
+// The reader holds a socket open for live pings (FeedHub on the Worker). Here the server watches the
+// write log instead of being told: each new change row pings open pages with the stories it touched,
+// as the Ledger DO does in production.
 const sockets = new WebSocketServer({ noServer: true });
 server.on("upgrade", (request: IncomingMessage, socket: Duplex, head) => {
   if (request.url?.startsWith("/feed")) {
     sockets.handleUpgrade(request, socket, head, (ws) => {
-      ws.on("message", () => {
-        // Keep-alive pings need no answer.
+      ws.on("message", (data) => {
+        if (String(data) === "ping") {
+          ws.send("pong");
+        }
       });
     });
     return;
   }
   socket.destroy();
 });
+
+const WATCH_MS = 2000;
+const [newest] = await db.select({ seq: max(change.seq) }).from(change);
+let lastSeq = newest?.seq ?? 0;
+setInterval(async () => {
+  const rows = await db
+    .select({ seq: change.seq, touched: change.touched })
+    .from(change)
+    .where(gt(change.seq, lastSeq))
+    .orderBy(change.seq);
+  const last = rows.at(-1);
+  if (!last) {
+    return;
+  }
+  lastSeq = last.seq;
+  const stories = [...new Set(rows.flatMap((r) => r.touched.story ?? []))];
+  const message = JSON.stringify({ type: "changed", stories, at: Date.now() });
+  for (const client of sockets.clients) {
+    client.send(message);
+  }
+}, WATCH_MS);

@@ -11,8 +11,10 @@ const HTTP = /^http/u;
 const TRAILING_SLASH = /\/$/u;
 
 type Listener = () => void;
+// The stories a write touched, or null when what changed is unknown (the socket was down).
+type ChangeListener = (stories: string[] | null) => void;
 
-const changeListeners = new Set<Listener>();
+const changeListeners = new Set<ChangeListener>();
 const statusListeners = new Set<Listener>();
 let connected = false;
 
@@ -24,7 +26,7 @@ const setConnected = (value: boolean) => {
 };
 
 /** Subscribes to "the ledger changed" pings from FeedHub. Returns the unsubscribe function. */
-export const onLedgerChange = (listener: Listener): (() => void) => {
+export const onLedgerChange = (listener: ChangeListener): (() => void) => {
   changeListeners.add(listener);
   return () => {
     changeListeners.delete(listener);
@@ -43,26 +45,34 @@ export const useFeedConnected = (): boolean =>
     () => false
   );
 
-const isChanged = (data: unknown): boolean => {
+/** The stories a "changed" ping names, an empty list if it names none, or null for another message. */
+const changedStories = (data: unknown): string[] | null => {
   if (typeof data !== "string") {
-    return false;
+    return null;
   }
   try {
     const message: unknown = JSON.parse(data);
-    return (
-      typeof message === "object" &&
-      message !== null &&
-      "type" in message &&
-      message.type === "changed"
-    );
+    if (
+      typeof message !== "object" ||
+      message === null ||
+      !("type" in message) ||
+      message.type !== "changed"
+    ) {
+      return null;
+    }
+    const stories = "stories" in message ? message.stories : [];
+    return Array.isArray(stories)
+      ? stories.filter((s): s is string => typeof s === "string")
+      : [];
   } catch {
-    return false;
+    return null;
   }
 };
 
 /**
- * Holds one WebSocket to the server's /feed for the signed-in session.
- * Every ping marks the reader's views stale, so open pages refetch.
+ * Holds one WebSocket to the server's /feed for the signed-in session. A ping marks the reader's
+ * views stale without refetching them, so nothing moves under the reader: an open page offers its
+ * new updates in a pill (DESIGN.md §4.4), and the next page visited loads fresh.
  */
 export const useFeed = (): void => {
   const queryClient = useQueryClient();
@@ -75,10 +85,13 @@ export const useFeed = (): void => {
     let backoff = BACKOFF_START_MS;
     let stopped = false;
 
-    const notify = () => {
-      queryClient.invalidateQueries({ queryKey: orpc.reader.key() });
+    const notify = (stories: string[] | null) => {
+      queryClient.invalidateQueries({
+        queryKey: orpc.reader.key(),
+        refetchType: "none",
+      });
       for (const listener of changeListeners) {
-        listener();
+        listener(stories);
       }
     };
 
@@ -90,12 +103,13 @@ export const useFeed = (): void => {
         setConnected(true);
         pingTimer = setInterval(() => socket?.send("ping"), PING_MS);
         if (reconnected) {
-          notify();
+          notify(null);
         }
       });
       socket.addEventListener("message", (message) => {
-        if (isChanged(message.data)) {
-          notify();
+        const stories = changedStories(message.data);
+        if (stories) {
+          notify(stories);
         }
       });
       socket.addEventListener("close", () => {

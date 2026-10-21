@@ -10,21 +10,33 @@ import { useCallback } from "react";
 import { orpc } from "@/utils/orpc";
 
 // One hook per view (DESIGN.md §11.3), over oRPC and TanStack Query. Views are assembled on the
-// server; the client caches each by its input, and a ledger ping marks them all stale.
+// server; the client caches each by its input, and a ledger ping marks them all stale without
+// refetching them, so the next visit loads fresh.
 
 // A peek is small and read many times while scanning; it stays fresh for a few minutes.
 const PEEK_STALE_MS = 5 * 60_000;
 
-export const useHomeView = () => useQuery(orpc.reader.home.queryOptions());
+// Pages that offer new updates in a pill redraw only when the reader asks, not on returning to the
+// window: nothing moves under the reader (DESIGN.md §4.4).
+const ASKED_ONLY = { refetchOnWindowFocus: false } as const;
+
+export const useHomeView = () =>
+  useQuery({ ...orpc.reader.home.queryOptions(), ...ASKED_ONLY });
 
 export const useStoryView = (id: string) =>
-  useQuery(orpc.reader.story.queryOptions({ input: { id } }));
+  useQuery({
+    ...orpc.reader.story.queryOptions({ input: { id } }),
+    ...ASKED_ONLY,
+  });
 
 export const useEntityView = (id: string) =>
   useQuery(orpc.reader.entity.queryOptions({ input: { id } }));
 
 export const useTopicView = (id: string) =>
-  useQuery(orpc.reader.topic.queryOptions({ input: { id } }));
+  useQuery({
+    ...orpc.reader.topic.queryOptions({ input: { id } }),
+    ...ASKED_ONLY,
+  });
 
 export const useGraphView = (center: string | undefined, depth: number) =>
   useQuery({

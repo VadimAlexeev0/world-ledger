@@ -329,7 +329,7 @@ Everything the reader product must do at launch.
 | Area | Feature | Status |
 | --- | --- | --- |
 | Home | Lead, cards, more stories, latest feed in moments, coming up | Live |
-| Home | Live-update pill; feed paging from the server | Design |
+| Home | Live-update pill; feed paging from the server | Live: home, topic and story pages; locally the server watches the write log as the Ledger DO pings in production |
 | Story | Header, glance grid, statement parts, event by event, analysis, checks, connected stories | Live |
 | Story | Addressable sheets (`?open=`); event anchors in shared links | Live |
 | Tiles | Figure, series, timeline, what's next, dispute, quote, map, network, coverage, at every allowed size | Live |

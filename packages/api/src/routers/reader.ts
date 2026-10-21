@@ -6,6 +6,8 @@ import {
 import { peekSchema, peekTargetSchema } from "@world-ledger/reader/views/peek";
 import { searchViewSchema } from "@world-ledger/reader/views/search";
 import {
+  feedCursorSchema,
+  feedPageSchema,
   homeViewSchema,
   storyViewSchema,
 } from "@world-ledger/reader/views/story";
@@ -18,6 +20,7 @@ import {
   loadEntityView,
   loadGraphView,
 } from "../views/entity";
+import { countUpdatesSince, loadFeedPage } from "../views/feed";
 import { loadHomeView } from "../views/home";
 import { loadPeek } from "../views/peek";
 import { loadSearchView } from "../views/search";
@@ -33,7 +36,12 @@ const MAX_QUERY = 200;
 const PALETTE_HITS = 5;
 const PAGE_HITS = 25;
 
-const byId = z.object({ id: z.string().min(1).max(64) });
+const FEED_PAGE = 60;
+
+const id = z.string().min(1).max(64);
+const byId = z.object({ id });
+// The part of the ledger a feed covers: everything, one topic's stories, or one story.
+const feedScope = z.object({ topicId: id.optional(), storyId: id.optional() });
 
 const found = <T>(view: T | null, what: string): T => {
   if (view === null) {
@@ -91,6 +99,22 @@ export const readerRouter = {
     .handler(async ({ context, input }) =>
       found(await loadPeek(context.db, input), input.type)
     ),
+
+  // Older moments than a page first showed, a page at a time.
+  feed: protectedProcedure
+    .input(feedScope.extend({ before: feedCursorSchema }))
+    .output(feedPageSchema)
+    .handler(({ context, input }) =>
+      loadFeedPage(context.db, input.before, FEED_PAGE, input)
+    ),
+
+  // How many updates have landed in a page's part of the ledger since it was drawn.
+  updates: protectedProcedure
+    .input(feedScope.extend({ since: z.number() }))
+    .output(z.object({ count: z.number() }))
+    .handler(async ({ context, input }) => ({
+      count: await countUpdatesSince(context.db, input.since, input),
+    })),
 
   search: protectedProcedure
     .input(

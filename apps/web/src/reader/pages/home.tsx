@@ -1,10 +1,13 @@
 import { formatToday } from "@world-ledger/reader/format";
 import type { HomeView } from "@world-ledger/reader/views/story";
 
+import { orpc } from "@/utils/orpc";
+
 import { useNow } from "../data/now";
 import { useHomeView } from "../data/views";
 import { LeadStory, MoreStories, StoryCardView } from "../home/cards";
 import { ComingUp, Feed } from "../home/feed";
+import { PageUpdates } from "../new-updates";
 import { SkeletonLines, SkeletonTile, ViewState } from "../states";
 import { useVisit } from "../trail";
 
@@ -66,7 +69,13 @@ const HomeBody = ({ home }: { home: HomeView }) => {
       <div className="desktop:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] mt-20 grid gap-16">
         <section>
           <h2 className="rd-title-2 mb-4">Latest</h2>
-          <Feed groups={home.feed} />
+          <Feed
+            // A fresh draw of the page starts its feed afresh.
+            key={`${home.feedNext.at}${home.feedNext.id}`}
+            groups={home.feed}
+            next={home.feedNext}
+            scope={{}}
+          />
         </section>
         <section>
           <h2 className="rd-title-2 mb-4">Coming up</h2>
@@ -90,7 +99,16 @@ export const HomePage = () => {
         skeleton={<HomeSkeleton />}
         notFound={{ title: "Not found", sentence: "There is no page here." }}
       >
-        {(home) => <HomeBody home={home} />}
+        {(home) => (
+          <>
+            <PageUpdates
+              scope={{}}
+              since={home.now}
+              queryKey={orpc.reader.home.key()}
+            />
+            <HomeBody home={home} />
+          </>
+        )}
       </ViewState>
     </div>
   );

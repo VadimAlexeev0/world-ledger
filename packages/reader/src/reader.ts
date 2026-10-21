@@ -1,6 +1,6 @@
 import { entityView } from "./assemble/entities";
 import { graphView } from "./assemble/graph";
-import { homeView } from "./assemble/home";
+import { feedPageOf, homeView } from "./assemble/home";
 import { indexLedger, storyIdsOf } from "./assemble/ledger-index";
 import { peekOf } from "./assemble/peeks";
 import { matchRecords, searchView } from "./assemble/search";
@@ -28,6 +28,8 @@ export const createReader = (records: LedgerRecords, editorial: Editorial) => {
     story: (id: string) => storyView(ix, id),
     entity: (id: string) => entityView(ix, id),
     topic: (id: string) => topicView(ix, id),
+    /** The updates the view holds as one page of the feed, past the home's three days. */
+    feedPage: () => feedPageOf(ix),
     peek: (target: PeekTarget) => peekOf(ix, target),
     graph: (center: string, depth = DEFAULT_DEPTH) =>
       graphView(ix, center, depth),

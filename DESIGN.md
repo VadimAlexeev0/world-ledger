@@ -280,7 +280,11 @@ A sheet is a block in full (`sheets/sheet.tsx`, with one module per block kind i
   - Escape closes the topmost layer;
   - ⌘K opens search;
   - Enter on a focused tile opens it.
-- **Live updates** (to build): new material for an open page shows as a pill, "3 new updates", at the top of the affected part. Nothing reflows under the reader.
+- **Live updates** (`new-updates.tsx`, `data/fresh.ts`):
+  - a ping from the ledger names the stories a write touched; it marks every view stale but redraws none, so nothing reflows under the reader, and the next page visited loads fresh;
+  - home, a topic, or a story the ping names, asks how many updates the feed would show have landed since it was drawn, and offers them in a pill below the bar, "3 new updates", that takes no room and is announced politely;
+  - pressing it redraws the page and goes to its top;
+  - the feed's "Show earlier" goes on past the first three days, a page at a time from the server, joining a moment the page boundary cut.
 
 ## 5. Layout
 

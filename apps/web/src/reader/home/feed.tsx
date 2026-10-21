@@ -1,12 +1,18 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { withOlderPages } from "@world-ledger/reader/assemble/home";
 import { formatAgo } from "@world-ledger/reader/format";
 import type {
+  FeedCursor,
   FeedGroup,
   FeedItem,
   UpcomingItem,
 } from "@world-ledger/reader/views/story";
 import { useState } from "react";
 
+import { orpc } from "@/utils/orpc";
+
+import type { FeedScope } from "../data/fresh";
 import { useNow } from "../data/now";
 import { Fold } from "../fold";
 import { RefLink } from "../peek/ref-link";
@@ -90,26 +96,81 @@ const FeedMoment = ({ group }: { group: FeedGroup }) => {
 
 const FEED_PAGE = 12;
 
-/** The live feed in moments: twelve, then "Show earlier". */
-export const Feed = ({ groups }: { groups: FeedGroup[] }) => {
+/** Older moments from the server, a page at a time, once the reader has seen what came with the page. */
+const useEarlier = (scope: FeedScope, next: FeedCursor) => {
+  const [asked, setAsked] = useState(false);
+  const query = useInfiniteQuery({
+    ...orpc.reader.feed.infiniteOptions({
+      input: (before: FeedCursor) => ({ ...scope, before }),
+      initialPageParam: next,
+      getNextPageParam: (page) => page.next ?? undefined,
+    }),
+    enabled: asked,
+    refetchOnWindowFocus: false,
+  });
+  const pages = query.data?.pages ?? [];
+  return {
+    pages,
+    // Until asked, there may be more; once asked, the last page says.
+    more: !asked || query.hasNextPage,
+    loading: query.isFetching,
+    failed: query.isError,
+    load: () => {
+      if (asked) {
+        query.fetchNextPage();
+      } else {
+        setAsked(true);
+      }
+    },
+  };
+};
+
+/** The live feed in moments: twelve, then "Show earlier", which goes on to the server's pages. */
+export const Feed = ({
+  groups,
+  next,
+  scope,
+}: {
+  groups: FeedGroup[];
+  next: FeedCursor;
+  scope: FeedScope;
+}) => {
   const [count, setCount] = useState(FEED_PAGE);
-  if (groups.length === 0) {
-    return <EmptyLine>No updates in the last three days.</EmptyLine>;
-  }
+  const earlier = useEarlier(scope, next);
+  const all = withOlderPages(
+    groups,
+    earlier.pages.map((p) => p.groups)
+  );
+  const showEarlier = () => {
+    setCount((n) => n + FEED_PAGE);
+    if (count + FEED_PAGE > all.length && earlier.more) {
+      earlier.load();
+    }
+  };
   return (
     <>
-      <ol className="border-rd-hair border-b">
-        {groups.slice(0, count).map((g) => (
-          <FeedMoment key={g.id} group={g} />
-        ))}
-      </ol>
-      {count < groups.length && (
+      {all.length === 0 ? (
+        <EmptyLine>No updates in the last three days.</EmptyLine>
+      ) : (
+        <ol className="border-rd-hair border-b">
+          {all.slice(0, count).map((g) => (
+            <FeedMoment key={g.id} group={g} />
+          ))}
+        </ol>
+      )}
+      {earlier.failed && (
+        <p className="rd-footnote text-rd-ink-3 mt-6">
+          Earlier updates could not be loaded.
+        </p>
+      )}
+      {(count < all.length || earlier.more) && (
         <button
           type="button"
-          onClick={() => setCount((n) => n + FEED_PAGE)}
-          className="rd-press rd-focus bg-rd-tile hover:bg-rd-tile-hover rd-callout mt-6 rounded-full px-5 py-2 font-medium"
+          onClick={showEarlier}
+          disabled={earlier.loading}
+          className="rd-press rd-focus bg-rd-tile hover:bg-rd-tile-hover rd-callout mt-6 rounded-full px-5 py-2 font-medium disabled:opacity-60"
         >
-          Show earlier
+          {earlier.loading ? "Loading earlier updates" : "Show earlier"}
         </button>
       )}
     </>

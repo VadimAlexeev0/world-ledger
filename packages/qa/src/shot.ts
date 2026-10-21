@@ -62,6 +62,9 @@ interface Shot {
   y?: number;
   // Hovers this element, e.g. to open a peek.
   hover?: string;
+  // Local stack only: POSTs this path to the local API server once the page is open, e.g.
+  // "/dev/update/<story>" to file a test update, then waits for the ping it brings.
+  post?: string;
   click?: string;
   // Taps this element with a finger, e.g. to open a peek as a bottom sheet; a list taps each in
   // turn, letting what the last tap opened settle between them.
@@ -101,6 +104,8 @@ const DEFAULT_HEIGHT = 900;
 const SESSION_HOURS = 3;
 const HOUR_MS = 3_600_000;
 const SETTLE_MS = 400;
+// The local server checks its write log every 2s; the page then asks how many updates landed.
+const PING_SETTLE_MS = 3500;
 const TYPE_DELAY_MS = 30;
 const NAVIGATION_TIMEOUT_MS = 60_000;
 const LOGIN_PATH = "/login";
@@ -613,6 +618,20 @@ const main = async (): Promise<void> => {
       }
       const name = nameOf(shot);
       const file = path.join(dirs.shots, `${name}.png`);
+      if (shot.post) {
+        if (target.stageName !== LOCAL_STAGE) {
+          throw new Error(`${name}: "post" runs only against the local stack`);
+        }
+        const posted = await fetch(`${LOCAL.api}${shot.post}`, {
+          method: "POST",
+        });
+        if (!posted.ok) {
+          throw new Error(
+            `${name}: POST ${shot.post} answered ${posted.status}`
+          );
+        }
+        await sleep(PING_SETTLE_MS);
+      }
       await interact(page, shot);
       await capture(page, shot, file);
       console.log(file);
