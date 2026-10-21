@@ -4,14 +4,14 @@ import type {
 } from "@world-ledger/agent/entity-editor/ports";
 import type { Database } from "@world-ledger/db";
 import { distinctiveWords } from "@world-ledger/ledger/entity-names";
-import { identityKey } from "@world-ledger/ledger/keys";
+import { identityKey, nameKey } from "@world-ledger/ledger/keys";
 import type {
+  EntityType,
   TimePrecision,
   TrustLabel,
 } from "@world-ledger/ledger/vocabulary";
 import { sql } from "drizzle-orm";
 
-import { assertersOf } from "../events";
 import { inList } from "../statements";
 import { formatTime } from "../text";
 
@@ -110,8 +110,14 @@ export const namesEntity = (
         words.has(w) || [...words].some((n) => n.length >= 5 && w.startsWith(n))
     );
 
-export const nameWords = (names: string[]): Set<string> =>
-  distinctiveWords(names);
+/**
+ * The words that name it in a claim. A person is named by surname: given names ("Abdel",
+ * "Mohammed") are shared by too many people to say who a claim is about.
+ */
+export const nameWords = (names: string[], type: EntityType): Set<string> =>
+  type === "person"
+    ? distinctiveWords(names.map((n) => nameKey(n).split(" ").at(-1) ?? ""))
+    : distinctiveWords(names);
 
 /** The ties of a claim to the entity, strongest first. */
 const tiesOf = (
@@ -153,12 +159,62 @@ export const timeOf = (row: ClaimRow): string =>
     ? formatTime(row.eventStart, row.eventPrecision)
     : formatTime(row.start, row.precision ?? "day");
 
+interface VoiceRow {
+  claimId: string;
+  actor: string;
+  outlet: string;
+  stance: string;
+}
+
+export interface Voices {
+  parties: string[];
+  outlets: string[];
+  deniers: string[];
+}
+
+/**
+ * Who stands behind each claim: the outlets that carry it, and the parties that assert or back it.
+ * An assertion whose actor is an outlet (its own or another's) is reporting, not a party's word.
+ */
+export const voicesOf = async (
+  db: Database,
+  claimIds: string[]
+): Promise<Map<string, Voices>> => {
+  if (claimIds.length === 0) {
+    return new Map();
+  }
+  const rows = await db.all<VoiceRow>(sql`
+    select a.claim_id as claimId, a.actor_label as actor, s.name as outlet, a.stance
+    from assertion a join source s on s.id = a.source_id
+    where a.claim_id in ${inList(claimIds)} and a.visibility != 'deleted'
+    order by a.created_at`);
+  const voices = new Map<string, Voices>();
+  for (const id of claimIds) {
+    const own = rows.filter((r) => r.claimId === id);
+    const outlets = [...new Set(own.map((r) => r.outlet))];
+    const outletKeys = new Set(outlets.map((o) => nameKey(o)));
+    const actors = (deny: boolean) => [
+      ...new Set(
+        own
+          .filter(
+            (r) =>
+              (r.stance === "denies") === deny &&
+              (deny || !outletKeys.has(nameKey(r.actor)))
+          )
+          .map((r) => r.actor)
+      ),
+    ];
+    voices.set(id, { parties: actors(false), outlets, deniers: actors(true) });
+  }
+  return voices;
+};
+
 export const toDossierClaims = async (
   db: Database,
   rows: ClaimRow[],
   ties: Map<string, ClaimTie[]>
 ): Promise<DossierClaim[]> => {
-  const asserters = await assertersOf(
+  const voices = await voicesOf(
     db,
     rows.map((r) => r.id)
   );
@@ -171,7 +227,9 @@ export const toDossierClaims = async (
     time: timeOf(row),
     eventId: row.eventId,
     ties: ties.get(row.id) ?? [],
-    asserters: asserters.get(row.id) ?? "no one",
+    parties: voices.get(row.id)?.parties ?? [],
+    outlets: voices.get(row.id)?.outlets ?? [],
+    deniers: voices.get(row.id)?.deniers ?? [],
   }));
 };
 

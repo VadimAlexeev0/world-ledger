@@ -321,15 +321,25 @@ describe("applyProfile", () => {
     expect(editions?.n).toBe(0);
   });
 
-  it("refuses a revision already written and an entity that has gone", async () => {
-    await applied(write({ sessionId: "ses_a" }));
+  it("numbers an edition past the latest, and refuses an entity that has gone", async () => {
     await local.db.run(
       sql`insert into edition (subject_kind, subject_id, revision, body) values ('entity', ${ids.e2}, 5, '{}')`
     );
-    const taken = await applyProfile(local.db, write({ revision: 5 }));
-    expect(taken).toEqual({
-      invalid: [`entity ${ids.e2} already has an edition at revision 5`],
-    });
+    const receipt = await applied(
+      write({
+        revision: 3,
+        edition: {
+          profile: [
+            {
+              text: "Netanyahu is Israel's prime minister.",
+              cites: [ids.c11 ?? ""],
+              check: { status: "confirmed" },
+            },
+          ],
+        },
+      })
+    );
+    expect(receipt.ids.revision).toBe("6");
     const gone = await applyProfile(
       local.db,
       write({ entityId: "ent_nobody", revision: 1 })

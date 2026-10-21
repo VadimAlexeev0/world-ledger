@@ -13,6 +13,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { splitSentences } from "@world-ledger/ledger/sentences";
 import type { DocumentSentence } from "@world-ledger/ledger/sentences";
+import type { WikidataItem } from "@world-ledger/ledger/wikidata";
 
 import { createAnthropicModel } from "../src/anthropic";
 import { createModel, routeModels } from "../src/model";
@@ -28,7 +29,7 @@ import {
   renderWikidataHits,
   wikidataMatches,
 } from "../src/wikidata";
-import type { Wikidata } from "../src/wikidata";
+import type { Wikidata, WikidataItems } from "../src/wikidata";
 
 export const ROOT = path.join(import.meta.dirname, "..", "..", "..");
 export const LOCAL = path.join(import.meta.dirname, "..", ".local");
@@ -120,17 +121,41 @@ export const readCorpusDoc = (
 
 const USER_AGENT = "WorldLedger/0.1 (https://worldledger.co.uk) trials";
 const WIKIDATA_CACHE = path.join(LOCAL, "wikidata-cache.json");
+const WIKIDATA_ITEMS = path.join(LOCAL, "wikidata-items.json");
+
+const readCache = <T>(file: string): Record<string, T> =>
+  existsSync(file)
+    ? (JSON.parse(readFileSync(file, "utf-8")) as Record<string, T>)
+    : {};
+
+/** Requests sent to Wikidata itself by this process, for counting what a trial costs it. */
+export const wikidataRequests = { count: 0 };
+
+const counted: typeof fetch = (input, init) => {
+  wikidataRequests.count += 1;
+  return fetch(input, init);
+};
 
 /** Wikidata, with every answer kept on disk: repeated trials ask the same names. */
-const cachedWikidata = (): Wikidata => {
-  const live = createWikidata({ fetch, userAgent: USER_AGENT, wait: sleep });
-  const cache: Record<string, WikidataHit[]> = existsSync(WIKIDATA_CACHE)
-    ? (JSON.parse(readFileSync(WIKIDATA_CACHE, "utf-8")) as Record<
-        string,
-        WikidataHit[]
-      >)
-    : {};
+const cachedWikidata = (): Wikidata & WikidataItems => {
+  const live = createWikidata({
+    fetch: counted,
+    userAgent: USER_AGENT,
+    wait: sleep,
+  });
+  const cache = readCache<WikidataHit[]>(WIKIDATA_CACHE);
+  const items = readCache<WikidataItem | null>(WIKIDATA_ITEMS);
   return {
+    item: async (qid) => {
+      if (qid in items) {
+        return items[qid] ?? null;
+      }
+      const found = await live.item(qid);
+      items[qid] = found;
+      mkdirSync(LOCAL, { recursive: true });
+      writeFileSync(WIKIDATA_ITEMS, JSON.stringify(items));
+      return found;
+    },
     search: async (query, language = "en") => {
       const key = `${language}:${query}`;
       const kept = cache[key];

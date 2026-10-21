@@ -231,6 +231,27 @@ export const itemFor = async (
   }
 };
 
+/** Its Wikidata item read afresh, for an enrichment that needs no model; null without a QID. */
+export const freshItem = async (
+  db: Database,
+  wikidata: WikidataItems,
+  id: string
+): Promise<WikidataItem | null> => {
+  const row = await loadEntity(db, id);
+  return isLive(row) && row.qid ? wikidata.item(row.qid) : null;
+};
+
+/** The next revision of an entity's edition, for a trial; the Ledger writer counts its own. */
+export const nextRevision = async (
+  db: Database,
+  id: string
+): Promise<number> => {
+  const row = await db.get<{ revision: number }>(sql`
+    select coalesce(max(revision), 0) + 1 as revision from edition
+    where subject_kind = 'entity' and subject_id = ${id}`);
+  return row?.revision ?? 1;
+};
+
 /** Wikidata items its name finds, when it has no QID; none when Wikidata cannot answer. */
 const hitsFor = async (
   row: EntityRow,
@@ -276,7 +297,7 @@ export const loadDossier = async (
   const ranked = rankClaims([...eventClaims, ...outside], {
     asserted,
     backing,
-    words: nameWords([row.name, ...aliases]),
+    words: nameWords([row.name, ...aliases], row.type),
   });
   const [claims, named, duplicates, item, hits] = await Promise.all([
     toDossierClaims(db, ranked.claims, ranked.ties),

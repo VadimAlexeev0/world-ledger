@@ -136,9 +136,9 @@ export const loadProfileView = async (
       liveIds(db, "claim", [...new Set(namedClaims(write))]),
       liveIds(db, "entity", [...new Set(namedEntities(write))]),
       openDuplicatesOf(db, id),
-      db.all<{ n: number }>(sql`
-        select 1 as n from edition
-        where subject_kind = 'entity' and subject_id = ${id} and revision = ${write.revision}`),
+      db.get<{ revision: number }>(sql`
+        select coalesce(max(revision), 0) as revision from edition
+        where subject_kind = 'entity' and subject_id = ${id}`),
     ]);
   const backing = [...relations.values()].flatMap((r) => [...r.backing.keys()]);
   const added = [...liveClaims.values()].filter((c): c is string => c !== null);
@@ -158,7 +158,7 @@ export const loadProfileView = async (
     liveEntities,
     claimLabels: await labelsOf(db, [...new Set([...backing, ...added])]),
     openDuplicates: open,
-    editionTaken: taken.length > 0,
+    lastRevision: taken?.revision ?? 0,
   };
 };
 

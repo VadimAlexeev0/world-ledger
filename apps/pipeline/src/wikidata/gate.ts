@@ -1,6 +1,7 @@
 import type { WikidataHit } from "@world-ledger/agent/reader/ports";
 import { createWikidata } from "@world-ledger/agent/wikidata";
 import { WikidataBusyError } from "@world-ledger/agent/wikidata-busy-error";
+import type { WikidataItem } from "@world-ledger/ledger/wikidata";
 import { DurableObject } from "cloudflare:workers";
 
 import type { WikidataRpc } from "../rpc";
@@ -73,6 +74,44 @@ export class WikidataGate extends DurableObject<Env> implements WikidataRpc {
       );
       return hits;
     });
+  }
+
+  /** An item's facts for the entity editor: two or three requests, kept for a month. */
+  item(qid: string): Promise<WikidataItem | null> {
+    const key = `item:${qid}`;
+    const kept = this.keptJson<WikidataItem | null>(key);
+    if (kept !== undefined) {
+      return Promise.resolve(kept);
+    }
+    return this.serial(async () => {
+      const again = this.keptJson<WikidataItem | null>(key);
+      if (again !== undefined) {
+        return again;
+      }
+      this.checkPause();
+      const item = await this.wikidata.item(qid).catch((error: unknown) => {
+        if (error instanceof WikidataBusyError) {
+          this.pausedUntil = Date.now() + error.retryAfterMs;
+        }
+        throw error;
+      });
+      this.ctx.storage.sql.exec(
+        "insert or replace into hits (key, hits, at) values (?, ?, ?)",
+        key,
+        JSON.stringify(item),
+        Date.now()
+      );
+      return item;
+    });
+  }
+
+  private keptJson<T>(key: string): T | undefined {
+    const [row] = this.ctx.storage.sql
+      .exec<HitRecord>("select hits, at from hits where key = ?", key)
+      .toArray();
+    return row && Date.now() - row.at < KEPT_MS
+      ? (JSON.parse(row.hits) as T)
+      : undefined;
   }
 
   private checkPause(): void {

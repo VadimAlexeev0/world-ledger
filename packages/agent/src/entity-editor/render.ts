@@ -38,6 +38,21 @@ const NONE = "  none";
 const refLine = (e: EntityRef): string =>
   `${e.id}: ${escape(e.name)} [${e.type}]${e.qid ? ` ${e.qid}` : ""}${e.description ? ` — ${escape(e.description)}` : ""}`;
 
+const LISTED = 3;
+
+const few = (list: string[]): string =>
+  list.length > LISTED
+    ? `${list.slice(0, LISTED).map(escape).join(", ")} and ${list.length - LISTED} more`
+    : list.map(escape).join(", ");
+
+/** Who stands behind a claim: the parties that assert it apart from the outlets that carry it. */
+export const voiceText = (c: DossierClaim): string => {
+  const carried = `${c.parties.length > 0 ? "carried by" : "reported by"} ${few(c.outlets)}`;
+  const said = c.parties.length > 0 ? `asserted by ${few(c.parties)} · ` : "";
+  const denied = c.deniers.length > 0 ? ` · denied by ${few(c.deniers)}` : "";
+  return `${said}${carried}${denied}`;
+};
+
 const TIE_NAMES: Partial<Record<DossierClaim["ties"][number], string>> = {
   asserts: "it asserts this",
   backs_relation: "backs a relation",
@@ -53,7 +68,7 @@ export const claimLine = (c: DossierClaim): string => {
   ]
     .filter(Boolean)
     .join(", ");
-  return `${c.id} [${tags}] ${escape(c.proposition)} — ${escape(c.asserters)} · ${c.eventId}`;
+  return `${c.id} [${tags}] ${escape(c.proposition)} — ${voiceText(c)} · ${c.eventId}`;
 };
 
 const dated = (r: { from: string | null; to: string | null }): string => {
@@ -73,7 +88,7 @@ const relationLines = (
   `${r.id}: ${escape(r.subject.name)} (${r.subject.id}) ${r.type} ${escape(r.object.name)} (${r.object.id}) · ${dated(r)} · ${standingName(r.label)}${r.proposed ? ` · proposed type: ${escape(r.proposed)}` : ""}`,
   ...r.backing.map((b) => {
     const claim = claims.get(b.claimId);
-    return `  ${b.stance} ${b.claimId}${claim ? ` [${standingName(claim.label)}] ${escape(claim.proposition)} — ${escape(claim.asserters)}` : ""}`;
+    return `  ${b.stance} ${b.claimId}${claim ? ` [${standingName(claim.label)}] ${escape(claim.proposition)} — ${voiceText(claim)}` : ""}`;
   }),
 ];
 
@@ -164,7 +179,7 @@ const backingText = (
 ): string[] =>
   list.map((b) => {
     const c = claims.get(b.claim);
-    return `    ${verb}${b.stance} ${b.claim}${c ? ` [${standingName(c.label)}] ${escape(c.proposition)} — ${escape(c.asserters)}` : ""}`;
+    return `    ${verb}${b.stance} ${b.claim}${c ? ` [${standingName(c.label)}] ${escape(c.proposition)} — ${voiceText(c)}` : ""}`;
   });
 
 /** What the upkeep changes, beside the evidence for each change. */
@@ -253,7 +268,7 @@ const sentenceLines = (
   ...s.cites.map((id) => {
     const c = claims.get(id);
     if (c) {
-      return `   ${id} [${standingName(c.label)}, ${c.modality}] ${escape(c.proposition)} — ${escape(c.asserters)}`;
+      return `   ${id} [${standingName(c.label)}, ${c.modality}] ${escape(c.proposition)} — ${voiceText(c)}`;
     }
     const f = facts.get(id);
     return f ? `   ${id} [Wikidata] ${escape(factText(f))}` : `   ${id}`;

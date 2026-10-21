@@ -7,8 +7,15 @@ import type {
   Filing,
   FilingReceipt,
 } from "@world-ledger/store/filing/types";
+import { applyProfile } from "@world-ledger/store/profile/apply";
+import type {
+  ProfileOutcome,
+  ProfileWrite,
+} from "@world-ledger/store/profile/types";
 import { DurableObject } from "cloudflare:workers";
 
+import { editEntityInstance } from "../entity-editor/edit-entity";
+import { readingGate } from "../reader/gate";
 import type { LedgerRpc, ReadyRow, SchedulingState } from "../rpc";
 import { markDirty, marksOf, quietRows } from "./schedule";
 import type { DirtyKind, DirtyRow } from "./schedule";
@@ -27,7 +34,18 @@ const SCHEMA = [
     primary key (kind, id))`,
   `create table if not exists applied (
     key text primary key, seq integer not null, at integer not null)`,
+  // Editors running, at most one per subject, and the last revision each subject's editor was given.
+  `create table if not exists editing (
+    kind text not null, id text not null, revision integer not null, started integer not null,
+    primary key (kind, id))`,
+  `create table if not exists revisions (
+    kind text not null, id text not null, revision integer not null, primary key (kind, id))`,
 ];
+
+// An editor run still marked as running after this long has died without saying so.
+const EDIT_STALE_MS = 3 * 3_600_000;
+// How long one look at the gate (switch, key, budget) holds for the subjects an alarm starts.
+const GATE_KEPT_MS = 60_000;
 
 // How long a filing's key is remembered after it marked what it touched: far past any replay.
 const APPLIED_KEPT_MS = 30 * 86_400_000;
@@ -38,6 +56,11 @@ interface DirtyRecord extends Record<string, SqlStorageValue> {
   since: number;
   last: number;
   impact: Impact;
+}
+
+interface EditingRecord extends Record<string, SqlStorageValue> {
+  revision: number;
+  started: number;
 }
 
 interface ReadyRecord extends Record<string, SqlStorageValue> {
@@ -51,6 +74,8 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
   // Calls run one at a time: a D1 round trip lets another call in, and two filings must not
   // interleave between the freshness check and the write.
   private tail: Promise<unknown> = Promise.resolve();
+  // The last look at whether editors may start, kept for one alarm's worth of subjects.
+  private gate: { at: number; open: boolean } | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -67,6 +92,31 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
       }
       return outcome;
     });
+  }
+
+  /**
+   * An entity editor's write (ARCHITECTURE.md §6). It ends the entity's edit; an entity merged
+   * into another because they share a Wikidata ID leaves the survivor dirty, for its own editor.
+   */
+  profile(write: ProfileWrite): Promise<ProfileOutcome> {
+    return this.serial(async () => {
+      const outcome = await applyProfile(createDb(this.env), write);
+      const merged = "receipt" in outcome ? outcome.receipt.mergedInto : null;
+      if (merged && "receipt" in outcome && !outcome.receipt.replayed) {
+        await this.markEntity(merged);
+      }
+      this.entityEditEnded(write.entityId, write.revision);
+      return outcome;
+    });
+  }
+
+  /** An entity editor run that ended without writing: the entity may have its editor again. */
+  entityEditEnded(entityId: string, revision: number): void {
+    this.ctx.storage.sql.exec(
+      "delete from editing where kind = 'entity' and id = ? and revision = ?",
+      entityId,
+      revision
+    );
   }
 
   async scheduling(): Promise<SchedulingState> {
@@ -90,13 +140,14 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
   async alarm(): Promise<void> {
     const now = Date.now();
     const { sql } = this.ctx.storage;
-    const { due, next } = quietRows(this.dirtyRows(), now);
+    const { due } = quietRows(this.dirtyRows(), now);
     for (const row of due) {
       sql.exec("delete from dirty where kind = ? and id = ?", row.kind, row.id);
       const started =
         row.kind === "story"
           ? this.startEditStory(row)
-          : this.startEditEntity(row);
+          : // oxlint-disable-next-line no-await-in-loop -- one subject at a time, each with its own row
+            await this.startEditEntity(row);
       if (!started) {
         sql.exec(
           `insert into ready (kind, id, since, quiet_at) values (?, ?, ?, ?)
@@ -109,6 +160,8 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
       }
     }
     sql.exec("delete from applied where at < ?", now - APPLIED_KEPT_MS);
+    // After the starts: a subject that could not start yet is dirty again and needs its ring.
+    const { next } = quietRows(this.dirtyRows(), now);
     if (next !== null) {
       await this.ctx.storage.setAlarm(next);
     }
@@ -125,10 +178,93 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
     return false;
   }
 
-  /** The entity editor's start (step 9): the same pattern as stories, on a slower clock. */
-  // oxlint-disable-next-line class-methods-use-this -- the hook will start a Workflow through this.env
-  private startEditEntity(_row: DirtyRow): boolean {
-    return false;
+  /**
+   * The entity editor's start: an EditEntity Workflow keyed by entity and revision, so starting twice
+   * is a no-op, and at most one per entity. While one runs, or while the gate is shut (switch off, no
+   * key, the day's budget spent: entity editors never run past the cap), the entity goes back to
+   * dirty and is looked at after another quiet spell. Always handled, so never left in `ready`.
+   */
+  private async startEditEntity(row: DirtyRow): Promise<boolean> {
+    const { sql } = this.ctx.storage;
+    const now = Date.now();
+    const [running] = sql
+      .exec<EditingRecord>(
+        "select revision, started from editing where kind = 'entity' and id = ?",
+        row.id
+      )
+      .toArray();
+    const busy = running !== undefined && now - running.started < EDIT_STALE_MS;
+    if (busy || !(await this.editorsMayStart(now))) {
+      this.redirty(row, now);
+      return true;
+    }
+    const [last] = sql
+      .exec<{ revision: number }>(
+        "select revision from revisions where kind = 'entity' and id = ?",
+        row.id
+      )
+      .toArray();
+    const revision = (last?.revision ?? 0) + 1;
+    try {
+      await this.env.EDIT_ENTITY.create({
+        id: editEntityInstance(row.id, revision),
+        params: { entityId: row.id, revision },
+      });
+    } catch {
+      // Not started (the engine refused or the instance exists): looked at again later.
+      this.redirty(row, now);
+      return true;
+    }
+    sql.exec(
+      `insert into revisions (kind, id, revision) values ('entity', ?, ?)
+       on conflict (kind, id) do update set revision = excluded.revision`,
+      row.id,
+      revision
+    );
+    sql.exec(
+      "insert or replace into editing (kind, id, revision, started) values ('entity', ?, ?, ?)",
+      row.id,
+      revision,
+      now
+    );
+    return true;
+  }
+
+  /** Whether editors may start: one look at the gate serves an alarm's worth of subjects. */
+  private async editorsMayStart(now: number): Promise<boolean> {
+    if (!this.gate || now - this.gate.at > GATE_KEPT_MS) {
+      const gate = await readingGate(this.env, createDb(this.env));
+      this.gate = { at: now, open: gate.open };
+    }
+    return this.gate.open;
+  }
+
+  /** A subject that cannot have its editor yet waits another quiet spell. */
+  private redirty(row: DirtyRow, now: number): void {
+    this.ctx.storage.sql.exec(
+      `insert into dirty (kind, id, since, last, impact) values (?, ?, ?, ?, ?)
+       on conflict (kind, id) do update set last = excluded.last`,
+      row.kind,
+      row.id,
+      row.since,
+      now,
+      row.impact
+    );
+  }
+
+  /** Marks one entity dirty, as a filing that touched it would. */
+  private async markEntity(id: string): Promise<void> {
+    const now = Date.now();
+    const existing = this.dirtyRows().find(
+      (r) => r.kind === "entity" && r.id === id
+    );
+    const row = markDirty(existing, { kind: "entity", id, impact: "low" }, now);
+    this.redirty(row, now);
+    const { next } = quietRows(this.dirtyRows(), now);
+    const current = await this.ctx.storage.getAlarm();
+    if (next !== null && (current === null || next < current)) {
+      await this.ctx.storage.setAlarm(next);
+    }
   }
 
   private dirtyRows(): DirtyRow[] {

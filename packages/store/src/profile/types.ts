@@ -76,5 +76,6 @@ export interface ProfileView {
   claimLabels: Map<string, TrustLabel | null>;
   // Entities already proposed as its duplicates, in open markers.
   openDuplicates: Set<string>;
-  editionTaken: boolean;
+  // The latest edition's revision: a new edition is numbered past it, whatever the write asked.
+  lastRevision: number;
 }

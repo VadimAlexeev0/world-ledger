@@ -38,8 +38,11 @@ export interface DossierClaim {
   time: string | null;
   eventId: string;
   ties: ClaimTie[];
-  // Who asserts it, briefly: "Sisi, The National (2 outlets); denied by …".
-  asserters: string;
+  // The parties that assert or back it, as reports name them, and the outlets that carry it. A claim
+  // with no party is the outlets' own reporting.
+  parties: string[];
+  outlets: string[];
+  deniers: string[];
 }
 
 export interface DossierEvent {

@@ -497,10 +497,15 @@ class ProfilePlanner {
       this.notes.push("wrote no edition: no sentence still rests on a claim");
       return;
     }
+    const next = Math.max(revision, this.view.lastRevision + 1);
+    if (next !== revision) {
+      this.notes.push(`wrote the edition as revision ${next}, past the latest`);
+    }
+    this.ids.revision = String(next);
     this.plan.edition = {
       subjectKind: "entity",
       subjectId: entityId,
-      revision,
+      revision: next,
       body: { profile },
       sessionId: sessionId === "code" ? null : sessionId,
     };
@@ -512,14 +517,6 @@ class ProfilePlanner {
       return {
         ok: false,
         errors: [`entity ${entityId} is no longer in the ledger`],
-      };
-    }
-    if (this.view.editionTaken) {
-      return {
-        ok: false,
-        errors: [
-          `entity ${entityId} already has an edition at revision ${this.write.revision}`,
-        ],
       };
     }
     const holder =
