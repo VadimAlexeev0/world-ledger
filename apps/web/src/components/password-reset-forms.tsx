@@ -1,33 +1,19 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Button } from "@world-ledger/ui/components/button";
-import { Input } from "@world-ledger/ui/components/input";
 import { useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import { notify } from "@/lib/toast";
 
-import Field from "./field";
+import {
+  AuthField,
+  AuthFrame,
+  FIELD_INPUT,
+  PrimaryButton,
+  TextButton,
+} from "./auth-frame";
 
 const MIN_PASSWORD = 8;
-
-const AuthPanel = ({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) => (
-  <div className="mx-auto mt-16 w-full max-w-sm px-4 pb-16">
-    <p className="smallcaps text-muted-foreground mb-2 text-center">
-      World Ledger
-    </p>
-    <h1 className="border-rule font-display mb-8 border-b-2 pb-4 text-center text-4xl font-semibold">
-      {title}
-    </h1>
-    {children}
-  </div>
-);
 
 export const ForgotPasswordForm = ({ onBack }: { onBack: () => void }) => {
   const [email, setEmail] = useState("");
@@ -53,31 +39,30 @@ export const ForgotPasswordForm = ({ onBack }: { onBack: () => void }) => {
   };
 
   return (
-    <AuthPanel title="Reset password">
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Email" htmlFor="reset-email">
-          <Input
+    <AuthFrame
+      title="Reset password"
+      note="We'll send a link to set a new one."
+    >
+      <form onSubmit={submit} className="space-y-5">
+        <AuthField label="Email" htmlFor="reset-email">
+          <input
             id="reset-email"
             type="email"
+            autoComplete="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            className={FIELD_INPUT}
           />
-        </Field>
-        <Button type="submit" className="h-9 w-full" disabled={pending}>
+        </AuthField>
+        <PrimaryButton disabled={pending} className="mt-2">
           {pending ? "Sending" : "Send reset link"}
-        </Button>
+        </PrimaryButton>
       </form>
-      <div className="mt-4 text-center">
-        <Button
-          variant="link"
-          onClick={onBack}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          Back to sign in
-        </Button>
+      <div className="mt-6">
+        <TextButton onClick={onBack}>Back to sign in</TextButton>
       </div>
-    </AuthPanel>
+    </AuthFrame>
   );
 };
 
@@ -88,14 +73,14 @@ export const NewPasswordForm = ({ token }: { token: string | undefined }) => {
 
   if (!token) {
     return (
-      <AuthPanel title="Link expired">
-        <Button
-          className="h-9 w-full"
-          onClick={() => navigate({ to: "/login" })}
-        >
+      <AuthFrame
+        title="Link expired"
+        note="This reset link has expired or was already used. Ask for a new one from sign-in."
+      >
+        <PrimaryButton type="button" onClick={() => navigate({ to: "/login" })}>
           Back to sign in
-        </Button>
-      </AuthPanel>
+        </PrimaryButton>
+      </AuthFrame>
     );
   }
 
@@ -116,10 +101,10 @@ export const NewPasswordForm = ({ token }: { token: string | undefined }) => {
   };
 
   return (
-    <AuthPanel title="New password">
-      <form onSubmit={submit} className="space-y-4">
-        <Field label="Password" htmlFor="new-password">
-          <Input
+    <AuthFrame title="New password" note="At least 8 characters.">
+      <form onSubmit={submit} className="space-y-5">
+        <AuthField label="Password" htmlFor="new-password">
+          <input
             id="new-password"
             type="password"
             autoComplete="new-password"
@@ -127,12 +112,13 @@ export const NewPasswordForm = ({ token }: { token: string | undefined }) => {
             minLength={MIN_PASSWORD}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            className={FIELD_INPUT}
           />
-        </Field>
-        <Button type="submit" className="h-9 w-full" disabled={pending}>
+        </AuthField>
+        <PrimaryButton disabled={pending} className="mt-2">
           {pending ? "Saving" : "Set password"}
-        </Button>
+        </PrimaryButton>
       </form>
-    </AuthPanel>
+    </AuthFrame>
   );
 };

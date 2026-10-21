@@ -85,6 +85,8 @@ interface Plan {
   axe?: boolean;
   // Signs in as the local owner, who sees the console and the record menus.
   owner?: boolean;
+  // Shoots without signing in: the account screens a visitor sees.
+  signedOut?: boolean;
   shots: Shot[];
 }
 
@@ -605,11 +607,9 @@ const main = async (): Promise<void> => {
   if (plan.owner && target.stageName !== LOCAL_STAGE) {
     throw new Error("--owner shoots the local stack only");
   }
-  const cookies = await sessionCookies(
-    target.stageName,
-    target.stage,
-    plan.owner ?? false
-  );
+  const cookies = plan.signedOut
+    ? []
+    : await sessionCookies(target.stageName, target.stage, plan.owner ?? false);
   const dirs = outDirs();
   const axeSource =
     plan.axe === false
@@ -640,7 +640,9 @@ const main = async (): Promise<void> => {
         waitUntil: "networkidle0",
         timeout: NAVIGATION_TIMEOUT_MS,
       });
+      // Signed out, a reader page sending the visitor to sign in is what should happen.
       if (
+        !plan.signedOut &&
         new URL(page.url()).pathname === LOGIN_PATH &&
         !shot.path.startsWith(LOGIN_PATH)
       ) {

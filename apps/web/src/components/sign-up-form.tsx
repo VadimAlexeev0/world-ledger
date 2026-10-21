@@ -1,17 +1,30 @@
 import { useForm } from "@tanstack/react-form";
-import { Button } from "@world-ledger/ui/components/button";
-import { Input } from "@world-ledger/ui/components/input";
-import { Label } from "@world-ledger/ui/components/label";
 import { z } from "zod";
 
 import { authClient } from "@/lib/auth-client";
 import { notify } from "@/lib/toast";
 
-import Loader from "./loader";
+import {
+  AuthField,
+  AuthFrame,
+  FIELD_INPUT,
+  messagesOf,
+  PrimaryButton,
+  TextButton,
+} from "./auth-frame";
+
+const FIELDS = [
+  { name: "name", label: "Name", type: "text", autoComplete: "name" },
+  { name: "email", label: "Email", type: "email", autoComplete: "email" },
+  {
+    name: "password",
+    label: "Password",
+    type: "password",
+    autoComplete: "new-password",
+  },
+] as const;
 
 const SignUpForm = ({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) => {
-  const { isPending } = authClient.useSession();
-
   const form = useForm({
     defaultValues: {
       email: "",
@@ -39,117 +52,48 @@ const SignUpForm = ({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) => {
     },
     validators: {
       onSubmit: z.object({
-        name: z.string().min(2, "Name must be at least 2 characters"),
-        email: z.email("Invalid email address"),
-        password: z.string().min(8, "Password must be at least 8 characters"),
+        name: z.string().min(2, "A name has at least 2 characters"),
+        email: z.email("Enter an email address"),
+        password: z.string().min(8, "A password has at least 8 characters"),
       }),
     },
   });
 
-  if (isPending) {
-    return <Loader />;
-  }
-
   return (
-    <div className="mx-auto mt-16 w-full max-w-sm px-4 pb-16">
-      <p className="smallcaps text-muted-foreground mb-2 text-center">
-        World Ledger
-      </p>
-      <h1 className="border-rule font-display mb-8 border-b-2 pb-4 text-center text-4xl font-semibold">
-        Join
-      </h1>
-
+    <AuthFrame
+      title="Join"
+      note="World Ledger is by invitation. Use the address your invitation was sent to."
+    >
       <form
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
           form.handleSubmit();
         }}
-        className="space-y-4"
+        className="space-y-5"
       >
-        <div>
-          <form.Field name="name">
+        {FIELDS.map((f) => (
+          <form.Field key={f.name} name={f.name}>
             {(field) => (
-              <div className="space-y-2">
-                <Label
-                  htmlFor={field.name}
-                  className="smallcaps text-muted-foreground text-[10px]"
-                >
-                  Name
-                </Label>
-                <Input
+              <AuthField
+                label={f.label}
+                htmlFor={field.name}
+                errors={messagesOf(field.state.meta.errors)}
+              >
+                <input
                   id={field.name}
                   name={field.name}
+                  type={f.type}
+                  autoComplete={f.autoComplete}
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
+                  className={FIELD_INPUT}
                 />
-                {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-destructive text-xs">
-                    {error?.message}
-                  </p>
-                ))}
-              </div>
+              </AuthField>
             )}
           </form.Field>
-        </div>
-
-        <div>
-          <form.Field name="email">
-            {(field) => (
-              <div className="space-y-2">
-                <Label
-                  htmlFor={field.name}
-                  className="smallcaps text-muted-foreground text-[10px]"
-                >
-                  Email
-                </Label>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="email"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-                {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-destructive text-xs">
-                    {error?.message}
-                  </p>
-                ))}
-              </div>
-            )}
-          </form.Field>
-        </div>
-
-        <div>
-          <form.Field name="password">
-            {(field) => (
-              <div className="space-y-2">
-                <Label
-                  htmlFor={field.name}
-                  className="smallcaps text-muted-foreground text-[10px]"
-                >
-                  Password
-                </Label>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="password"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-                {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-destructive text-xs">
-                    {error?.message}
-                  </p>
-                ))}
-              </div>
-            )}
-          </form.Field>
-        </div>
-
+        ))}
         <form.Subscribe
           selector={(state) => ({
             canSubmit: state.canSubmit,
@@ -157,27 +101,21 @@ const SignUpForm = ({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) => {
           })}
         >
           {({ canSubmit, isSubmitting }) => (
-            <Button
-              type="submit"
-              className="h-9 w-full"
+            <PrimaryButton
               disabled={!canSubmit || isSubmitting}
+              className="mt-2"
             >
-              {isSubmitting ? "Submitting" : "Join"}
-            </Button>
+              {isSubmitting ? "Joining" : "Join"}
+            </PrimaryButton>
           )}
         </form.Subscribe>
       </form>
-
-      <div className="mt-4 text-center">
-        <Button
-          variant="link"
-          onClick={onSwitchToSignIn}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          Sign in instead
-        </Button>
+      <div className="mt-6">
+        <TextButton onClick={onSwitchToSignIn}>
+          Already joined? Sign in
+        </TextButton>
       </div>
-    </div>
+    </AuthFrame>
   );
 };
 

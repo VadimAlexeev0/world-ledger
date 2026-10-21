@@ -1,14 +1,18 @@
 import { useForm } from "@tanstack/react-form";
 import { useNavigate } from "@tanstack/react-router";
-import { Button } from "@world-ledger/ui/components/button";
-import { Input } from "@world-ledger/ui/components/input";
-import { Label } from "@world-ledger/ui/components/label";
 import { z } from "zod";
 
 import { authClient } from "@/lib/auth-client";
 import { notify } from "@/lib/toast";
 
-import Loader from "./loader";
+import {
+  AuthField,
+  AuthFrame,
+  FIELD_INPUT,
+  messagesOf,
+  PrimaryButton,
+  TextButton,
+} from "./auth-frame";
 
 const SignInForm = ({
   onSwitchToSignUp,
@@ -20,7 +24,6 @@ const SignInForm = ({
   const navigate = useNavigate({
     from: "/",
   });
-  const { isPending } = authClient.useSession();
 
   const form = useForm({
     defaultValues: {
@@ -39,7 +42,6 @@ const SignInForm = ({
             navigate({
               to: "/",
             });
-            notify.success("Sign in successful");
           },
           onError: (error) => {
             notify.error(error.error.message || error.error.statusText);
@@ -49,89 +51,62 @@ const SignInForm = ({
     },
     validators: {
       onSubmit: z.object({
-        email: z.email("Invalid email address"),
-        password: z.string().min(8, "Password must be at least 8 characters"),
+        email: z.email("Enter an email address"),
+        password: z.string().min(8, "A password has at least 8 characters"),
       }),
     },
   });
 
-  if (isPending) {
-    return <Loader />;
-  }
-
   return (
-    <div className="mx-auto mt-16 w-full max-w-sm px-4 pb-16">
-      <p className="smallcaps text-muted-foreground mb-2 text-center">
-        World Ledger
-      </p>
-      <h1 className="border-rule font-display mb-8 border-b-2 pb-4 text-center text-4xl font-semibold">
-        Sign in
-      </h1>
-
+    <AuthFrame title="Sign in">
       <form
         onSubmit={(e) => {
           e.preventDefault();
           e.stopPropagation();
           form.handleSubmit();
         }}
-        className="space-y-4"
+        className="space-y-5"
       >
-        <div>
-          <form.Field name="email">
-            {(field) => (
-              <div className="space-y-2">
-                <Label
-                  htmlFor={field.name}
-                  className="smallcaps text-muted-foreground text-[10px]"
-                >
-                  Email
-                </Label>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="email"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-                {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-destructive text-xs">
-                    {error?.message}
-                  </p>
-                ))}
-              </div>
-            )}
-          </form.Field>
-        </div>
-
-        <div>
-          <form.Field name="password">
-            {(field) => (
-              <div className="space-y-2">
-                <Label
-                  htmlFor={field.name}
-                  className="smallcaps text-muted-foreground text-[10px]"
-                >
-                  Password
-                </Label>
-                <Input
-                  id={field.name}
-                  name={field.name}
-                  type="password"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                />
-                {field.state.meta.errors.map((error) => (
-                  <p key={error?.message} className="text-destructive text-xs">
-                    {error?.message}
-                  </p>
-                ))}
-              </div>
-            )}
-          </form.Field>
-        </div>
-
+        <form.Field name="email">
+          {(field) => (
+            <AuthField
+              label="Email"
+              htmlFor={field.name}
+              errors={messagesOf(field.state.meta.errors)}
+            >
+              <input
+                id={field.name}
+                name={field.name}
+                type="email"
+                autoComplete="email"
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+                className={FIELD_INPUT}
+              />
+            </AuthField>
+          )}
+        </form.Field>
+        <form.Field name="password">
+          {(field) => (
+            <AuthField
+              label="Password"
+              htmlFor={field.name}
+              errors={messagesOf(field.state.meta.errors)}
+            >
+              <input
+                id={field.name}
+                name={field.name}
+                type="password"
+                autoComplete="current-password"
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+                className={FIELD_INPUT}
+              />
+            </AuthField>
+          )}
+        </form.Field>
         <form.Subscribe
           selector={(state) => ({
             canSubmit: state.canSubmit,
@@ -139,34 +114,20 @@ const SignInForm = ({
           })}
         >
           {({ canSubmit, isSubmitting }) => (
-            <Button
-              type="submit"
-              className="h-9 w-full"
+            <PrimaryButton
               disabled={!canSubmit || isSubmitting}
+              className="mt-2"
             >
-              {isSubmitting ? "Submitting" : "Sign in"}
-            </Button>
+              {isSubmitting ? "Signing in" : "Sign in"}
+            </PrimaryButton>
           )}
         </form.Subscribe>
       </form>
-
-      <div className="mt-4 flex flex-col items-center">
-        <Button
-          variant="link"
-          onClick={onSwitchToSignUp}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          Have an invite? Sign up
-        </Button>
-        <Button
-          variant="link"
-          onClick={onForgotPassword}
-          className="text-muted-foreground hover:text-foreground"
-        >
-          Forgot password
-        </Button>
+      <div className="mt-6 flex items-center justify-between">
+        <TextButton onClick={onForgotPassword}>Forgot password</TextButton>
+        <TextButton onClick={onSwitchToSignUp}>Have an invite? Join</TextButton>
       </div>
-    </div>
+    </AuthFrame>
   );
 };
 

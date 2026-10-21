@@ -661,7 +661,7 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
     - the graph panel as a draggable sheet on phones (bottom-sheet peeks and full-height sheets are done);
     - the map sheet with pan and zoom;
     - the stale state;
-    - account screens in the reader's style.
+    - account screens in the reader's style ✔ (built before launch, 21 Oct).
 19. The native app at parity (UI milestone 9).
 
 **Who does what:**

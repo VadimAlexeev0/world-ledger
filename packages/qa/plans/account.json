@@ -1,0 +1,39 @@
+{
+  "signedOut": true,
+  "shots": [
+    { "path": "/login", "name": "account-sign-in", "wait": 800 },
+    {
+      "path": "/login",
+      "name": "account-sign-in-phone",
+      "width": 390,
+      "height": 844,
+      "wait": 800
+    },
+    {
+      "path": "/login",
+      "name": "account-sign-in-dark",
+      "dark": true,
+      "wait": 800
+    },
+    {
+      "path": "/login",
+      "name": "account-join",
+      "click": "button::-p-text(Have an invite? Join)",
+      "wait": 600
+    },
+    {
+      "path": "/login",
+      "name": "account-forgot",
+      "click": "button::-p-text(Forgot password)",
+      "wait": 600
+    },
+    {
+      "path": "/login",
+      "name": "account-sign-in-errors",
+      "click": "button[type=submit]",
+      "wait": 600
+    },
+    { "path": "/reset-password", "name": "account-link-expired", "wait": 800 },
+    { "path": "/", "name": "account-redirect", "wait": 800 }
+  ]
+}
