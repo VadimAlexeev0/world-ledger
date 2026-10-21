@@ -386,6 +386,18 @@ const postponementFix = (text: string) => ({
   ],
 });
 
+/** A self-check fix giving one sentence two parties' accounts. */
+const accountsFix = (sentence: string, text: string) => ({
+  verdict: "fix" as const,
+  fixes: [
+    {
+      sentence,
+      sentences: [{ text, cites: ["cl2", "cl3"] }],
+      reason: "Attribute the accounts.",
+    },
+  ],
+});
+
 describe("hedging", () => {
   it("refuses a passive that hides who says it", () => {
     const draft = goodDraft();
@@ -487,6 +499,45 @@ describe("self-check", () => {
         ctx
       )
     ).toEqual([]);
+  });
+
+  it("refuses a fix that makes the analysis a list of what parties say", () => {
+    const view = storyView();
+    const ctx = { view, keys: keyStory(view), labels: new Map() };
+    const draft: WriteSubmission = {
+      ...goodDraft(),
+      blocks: [
+        ...goodDraft().blocks,
+        {
+          kind: "analysis",
+          sentences: [
+            {
+              text: "Calling the depot a logistics hub lets Kestria present the strike as lawful, which limits the pressure it faces abroad.",
+              cites: ["cl2"],
+            },
+          ],
+        },
+      ],
+    };
+    const listed =
+      "Kestria's military says the site was a hub, and Veloria's defence ministry says the depot was struck.";
+    expect(
+      faultsInFixes(accountsFix("p6", listed), draft, ctx).join(" ")
+    ).toContain("your fix to p6 makes the analysis a list of what parties say");
+    expect(
+      faultsInFixes(
+        accountsFix(
+          "p6",
+          "If, as Kestria's military says, the site was a hub, Kestria can present the strike as lawful and limit the pressure it faces abroad."
+        ),
+        draft,
+        ctx
+      ).join(" ")
+    ).not.toContain("list of what parties say");
+    // A facts sentence may give two accounts.
+    expect(
+      faultsInFixes(accountsFix("p3", listed), draft, ctx).join(" ")
+    ).not.toContain("list of what parties say");
   });
 
   it("keeps reasons short enough to show", () => {

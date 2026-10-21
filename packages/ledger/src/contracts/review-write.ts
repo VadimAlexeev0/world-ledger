@@ -200,6 +200,27 @@ const REFUSED_IN_FIXES = [
   / joins claims of different standing /u,
 ];
 
+// A party's account: "X says", "they said", "according to X". Two in one sentence make it a list
+// of accounts. In the second dry run the self-check replaced an analysis that weighed what
+// Washington and Moscow each gain with "Washington says …, Lavrov says …, and two sources say …".
+const ACCOUNT = /\b(?:says|say|said|according to)\b/giu;
+const ACCOUNTS_IN_ANALYSIS = 2;
+
+/** An analysis sentence a fix makes into a list of what parties say, by the fix's sentence number. */
+const analysisAsAccounts = (fix: Fix, draft: WriteSubmission): string[] => {
+  const slot = proseSlots(draft).find((s) => s.p === fix.sentence);
+  if (slot?.section !== "analysis") {
+    return [];
+  }
+  return fix.sentences.some(
+    (s) => (s.text.match(ACCOUNT)?.length ?? 0) >= ACCOUNTS_IN_ANALYSIS
+  )
+    ? [
+        `your fix to ${fix.sentence} makes the analysis a list of what parties say. An analysis sentence weighs what the claims mean for the parties' power and security: name the party behind a claim not established in a clause ("if, as Lavrov says, …") and keep the judgement`,
+      ]
+    : [];
+};
+
 /** Faults a fix's new sentences bring in, named by the fix's sentence number. */
 export const faultsInFixes = (
   review: ReviewSubmission,
@@ -209,6 +230,10 @@ export const faultsInFixes = (
   (review.fixes ?? []).flatMap((fix) => {
     if (fix.sentences.length === 0) {
       return [];
+    }
+    const asAccounts = analysisAsAccounts(fix, draft);
+    if (asAccounts.length > 0) {
+      return asAccounts;
     }
     const alone: WriteSubmission = {
       ...draft,

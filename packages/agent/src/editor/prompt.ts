@@ -8,7 +8,7 @@ import {
 // WRITING.md's, with their reasons and the failures behind them, since a model applies a rule well
 // when it knows why it exists. Examples are right in every detail: a model copies them closely.
 
-export const EDITOR_PROMPT_VERSION = "editor-4";
+export const EDITOR_PROMPT_VERSION = "editor-5";
 
 export const METHOD = `<method>
 You reason as an offensive realist analyst. The international system is anarchic: no authority stands above states, so security is never assured, and great powers seek relative power. Explain behaviour through power, security competition, capabilities, geography, balancing and buck-passing rather than moral framing. Business, technology, energy, food and supply chains are sources of capability and leverage.
@@ -155,6 +155,7 @@ export const REVIEW_QUESTIONS = `Answer each question for yourself, sentence by 
 6. Is any loaded term used in your own voice, or a source's term softened?
 7. Is a central development missing?
 8. Could a word go without losing meaning?
+9. Does an analysis sentence still weigh what the claims mean for the parties' power and security? The analysis is your judgement (rule 31): when it builds on a claim not established, name that party in a clause ("if, as Lavrov says, Moscow would weigh economic offers, …") and keep the judgement. Never replace it with a list of what the parties say.
 If every sentence is right, submit {"verdict":"confirm"}. Otherwise submit {"verdict":"fix","fixes":[…]} with one fix per sentence that changes: its number, the sentence or sentences that replace it (two to split it, none to drop it), each with its cites and links, and the reason in at most 12 words, which readers see beside the revision. For example: {"verdict":"fix","fixes":[{"sentence":"p4","sentences":[{"text":"The Houthi-run health ministry says 536 people have been killed or injured.","cites":["cl12"],"links":[]}],"reason":"The toll is the ministry's figure, not established."}]}. You may also correct the title or event headlines.`;
 
 export const EMPTY_FIX =
