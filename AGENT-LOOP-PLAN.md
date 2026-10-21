@@ -563,14 +563,13 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ### 10.1 Plan of action to launch (20 Oct)
 
-**Where things stand (20 Oct, evening):**
+**Where things stand (21 Oct, morning):**
 
 - **Done:** steps 1–7.
 - **In production:** the lean-loop deploy, with capture on and live processing off.
-- **In progress:**
-  - UI milestones 1–5: views served over oRPC from D1, on a branch ready to merge;
-  - the story editor and the entity editor, each built by its own agent;
-  - a local ledger seeded from 17 corpus documents for their trials.
+- **Merged into lean-loop (21 Oct):** the story editor and the entity editor, with the Ledger scheduling both. The entity editor has had one trial round (three entities, $0.004–0.005 each); the story editor's first trials are running.
+- **In progress:** UI milestones 1–5, on the UI agent's branch, ready to merge.
+- **Measured:** two identity audits of a 17-document seeded ledger (FINDINGS.md §4).
 
 **Phase 1: put together what is built.**
 
@@ -641,9 +640,9 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
 
 **Who does what:**
 
-- **The UI agent:** step 1, its own merge; then steps 4, 5 and 7; then phase 5.
-- **Pipeline agents:** the editors now; then the auditor and the owner-side writer calls (`Ledger.correct`, `Ledger.audit`).
+- **The UI agent:** step 1, its own merge; then steps 4, 5 and 7; then phase 5. It is the only subagent: the owner asked on 21 Oct that the lead session build the pipeline itself, to spend less usage.
 - **The lead session:**
+  - the editors' trials and fixes, the auditor and `Ledger.audit`;
   - merges and the end-to-end run;
   - the quality gates, steps 8–11;
   - production deploys;
