@@ -75,6 +75,13 @@
       "wait": 2000
     },
     {
+      "path": "/console?tab=playground&run=pg_0mvimyp2ma615d41731",
+      "name": "console-playground-advise",
+      "click": "button::-p-text(Tune a prompt)",
+      "full": true,
+      "wait": 2000
+    },
+    {
       "path": "/console?tab=playground",
       "name": "console-playground-prompts",
       "click": "button::-p-text(Prompts)",

@@ -131,7 +131,7 @@ Each step ends deployed and checked on production. Findings go to FINDINGS.md, r
 4. **The header's balances** (as soon as §7 is answered; independent of the rest).
 5. **The Playground tab** (DESIGN.md §14 first): pick a document, set columns, run, and follow each column live (a refetch every few seconds while a column runs). Collapsible columns, the outputs drawn with the reader's parts, the baseline column, and the prompt editor with its difference.
 6. **The advisor:** the `AdvisorRun` Workflow and its tools, its rounds shown in the tab, Stop, and its cost. Built 21 Oct (§3.4, DESIGN.md §14.5).
-7. **Retire the dry-run scripts' separate ledger setup;** the local stack keeps them for offline work.
+7. **Retire the dry-run scripts' separate ledger setup;** the local stack keeps them for offline work. Done 21 Oct: `dry-run.ts` only ever runs on a local ledger, and the canary it once fed is torn down. Its header now sends trials to the playground.
 
 ## 7. Decided since
 

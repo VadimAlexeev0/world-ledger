@@ -7,6 +7,9 @@
 // included, with failures and timings, and keeps every session for reading call by call. Sessions
 // and turns are recorded in the ledger as the Workflows record them, so the console shows the cost.
 //
+// Trials of models and prompts run in the playground, on production's ledger (PLAYGROUND-PLAN.md);
+// this script stays for offline work on the local stack.
+//
 // usage: tsx scripts/dry-run.ts --out <dir> (--dir <corpus folder> | --match <regex> | --docs <ids>)
 //          [--skip 0] [--limit 100] [--parallel 6] [--editors 3] [--skip-entities]
 import { mkdirSync, writeFileSync } from "node:fs";
