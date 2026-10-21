@@ -1,7 +1,7 @@
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
 import { document, source } from "@world-ledger/db/schema/ingest";
-import { story } from "@world-ledger/db/schema/ledger";
+import { entity, story } from "@world-ledger/db/schema/ledger";
 import {
   OWNER_REQUEST_DONE,
   readSetting,
@@ -16,6 +16,7 @@ import { runOwnerRequest } from "../src/owner-request";
 let local: LocalD1;
 const started: string[] = [];
 const reedited: string[][] = [];
+const reprofiled: string[][] = [];
 
 const env = () =>
   ({
@@ -34,6 +35,10 @@ const env = () =>
           reedited.push(ids);
           return Promise.resolve({ started: ids, waiting: [] });
         },
+        reprofile: (ids: string[]) => {
+          reprofiled.push(ids);
+          return Promise.resolve(ids.length);
+        },
       }),
     },
   }) as unknown as Env;
@@ -49,6 +54,7 @@ beforeEach(async () => {
   local = await localD1();
   started.length = 0;
   reedited.length = 0;
+  reprofiled.length = 0;
   await local.db.insert(source).values({
     id: "s",
     name: "s",
@@ -103,6 +109,23 @@ describe("the owner's request through the database", () => {
     });
     await runOwnerRequest(env());
     expect(started).toEqual(["doc"]);
+  });
+
+  it("sends entities still in the ledger to their editors", async () => {
+    await local.db.insert(entity).values({
+      id: "ent_one",
+      name: "One",
+      nameKey: "one",
+      type: "person",
+    });
+    await writeSetting(
+      local.db,
+      "owner_request",
+      JSON.stringify({ entities: ["ent_one", "ent_gone"] })
+    );
+    await runOwnerRequest(env());
+    expect(reprofiled).toEqual([["ent_one"]]);
+    expect(await done()).toMatchObject({ entities: { marked: 1 } });
   });
 
   it("records a request it cannot read", async () => {

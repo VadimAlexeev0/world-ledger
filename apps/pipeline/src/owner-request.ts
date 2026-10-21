@@ -1,24 +1,51 @@
 import { createDb } from "@world-ledger/db";
+import type { Database } from "@world-ledger/db";
+import { entity } from "@world-ledger/db/schema/ledger";
 import {
+  holdReadNow,
   OWNER_REQUEST_DONE,
   takeOwnerRequest,
   writeSetting,
 } from "@world-ledger/db/settings";
+import { and, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { editAgain } from "./editor/again";
+import { EUROPE } from "./placement";
 import { readNow } from "./reader/read-now";
 
 // Work asked of production through its database (owner, 21 Oct 2026: "Make sure all our trials are
 // run on production database"). Whoever may write the stage's D1, as the owner's development
-// sessions may, sets `setting.owner_request` to {"read": [document IDs], "edit": [story IDs]}; the
+// sessions may, sets `setting.owner_request` to {"read": [document IDs], "edit": [story IDs],
+// "entities": [entity IDs]}; the
 // next cron takes it up through the console's own paths ("Read now", "Edit again"), so every write
 // still goes through the Ledger writer and the Workflows, and records how it went beside it.
+
+// Entities go to their editors after the usual quiet spell, at most this many a request.
+const MAX_ENTITIES = 500;
 
 const requestSchema = z.strictObject({
   read: z.array(z.string()).default([]),
   edit: z.array(z.string()).default([]),
+  entities: z.array(z.string()).max(MAX_ENTITIES).default([]),
 });
+
+/** Entities still in the ledger, marked for their editors, which follow while the hold lasts. */
+const reprofile = async (env: Env, db: Database, ids: readonly string[]) => {
+  const rows = await db
+    .select({ id: entity.id })
+    .from(entity)
+    .where(and(inArray(entity.id, [...ids]), isNull(entity.mergedInto)));
+  if (rows.length === 0) {
+    return { marked: 0 };
+  }
+  await holdReadNow(db);
+  return {
+    marked: await env.LEDGER.getByName("global", EUROPE).reprofile(
+      rows.map((r) => r.id)
+    ),
+  };
+};
 
 export const runOwnerRequest = async (env: Env): Promise<void> => {
   const db = createDb(env);
@@ -36,6 +63,10 @@ export const runOwnerRequest = async (env: Env): Promise<void> => {
         edit:
           request.data.edit.length > 0
             ? await editAgain(env, db, request.data.edit)
+            : null,
+        entities:
+          request.data.entities.length > 0
+            ? await reprofile(env, db, request.data.entities)
             : null,
       }
     : { invalid: request.error.message };

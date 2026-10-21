@@ -148,7 +148,7 @@ A reader starts only when the gate is open:
 
 **Edit again** (owner, 21 Oct 2026). The owner's menu on a story starts its editor now, through the Ledger DO's `reedit` and the EditStory Workflow, as after a filing but without the quiet spell; a story whose editor still runs waits in `ready`. It is gated like Read now and holds the editors' window too (`apps/pipeline/src/editor/again.ts`).
 
-**Requests through the database** (owner, 21 Oct 2026: trials run on the production ledger). Whoever may write a stage's D1 can ask for Read now and Edit again without the console: `setting.owner_request` set to `{"read": [document IDs], "edit": [story IDs]}` is taken up by the next cron through the same paths, and `setting.owner_request_done` says how it went (`apps/pipeline/src/owner-request.ts`).
+**Requests through the database** (owner, 21 Oct 2026: trials run on the production ledger). Whoever may write a stage's D1 can ask for Read now and Edit again without the console: `setting.owner_request` set to `{"read": [document IDs], "edit": [story IDs], "entities": [entity IDs]}` is taken up by the next cron through the same paths (entities go to their editors after the usual quiet spell, as after a filing), and `setting.owner_request_done` says how it went (`apps/pipeline/src/owner-request.ts`).
 
 **The Ledger DO** is one global object. It exposes:
 

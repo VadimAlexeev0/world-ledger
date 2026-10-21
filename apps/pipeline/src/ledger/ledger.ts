@@ -255,6 +255,20 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
     });
   }
 
+  /**
+   * Entities for their editors, as a filing that touched them would leave them: dirty, looked at
+   * after the quiet spell (owner's requests through the database: a trial's entities on production).
+   */
+  reprofile(entityIds: string[]): Promise<number> {
+    return this.serial(async () => {
+      for (const id of entityIds) {
+        // oxlint-disable-next-line no-await-in-loop -- one row and one alarm check each
+        await this.markEntity(id);
+      }
+      return entityIds.length;
+    });
+  }
+
   /** An editor ended without writing: the story is free, and waits if it was touched meanwhile. */
   release(storyId: string, revision: number): Promise<void> {
     return this.serial(async () => {
