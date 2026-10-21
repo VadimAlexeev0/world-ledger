@@ -521,6 +521,9 @@ importers:
       '@world-ledger/db':
         specifier: workspace:*
         version: link:../db
+      '@world-ledger/ledger':
+        specifier: workspace:*
+        version: link:../ledger
       '@world-ledger/reader':
         specifier: workspace:*
         version: link:../reader

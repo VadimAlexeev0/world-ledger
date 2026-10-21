@@ -3,9 +3,12 @@ import type { Database } from "@world-ledger/db";
 import {
   AUDIT_SAMPLE,
   AUDIT_SINCE,
+  AUDIT_SYMMETRY,
   readSetting,
   writeSetting,
 } from "@world-ledger/db/settings";
+import { addTallies } from "@world-ledger/ledger/contracts/audit-sample";
+import type { SymmetryTally } from "@world-ledger/ledger/contracts/audit-sample";
 import { editorPorts } from "@world-ledger/store/editing/ports";
 import { loadStoryView } from "@world-ledger/store/editing/view";
 import {
@@ -84,6 +87,37 @@ const pick = async (db: Database, params: AuditParams): Promise<Picked> => {
     where c.seq > ${since} and c.kind = 'edit' and s.merged_into is null
     group by j.value order by max(c.seq) desc limit ${MAX_SINCE_STORIES}`);
   return { stories: rows.map((r) => r.id), clock };
+};
+
+// The sessions last added to the symmetry tally, so a step that runs again adds nothing twice.
+const COUNTED = 100;
+
+interface StoredSymmetry {
+  tally: SymmetryTally;
+  counted: string[];
+}
+
+/** A sample's claims added to the running tally by bloc, once per session. */
+const addToSymmetry = async (
+  db: Database,
+  sessionId: string,
+  byBloc: SymmetryTally
+) => {
+  const text = await readSetting(db, AUDIT_SYMMETRY);
+  const stored: StoredSymmetry = text
+    ? (JSON.parse(text) as StoredSymmetry)
+    : { tally: {}, counted: [] };
+  if (stored.counted.includes(sessionId)) {
+    return;
+  }
+  await writeSetting(
+    db,
+    AUDIT_SYMMETRY,
+    JSON.stringify({
+      tally: addTallies(stored.tally, byBloc),
+      counted: [...stored.counted, sessionId].slice(-COUNTED),
+    })
+  );
 };
 
 export class Audit extends WorkflowEntrypoint<Env, AuditParams> {
@@ -200,5 +234,8 @@ export class Audit extends WorkflowEntrypoint<Env, AuditParams> {
       changes: 0,
       transcriptKey: key,
     });
+    if ("score" in ending && ending.score) {
+      await addToSymmetry(db, sessionId, ending.score.byBloc);
+    }
   }
 }

@@ -6,6 +6,9 @@ import {
   blindView,
   sampleClaims,
   scoreSample,
+  SEVERAL_BLOCS,
+  symmetryOf,
+  addTallies,
 } from "../src/contracts/audit-sample";
 import { settleJudgements } from "../src/contracts/settle-judge";
 import { keyStory } from "../src/contracts/story";
@@ -215,5 +218,29 @@ describe("the blind sample", () => {
     const apart = scoreSample(view, sample, judged("material"));
     expect(apart.byDimension.contestation).toBe(0);
     expect(apart.byDimension.specificity).toBe(1);
+    const tallied = Object.values(apart.byBloc);
+    expect(tallied.reduce((n, t) => n + t.claims, 0)).toBe(2);
+    expect(tallied.reduce((n, t) => n + t.agreed, 0)).toBe(apart.agreed);
+  });
+
+  it("measures how differently the editor treats each bloc against the blind judge", () => {
+    const sampled = addTallies(
+      {
+        west: { claims: 6, agreed: 5, compared: 6, gap: 0 },
+        russia: { claims: 5, agreed: 2, compared: 5, gap: 4 },
+      },
+      {
+        west: { claims: 4, agreed: 4, compared: 4, gap: 0 },
+        russia: { claims: 3, agreed: 1, compared: 3, gap: 2 },
+        [SEVERAL_BLOCS]: { claims: 9, agreed: 3, compared: 9, gap: 9 },
+      }
+    );
+    const symmetry = symmetryOf(sampled);
+    // Six steps harsher over eight Russian claims, none over ten Western ones.
+    expect(symmetry.spread).toBeCloseTo(0.75);
+    expect(symmetry.blocs.map((b) => b.bloc)).toEqual(["west", "russia"]);
+    expect(
+      symmetryOf({ west: { claims: 3, agreed: 3, compared: 3, gap: 0 } }).spread
+    ).toBeNull();
   });
 });

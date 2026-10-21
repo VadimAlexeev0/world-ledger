@@ -61,6 +61,7 @@ export const writeSetting = async (
 };
 
 // The auditor's marks (AGENT-LOOP-PLAN.md §6.4): the ledger clock its last "since" audit reached,
-// and its last sample's score, which the console shows.
+// its last sample's score, and every sample's claims added up by bloc, which the console shows.
 export const AUDIT_SINCE = "audit_since_clock";
 export const AUDIT_SAMPLE = "audit_last_sample";
+export const AUDIT_SYMMETRY = "audit_symmetry";

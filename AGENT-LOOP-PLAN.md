@@ -602,7 +602,7 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
    - `Ledger.correct`.
 6. **The auditor** (tier 1):
    - modes: since the last audit, one subject, or a random sample;
-   - blind re-judging in sample mode gives the agreement and symmetry score;
+   - blind re-judging in sample mode gives the agreement and symmetry score (symmetry built 21 Oct: the editor's lean from the blind auditor, by the bloc of the outlets backing each claim, added up across samples);
    - safe fixes go through `Ledger.audit`, and proposals show as diffs;
    - the tier-1 model is chosen by trial. It runs on Opus 5.5 now; Sonnet 5.5 or another family is allowed.
 7. **Claims and method** (UI milestone 6):

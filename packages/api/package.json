@@ -15,6 +15,7 @@
     "@orpc/zod": "catalog:",
     "@world-ledger/auth": "workspace:*",
     "@world-ledger/db": "workspace:*",
+    "@world-ledger/ledger": "workspace:*",
     "@world-ledger/reader": "workspace:*",
     "@world-ledger/store": "workspace:*",
     "drizzle-orm": "catalog:",

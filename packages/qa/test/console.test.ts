@@ -5,6 +5,7 @@ import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
 import {
   AUDIT_SAMPLE,
+  AUDIT_SYMMETRY,
   AUDIT_SINCE,
   writeSetting,
 } from "@world-ledger/db/settings";
@@ -122,6 +123,18 @@ describe("the owner's console", () => {
       })
     );
 
+    await writeSetting(
+      local.db,
+      AUDIT_SYMMETRY,
+      JSON.stringify({
+        tally: {
+          west: { claims: 10, agreed: 9, compared: 10, gap: 0 },
+          russia: { claims: 8, agreed: 4, compared: 8, gap: 6 },
+        },
+        counted: ["ses_qa_sample"],
+      })
+    );
+
     const view = await loadConsoleView(local.db, capturedAt);
     const edit = view.corrections.find((c) => c.action === "audit_edit");
     expect(edit).toMatchObject({
@@ -143,6 +156,7 @@ describe("the owner's console", () => {
       disagreements: 1,
     });
     expect(view.audit.sinceAt).toEqual(expect.any(Number));
+    expect(view.audit.symmetry?.spread).toBeCloseTo(0.75);
 
     await correct(local.db, {
       key: "qa-undo-audit",

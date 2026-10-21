@@ -9,14 +9,16 @@ import {
 import {
   AUDIT_SAMPLE,
   AUDIT_SINCE,
+  AUDIT_SYMMETRY,
   readSetting,
 } from "@world-ledger/db/settings";
+import { symmetryOf } from "@world-ledger/ledger/contracts/audit-sample";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 // The auditor's side of the console (UI milestone 7): what an applied audit edit changed and what
 // a proposal would change, as diffs the console draws, with each record named; and the last
-// sample's score and "since" audit. Payloads are read as the store writes them
+// sample's score, the samples' symmetry across blocs, and the "since" audit. Payloads are read as the store writes them
 // (packages/store/src/audit/apply.ts); one that does not parse shows its note without a diff.
 
 export const refSchema = z.object({
@@ -67,6 +69,22 @@ export const auditStatusSchema = z.object({
       rate: z.number(),
       byDimension: z.record(z.string(), z.number()),
       disagreements: z.number(),
+    })
+    .nullable(),
+  // Every sample added up by the bloc of the outlets backing each claim: how far the editor's
+  // labels lean from the blind auditor's, bloc by bloc, and the widest gap between two blocs.
+  symmetry: z
+    .object({
+      spread: z.number().nullable(),
+      blocs: z.array(
+        z.object({
+          bloc: z.string(),
+          claims: z.number(),
+          rate: z.number(),
+          lean: z.number(),
+          measured: z.boolean(),
+        })
+      ),
     })
     .nullable(),
 });
@@ -136,6 +154,18 @@ const proposalSchema = z.object({
   check: z.string(),
   note: z.string(),
   fix: fixSchema.nullable(),
+});
+
+const tallySchema = z.object({
+  tally: z.record(
+    z.string(),
+    z.object({
+      claims: z.number(),
+      agreed: z.number(),
+      compared: z.number(),
+      gap: z.number(),
+    })
+  ),
 });
 
 const sampleSchema = z.object({
@@ -347,10 +377,13 @@ const parseJson = (text: string | null): unknown => {
 
 /** The last sample's score and how far the last "since" audit reached. */
 export const loadAuditStatus = async (db: Database): Promise<AuditStatus> => {
-  const [since, sampleText] = await Promise.all([
+  const [since, sampleText, symmetryText] = await Promise.all([
     readSetting(db, AUDIT_SINCE),
     readSetting(db, AUDIT_SAMPLE),
+    readSetting(db, AUDIT_SYMMETRY),
   ]);
+  const tally = tallySchema.safeParse(parseJson(symmetryText));
+  const symmetry = tally.success ? symmetryOf(tally.data.tally) : null;
   const clock = Number(since ?? 0);
   const [mark] =
     clock > 0
@@ -361,7 +394,7 @@ export const loadAuditStatus = async (db: Database): Promise<AuditStatus> => {
       : [];
   const parsed = sampleSchema.safeParse(parseJson(sampleText));
   if (!parsed.success) {
-    return { sinceAt: mark?.at.getTime() ?? null, sample: null };
+    return { sinceAt: mark?.at.getTime() ?? null, sample: null, symmetry };
   }
   const { at, storyId, score } = parsed.data;
   const storyRef = ref("story", storyId);
@@ -377,5 +410,6 @@ export const loadAuditStatus = async (db: Database): Promise<AuditStatus> => {
       byDimension: score.byDimension,
       disagreements: score.disagreements.length,
     },
+    symmetry,
   };
 };

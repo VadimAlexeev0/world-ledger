@@ -339,6 +339,37 @@ const Sample = ({ sample }: { sample: ConsoleData["audit"]["sample"] }) => {
   );
 };
 
+const signed = (lean: number) =>
+  `${lean < 0 ? "−" : "+"}${Math.abs(lean).toFixed(2)}`;
+
+/** Every sample added up by bloc: whether the editor is harsher on one bloc's claims than another's. */
+const Symmetry = ({
+  symmetry,
+}: {
+  symmetry: ConsoleData["audit"]["symmetry"];
+}) => {
+  if (!symmetry || symmetry.blocs.length === 0) {
+    return null;
+  }
+  return (
+    <div>
+      <p className="rd-callout text-rd-ink rd-num">
+        {symmetry.spread === null
+          ? "Symmetry is measured once two blocs each have eight sampled claims."
+          : `Across every sample, the editor’s labels lean ${symmetry.spread.toFixed(2)} steps further from the blind auditor’s for one bloc than for another; 0 is even.`}
+      </p>
+      <p className="rd-footnote text-rd-ink-3 rd-num mt-1">
+        {symmetry.blocs
+          .map(
+            (b) =>
+              `${words(b.bloc)}: ${b.claims} claims, ${percent(b.rate)} agreed, lean ${signed(b.lean)}`
+          )
+          .join(" · ")}
+      </p>
+    </div>
+  );
+};
+
 /** The audits the owner starts, each on tier 1 and confirmed first, and what the last ones found. */
 export const AuditPanel = ({ audit }: { audit: ConsoleData["audit"] }) => {
   const now = useNow();
@@ -346,6 +377,7 @@ export const AuditPanel = ({ audit }: { audit: ConsoleData["audit"] }) => {
   return (
     <div className="space-y-5">
       <Sample sample={audit.sample} />
+      <Symmetry symmetry={audit.symmetry} />
       <p className="rd-callout text-rd-ink-2">
         {audit.sinceAt
           ? `The last audit of recent edits read up to ${formatAgo(audit.sinceAt, now)}.`
