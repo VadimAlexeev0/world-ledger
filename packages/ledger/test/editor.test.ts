@@ -386,6 +386,28 @@ const postponementFix = (text: string) => ({
   ],
 });
 
+describe("hedging", () => {
+  it("refuses a passive that hides who says it", () => {
+    const draft = goodDraft();
+    draft.blocks = [
+      {
+        kind: "facts",
+        title: "What happened",
+        sentences: [
+          {
+            text: "The depot is believed to have held fuel for the army.",
+            cites: ["cl3"],
+          },
+        ],
+      },
+    ];
+    const verdict = checkWrite(draft, writeContext());
+    expect(verdict.ok ? "" : verdict.errors.join(" ")).toContain(
+      '"is believed to" — a passive hedge hides who says it'
+    );
+  });
+});
+
 describe("self-check", () => {
   it("splits a sentence and records the reason and the earlier wording", () => {
     const ctx = writeContext();
@@ -557,6 +579,25 @@ describe("notices", () => {
     expect(text).toContain(
       "p4 cites the same claims as p3 in the same section"
     );
+  });
+
+  it("notices a sentence that repeats another word for word, across sections", () => {
+    const view = storyView();
+    const draft = goodDraft();
+    const [first] = draft.standfirst;
+    draft.blocks = [
+      {
+        kind: "facts",
+        title: "What happened",
+        sentences: first ? [{ ...first }] : [],
+      },
+    ];
+    const text = noticeWrite(draft, {
+      view,
+      keys: keyStory(view),
+      labels: new Map(),
+    }).notices.join("\n");
+    expect(text).toContain("p3 repeats p1 word for word");
   });
 
   it("notices a first facts block that opens with background", () => {

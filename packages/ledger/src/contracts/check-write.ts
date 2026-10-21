@@ -110,6 +110,11 @@ const BANNED: { pattern: RegExp; why: string }[] = [
       /\b(?:unverified|unconfirmed|uncorroborated|corroborat\w*|independently verif\w*|not been verified|trust label|the ledger)\b/iu,
     why: "prose never gives a verdict on verification or writes about the ledger; the marks do",
   },
+  {
+    pattern:
+      /\b(?:(?:is|are|was|were) (?:believed|thought|said|understood|rumou?red) to|it is (?:believed|thought|said|understood) that)\b/iu,
+    why: 'a passive hedge hides who says it: name the party ("police say he belongs to…")',
+  },
 ];
 const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b|\bweek of\b/iu;
 const MARKUP = /\[[^\]]+\]\([^)]+\)/u;

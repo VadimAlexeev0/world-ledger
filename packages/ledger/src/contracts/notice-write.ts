@@ -402,11 +402,30 @@ const backgroundLeads = (
   });
 };
 
-/** Two sentences of one section citing the same claims: one repeats the other (rule 24). */
+const sameWords = (text: string) =>
+  text
+    .toLowerCase()
+    .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+/**
+ * Repetition (rule 24): two sentences of one section citing the same claims, or a sentence that
+ * repeats another word for word anywhere in the edition, as the dry runs' facts blocks often
+ * repeated the standfirst.
+ */
 const repeatedInBlock = (draft: WriteSubmission): string[] => {
   const seen = new Map<string, string>();
+  const words = new Map<string, string>();
   const out: string[] = [];
   for (const slot of proseSlots(draft)) {
+    const same = words.get(sameWords(slot.prose.text));
+    if (same) {
+      out.push(
+        `${slot.p} repeats ${same} word for word: say it once, or say what this place adds`
+      );
+      continue;
+    }
+    words.set(sameWords(slot.prose.text), slot.p);
     const cites = [...new Set(slot.prose.cites)].toSorted().join(",");
     const place = `${slot.list} ${slot.index} ${cites}`;
     const earlier = seen.get(place);
