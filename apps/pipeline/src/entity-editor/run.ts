@@ -16,6 +16,7 @@ import type {
 import type { StepRunner } from "../reader/run";
 import { applySessionDelta, sessionDelta } from "../reader/session-delta";
 import type { SessionDelta } from "../reader/session-delta";
+import { stoppedBy } from "../stopped";
 
 // An entity editor run as durable steps (ARCHITECTURE.md §1.4, §6): code first decides whether the
 // entity needs its editor, Wikidata enrichment only, or nothing; an editor session then runs one model
@@ -193,7 +194,7 @@ export const runEntityEditor = async (
       mode,
       state: turns > 0 ? state : null,
       status: "failed",
-      outcome: `stopped: ${error instanceof Error ? error.message : String(error)}`,
+      outcome: stoppedBy(error),
       receipt: null,
       revised: false,
     };

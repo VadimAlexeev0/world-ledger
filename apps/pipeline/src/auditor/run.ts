@@ -29,6 +29,7 @@ import type {
 import type { StepRunner } from "../reader/run";
 import { applySessionDelta, sessionDelta } from "../reader/session-delta";
 import type { SessionDelta } from "../reader/session-delta";
+import { stoppedBy } from "../stopped";
 
 // The auditor's sessions as durable steps (ARCHITECTURE.md §6), runtime-free like the editors':
 // the story loaded once in a step, one model turn per step, then the findings through the Ledger
@@ -102,9 +103,6 @@ const drive = async (
   return state;
 };
 
-const stopped = (error: unknown) =>
-  `stopped: ${error instanceof Error ? error.message : String(error)}`;
-
 export const runAudit = async (deps: AuditDeps): Promise<AuditEnding> => {
   let state = newSession(deps.sessionId);
   const end = (
@@ -156,7 +154,7 @@ export const runAudit = async (deps: AuditDeps): Promise<AuditEnding> => {
       { receipt: written.receipt, result }
     );
   } catch (error) {
-    return end("failed", stopped(error));
+    return end("failed", stoppedBy(error));
   }
 };
 
@@ -192,6 +190,6 @@ export const runSample = async (deps: SampleDeps): Promise<SampleEnding> => {
       score
     );
   } catch (error) {
-    return end("failed", stopped(error));
+    return end("failed", stoppedBy(error));
   }
 };

@@ -105,8 +105,8 @@ const sleep = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
-const delayOf = (response: Response, attempt: number) => {
-  const after = Number(response.headers.get("retry-after"));
+const delayOf = (response: Response | null, attempt: number) => {
+  const after = Number(response?.headers.get("retry-after"));
   return Number.isFinite(after) && after > 0
     ? Math.min(MAX_DELAY_MS, after * MS_PER_SECOND)
     : Math.min(MAX_DELAY_MS, BASE_DELAY_MS * 2 ** attempt);
@@ -197,7 +197,18 @@ export const createModel = (options: ModelOptions): Model => {
         },
         body,
         signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+      }).catch((error: unknown) => {
+        // A dropped connection is tried again; a timeout is not, it already waited its fill.
+        if (error instanceof TypeError && attempt < RETRIES) {
+          return null;
+        }
+        throw error;
       });
+      if (!response) {
+        // oxlint-disable-next-line no-await-in-loop -- backoff between attempts
+        await sleep(delayOf(null, attempt));
+        continue;
+      }
       // oxlint-disable-next-line no-await-in-loop -- the body decides whether to retry
       const answer = (await response
         .json()

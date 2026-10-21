@@ -11,6 +11,7 @@ import type {
   FilingReceipt,
 } from "@world-ledger/store/filing/types";
 
+import { stoppedBy } from "../stopped";
 import { reopenForConflict, reopenForInvalid } from "./reopen";
 import { applySessionDelta, sessionDelta } from "./session-delta";
 import type { SessionDelta } from "./session-delta";
@@ -223,10 +224,6 @@ export const runReader = async (deps: ReaderDeps): Promise<ReaderEnding> => {
     await run();
     return state.status === "done" ? await settle() : stopped(state);
   } catch (error) {
-    return ended(
-      state,
-      "failed",
-      `stopped: ${error instanceof Error ? error.message : String(error)}`
-    );
+    return ended(state, "failed", stoppedBy(error));
   }
 };
