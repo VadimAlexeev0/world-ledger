@@ -23,7 +23,8 @@ export const CoverageTile = ({
           {content.outlets.length}
         </div>
         <p className="rd-callout text-rd-ink-2 mt-3">
-          outlets in {plural(groups.length, "region", "regions")}
+          {content.outlets.length === 1 ? "outlet" : "outlets"} in{" "}
+          {plural(groups.length, "region", "regions")}
         </p>
       </TileBody>
     );
@@ -33,7 +34,7 @@ export const CoverageTile = ({
   const rows = groups.slice(0, size === "M" ? 5 : 6);
   return (
     <TileBody
-      title={`Who’s reporting · ${content.outlets.length} outlets`}
+      title={`Who’s reporting · ${plural(content.outlets.length, "outlet", "outlets")}`}
       footer={footer}
     >
       <ul className="flex flex-1 flex-col justify-center gap-2">
