@@ -15,6 +15,16 @@ import {
 
 const id = z.string().min(1).max(64);
 const MAX_REASON = 500;
+const MIN_SAMPLE = 5;
+const MAX_SAMPLE = 50;
+
+// The pipeline's Audit Workflow parameters (apps/pipeline/src/rpc.ts AuditParams).
+interface AuditParams {
+  mode: "story" | "since" | "sample";
+  storyId?: string;
+  size?: number;
+  requestedBy: string;
+}
 
 const receiptSchema = z.object({
   seq: z.number(),
@@ -66,5 +76,29 @@ export const consoleRouter = {
       return receiptSchema.parse(
         await context.pipeline("/internal/correct", request)
       );
+    }),
+
+  // Start an audit on tier 1: one story, every story edited since the last "since" audit, or a
+  // blind sample of a story's judged claims. Applied fixes and proposals come back as corrections.
+  audit: ownerProcedure
+    .input(
+      z.discriminatedUnion("mode", [
+        z.object({ mode: z.literal("story"), storyId: id }),
+        z.object({ mode: z.literal("since") }),
+        z.object({
+          mode: z.literal("sample"),
+          size: z.number().int().min(MIN_SAMPLE).max(MAX_SAMPLE).optional(),
+        }),
+      ])
+    )
+    .output(z.object({ id: z.string() }))
+    .handler(async ({ context, input }) => {
+      const params: AuditParams = {
+        ...input,
+        requestedBy: context.session.user.id,
+      };
+      return z
+        .object({ id: z.string() })
+        .parse(await context.pipeline("/internal/audit", params));
     }),
 };

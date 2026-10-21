@@ -20,6 +20,7 @@ import {
 import { EUROPE } from "./placement";
 import { alertBudgetSpent, readingGate } from "./reader/gate";
 import { findUnreadDocuments, startReaders } from "./reader/start";
+import type { AuditParams } from "./rpc";
 
 export { Audit } from "./auditor/audit";
 export { EditStory } from "./editor/edit-story";
@@ -187,6 +188,12 @@ const handleInternal = async (
     return "invalid" in outcome
       ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
       : json(outcome.receipt);
+  }
+  // An audit the owner starts from the console or a story's menu, run as a Workflow on tier 1.
+  if (request.method === "POST" && pathname === "/internal/audit") {
+    const params: AuditParams = await request.json();
+    const instance = await env.AUDIT.create({ params });
+    return json({ id: instance.id });
   }
   return json({ error: "Not found" }, 404);
 };

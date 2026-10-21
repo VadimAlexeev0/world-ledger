@@ -7,8 +7,20 @@ import {
   marker,
 } from "@world-ledger/db/schema/ledger";
 import { isLiveProcessing, liveSince } from "@world-ledger/db/settings";
-import { count, desc, eq, gte, max, sql, sum } from "drizzle-orm";
+import { count, desc, eq, gte, max, ne, sql, sum } from "drizzle-orm";
 import { z } from "zod";
+
+import {
+  appliedDiff,
+  auditStatusSchema,
+  diffSchema,
+  loadAuditStatus,
+  nameRefs,
+  proposalOf,
+  ref,
+  refSchema,
+  refsOf,
+} from "./console-audit";
 
 // The owner's console (UI milestone 7): the live-processing switch, what the models cost, the
 // sources and how they fare, the corrections made, and what the agents flagged for a second look.
@@ -51,12 +63,28 @@ export const sourceRowSchema = z.object({
 
 export const correctionRowSchema = z.object({
   id: z.string(),
-  kind: z.string(),
-  subjectId: z.string(),
+  subject: refSchema,
   action: z.string(),
   status: z.string(),
   author: z.string(),
+  // The agent that made it ("auditor"), or null for the owner.
+  agent: z.string().nullable(),
   reason: z.string().nullable(),
+  // What an applied audit edit changed.
+  diff: diffSchema.nullable(),
+  // Undo reverses a record's standing correction: the newest applied one not yet undone.
+  undoable: z.boolean(),
+  undone: z.boolean(),
+  at: z.number(),
+});
+
+/** An auditor's finding it would not apply itself, for the owner to read (approval comes later). */
+export const proposalRowSchema = z.object({
+  id: z.string(),
+  subject: refSchema,
+  check: z.string(),
+  note: z.string(),
+  diff: diffSchema.nullable(),
   at: z.number(),
 });
 
@@ -77,6 +105,8 @@ export const consoleViewSchema = z.object({
   cost: z.array(costRowSchema),
   sources: z.array(sourceRowSchema),
   corrections: z.array(correctionRowSchema),
+  proposals: z.array(proposalRowSchema),
+  audit: auditStatusSchema,
   markers: z.array(markerRowSchema),
 });
 export type ConsoleView = z.infer<typeof consoleViewSchema>;
@@ -144,22 +174,93 @@ const loadSources = async (db: Database, from: Date) => {
   }));
 };
 
+const undoesSchema = z.object({ undoes: z.string() });
+
+/** Which rows stand (the one an undo would reverse, per record) and which were undone. */
+const standingOf = (
+  rows: {
+    id: string;
+    subjectKind: string;
+    subjectId: string;
+    action: string;
+    status: string;
+    payload: unknown;
+  }[]
+) => {
+  const undone = new Set(
+    rows.flatMap((r) => {
+      const p = undoesSchema.safeParse(r.payload);
+      return r.action === "undo" && p.success ? [p.data.undoes] : [];
+    })
+  );
+  const standing = new Set<string>();
+  const seen = new Set<string>();
+  for (const r of rows) {
+    const key = `${r.subjectKind}:${r.subjectId}`;
+    const counts =
+      r.status === "applied" && r.action !== "undo" && !undone.has(r.id);
+    if (counts && !seen.has(key)) {
+      seen.add(key);
+      standing.add(r.id);
+    }
+  }
+  return { standing, undone };
+};
+
 const loadCorrections = async (db: Database) => {
   const rows = await db
-    .select()
+    .select({ row: correction, agent: agentSession.agent })
     .from(correction)
-    .orderBy(desc(correction.createdAt))
+    .leftJoin(agentSession, eq(agentSession.id, correction.author))
+    .where(ne(correction.status, "proposed"))
+    .orderBy(desc(correction.createdAt), desc(correction.id))
     .limit(RECENT);
-  return rows.map((c) => ({
+  const { standing, undone } = standingOf(rows.map((r) => r.row));
+  const corrections = rows.map(({ row: c, agent }) => ({
     id: c.id,
-    kind: c.subjectKind,
-    subjectId: c.subjectId,
+    subject: ref(c.subjectKind, c.subjectId),
     action: c.action,
     status: c.status,
     author: c.author,
+    agent,
     reason: c.reason,
+    diff: c.action === "audit_edit" ? appliedDiff(c.payload) : null,
+    undoable: standing.has(c.id),
+    undone: undone.has(c.id),
     at: c.createdAt.getTime(),
   }));
+  await nameRefs(
+    db,
+    corrections.flatMap((c) => [c.subject, ...refsOf(c.diff)])
+  );
+  return corrections;
+};
+
+const loadProposals = async (db: Database) => {
+  const rows = await db
+    .select()
+    .from(correction)
+    .where(eq(correction.status, "proposed"))
+    .orderBy(desc(correction.createdAt), desc(correction.id))
+    .limit(RECENT);
+  const proposals = rows.flatMap((c) => {
+    const proposal = proposalOf(c.payload);
+    return proposal
+      ? [
+          {
+            id: c.id,
+            subject: ref(c.subjectKind, c.subjectId),
+            ...proposal,
+            at: c.createdAt.getTime(),
+          },
+        ]
+      : [];
+  });
+  await nameRefs(
+    db,
+    proposals.flatMap((p) => [p.subject, ...refsOf(p.diff)])
+  );
+  return proposals;
 };
 
 const loadMarkers = async (db: Database) => {
@@ -186,14 +287,26 @@ export const loadConsoleView = async (
   now = Date.now()
 ): Promise<ConsoleView> => {
   const from = new Date(now - CONSOLE_DAYS * DAY_MS);
-  const [live, cost, sources, corrections, markers] = await Promise.all([
-    loadLive(db),
-    loadCost(db, from),
-    loadSources(db, from),
-    loadCorrections(db),
-    loadMarkers(db),
-  ]);
-  return { now, live, cost, sources, corrections, markers };
+  const [live, cost, sources, corrections, proposals, audit, markers] =
+    await Promise.all([
+      loadLive(db),
+      loadCost(db, from),
+      loadSources(db, from),
+      loadCorrections(db),
+      loadProposals(db),
+      loadAuditStatus(db),
+      loadMarkers(db),
+    ]);
+  return {
+    now,
+    live,
+    cost,
+    sources,
+    corrections,
+    proposals,
+    audit,
+    markers,
+  };
 };
 
 /** Pauses a source's discovery, or resumes it; capture of what it already found goes on. */
