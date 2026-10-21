@@ -53,9 +53,10 @@ export const DisputeTile = ({
   const accounts = content.accounts.slice(0, ACCOUNT_COLUMNS[size]);
   return (
     <TileBody title={content.caption}>
+      {/* The question keeps its lines; on a tablet's shorter row each account keeps one. */}
       <p
         className={cn(
-          "rd-title-3 text-rd-ink",
+          "rd-title-3 text-rd-ink shrink-0",
           stacked ? "line-clamp-3" : "line-clamp-2"
         )}
       >
@@ -63,7 +64,7 @@ export const DisputeTile = ({
       </p>
       <div
         className={cn(
-          "mt-4 grid flex-1 gap-x-5 gap-y-4",
+          "mt-4 grid min-h-0 flex-1 gap-x-5 gap-y-4 overflow-hidden",
           accountColumns(stacked, accounts.length)
         )}
       >
@@ -78,7 +79,7 @@ export const DisputeTile = ({
             <p
               className={cn(
                 "rd-footnote text-rd-ink-2 mt-1",
-                stacked ? "line-clamp-4" : "line-clamp-3"
+                stacked ? "line-clamp-4" : "desktop:line-clamp-3 line-clamp-1"
               )}
             >
               {account.claim.proposition}
