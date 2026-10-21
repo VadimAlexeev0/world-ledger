@@ -4,6 +4,11 @@ import { isLiveProcessing } from "@world-ledger/db/settings";
 import type { Impact } from "@world-ledger/ledger/vocabulary";
 import { applyAudit, auditKey } from "@world-ledger/store/audit/apply";
 import type { AuditOutcome, AuditWrite } from "@world-ledger/store/audit/apply";
+import { decideProposal } from "@world-ledger/store/audit/decide";
+import type {
+  DecisionOutcome,
+  DecisionRequest,
+} from "@world-ledger/store/audit/decide";
 import { budgetToday, dailyCap } from "@world-ledger/store/budget";
 import {
   correct as applyCorrection,
@@ -180,6 +185,26 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
             notes: [],
           });
         }
+        this.announce(touched.story ?? []);
+      }
+      return outcome;
+    });
+  }
+
+  /** The owner's decision on an auditor's proposal: what it changed goes back to its editors. */
+  decide(request: DecisionRequest): Promise<DecisionOutcome> {
+    return this.serial(async () => {
+      const outcome = await decideProposal(createDb(this.env), request);
+      if ("receipt" in outcome && !outcome.receipt.replayed) {
+        const { seq, touched } = outcome.receipt;
+        await this.markTouched(`decide:${request.key}`, {
+          seq,
+          ids: {},
+          touched,
+          impact: {},
+          replayed: false,
+          notes: [],
+        });
         this.announce(touched.story ?? []);
       }
       return outcome;
