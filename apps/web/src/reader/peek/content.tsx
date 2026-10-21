@@ -1,4 +1,4 @@
-import { plural } from "@world-ledger/reader/format";
+import { formatDay, plural } from "@world-ledger/reader/format";
 import { standingNames } from "@world-ledger/reader/standing";
 import type { ClaimView } from "@world-ledger/reader/views/base";
 import { CheckIcon, PencilLineIcon } from "lucide-react";
@@ -47,21 +47,23 @@ const SentencePeek = ({
         claims={claims.slice(0, SHOWN_CLAIMS)}
         more={claims.length - SHOWN_CLAIMS}
       />
-      {check.status === "revised" ? (
+      {check.status === "confirmed" ? (
+        <Foot>
+          <CheckIcon className="size-3.5" aria-hidden="true" />
+          Checked against its sources before publishing
+        </Foot>
+      ) : (
         <Foot>
           <div>
             <div className="text-rd-ink-2 flex items-center gap-1.5 font-medium">
               <PencilLineIcon className="size-3.5" aria-hidden="true" />
-              Revised on review
+              {check.status === "corrected"
+                ? `Corrected on ${formatDay(check.at)}`
+                : "Revised on review"}
             </div>
             <p className="text-rd-ink-2 mt-1">{check.reason}</p>
             <p className="mt-1 line-through decoration-1">{check.before}</p>
           </div>
-        </Foot>
-      ) : (
-        <Foot>
-          <CheckIcon className="size-3.5" aria-hidden="true" />
-          Checked against its sources before publishing
         </Foot>
       )}
     </>

@@ -6,6 +6,7 @@ import { eq, sql } from "drizzle-orm";
 
 import { storyOf } from "../correct";
 import type { CorrectableKind } from "../correct";
+import { correctionLine, withdrawnEventHeadline } from "../correction-lines";
 import {
   eventMergeStatements,
   sameAsStatements,
@@ -95,6 +96,36 @@ const recordMerge = (db: Database, fix: FixOf<"merge">): Statement[] => {
   return storyMergeStatements(db, fix.fromId, fix.intoId);
 };
 
+// Readers see duplicates combined (DESIGN.md §3): an event by the headline it keeps, a story by
+// one plain line. Claims merged show only in the story's next edition, so they get no line.
+const duplicateLine = async (
+  db: Database,
+  fix: FixOf<"merge">,
+  story: string
+): Promise<Statement[]> => {
+  if (fix.record === "story") {
+    return [
+      correctionLine(db, {
+        storyId: story,
+        headline: "A duplicate story was combined into this one",
+      }).statement,
+    ];
+  }
+  if (fix.record !== "event") {
+    return [];
+  }
+  const kept = await db.get<{ headline: string }>(sql`
+    select headline from event where id = ${fix.intoId}`);
+  return kept
+    ? [
+        correctionLine(db, {
+          storyId: story,
+          headline: `Duplicate combined: ${kept.headline}`,
+        }).statement,
+      ]
+    : [];
+};
+
 const approveMerge = async (
   db: Database,
   fix: FixOf<"merge">,
@@ -132,7 +163,10 @@ const approveMerge = async (
   }
   const story = await storyOf(db, fix.record, fix.intoId);
   return {
-    statements: recordMerge(db, fix),
+    statements: [
+      ...recordMerge(db, fix),
+      ...(story ? await duplicateLine(db, fix, story) : []),
+    ],
     touched: {
       [fix.record]: [fix.intoId],
       ...(story ? { story: [story] } : {}),
@@ -206,19 +240,29 @@ const approveHide = async (
     return { invalid: [`${kind} ${id} is gone or already hidden`] };
   }
   const story = await storyOf(db, kind as CorrectableKind, id);
+  // An event a reader saw leaves with a line in its story's feed, as an owner's hide does.
+  const withdrawn =
+    kind === "event" && row.visibility === "visible"
+      ? await withdrawnEventHeadline(db, id)
+      : null;
+  const line = withdrawn ? correctionLine(db, withdrawn) : null;
   return {
     statements: [
       run(
         db,
         sql`update ${sql.identifier(kind)} set visibility = 'hidden' where id = ${id}`
       ),
+      ...(line ? [line.statement] : []),
     ],
     touched: {
       [kind]: [id],
       ...(story && kind !== "story" ? { story: [story] } : {}),
     },
-    // What `correct` restores on an undo.
-    payload: { before: row.visibility },
+    // What `correct` restores on an undo, and the line it takes away.
+    payload: {
+      before: row.visibility,
+      ...(line ? { feedEntryId: line.id } : {}),
+    },
   };
 };
 

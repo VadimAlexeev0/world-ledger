@@ -2,6 +2,7 @@ import type { Database } from "@world-ledger/db";
 import type { Edition } from "@world-ledger/ledger/contracts/story";
 import { sql } from "drizzle-orm";
 
+import { withdrawLine } from "../correction-lines";
 import type { Statement } from "../statements";
 import type { AppliedAuditEdit } from "./apply";
 
@@ -47,6 +48,8 @@ const undoProse = async (
       db.run(sql`update edition set body = ${JSON.stringify(edition)}
         where subject_kind = 'story' and subject_id = ${edit.storyId}
           and revision = ${edit.revision}`) as Statement,
+      // The correction never stood, so its feed line goes too.
+      ...(edit.feedEntryId ? [withdrawLine(db, edit.feedEntryId)] : []),
     ],
   };
 };

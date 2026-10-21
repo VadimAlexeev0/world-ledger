@@ -62,6 +62,15 @@ export const checksSummarySchema = z.object({
   revised: z.array(
     z.object({ text: z.string(), before: z.string(), reason: z.string() })
   ),
+  // Changed after publishing, newest first.
+  corrected: z.array(
+    z.object({
+      text: z.string(),
+      before: z.string(),
+      reason: z.string(),
+      at: z.number(),
+    })
+  ),
 });
 export type ChecksSummary = z.infer<typeof checksSummarySchema>;
 

@@ -60,6 +60,7 @@ Each rule carries its reason and, where it came from a failure, the failure. A m
 **Feed headlines**
 
 - State the development itself, not the fact that something was reported.
+- A correction says what changed, in the reader's terms: a corrected sentence gives its reason ("The toll is the ministry's figure, not established"); a withdrawn event, "Withdrawn: " and its headline; combined duplicate events, "Duplicate combined: " and the headline kept; a combined duplicate story, "A duplicate story was combined into this one". Each fits the feed's 80 characters. Never the ledger's own terms (claims, labels, records).
 - A trust change is news only on a claim central to its event (601f604).
 
 **Dispute questions** (rival accounts)

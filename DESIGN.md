@@ -175,6 +175,13 @@ What the reader sees about how sure a statement is: the product's core promise, 
 
 **The self-check is visible.** A revised sentence's peek shows "Revised on review", with the reason and the earlier wording struck through. The story's "How this was checked" part lists every revision.
 
+**Corrections are visible** (BASELINE D4: history stays visible; plan step 7). A correction is a change after publication, by the auditor or the owner, and reads apart from the editor's own review:
+
+- A corrected sentence's peek shows "Corrected" with the date, the reason and the earlier wording struck through, and "How this was checked" lists corrections first, under "Corrected since".
+- The feed gives a correction its own line in the story's moment, labelled "Correction" in ink: colour is kept for disputed and doubtful.
+- What reaches the feed: a corrected sentence (its reason, as readers see it beside the sentence); an event withdrawn, hidden or deleted ("Withdrawn: " and its headline); duplicate events or stories combined ("Duplicate combined: " and the headline kept; "A duplicate story was combined into this one"), worded to fit the feed's 80 characters. A claim hidden, merged or moved does not: the story's next edition shows its effect.
+- An undone correction never stood: its feed line goes with it.
+
 **Never:**
 
 - standing colour as a background or fill;

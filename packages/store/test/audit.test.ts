@@ -137,6 +137,17 @@ const factsOf = (e: Edition) => {
   return block?.kind === "facts" ? block.sentences : [];
 };
 
+const correctionLines = () =>
+  local.db.all<{ headline: string; visibility: string }>(
+    sql`select headline, visibility from feed_entry where kind = 'correction'
+      and story_id = ${storyId} order by created_at, id`
+  );
+
+const lineVisibility = async () => {
+  const lines = await correctionLines();
+  return lines.map((l) => l.visibility);
+};
+
 const typeOf = async () => {
   const row = await local.db.get<{ type: string }>(
     sql`select type from entity where id = ${entityId}`
@@ -151,11 +162,19 @@ describe("applyAudit", () => {
     expect([done.applied, done.proposed, done.replayed]).toEqual([3, 1, false]);
     const [sentence] = factsOf(await stored());
     expect(sentence?.text).toBe("The second sentence, fixed.");
+    // A fix after publishing is a dated correction, and readers see it in the feed.
     expect(sentence?.check).toEqual({
-      status: "revised",
+      status: "corrected",
       reason: "States the toll as fact, though one side gives it",
       before: "The second sentence.",
+      at: expect.any(Number),
     });
+    expect(await correctionLines()).toEqual([
+      {
+        headline: "States the toll as fact, though one side gives it",
+        visibility: "visible",
+      },
+    ]);
     expect(await typeOf()).not.toBe(entityType);
     const links = await local.db.all<{ kind: string }>(
       sql`select kind from claim_relation where claim_id = ${claimA} and other_claim_id = ${claimB}`
@@ -195,6 +214,8 @@ describe("applyAudit", () => {
     expect(factsOf(await stored())).toEqual([
       confirmed("The second sentence.", claimB),
     ]);
+    // The correction never stood, so its line leaves the feed with it.
+    expect(await lineVisibility()).toEqual(["hidden"]);
     await correct(local.db, {
       key: "undo-type",
       author: "owner",
@@ -276,6 +297,58 @@ describe("decideProposal", () => {
       sql`select visibility as v from claim where id = ${claimB}`
     );
     expect(shown?.v).toBe("visible");
+  });
+
+  it("gives a withdrawn event a line in the feed, which an undo takes away", async () => {
+    const event = await local.db.get<{ headline: string }>(
+      sql`select headline from event where id = ${eventId}`
+    );
+    receipt(
+      await applyAudit(local.db, {
+        sessionId: "ses_audit",
+        storyId,
+        findings: [
+          {
+            check: "misattribution",
+            about: [{ kind: "event", id: eventId }],
+            note: "No document reports this event",
+            safe: false,
+            fix: { kind: "hide", subject: { kind: "event", id: eventId } },
+          },
+        ],
+      })
+    );
+    const [hide] = await proposed();
+    expect("receipt" in (await decide("d4", hide?.id ?? "", "approve"))).toBe(
+      true
+    );
+    expect(await correctionLines()).toEqual([
+      { headline: `Withdrawn: ${event?.headline}`, visibility: "visible" },
+    ]);
+    await correct(local.db, {
+      key: "undo-event",
+      author: "owner",
+      subject: { kind: "event", id: eventId },
+      action: "undo",
+      reason: null,
+    });
+    expect(await lineVisibility()).toEqual(["hidden"]);
+    // The owner's own hide writes the same line; a claim's hide writes none.
+    await correct(local.db, {
+      key: "owner-hide-event",
+      author: "owner",
+      subject: { kind: "event", id: eventId },
+      action: "hide",
+      reason: null,
+    });
+    await correct(local.db, {
+      key: "owner-hide-claim",
+      author: "owner",
+      subject: { kind: "claim", id: claimA },
+      action: "hide",
+      reason: null,
+    });
+    expect(await lineVisibility()).toEqual(["hidden", "visible"]);
   });
 
   it("approves a claim merge with the editor's statements", async () => {

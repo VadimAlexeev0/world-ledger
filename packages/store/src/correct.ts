@@ -5,6 +5,11 @@ import type { SubjectKind, Visibility } from "@world-ledger/ledger/vocabulary";
 import { eq, sql } from "drizzle-orm";
 
 import { undoAuditEdit } from "./audit/undo";
+import {
+  correctionLine,
+  withdrawLine,
+  withdrawnEventHeadline,
+} from "./correction-lines";
 import { runBatch } from "./statements";
 import type { Statement } from "./statements";
 
@@ -51,6 +56,8 @@ export const correctionKey = (key: string): string => `correct:${key}`;
 
 interface Before {
   before: Visibility;
+  // The correction's line in the feed, for an event withdrawn: an undo takes it away.
+  feedEntryId?: string;
 }
 interface Undoes {
   undoes: string;
@@ -172,7 +179,29 @@ const plan = async (
     if (current === target || current === "deleted") {
       return { invalid: [`${kind} ${id} is already ${current}`] };
     }
-    return { visibility: target, payload: { before: current } };
+    // An event a reader saw leaves with a line in its story's feed (DESIGN.md §3). A claim's effect
+    // shows in the story's next edition; a story taken down has no page to carry the line.
+    const withdrawn =
+      kind === "event" && current === "visible"
+        ? await withdrawnEventHeadline(db, id)
+        : null;
+    const line = withdrawn ? correctionLine(db, withdrawn) : null;
+    return {
+      visibility: target,
+      payload: {
+        before: current,
+        ...(line ? { feedEntryId: line.id } : {}),
+      },
+      ...(line
+        ? {
+            statements: [
+              db.run(sql`update ${sql.identifier(kind)} set visibility = ${target}
+                where id = ${id}`) as Statement,
+              line.statement,
+            ],
+          }
+        : {}),
+    };
   }
   const latest = await latestStanding(db, kind, id);
   if (latest?.action === "audit_edit") {
@@ -186,11 +215,25 @@ const plan = async (
           statements: undo.statements,
         };
   }
-  const before = (latest?.payload as Partial<Before> | null)?.before;
+  const undone = latest?.payload as Partial<Before> | null;
+  const before = undone?.before;
   if (!(latest && before)) {
     return { invalid: [`${kind} ${id} has no correction to undo`] };
   }
-  return { visibility: before, payload: { undoes: latest.id } };
+  return {
+    visibility: before,
+    payload: { undoes: latest.id },
+    // The correction never stood, so its feed line goes too.
+    ...(undone.feedEntryId
+      ? {
+          statements: [
+            db.run(sql`update ${sql.identifier(kind)} set visibility = ${before}
+              where id = ${id}`) as Statement,
+            withdrawLine(db, undone.feedEntryId),
+          ],
+        }
+      : {}),
+  };
 };
 
 /**

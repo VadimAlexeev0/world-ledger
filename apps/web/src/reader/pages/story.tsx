@@ -3,6 +3,7 @@ import {
   coverageLine,
   disputedLine,
   formatAgo,
+  formatDay,
   plural,
   storyLinkPhrase,
 } from "@world-ledger/reader/format";
@@ -121,8 +122,42 @@ const StoryHeader = ({ story }: { story: StoryView }) => {
   );
 };
 
+interface Change {
+  text: string;
+  before: string;
+  reason: string;
+}
+
+/** A sentence as it was and as it reads now, with why it changed. */
+const ChangeRow = ({ change, when }: { change: Change; when?: string }) => (
+  <li className="bg-rd-tile rounded-2xl p-5">
+    <div className="rd-label text-rd-ink flex items-center gap-1.5">
+      <PencilLineIcon className="size-3.5" aria-hidden="true" />
+      {when ? `${when} · ${change.reason}` : change.reason}
+    </div>
+    <p className="rd-callout text-rd-ink-3 mt-3 line-through decoration-1">
+      {change.before}
+    </p>
+    <p className="rd-callout text-rd-ink mt-1.5">{change.text}</p>
+  </li>
+);
+
 const Checks = ({ checks }: { checks: StoryView["checks"] }) => (
   <Part label="How this was checked">
+    {checks.corrected.length > 0 && (
+      <div className="mb-8">
+        <p className="rd-body text-rd-ink-2">Corrected since publishing:</p>
+        <ul className="mt-6 space-y-4">
+          {checks.corrected.map((c) => (
+            <ChangeRow
+              key={`${c.at}-${c.text}`}
+              change={c}
+              when={formatDay(c.at)}
+            />
+          ))}
+        </ul>
+      </div>
+    )}
     <p className="rd-body text-rd-ink-2">
       Before publishing, the editor reread each of the {checks.checked}{" "}
       sentences on this page against the claims it cites.
@@ -133,16 +168,7 @@ const Checks = ({ checks }: { checks: StoryView["checks"] }) => (
     {checks.revised.length > 0 && (
       <ul className="mt-6 space-y-4">
         {checks.revised.map((r) => (
-          <li key={r.text} className="bg-rd-tile rounded-2xl p-5">
-            <div className="rd-label text-rd-ink flex items-center gap-1.5">
-              <PencilLineIcon className="size-3.5" aria-hidden="true" />
-              {r.reason}
-            </div>
-            <p className="rd-callout text-rd-ink-3 mt-3 line-through decoration-1">
-              {r.before}
-            </p>
-            <p className="rd-callout text-rd-ink mt-1.5">{r.text}</p>
-          </li>
+          <ChangeRow key={r.text} change={r} />
         ))}
       </ul>
     )}

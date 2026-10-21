@@ -177,6 +177,69 @@ describe("topic", () => {
   });
 });
 
+describe("a correction after publishing", () => {
+  const ID = "st_egypt_saudi";
+  const AT = fixtureRecords.capturedAt - 3_600_000;
+  const story = fixtureEditorial.stories.find((s) => s.id === ID);
+  const [first, ...rest] = story?.standfirst ?? [];
+  const corrected = createReader(
+    {
+      ...fixtureRecords,
+      updates: [
+        ...fixtureRecords.updates,
+        {
+          id: "up_correction",
+          storyId: ID,
+          eventId: null,
+          kind: "correction",
+          headline: "The toll is the ministry's figure, not established",
+          claimIds: [],
+          at: AT,
+        },
+      ],
+    },
+    {
+      ...fixtureEditorial,
+      stories: fixtureEditorial.stories.map((s) =>
+        s.id === ID && first
+          ? {
+              ...s,
+              standfirst: [
+                {
+                  ...first,
+                  check: {
+                    status: "corrected" as const,
+                    reason:
+                      "The toll is the ministry's figure, not established",
+                    before: "An earlier wording.",
+                    at: AT,
+                  },
+                },
+                ...rest,
+              ],
+            }
+          : s
+      ),
+    }
+  );
+
+  it("is listed as a correction, apart from the editor's own revisions, and reaches the feed", () => {
+    const view = corrected.story(ID);
+    expect(() => storyViewSchema.parse(view)).not.toThrow();
+    expect(view?.checks.corrected).toEqual([
+      expect.objectContaining({ before: "An earlier wording.", at: AT }),
+    ]);
+    expect(view?.checks.revised.map((r) => r.before)).not.toContain(
+      "An earlier wording."
+    );
+    const line = corrected
+      .home()
+      .feed.flatMap((g) => g.items)
+      .find((i) => i.id === "up_correction");
+    expect(line).toMatchObject({ change: "correction", eventId: null });
+  });
+});
+
 /** The fixtures with one story as the reader filed it: a working title, its records, no edition. */
 const withoutEdition = (id: string, workingTitle: string) =>
   createReader(

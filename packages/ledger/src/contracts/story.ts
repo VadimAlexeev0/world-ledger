@@ -175,9 +175,12 @@ export interface StoryLinkEntry {
 // The body of a story's edition as the ledger stores it: the reader's contract
 // (packages/reader/src/contract.ts, storyEditionSchema), the story's ID living on the row.
 // As the reader's contract has it: a revised sentence always says why and what it said before.
+// confirmed and revised come from the editor's own review before publishing; corrected is a
+// change after publishing, by the auditor or the owner, dated (DESIGN.md §3).
 export type EditionCheck =
   | { status: "confirmed" }
-  | { status: "revised"; reason: string; before: string };
+  | { status: "revised"; reason: string; before: string }
+  | { status: "corrected"; reason: string; before: string; at: number };
 
 export interface EditionSentence {
   // Plain prose; a name links inline as [label](id).

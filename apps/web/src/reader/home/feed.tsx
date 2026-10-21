@@ -29,7 +29,15 @@ const FeedLine = ({ item }: { item: FeedItem }) => {
   return (
     <li className="rd-callout text-rd-ink">
       {label && (
-        <span className="text-st-disputed-text font-medium">{label} · </span>
+        <span
+          className={
+            item.change === "contested"
+              ? "text-st-disputed-text font-medium"
+              : "text-rd-ink font-medium"
+          }
+        >
+          {label} ·{" "}
+        </span>
       )}
       {item.eventId ? (
         <RefLink

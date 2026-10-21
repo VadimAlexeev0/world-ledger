@@ -12,12 +12,19 @@ export { relationTypes } from "@world-ledger/ledger/vocabulary";
 export type { RelationType } from "@world-ledger/ledger/vocabulary";
 
 // The final review turn: the model reread its line against the evidence and kept or changed it.
+// A sentence changed after publishing, by the auditor or the owner, is corrected, with its date.
 export const checkSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("confirmed") }),
   z.object({
     status: z.literal("revised"),
     reason: z.string(),
     before: z.string(),
+  }),
+  z.object({
+    status: z.literal("corrected"),
+    reason: z.string(),
+    before: z.string(),
+    at: z.number(),
   }),
 ]);
 

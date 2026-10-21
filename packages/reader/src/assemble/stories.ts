@@ -243,6 +243,20 @@ export const storyView = (ix: LedgerIndex, id: string): StoryView | null => {
             ]
           : []
       ),
+      corrected: prose
+        .flatMap((s) =>
+          s.check.status === "corrected"
+            ? [
+                {
+                  text: plainText(s.text),
+                  before: plainText(s.check.before),
+                  reason: s.check.reason,
+                  at: s.check.at,
+                },
+              ]
+            : []
+        )
+        .toSorted((a, b) => b.at - a.at),
     },
     related: relatedOf(ix, id),
     graphCenter: actors?.nodes[0]?.id ?? mainParty(ix, id),

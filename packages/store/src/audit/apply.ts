@@ -13,6 +13,7 @@ import { newId } from "@world-ledger/ledger/ids";
 import type { SubjectKind } from "@world-ledger/ledger/vocabulary";
 import { eq, sql } from "drizzle-orm";
 
+import { correctionLine } from "../correction-lines";
 import { runBatch } from "../statements";
 import type { Statement } from "../statements";
 
@@ -50,6 +51,8 @@ export type AppliedAuditEdit =
       at: SentencePlace;
       before: EditionSentence;
       after: EditionSentence[];
+      // The correction's line in the feed, taken away by an undo.
+      feedEntryId?: string;
     }
   | { fix: "retype"; entityId: string; before: string; after: string }
   | { fix: "relink"; claimId: string; otherId: string; relation: string };
@@ -67,10 +70,14 @@ const reasonOf = (note: string) =>
 const plainText = (text: string) =>
   text.replaceAll(/\[(?<label>[^\]]+)\]\([^)]+\)/gu, "$<label>");
 
-/** The edition with each prose fix in place, last place first so earlier places keep their index. */
+/**
+ * The edition with each prose fix in place, last place first so earlier places keep their index.
+ * A fix after publishing is a correction, dated, and reads apart from the editor's own revisions.
+ */
 const patched = (
   edition: Edition,
-  fixes: { fix: Extract<ResolvedFix, { kind: "prose" }>; note: string }[]
+  fixes: { fix: Extract<ResolvedFix, { kind: "prose" }>; note: string }[],
+  at: number
 ): { edition: Edition; applied: Set<SentencePlace> } => {
   const next = structuredClone(edition);
   const applied = new Set<SentencePlace>();
@@ -94,9 +101,10 @@ const patched = (
     const revised = fix.after.map((s): EditionSentence => ({
       ...s,
       check: {
-        status: "revised",
+        status: "corrected",
         reason: reasonOf(note),
         before: plainText(fix.before.text),
+        at,
       },
     }));
     list.splice(fix.at.index, 1, ...revised);
@@ -216,7 +224,7 @@ export const applyAudit = async (
   const current =
     prose.length > 0 ? await currentEdition(db, write.storyId) : null;
   if (current) {
-    const patch = patched(current.edition, prose);
+    const patch = patched(current.edition, prose, Date.now());
     if (patch.applied.size > 0) {
       statements.push(
         db.run(sql`update edition set body = ${JSON.stringify(patch.edition)}
@@ -224,10 +232,18 @@ export const applyAudit = async (
             and revision = ${current.revision}`) as Statement
       );
     }
-    for (const { fix, f } of prose) {
+    for (const { fix, note, f } of prose) {
       if (!patch.applied.has(fix.at)) {
         continue;
       }
+      // Readers see the correction in the feed, by the reason shown beside the sentence.
+      const line = correctionLine(db, {
+        storyId: write.storyId,
+        headline: reasonOf(note),
+        claimIds: [...new Set(fix.after.flatMap((s) => s.cites))],
+        sessionId: write.sessionId,
+      });
+      statements.push(line.statement);
       const edit: AppliedAuditEdit = {
         fix: "prose",
         storyId: write.storyId,
@@ -235,6 +251,7 @@ export const applyAudit = async (
         at: fix.at,
         before: fix.before,
         after: fix.after,
+        feedEntryId: line.id,
       };
       record(f, "applied", edit);
       inPlace.add(f);
