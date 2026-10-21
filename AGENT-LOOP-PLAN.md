@@ -574,6 +574,7 @@ The system design is [ARCHITECTURE.md](ARCHITECTURE.md).
   - The UI has milestones 1–7 and 10.
   - **The dry run (step 11) put 100 of production's captured documents through the whole loop:** 82 admitted, 15 skipped, 3 failed (two local D1 errors and a dropped connection, now recorded and retried). **$0.0291 per admitted document**, editors included ($0.0239 per captured one). At production's 896 captured documents a day that is **about $21 a day**, before the auditor. Seven blind samples on Opus agreed on 106 of 108 labels, with no lean by bloc. FINDINGS.md §5 has the tables.
   - **Fixed from it:** editor 6 (the analysis kept a judgement; WRITING.md's rules taken into the prompt; an actors block only where relations join); reader 9 (a round-up's out-of-scope items left out); four digest series skipped at capture; figures with their units; the self-check's passive hedge, repetition and joined developments.
+  - **The UI agent's three questions, answered by the owner (21 Oct) and built:** home shows only stories an editor has written up; a claim not yet judged gets its own dotted mark and words, not "not yet corroborated"; the graph opens at 1 step on phones, with names that avoid each other left for phase 5 (DESIGN.md §3 and §5.2).
 - **Production** was redeployed on 21 Oct at 10:53 with all of it; live processing is still off. Its QA on the empty ledger passes (step 13).
 - **Waiting on the owner:**
   - step 12: the OpenRouter top-up (about $5 left) and the daily cap. About $21 a day was projected before Haiku took the writing (which adds roughly $0.01 an edition); the owner finds that too dear and will revisit cost once the rest of the plan is done;
@@ -649,6 +650,7 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
 **Phase 5: after launch** (step 12).
 
 18. The rest of the UI scope:
+    - graph names that avoid each other, so phones can open at 2 steps again (owner, 21 Oct);
     - the graph panel as a draggable sheet on phones (bottom-sheet peeks and full-height sheets are done);
     - the map sheet with pan and zoom;
     - the stale state;
