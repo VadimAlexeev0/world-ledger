@@ -193,6 +193,23 @@ describe("judge phase", () => {
     }
   });
 
+  it("keeps one proposition on one event: claims on different events merge only with their events", () => {
+    const verdict = checkJudgePart(
+      {
+        judgements: ["cl1", "cl2", "cl3", "cl4", "cl5"].map((c) =>
+          judgement(c)
+        ),
+        // cl6, the postponement, is on the vote's event; cl3 on the strike's.
+        relinks: [{ claim: "cl6", other: "cl3", kind: "same_as", why: "x" }],
+      },
+      judgeContext()
+    );
+    expect(verdict.ok).toBe(false);
+    if (!verdict.ok) {
+      expect(verdict.errors.join(" ")).toContain("are on different events");
+    }
+  });
+
   it("leaves records an edition has shown to the auditor", () => {
     const view = { ...storyView(), editedAt: storyView().loadedAt - 1000 };
     const verdict = checkJudgePart(
@@ -466,6 +483,38 @@ describe("notices", () => {
     expect(text).toContain('p3 says "refused", but no claim it cites says so');
     expect(text).toContain(
       "p4 names Reuters, but the claims it cites are not its own reporting"
+    );
+    expect(text).not.toContain("background only");
+  });
+
+  it("notices a first facts block that opens with background", () => {
+    const fixture = storyView();
+    const view = {
+      ...fixture,
+      events: fixture.events.map((e) =>
+        e.id === "ev_strike" ? { ...e, background: true } : e
+      ),
+    };
+    const draft = goodDraft();
+    draft.blocks = [
+      {
+        kind: "facts",
+        title: "What happened",
+        sentences: [
+          {
+            text: "The site was a military logistics hub, Kestria's military says.",
+            cites: ["cl2"],
+          },
+        ],
+      },
+    ];
+    const { notices } = noticeWrite(draft, {
+      view,
+      keys: keyStory(view),
+      labels: new Map(),
+    });
+    expect(notices.join("\n")).toContain(
+      "p3 opens the first facts block with background only"
     );
   });
 });
