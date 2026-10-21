@@ -298,6 +298,28 @@ const writeContext = () => {
 };
 
 describe("write phase", () => {
+  it("draws an actors block only when a relation joins its entities", () => {
+    const ctx = writeContext();
+    const keyOf = (id: string) => ctx.keys.key.get(id) ?? id;
+    const withActors = (entities: string[]): WriteSubmission => ({
+      ...goodDraft(),
+      blocks: [
+        ...goodDraft().blocks,
+        {
+          kind: "actors",
+          caption: "Key players",
+          entities: entities.map(keyOf),
+        },
+      ],
+    });
+    const apart = checkWrite(withActors(["ent_aram", "ent_mod"]), ctx);
+    expect(apart.ok ? [] : apart.errors.join(" ")).toContain(
+      "no relation in the story joins these"
+    );
+    const joined = checkWrite(withActors(["ent_kestria", "ent_mod"]), ctx);
+    expect(joined.ok ? [] : joined.errors).toEqual([]);
+  });
+
   it("builds the edition with ledger IDs, links marked once per section, and a coverage block", () => {
     const verdict = checkWrite(goodDraft(), writeContext());
     expect(verdict.ok ? [] : verdict.errors).toEqual([]);

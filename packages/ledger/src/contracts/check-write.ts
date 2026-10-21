@@ -520,15 +520,38 @@ class WriteChecker {
         return this.places(block, where);
       }
       default: {
-        return {
-          kind: block.kind,
-          caption: block.caption,
-          ...(block.size ? { size: block.size } : {}),
-          entityIds: this.ids(block.entities, "entity", where),
-          relationIds: this.ids(block.relations ?? [], "relation", where),
-        };
+        return this.actors(block, where);
       }
     }
+  }
+
+  // DESIGN.md §5.2 and §1.6: a network is drawn only when relations join its faces, and its sheet
+  // lists them. In the second dry run an actors block of four people no relation joined filled a
+  // large tile with faces and nothing between them.
+  actors(
+    block: Extract<DraftBlock, { kind: "actors" }>,
+    where: string
+  ): EditionBlock {
+    const entityIds = this.ids(block.entities, "entity", where);
+    const relationIds = this.ids(block.relations ?? [], "relation", where);
+    const members = new Set(entityIds);
+    const joined =
+      relationIds.length > 0 ||
+      this.ctx.view.relations.some(
+        (r) => members.has(r.subjectId) && members.has(r.objectId)
+      );
+    if (!joined && entityIds.length === block.entities.length) {
+      this.errors.push(
+        `${where}: an actors block draws the relations among its entities, and no relation in the story joins these; choose entities a relation joins, or another block`
+      );
+    }
+    return {
+      kind: block.kind,
+      caption: block.caption,
+      ...(block.size ? { size: block.size } : {}),
+      entityIds,
+      relationIds,
+    };
   }
 
   quotes(
