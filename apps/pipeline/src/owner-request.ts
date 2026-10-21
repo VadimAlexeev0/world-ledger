@@ -13,6 +13,7 @@ import { z } from "zod";
 import { editAgain } from "./editor/again";
 import { EUROPE } from "./placement";
 import { checkScratchLedger } from "./playground/check";
+import { startPlayground } from "./playground/start";
 import { readNow } from "./reader/read-now";
 import { stoppedBy } from "./stopped";
 
@@ -32,6 +33,18 @@ const requestSchema = z.strictObject({
   entities: z.array(z.string()).max(MAX_ENTITIES).default([]),
   // The playground's scratch ledger, tried on production's data (PLAYGROUND-PLAN.md §6, step 1).
   scratchCheck: z.boolean().default(false),
+  // A playground run started from a development session (PLAYGROUND-PLAN.md §5): its subject and
+  // its columns' configurations, which the store validates.
+  playground: z
+    .object({
+      subject: z.object({
+        kind: z.enum(["document", "story", "entity"]),
+        id: z.string().min(1).max(64),
+      }),
+      columns: z.array(z.unknown()),
+      note: z.string().max(500).optional(),
+    })
+    .optional(),
 });
 
 /** The scratch ledger's check, or why it failed: a failure is the finding, not a crash. */
@@ -95,6 +108,15 @@ export const runOwnerRequest = async (env: Env): Promise<void> => {
             : null,
         scratchCheck: request.data.scratchCheck
           ? await scratchCheck(env)
+          : null,
+        playground: request.data.playground
+          ? await startPlayground(env, {
+              subject: request.data.playground.subject,
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- createRun validates each column
+              columns: request.data.playground.columns as never[],
+              startedBy: "session",
+              note: request.data.playground.note ?? null,
+            }).catch((error: unknown) => ({ failed: stoppedBy(error) }))
           : null,
       }
     : { invalid: request.error.message };

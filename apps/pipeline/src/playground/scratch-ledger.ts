@@ -14,6 +14,8 @@ import type { TableDump } from "./snapshot";
 
 // Bound values per statement, as D1 allows.
 const MAX_PARAMS = 100;
+// Where the ledger keeps its seeding's report, beside its tables.
+const SEEDED = "seeded";
 
 /** Every row of a table's dump, in statements of as many rows as the bound values allow. */
 const insertAll = (sql: SqlStorage, table: string, dump: TableDump) => {
@@ -51,8 +53,15 @@ export class ScratchLedger
     );
   }
 
-  /** The newest schema, then every table of the snapshot, each in one transaction. */
+  /**
+   * The newest schema, then every table of the snapshot, each in one transaction. Seeding again
+   * answers with the first seeding's report, so a retried step never loads the rows twice.
+   */
   async seed(snapshotId: string): Promise<SeedReport> {
+    const done = await this.ctx.storage.get<SeedReport>(SEEDED);
+    if (done) {
+      return done;
+    }
     const started = Date.now();
     await migrate(scratchD1(this), MIGRATIONS);
     const migrated = Date.now();
@@ -72,12 +81,14 @@ export class ScratchLedger
       );
       tables[table] = dump.rows.length;
     }
-    return {
+    const report = {
       tables,
       migrateMs: migrated - started,
       loadMs: Date.now() - migrated,
       bytes: this.ctx.storage.sql.databaseSize,
     };
+    await this.ctx.storage.put(SEEDED, report);
+    return report;
   }
 
   /** Empties the ledger when its column is done with it. */

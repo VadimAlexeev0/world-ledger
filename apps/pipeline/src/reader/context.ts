@@ -70,12 +70,15 @@ export const wikidataClient = (env: Env): Wikidata => {
   return { search: (query, language) => gate.search(query, language) };
 };
 
-/** The session's context: the document split into sentences, and ports over the ledger. */
+/**
+ * The session's context: the document split into sentences, and ports over the ledger: production's,
+ * or a playground column's scratch ledger.
+ */
 export const readerContext = async (
   env: Env,
-  documentId: string
+  documentId: string,
+  db: Database = createDb(env)
 ): Promise<ReaderContext | null> => {
-  const db = createDb(env);
   const doc = await loadDocument(db, env.DOCUMENTS, documentId);
   return doc
     ? {

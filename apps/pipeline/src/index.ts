@@ -32,6 +32,8 @@ export { EditStory } from "./editor/edit-story";
 export { EditEntity } from "./entity-editor/edit-entity";
 export { FeedHub } from "./feed-hub";
 export { Ledger } from "./ledger/ledger";
+export { PlaygroundColumn } from "./playground/column";
+export { PlaygroundRun } from "./playground/run";
 export { ScratchLedger } from "./playground/scratch-ledger";
 export { ReadDocument } from "./reader/read-document";
 export { WikidataGate } from "./wikidata/gate";

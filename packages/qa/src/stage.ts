@@ -20,6 +20,8 @@ export interface Stage {
   web: string;
   api: string;
   database: string;
+  // The documents bucket: bodies, transcripts and the playground's runs.
+  bucket?: string;
 }
 
 // The local reader stack: the web dev server, the local API server (`pnpm --filter server
@@ -39,6 +41,7 @@ export const stages: Record<string, Stage> = {
     web: "https://worldledger.co.uk",
     api: "https://api.worldledger.co.uk",
     database: "world-ledger-db-prod-ub2a6au2f2ckm4y4",
+    bucket: "world-ledger-documents-prod-4sdgbypnzqfljzow",
   },
 };
 
@@ -99,4 +102,32 @@ export const queryD1 = (
     results: Record<string, unknown>[];
   }[];
   return result?.results ?? [];
+};
+
+/** One object from a stage's documents bucket, as text, or null when it is not there. */
+export const getR2 = (bucket: string, key: string): string | null => {
+  try {
+    return execFileSync(
+      "pnpm",
+      [
+        "dlx",
+        "wrangler@4.40.0",
+        "r2",
+        "object",
+        "get",
+        `${bucket}/${key}`,
+        "--remote",
+        "--pipe",
+      ],
+      {
+        env: { ...process.env, ...cloudflareEnv() },
+        encoding: "utf-8",
+        cwd: localDir,
+        maxBuffer: 256 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "ignore"],
+      }
+    );
+  } catch {
+    return null;
+  }
 };

@@ -15,6 +15,7 @@ import type {
   FileOutcome,
   Filing,
 } from "@world-ledger/store/filing/types";
+import type { PlaygroundSubject } from "@world-ledger/store/playground/records";
 import type {
   ProfileOutcome,
   ProfileWrite,
@@ -115,4 +116,17 @@ export interface SeedReport {
 export interface ScratchLedgerRpc extends ScratchSql, Rpc.DurableObjectBranded {
   seed: (snapshotId: string) => Promise<SeedReport>;
   wipe: () => Promise<void>;
+}
+
+/** A playground run: one snapshot of the ledger, then a Workflow for each column (PLAYGROUND-PLAN.md §3). */
+export interface PlaygroundRunParams {
+  runId: string;
+}
+
+/** One playground column on its own scratch ledger, seeded from the run's snapshot. */
+export interface PlaygroundColumnParams {
+  runId: string;
+  columnId: string;
+  snapshotId: string;
+  subject: PlaygroundSubject;
 }

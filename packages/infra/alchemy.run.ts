@@ -12,6 +12,8 @@ import type {
   EditStoryParams,
   FeedHubRpc,
   LedgerRpc,
+  PlaygroundColumnParams,
+  PlaygroundRunParams,
   ReadDocumentParams,
   ScratchLedgerRpc,
   WikidataRpc,
@@ -110,6 +112,17 @@ export const pipeline = Cloudflare.Worker(
         EDIT_ENTITY: Cloudflare.Workflow<EditEntityParams>("EditEntity", {
           className: "EditEntity",
         }),
+        // A playground run: the ledger snapshotted, then a column Workflow each (PLAYGROUND-PLAN.md).
+        PLAYGROUND_RUN: Cloudflare.Workflow<PlaygroundRunParams>(
+          "PlaygroundRun",
+          {
+            className: "PlaygroundRun",
+          }
+        ),
+        PLAYGROUND_COLUMN: Cloudflare.Workflow<PlaygroundColumnParams>(
+          "PlaygroundColumn",
+          { className: "PlaygroundColumn" }
+        ),
         EMAIL: Cloudflare.Email.SendEmail("digest-email", {
           allowedSenderAddresses: [DIGEST_SENDER],
         }),

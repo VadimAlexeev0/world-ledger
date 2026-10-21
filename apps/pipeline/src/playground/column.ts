@@ -1,0 +1,437 @@
+import type { Usage } from "@world-ledger/agent/model";
+import type { SessionState, TurnRecord } from "@world-ledger/agent/session";
+import { createDb } from "@world-ledger/db";
+import type { Database } from "@world-ledger/db";
+import {
+  agentTurn,
+  edition,
+  entity,
+  story,
+} from "@world-ledger/db/schema/ledger";
+import { playgroundColumn } from "@world-ledger/db/schema/playground";
+import { newId } from "@world-ledger/ledger/ids";
+import { editStory } from "@world-ledger/store/editing/edit";
+import { editorPorts } from "@world-ledger/store/editing/ports";
+import { loadStoryView } from "@world-ledger/store/editing/view";
+import { fileDocument } from "@world-ledger/store/filing/file";
+import type { FilingReceipt } from "@world-ledger/store/filing/types";
+import {
+  columnConfigSchema,
+  compileColumn,
+} from "@world-ledger/store/playground/config";
+import {
+  closePlaygroundSession,
+  endColumn,
+  openPlaygroundSession,
+  recordPlaygroundTurn,
+  startColumn,
+} from "@world-ledger/store/playground/records";
+import { applyProfile } from "@world-ledger/store/profile/apply";
+import { freshItem, nextRevision } from "@world-ledger/store/profile/dossier";
+import { materialChange } from "@world-ledger/store/profile/material";
+import { entityEditorPorts } from "@world-ledger/store/profile/ports";
+import {
+  closeSession,
+  openEditorSession,
+  openSession,
+  recordTurn,
+} from "@world-ledger/store/sessions";
+import { WorkflowEntrypoint } from "cloudflare:workers";
+import type {
+  WorkflowEvent,
+  WorkflowStep,
+  WorkflowStepConfig,
+} from "cloudflare:workers";
+import { and, desc, eq, inArray } from "drizzle-orm";
+
+import { runEditor } from "../editor/run";
+import { gateWikidata } from "../entity-editor/edit-entity";
+import { runEntityEditor } from "../entity-editor/run";
+import { EUROPE } from "../placement";
+import { readerContext, readerModel } from "../reader/context";
+import { runReader } from "../reader/run";
+import type { StepKind, StepRunner } from "../reader/run";
+import { bucketStore, spilling } from "../reader/spill";
+import type { PlaygroundColumnParams } from "../rpc";
+import { stoppedBy } from "../stopped";
+import { scratchD1 } from "./scratch-d1";
+
+// A playground column (PLAYGROUND-PLAN.md §3.1): production's own agents, with the column's models
+// and prompts, on the column's scratch ledger. From a document the reader reads and files, the
+// story editors edit what it touched and the entity editors look at the entities it touched; from a
+// story or an entity, its editor alone runs. Every session's figures go to the playground's index
+// as it runs and its transcript to R2 when it ends; the column's outputs go to R2 at the end.
+
+const TURN: WorkflowStepConfig = {
+  retries: { limit: 3, delay: "30 seconds", backoff: "exponential" },
+  timeout: "15 minutes",
+};
+const QUICK: WorkflowStepConfig = {
+  retries: { limit: 5, delay: "5 seconds", backoff: "exponential" },
+  timeout: "2 minutes",
+};
+const SEED: WorkflowStepConfig = {
+  retries: { limit: 2, delay: "10 seconds", backoff: "exponential" },
+  timeout: "10 minutes",
+};
+const CONFIG: Record<StepKind, WorkflowStepConfig> = {
+  turn: TURN,
+  quick: QUICK,
+};
+// Entity editors at a time: they share Wikidata's limit with production.
+const ENTITY_WIDTH = 2;
+
+export const columnPrefix = (runId: string, columnId: string) =>
+  `playground/${runId}/${columnId}`;
+
+interface Ending {
+  state: SessionState | null;
+  status: "done" | "skipped" | "failed";
+  outcome: string;
+}
+
+interface SessionSummary {
+  id: string;
+  agent: string;
+  subject: string;
+  status: Ending["status"];
+  outcome: string;
+}
+
+/** Up to `width` jobs at a time, in order of the list. */
+const pool = async <T>(
+  items: readonly T[],
+  width: number,
+  job: (item: T) => Promise<void>
+) => {
+  const queue = [...items];
+  await Promise.all(
+    Array.from({ length: width }, async () => {
+      for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+        // oxlint-disable-next-line no-await-in-loop -- each worker takes the next job when it is free
+        await job(next);
+      }
+    })
+  );
+};
+
+/** The newest edition of each subject the column wrote, beside its name. */
+const editionsOf = async (
+  scratch: Database,
+  kind: "story" | "entity",
+  ids: string[]
+) => {
+  if (ids.length === 0) {
+    return [];
+  }
+  const rows = await scratch
+    .select()
+    .from(edition)
+    .where(and(eq(edition.subjectKind, kind), inArray(edition.subjectId, ids)))
+    .orderBy(desc(edition.revision));
+  const names =
+    kind === "story"
+      ? await scratch
+          .select({ id: story.id, name: story.title })
+          .from(story)
+          .where(inArray(story.id, ids))
+      : await scratch
+          .select({ id: entity.id, name: entity.name })
+          .from(entity)
+          .where(inArray(entity.id, ids));
+  return ids.map((id) => ({
+    id,
+    name: names.find((n) => n.id === id)?.name ?? null,
+    edition: rows.find((r) => r.subjectId === id) ?? null,
+  }));
+};
+
+export class PlaygroundColumn extends WorkflowEntrypoint<
+  Env,
+  PlaygroundColumnParams
+> {
+  async run(
+    event: Readonly<WorkflowEvent<PlaygroundColumnParams>>,
+    step: WorkflowStep
+  ): Promise<string> {
+    const { runId, columnId, snapshotId, subject } = event.payload;
+    const prod = createDb(this.env);
+    const ledger = this.env.SCRATCH_LEDGER.getByName(columnId, EUROPE);
+    const scratch = createDb({ DB: scratchD1(ledger) });
+    const prefix = columnPrefix(runId, columnId);
+    const model = readerModel(this.env);
+    const wikidata = gateWikidata(this.env);
+    const sessions: SessionSummary[] = [];
+
+    try {
+      const raw = await step.do("config", QUICK, async () => {
+        const [row] = await prod
+          .select({ config: playgroundColumn.config })
+          .from(playgroundColumn)
+          .where(eq(playgroundColumn.id, columnId));
+        return JSON.stringify(row?.config ?? null);
+      });
+      const config = columnConfigSchema.parse(JSON.parse(raw));
+      const agents = compileColumn(config);
+      await step.do("seed", SEED, async () => {
+        const report = await ledger.seed(snapshotId);
+        await startColumn(prod, columnId, report);
+        return report.tables;
+      });
+
+      /** A step runner of the session's own, so concurrent sessions never share a step name. */
+      const stepsOf = (sessionId: string, label: string): StepRunner =>
+        spilling(
+          (name, kind, work) => step.do(`${label} ${name}`, CONFIG[kind], work),
+          bucketStore(this.env.DOCUMENTS),
+          `${prefix}/steps/${sessionId}`
+        );
+
+      /** Figures to the index after each turn, the turn to the scratch ledger's own record. */
+      const recorder =
+        (sessionId: string) => async (turn: TurnRecord, totals: Usage) => {
+          await recordTurn(scratch, sessionId, turn, totals);
+          await recordPlaygroundTurn(
+            prod,
+            sessionId,
+            turn.model,
+            turn.n,
+            totals
+          );
+        };
+
+      /** The transcript to R2 with its turns, both records closed. */
+      const end = async (
+        sessionId: string,
+        agent: string,
+        subjectId: string,
+        ending: Ending,
+        extra: Record<string, unknown> = {}
+      ) => {
+        await step.do(`${agent} ${subjectId} end`, QUICK, async () => {
+          const key = `${prefix}/sessions/${sessionId}.json`;
+          const turns = await scratch
+            .select()
+            .from(agentTurn)
+            .where(eq(agentTurn.sessionId, sessionId))
+            .orderBy(agentTurn.n);
+          await this.env.DOCUMENTS.put(
+            key,
+            JSON.stringify({
+              sessionId,
+              agent,
+              subjectId,
+              status: ending.status,
+              outcome: ending.outcome,
+              usage: ending.state?.usage ?? null,
+              turns,
+              messages: ending.state
+                ? [...ending.state.archive, ...ending.state.messages]
+                : [],
+              ...extra,
+            }),
+            { httpMetadata: { contentType: "application/json" } }
+          );
+          await closeSession(scratch, sessionId, {
+            status: ending.status,
+            outcome: ending.outcome,
+            revised: false,
+            transcriptKey: key,
+          });
+          await closePlaygroundSession(prod, sessionId, {
+            status: ending.status === "failed" ? "failed" : "done",
+            outcome: ending.outcome,
+            transcriptKey: key,
+          });
+          return key;
+        });
+        sessions.push({
+          id: sessionId,
+          agent,
+          subject: subjectId,
+          status: ending.status,
+          outcome: ending.outcome,
+        });
+      };
+
+      /** Both records of a session: the index's, and the scratch ledger's own. */
+      const register = async (
+        id: string,
+        agent: string,
+        subjectKind: string,
+        subjectId: string
+      ) => {
+        await openPlaygroundSession(prod, {
+          id,
+          columnId,
+          agent,
+          subjectKind,
+          subjectId,
+        });
+        await (agent === "reader"
+          ? openSession(scratch, { id, agent: "reader", documentId: subjectId })
+          : openEditorSession(scratch, {
+              id,
+              agent: agent as "story_editor" | "entity_editor",
+              subjectKind: subjectKind as "story" | "entity",
+              subjectId,
+            }));
+      };
+
+      const open = (agent: string, subjectKind: string, subjectId: string) =>
+        step.do(`${agent} ${subjectId} open`, QUICK, async () => {
+          const id = newId("pgs");
+          await register(id, agent, subjectKind, subjectId);
+          return id;
+        });
+
+      // The reader, from a document.
+      let receipt: FilingReceipt | null = null;
+      let filed: unknown = null;
+      if (subject.kind === "document" && config.reader.run) {
+        const sessionId = await open("reader", "document", subject.id);
+        const ending = await runReader({
+          sessionId,
+          step: stepsOf(sessionId, "reader"),
+          context: () => readerContext(this.env, subject.id, scratch),
+          model,
+          file: (filing, options) => fileDocument(scratch, filing, options),
+          record: recorder(sessionId),
+          spec: agents.reader.spec,
+          options: agents.reader.options,
+        });
+        ({ receipt } = ending);
+        filed = ending.state.results.check ?? null;
+        await end(sessionId, "reader", subject.id, ending, { receipt, filed });
+      }
+
+      // Story editors: what the reader touched, or the story asked for.
+      const stories =
+        subject.kind === "story"
+          ? [subject.id]
+          : (receipt?.touched.story ?? []);
+      if (config.storyEditor.run) {
+        for (const storyId of stories) {
+          // oxlint-disable-next-line no-await-in-loop -- one editor at a time, as their writes land in order
+          const revision = await step.do(
+            `story ${storyId} revision`,
+            QUICK,
+            async () => {
+              const view = await loadStoryView(scratch, storyId);
+              return view ? view.story.revision + 1 : null;
+            }
+          );
+          if (revision === null) {
+            continue;
+          }
+          // oxlint-disable-next-line no-await-in-loop -- one editor at a time
+          const sessionId = await open("story_editor", "story", storyId);
+          // oxlint-disable-next-line no-await-in-loop -- one editor at a time
+          const ending = await runEditor({
+            sessionId,
+            revision,
+            step: stepsOf(sessionId, `story ${storyId}`),
+            load: () => loadStoryView(scratch, storyId),
+            ports: editorPorts(scratch),
+            model,
+            edit: (edit) => editStory(scratch, edit),
+            record: recorder(sessionId),
+            spec: agents.storyEditor.spec,
+            options: agents.storyEditor.options,
+          });
+          // oxlint-disable-next-line no-await-in-loop -- one editor at a time
+          await end(sessionId, "story_editor", storyId, ending);
+        }
+      }
+
+      // Entity editors: what the reader touched, or the entity asked for, which always gets one.
+      const entities =
+        subject.kind === "entity"
+          ? [subject.id]
+          : (receipt?.touched.entity ?? []);
+      if (config.entityEditor.run) {
+        await pool(entities, ENTITY_WIDTH, async (entityId) => {
+          const revision = await step.do(
+            `entity ${entityId} revision`,
+            QUICK,
+            () => nextRevision(scratch, entityId)
+          );
+          // Its session ID before it runs: the editor may decide no session is needed.
+          const sessionId = await step.do(`entity ${entityId} id`, QUICK, () =>
+            Promise.resolve(newId("pgs"))
+          );
+          let opened = false;
+          const ending = await runEntityEditor({
+            sessionId,
+            entityId,
+            revision,
+            step: stepsOf(sessionId, `entity ${entityId}`),
+            ports: () => entityEditorPorts(scratch, wikidata),
+            model,
+            materiality: async () =>
+              subject.kind === "entity"
+                ? { mode: "edit", reason: "asked for in the playground" }
+                : await materialChange(scratch, entityId),
+            enrichment: () => freshItem(scratch, wikidata, entityId),
+            // Called inside the editor's own "open" step, so it runs once.
+            open: async () => {
+              opened = true;
+              await register(sessionId, "entity_editor", "entity", entityId);
+            },
+            profile: (write) => applyProfile(scratch, write),
+            record: recorder(sessionId),
+            spec: agents.entityEditor.spec,
+            options: agents.entityEditor.options,
+          });
+          // A replayed run skips the open step, but a session that ran has turns or a state.
+          if (opened || ending.state) {
+            await end(sessionId, "entity_editor", entityId, ending);
+          }
+        });
+      }
+
+      // What the column produced, for the tab, the advisor and a development session.
+      const outputsKey = await step.do("outputs", QUICK, async () => {
+        const key = `${prefix}/outputs.json`;
+        await this.env.DOCUMENTS.put(
+          key,
+          JSON.stringify({
+            runId,
+            columnId,
+            subject,
+            config,
+            receipt,
+            filed,
+            stories: await editionsOf(scratch, "story", stories),
+            entities: await editionsOf(scratch, "entity", entities),
+            sessions,
+          }),
+          { httpMetadata: { contentType: "application/json" } }
+        );
+        return key;
+      });
+      const failed = sessions.filter((s) => s.status === "failed").length;
+      const outcome = `${sessions.length} sessions${failed > 0 ? `, ${failed} failed` : ""}`;
+      await step.do("end", QUICK, async () => {
+        await endColumn(prod, columnId, {
+          status: "done",
+          outcome,
+          outputsKey,
+        });
+        return outcome;
+      });
+      return outcome;
+    } catch (error) {
+      const outcome = stoppedBy(error);
+      await step.do("failed", QUICK, async () => {
+        await endColumn(prod, columnId, {
+          status: "failed",
+          outcome,
+          outputsKey: null,
+        });
+        return outcome;
+      });
+      return outcome;
+    }
+  }
+}

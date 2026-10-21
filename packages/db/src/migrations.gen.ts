@@ -110,5 +110,18 @@ export const MIGRATIONS: Migration[] = [
       "CREATE INDEX `document_processed_idx` ON `document` (`processed_at`);",
       "CREATE INDEX `ingest_run_finished_idx` ON `ingest_run` (`finished_at`);"
     ]
+  },
+  {
+    "name": "20261021212758_playground",
+    "statements": [
+      "CREATE TABLE `playground_column` (\n\t`id` text PRIMARY KEY,\n\t`run_id` text NOT NULL,\n\t`position` integer NOT NULL,\n\t`label` text NOT NULL,\n\t`config` text NOT NULL,\n\t`status` text DEFAULT 'waiting' NOT NULL,\n\t`outcome` text,\n\t`turns` integer DEFAULT 0 NOT NULL,\n\t`cost_usd` real DEFAULT 0 NOT NULL,\n\t`seed` text,\n\t`outputs_key` text,\n\t`started_at` integer,\n\t`ended_at` integer,\n\tCONSTRAINT `fk_playground_column_run_id_playground_run_id_fk` FOREIGN KEY (`run_id`) REFERENCES `playground_run`(`id`) ON DELETE CASCADE\n);",
+      "CREATE TABLE `playground_run` (\n\t`id` text PRIMARY KEY,\n\t`subject_kind` text NOT NULL,\n\t`subject_id` text NOT NULL,\n\t`snapshot_id` text,\n\t`started_by` text NOT NULL,\n\t`note` text,\n\t`status` text DEFAULT 'waiting' NOT NULL,\n\t`cost_usd` real DEFAULT 0 NOT NULL,\n\t`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,\n\t`ended_at` integer\n);",
+      "CREATE TABLE `playground_session` (\n\t`id` text PRIMARY KEY,\n\t`column_id` text NOT NULL,\n\t`agent` text NOT NULL,\n\t`subject_kind` text NOT NULL,\n\t`subject_id` text NOT NULL,\n\t`model` text,\n\t`status` text DEFAULT 'running' NOT NULL,\n\t`outcome` text,\n\t`turns` integer DEFAULT 0 NOT NULL,\n\t`input_tokens` integer DEFAULT 0 NOT NULL,\n\t`output_tokens` integer DEFAULT 0 NOT NULL,\n\t`cost_usd` real DEFAULT 0 NOT NULL,\n\t`started_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,\n\t`ended_at` integer,\n\t`transcript_key` text,\n\tCONSTRAINT `fk_playground_session_column_id_playground_column_id_fk` FOREIGN KEY (`column_id`) REFERENCES `playground_column`(`id`) ON DELETE CASCADE\n);",
+      "CREATE TABLE `prompt_version` (\n\t`id` text PRIMARY KEY,\n\t`agent` text NOT NULL,\n\t`name` text NOT NULL,\n\t`parent` text NOT NULL,\n\t`parts` text NOT NULL,\n\t`author` text NOT NULL,\n\t`reason` text,\n\t`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL\n);",
+      "CREATE INDEX `playground_column_run_idx` ON `playground_column` (`run_id`);",
+      "CREATE INDEX `playground_run_created_idx` ON `playground_run` (`created_at`);",
+      "CREATE INDEX `playground_session_column_idx` ON `playground_session` (`column_id`);",
+      "CREATE INDEX `prompt_version_agent_idx` ON `prompt_version` (`agent`,`created_at`);"
+    ]
   }
 ];
