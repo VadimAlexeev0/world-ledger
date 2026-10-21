@@ -35,10 +35,12 @@ export const storyGistSchema = z.object({
 });
 export type StoryGist = z.infer<typeof storyGistSchema>;
 
-// A story on a card: the gist, the tile drawn as its picture, and its weight among top stories.
+// A story on a card: the gist, the tile drawn as its picture (large on the lead, small on a
+// card), and its weight among top stories.
 export const storyCardSchema = storyGistSchema.extend({
   template: z.enum(templates).nullable(),
   cover: tileSchema.nullable(),
+  smallCover: tileSchema.nullable(),
   weight: z.number(),
 });
 export type StoryCard = z.infer<typeof storyCardSchema>;

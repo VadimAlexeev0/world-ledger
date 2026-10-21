@@ -171,6 +171,13 @@ export const coverOf = (tiles: readonly Tile[]): Tile | null => {
   return tiles[0] ?? null;
 };
 
+// A web of faces needs room: in a card's short picture its names run into each other.
+const CROWDED_SMALL: ReadonlySet<TileKind> = new Set<TileKind>(["actors"]);
+
+/** The tile a card shows small (DESIGN.md §5.1, 10rem): the cover, unless it needs room. */
+export const smallCoverOf = (tiles: readonly Tile[]): Tile | null =>
+  coverOf(tiles.filter((t) => !CROWDED_SMALL.has(t.content.kind)));
+
 /** A tile's name, for the button that opens it and the sheet it opens. */
 export const tileLabel = (tile: Tile): string => {
   const { content } = tile;

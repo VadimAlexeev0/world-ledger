@@ -14,26 +14,28 @@ import { useVisit } from "../trail";
 const TodayHeader = () => {
   const now = useNow();
   return (
-    <header className="tablet:flex-row tablet:items-baseline tablet:justify-between tablet:pt-12 flex flex-col gap-1 pt-8 pb-8">
-      <h1 className="rd-display">Today</h1>
-      <p className="rd-title-3 text-rd-ink-3 font-medium">{formatToday(now)}</p>
+    <header className="tablet:flex-row tablet:items-baseline tablet:justify-between tablet:pt-10 flex flex-col gap-1 pt-6 pb-6">
+      <h1 className="rd-title-1">Today</h1>
+      <p className="rd-headline text-rd-ink-3 font-medium">
+        {formatToday(now)}
+      </p>
     </header>
   );
 };
 
 const HomeSkeleton = () => (
   <>
-    <section className="tablet:grid-cols-4 tablet:gap-4 grid gap-6">
-      <div className="tablet:col-span-2 tablet:pr-10 flex flex-col justify-center">
+    <section className="tablet:grid-cols-5 tablet:gap-4 grid gap-6">
+      <div className="tablet:col-span-3 tablet:pr-12 flex flex-col justify-center">
         <SkeletonLines lines={1} last="30%" className="rd-label" />
-        <SkeletonLines lines={2} className="rd-title-1 mt-3" />
-        <SkeletonLines lines={3} className="rd-lede mt-5" />
+        <SkeletonLines lines={2} className="rd-sheet-title mt-3" />
+        <SkeletonLines lines={3} className="rd-body mt-3" />
       </div>
-      <SkeletonTile className="tablet:order-none tablet:col-span-2 tablet:h-[31rem] -order-1 h-72" />
+      <SkeletonTile className="tablet:order-none tablet:col-span-2 tablet:h-72 desktop:h-[22rem] -order-1 h-56" />
     </section>
-    <section className="tablet:grid-cols-2 mt-16 grid gap-x-4 gap-y-14">
-      <SkeletonTile className="h-60" />
-      <SkeletonTile className="h-60" />
+    <section className="tablet:grid-cols-2 mt-14 grid gap-x-4 gap-y-12">
+      <SkeletonTile className="h-40" />
+      <SkeletonTile className="h-40" />
     </section>
   </>
 );
@@ -53,7 +55,7 @@ const HomeBody = ({ home }: { home: HomeView }) => {
       {beside.length > 0 && (
         <section
           aria-label="Top stories"
-          className="tablet:grid-cols-2 tablet:gap-y-14 mt-16 grid gap-x-4 gap-y-12"
+          className="tablet:grid-cols-2 tablet:gap-x-6 mt-14 grid gap-y-10"
         >
           {beside.map((card) => (
             <StoryCardView key={card.id} card={card} />

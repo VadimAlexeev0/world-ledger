@@ -61,11 +61,12 @@ One family, Inter, with optical sizing (`opsz` 14–32), loaded with weights 400
 
 | Utility | Size / line | Weight | Tracking | Use |
 | --- | --- | --- | --- | --- |
-| `rd-display` | 52 / 1.06 | 700 | −0.034em | Page titles: story, entity, Today |
-| `rd-title-1` | 36 / 1.1 | 700 | −0.03em | Lead story; sheet titles, at 28 |
+| `rd-display` | 52 / 1.06 | 700 | −0.034em | Page titles: story, entity, topic, search, method, console |
+| `rd-title-1` | 36 / 1.1 | 700 | −0.03em | Today; account and not-found titles (28 on phones) |
+| `rd-sheet-title` | 28 / 1.12 | 700 | −0.028em | Sheet titles; the lead story on Today (22 on phones) |
 | `rd-title-2` | 24 / 1.22 | 650 | −0.022em | Section titles; large quotes |
-| `rd-title-3` | 20 / 1.3 | 600 | −0.016em | Card headlines, event headlines, part labels, dispute questions |
-| `rd-headline` | 17 / 1.35 | 600 | −0.012em | Row titles, peek titles, timeline steps |
+| `rd-title-3` | 20 / 1.3 | 600 | −0.016em | Event headlines, part labels, dispute questions |
+| `rd-headline` | 17 / 1.35 | 600 | −0.012em | Story cards on Today, row titles, peek titles, timeline steps |
 | `rd-lede` | 21 / 1.48 | 400 | −0.014em | Standfirst |
 | `rd-body` | 17 / 1.6 | 400 | −0.008em | Prose, statements, claims in sheets |
 | `rd-callout` | 15 / 1.47 | 400 | −0.006em | Claims in lists, quotes, card ledes |
@@ -305,7 +306,7 @@ A sheet is a block in full (`sheets/sheet.tsx`, with one module per block kind i
 | Content | 70rem max, 24px gutters | Fluid, 24px | Fluid, 16px |
 | Glance tiles | 4 columns, 15rem rows, 16px gap | 4 columns, 13rem rows | 2 columns, rows as tall as a column is wide |
 | Reading parts | Label column + 42.5rem content (1 : 2.6), label sticky | Same | Label above content |
-| Home | Lead text beside a 2-column cover; four cards, 2 across; more stories in 2 columns; latest (2 parts) beside coming up (1 part) | Same cards; coming up below latest | One column |
+| Home | Lead text (3 of 5 parts) beside its cover (2 parts, 22rem tall); four cards, 2 across, each with a 10rem cover; more stories in 2 columns; latest (2 parts) beside coming up (1 part) | The same, the lead's cover 18rem; coming up below latest | One column; the lead's cover 14rem, cards' 10rem |
 
 Tiles come from blocks in `packages/reader/src/tiles.ts`; the packer (`packages/reader/src/pack.ts`) takes the column count, so the same tiles pack for 4 or 2 columns with no holes.
 
@@ -315,7 +316,8 @@ The full scope; status is tracked in the plan's §3.13.
 
 - **Today (home):**
   - only stories an editor has written up (owner, 21 Oct): a story without an edition has only its filed title and unjudged claims, so it waits off home, reachable by link, search and entity pages, until its first edition, usually minutes later;
-  - date header, then the lead story (text beside a large cover), four story cards, and "More stories" as a two-column list;
+  - date header, then the lead story (text beside its cover), four story cards, and "More stories" as a two-column list;
+  - quiet (owner, 21 Oct: "home page features stories aren't overpowering"): home is read, not looked at. Headlines carry it and the pictures support them, so no picture is taller than the lead's text beside it needs, and a card's headline is set like a row title (`rd-headline`), not a heading. Each step down the page is quieter than the one before: lead, cards, list;
   - "Latest" (moments grouped by story) beside "Coming up" (a calendar list).
 - **Story:**
   - back link; topic and status; title; standfirst with marks; a meta line (updated, coverage, disputed, open in graph);

@@ -1,7 +1,7 @@
 import type { Sentence, StoryEditorial } from "../contract";
 import type { EventRecord } from "../records";
 import { plainText } from "../text";
-import { coverOf, tilesOf } from "../tiles";
+import { coverOf, smallCoverOf, tilesOf } from "../tiles";
 import type { BlockOf, BlockView } from "../views/blocks";
 import type {
   EventSection,
@@ -128,14 +128,17 @@ const chosenBlocks = (ix: LedgerIndex, id: string): BlockView[] => {
  */
 export const storyCard = (ix: LedgerIndex, id: string): StoryCard | null => {
   const gist = storyGist(ix, id);
-  return gist
-    ? {
-        ...gist,
-        template: ix.stories.get(id)?.template ?? null,
-        cover: coverOf(tilesOf(chosenBlocks(ix, id))),
-        weight: storyWeight(ix, id),
-      }
-    : null;
+  if (!gist) {
+    return null;
+  }
+  const tiles = tilesOf(chosenBlocks(ix, id));
+  return {
+    ...gist,
+    template: ix.stories.get(id)?.template ?? null,
+    cover: coverOf(tiles),
+    smallCover: smallCoverOf(tiles),
+    weight: storyWeight(ix, id),
+  };
 };
 
 /** Whether anything has happened in a story yet: background alone, or a date to come, is not news. */
