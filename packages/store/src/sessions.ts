@@ -11,6 +11,8 @@ import { newId } from "@world-ledger/ledger/ids";
 import type { Agent, SessionStatus } from "@world-ledger/ledger/vocabulary";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
+const FAILURE_PRIORITY = 1;
+
 // What a session leaves beside the ledger: its row, one row per model turn with usage and outcome,
 // and how its document ended. These are operational records, written by the session itself; the
 // ledger proper is written only by the Ledger writer.
@@ -41,6 +43,50 @@ export const openSession = async (
         )
       ),
   ]);
+};
+
+/** An editor's session row, once: its subject is a story or an entity, not a document. */
+export const openEditorSession = async (
+  db: Database,
+  {
+    id,
+    agent,
+    subjectKind,
+    subjectId,
+  }: {
+    id: string;
+    agent: Agent;
+    subjectKind: "story" | "entity";
+    subjectId: string;
+  }
+): Promise<void> => {
+  await db
+    .insert(agentSession)
+    .values({ id, agent, subjectKind, subjectId })
+    .onConflictDoNothing();
+};
+
+/** A marker on an editor's subject when its session fails (ARCHITECTURE.md §8). */
+export const markEditorFailure = async (
+  db: Database,
+  end: {
+    subjectKind: "story" | "entity";
+    subjectId: string;
+    sessionId: string;
+    reason: string;
+    refused?: boolean;
+  }
+): Promise<void> => {
+  await db.insert(marker).values({
+    id: newId("mk"),
+    subjectKind: end.subjectKind,
+    subjectId: end.subjectId,
+    kind: end.refused ? "refusal" : "session_failure",
+    origin: "rule",
+    reason: end.reason,
+    evidence: { session: end.sessionId },
+    priority: FAILURE_PRIORITY,
+  });
 };
 
 /** One model turn, and the session's running totals. A retried step rewrites its turn. */
@@ -95,6 +141,8 @@ export interface SessionEnd {
   outcome: string;
   // Whether the self-check changed anything.
   revised: boolean;
+  // How many lines it changed, where the agent counts them.
+  changes?: number;
   transcriptKey: string | null;
 }
 
@@ -108,7 +156,7 @@ export const closeSession = async (
     .set({
       status: end.status,
       outcome: end.outcome,
-      checkChanges: end.revised ? 1 : 0,
+      checkChanges: end.changes ?? (end.revised ? 1 : 0),
       transcriptKey: end.transcriptKey,
       endedAt: new Date(),
     })
@@ -123,8 +171,6 @@ export interface DocumentEnd {
   // A refusal or moderation stop, which is final and marked as such.
   refused?: boolean;
 }
-
-const FAILURE_PRIORITY = 1;
 
 /**
  * A document the reader skipped or could not file: it ends with its reason, and a failure leaves

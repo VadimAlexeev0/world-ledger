@@ -4,6 +4,7 @@ import type {
   CorrectionOutcome,
   CorrectionRequest,
 } from "@world-ledger/store/correct";
+import type { EditOutcome, StoryEdit } from "@world-ledger/store/editing/types";
 import type {
   FileOptions,
   FileOutcome,
@@ -47,10 +48,20 @@ export interface LedgerRpc extends Rpc.DurableObjectBranded {
   // An entity editor run ended without writing (skipped or failed): the entity may be edited again.
   entityEditEnded: (entityId: string, revision: number) => void;
   scheduling: () => Promise<SchedulingState>;
+  // A story editor's judgements, merges and edition; release frees the story when an editor ends
+  // without writing.
+  edit: (edit: StoryEdit) => Promise<EditOutcome>;
+  release: (storyId: string, revision: number) => Promise<void>;
 }
 
 export interface ReadDocumentParams {
   documentId: string;
+}
+
+/** One story editor session per story revision (ARCHITECTURE.md §6). */
+export interface EditStoryParams {
+  storyId: string;
+  revision: number;
 }
 
 /** One entity editor run per entity revision, keyed by both. */

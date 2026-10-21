@@ -71,6 +71,34 @@ export const markDirty = (
 
 export const dueAt = (row: DirtyRow): number => row.last + quietMs(row);
 
+// An editor that has neither written nor released its story by now is taken to have died.
+export const EDIT_STALE_MS = 30 * MINUTE_MS;
+// How soon a story held back by the gate is tried again.
+export const READY_RETRY_MS = 10 * MINUTE_MS;
+
+export interface EditorGate {
+  hasKey: boolean;
+  live: boolean;
+  budgetReached: boolean;
+}
+
+/**
+ * Whether a story's editor may start (ARCHITECTURE.md §4): a model key and the owner's switch, and
+ * at the daily cap only for high-impact news.
+ */
+export const editorMayStart = (gate: EditorGate, impact: Impact): boolean =>
+  gate.hasKey && gate.live && (!gate.budgetReached || HIGH.has(impact));
+
+/** Whether an earlier edit of the story still holds it: at most one editor per story. */
+export const editHolds = (
+  running: { startedAt: number } | null,
+  now: number
+): boolean => running !== null && now - running.startedAt < EDIT_STALE_MS;
+
+/** The EditStory instance of a story's revision: starting it twice is a no-op. */
+export const editInstanceId = (storyId: string, revision: number): string =>
+  `${storyId}-r${revision}`;
+
 /** The rows quiet long enough for an editor, and when the alarm should next ring for the rest. */
 export const quietRows = (
   rows: DirtyRow[],
