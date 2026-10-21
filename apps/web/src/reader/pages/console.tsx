@@ -4,8 +4,14 @@ import { useState } from "react";
 import { useConsoleView, useSetLive } from "../data/console";
 import type { ConsoleData } from "../data/console";
 import { useNow } from "../data/now";
-import { EmptyLine, SkeletonLines, ViewState } from "../states";
+import { SkeletonLines, ViewState } from "../states";
 import { useVisit } from "../trail";
+import {
+  AuditPanel,
+  COST_PER_STORY,
+  PILL,
+  ProposalRows,
+} from "./console-audit";
 import {
   CorrectionRows,
   CostTable,
@@ -15,9 +21,6 @@ import {
 
 // The owner's console (AGENT-LOOP-PLAN.md §3.12, UI milestone 7): the switch for unattended spend,
 // what the models cost, the sources, the corrections made and what the agents flagged.
-
-const PILL =
-  "rd-press rd-focus rd-callout rounded-full px-5 py-2 font-medium disabled:opacity-60";
 
 /** On, with since when, or off; turning it on asks once more, since it starts spending. */
 const LiveSwitch = ({ live }: { live: ConsoleData["live"] }) => {
@@ -105,14 +108,24 @@ const ConsoleBody = ({ view }: { view: ConsoleData }) => (
     </section>
     <section className="rd-part">
       <div className="rd-part-label">
-        <h2 className="rd-title-3">Sources</h2>
+        <h2 className="rd-title-3">Proposals</h2>
         <p className="rd-footnote text-rd-ink-3 mt-2">
-          {plural(view.sources.length, "source", "sources")}; found and read in
-          seven days
+          The auditor’s changes that wait for you
         </p>
       </div>
       <div className="rd-part-body">
-        <SourceRows sources={view.sources} />
+        <ProposalRows proposals={view.proposals} />
+      </div>
+    </section>
+    <section className="rd-part">
+      <div className="rd-part-label">
+        <h2 className="rd-title-3">Audits</h2>
+        <p className="rd-footnote text-rd-ink-3 mt-2">
+          On tier 1, {COST_PER_STORY}
+        </p>
+      </div>
+      <div className="rd-part-body">
+        <AuditPanel audit={view.audit} />
       </div>
     </section>
     <section className="rd-part">
@@ -137,13 +150,14 @@ const ConsoleBody = ({ view }: { view: ConsoleData }) => (
     </section>
     <section className="rd-part">
       <div className="rd-part-label">
-        <h2 className="rd-title-3">Proposals</h2>
+        <h2 className="rd-title-3">Sources</h2>
+        <p className="rd-footnote text-rd-ink-3 mt-2">
+          {plural(view.sources.length, "source", "sources")}; found and read in
+          seven days
+        </p>
       </div>
       <div className="rd-part-body">
-        <EmptyLine>
-          The auditor’s proposed changes appear here, to accept or reject, once
-          it runs.
-        </EmptyLine>
+        <SourceRows sources={view.sources} />
       </div>
     </section>
   </div>

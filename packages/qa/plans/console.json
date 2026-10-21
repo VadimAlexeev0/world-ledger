@@ -1,11 +1,22 @@
 {
   "owner": true,
   "shots": [
-    { "path": "/console", "name": "console", "full": true, "wait": 1500 },
+    {
+      "path": "/console",
+      "name": "console",
+      "full": true,
+      "wait": 1500
+    },
     {
       "path": "/console",
       "name": "console-live-ask",
       "click": "button::-p-text(Turn on…)",
+      "wait": 600
+    },
+    {
+      "path": "/console",
+      "name": "console-approve-ask",
+      "click": "button::-p-text(Approve…)",
       "wait": 600
     },
     {

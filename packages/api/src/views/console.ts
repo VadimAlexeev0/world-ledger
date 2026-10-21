@@ -90,8 +90,7 @@ export const proposalRowSchema = z.object({
 
 export const markerRowSchema = z.object({
   id: z.string(),
-  subjectKind: z.string(),
-  subjectId: z.string(),
+  subject: refSchema,
   kind: z.string(),
   origin: z.string(),
   reason: z.string(),
@@ -207,6 +206,15 @@ const standingOf = (
   return { standing, undone };
 };
 
+// An approved merge or move is final: no undo reverses it.
+const FINAL = new Set(["merge", "move"]);
+
+/** What an auditor's edit changed: its applied record, or the proposal the owner approved. */
+const diffOf = (action: string, payload: unknown) =>
+  action === "audit_edit" || action === "hide"
+    ? (appliedDiff(payload) ?? proposalOf(payload)?.diff ?? null)
+    : null;
+
 const loadCorrections = async (db: Database) => {
   const rows = await db
     .select({ row: correction, agent: agentSession.agent })
@@ -216,19 +224,22 @@ const loadCorrections = async (db: Database) => {
     .orderBy(desc(correction.createdAt), desc(correction.id))
     .limit(RECENT);
   const { standing, undone } = standingOf(rows.map((r) => r.row));
-  const corrections = rows.map(({ row: c, agent }) => ({
-    id: c.id,
-    subject: ref(c.subjectKind, c.subjectId),
-    action: c.action,
-    status: c.status,
-    author: c.author,
-    agent,
-    reason: c.reason,
-    diff: c.action === "audit_edit" ? appliedDiff(c.payload) : null,
-    undoable: standing.has(c.id),
-    undone: undone.has(c.id),
-    at: c.createdAt.getTime(),
-  }));
+  const corrections = rows.map(({ row: c, agent }) => {
+    const diff = diffOf(c.action, c.payload);
+    return {
+      id: c.id,
+      subject: ref(c.subjectKind, c.subjectId),
+      action: c.action,
+      status: c.status,
+      author: c.author,
+      agent,
+      reason: c.reason,
+      diff,
+      undoable: standing.has(c.id) && !FINAL.has(diff?.kind ?? ""),
+      undone: undone.has(c.id),
+      at: c.createdAt.getTime(),
+    };
+  });
   await nameRefs(
     db,
     corrections.flatMap((c) => [c.subject, ...refsOf(c.diff)])
@@ -270,16 +281,20 @@ const loadMarkers = async (db: Database) => {
     .where(eq(marker.status, "open"))
     .orderBy(marker.priority, desc(marker.createdAt))
     .limit(RECENT);
-  return rows.map((m) => ({
+  const markers = rows.map((m) => ({
     id: m.id,
-    subjectKind: m.subjectKind,
-    subjectId: m.subjectId,
+    subject: ref(m.subjectKind, m.subjectId),
     kind: m.kind,
     origin: m.origin,
     reason: m.reason,
     priority: m.priority,
     at: m.createdAt.getTime(),
   }));
+  await nameRefs(
+    db,
+    markers.map((m) => m.subject)
+  );
+  return markers;
 };
 
 export const loadConsoleView = async (

@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { formatAgo } from "@world-ledger/reader/format";
 import type { ReactNode } from "react";
 
@@ -7,11 +6,15 @@ import type { ConsoleData } from "../data/console";
 import { useNow } from "../data/now";
 import { Row, Rows } from "../detail";
 import { EmptyLine } from "../states";
+import {
+  DiffView,
+  QUIET_BUTTON,
+  RefName,
+  labelOf,
+  reasonText,
+} from "./console-audit";
 
 // The console's sections, each a list of rows on the reader's two-column grid.
-
-const QUIET_BUTTON =
-  "rd-footnote rd-focus text-rd-accent rounded hover:underline disabled:opacity-60";
 
 const dollars = (n: number): string =>
   n < 1 ? `$${n.toFixed(3)}` : `$${n.toFixed(2)}`;
@@ -103,37 +106,6 @@ export const SourceRows = ({
   );
 };
 
-/** A link to a record where the console knows its page, else its ID. */
-const Subject = ({ kind, id }: { kind: string; id: string }) => {
-  if (kind === "story") {
-    return (
-      <Link
-        to="/stories/$id"
-        params={{ id }}
-        className="rd-focus rounded hover:underline"
-      >
-        Story {id}
-      </Link>
-    );
-  }
-  if (kind === "entity") {
-    return (
-      <Link
-        to="/entities/$id"
-        params={{ id }}
-        className="rd-focus rounded hover:underline"
-      >
-        Entity {id}
-      </Link>
-    );
-  }
-  return (
-    <span>
-      {kind} {id}
-    </span>
-  );
-};
-
 const CORRECTABLE = new Set([
   "story",
   "event",
@@ -147,6 +119,19 @@ type Correctable = typeof CORRECTABLE extends Set<infer K> ? K : never;
 const isCorrectable = (kind: string): kind is Correctable =>
   [...CORRECTABLE].some((k) => k === kind);
 
+const ACTION: Record<string, string> = {
+  hide: "Hidden",
+  delete: "Deleted",
+  undo: "Undone",
+  audit_edit: "Audit edit",
+};
+
+const actionOf = (c: ConsoleData["corrections"][number]) =>
+  c.status === "rejected"
+    ? "Rejected"
+    : (ACTION[c.action] ?? labelOf(c.action));
+
+/** Corrections newest first: the owner's, and the auditor's edits with what they changed. */
 export const CorrectionRows = ({
   corrections,
 }: {
@@ -155,42 +140,42 @@ export const CorrectionRows = ({
   const now = useNow();
   const correct = useCorrect();
   if (corrections.length === 0) {
-    return <EmptyLine>Nothing hidden or deleted yet.</EmptyLine>;
+    return <EmptyLine>Nothing hidden, deleted or edited yet.</EmptyLine>;
   }
-  // Undo reverses a record's latest correction, so only the newest of each record offers it.
-  const latest = new Set<string>();
   return (
     <Rows>
       {corrections.map((c) => {
-        const key = `${c.kind}:${c.subjectId}`;
-        const undoable =
-          !latest.has(key) && c.action !== "undo" && c.status === "applied";
-        latest.add(key);
-        const { kind } = c;
+        const { kind, id } = c.subject;
         return (
           <Row
             key={c.id}
             wide
-            lead={<span className="rd-label capitalize">{c.action}</span>}
+            lead={
+              <span className="rd-label">
+                {actionOf(c)}
+                <span className="text-rd-ink-3 block font-normal">
+                  {c.agent ? `by the ${c.agent}` : "by the owner"}
+                </span>
+              </span>
+            }
           >
             <p className="rd-callout text-rd-ink">
-              <Subject kind={c.kind} id={c.subjectId} />
+              <RefName subject={c.subject} />
             </p>
+            {c.diff && c.diff.kind !== "hide" && (
+              <DiffView diff={c.diff} applied />
+            )}
             <Meta>
               {formatAgo(c.at, now)}
-              {c.reason ? ` · ${c.reason}` : ""}
+              {c.reason ? ` · ${reasonText(c.reason)}` : ""}
+              {c.undone ? " · undone since" : ""}
             </Meta>
-            {undoable && isCorrectable(kind) && (
+            {c.undoable && isCorrectable(kind) && (
               <button
                 type="button"
                 disabled={correct.isPending}
                 onClick={() =>
-                  correct.mutate({
-                    kind,
-                    id: c.subjectId,
-                    action: "undo",
-                    reason: null,
-                  })
+                  correct.mutate({ kind, id, action: "undo", reason: null })
                 }
                 className={`${QUIET_BUTTON} mt-1`}
               >
@@ -221,7 +206,7 @@ export const MarkerRows = ({
           wide
           lead={
             <span className="rd-label">
-              {m.kind.replaceAll("_", " ")}
+              {labelOf(m.kind)}
               <span className="text-rd-ink-3 block font-normal">
                 {m.origin}, priority {m.priority}
               </span>
@@ -230,8 +215,7 @@ export const MarkerRows = ({
         >
           <p className="rd-callout text-rd-ink">{m.reason}</p>
           <Meta>
-            <Subject kind={m.subjectKind} id={m.subjectId} /> ·{" "}
-            {formatAgo(m.at, now)}
+            <RefName subject={m.subject} /> · {formatAgo(m.at, now)}
           </Meta>
         </Row>
       ))}

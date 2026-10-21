@@ -1,4 +1,5 @@
 import { setLiveProcessing } from "@world-ledger/db/settings";
+import type { DecisionRequest } from "@world-ledger/store/audit/decide";
 import { correctableKinds } from "@world-ledger/store/correct";
 import type { CorrectionRequest } from "@world-ledger/store/correct";
 import { z } from "zod";
@@ -30,6 +31,11 @@ const receiptSchema = z.object({
   seq: z.number(),
   correction: z.string(),
   visibility: z.string(),
+  replayed: z.boolean(),
+});
+
+const decisionReceiptSchema = z.object({
+  seq: z.number(),
   replayed: z.boolean(),
 });
 
@@ -75,6 +81,23 @@ export const consoleRouter = {
       };
       return receiptSchema.parse(
         await context.pipeline("/internal/correct", request)
+      );
+    }),
+
+  // Approve or reject an auditor's proposal. Approved, a hide can be undone; a merge or a move
+  // cannot, which the console says before the owner approves.
+  decide: ownerProcedure
+    .input(z.object({ id, decision: z.enum(["approve", "reject"]) }))
+    .output(decisionReceiptSchema)
+    .handler(async ({ context, input }) => {
+      const request: DecisionRequest = {
+        key: crypto.randomUUID(),
+        author: context.session.user.id,
+        correctionId: input.id,
+        decision: input.decision,
+      };
+      return decisionReceiptSchema.parse(
+        await context.pipeline("/internal/decide", request)
       );
     }),
 

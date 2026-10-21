@@ -2,11 +2,12 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import { EllipsisIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { useCorrect, useIsOwner } from "./data/console";
+import { useCorrect, useIsOwner, useStartAudit } from "./data/console";
+import { COST_PER_STORY } from "./pages/console-audit";
 
-// The owner's "⋯" on a record (DESIGN.md §6, owner controls): hide, delete, and "audit this".
-// Readers never see it. Hiding keeps a record counted but out of view; deleting takes it out of
-// every count. Both are undone from the console.
+// The owner's "⋯" on a record (DESIGN.md §6, owner controls): hide, delete, and on a story "audit
+// this". Readers never see it. Hiding keeps a record counted but out of view; deleting takes it out
+// of every count. Both are undone from the console, where the audit's edits and proposals land.
 
 type CorrectableKind =
   | "story"
@@ -32,18 +33,26 @@ const Menu = ({
   className?: string;
 }) => {
   const ref = useRef<HTMLDetailsElement>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [asking, setAsking] = useState<"delete" | "audit" | null>(null);
   const correct = useCorrect();
+  const audit = useStartAudit();
+  const close = () => {
+    setAsking(null);
+    ref.current?.removeAttribute("open");
+  };
   const run = (action: "hide" | "delete") => {
     correct.mutate({ kind, id, action, reason: null });
-    setDeleting(false);
-    ref.current?.removeAttribute("open");
+    close();
+  };
+  const startAudit = () => {
+    audit.mutate({ mode: "story", storyId: id });
+    close();
   };
   return (
     <details
       ref={ref}
       className={cn("relative inline-block", className)}
-      onToggle={() => setDeleting(false)}
+      onToggle={() => setAsking(null)}
     >
       <summary
         aria-label={`Owner actions for this ${what}`}
@@ -62,18 +71,31 @@ const Menu = ({
         </button>
         <button
           type="button"
-          className={cn(ITEM, deleting && "text-st-doubtful-text")}
+          className={cn(ITEM, asking === "delete" && "text-st-doubtful-text")}
           disabled={correct.isPending}
-          onClick={() => (deleting ? run("delete") : setDeleting(true))}
+          onClick={() =>
+            asking === "delete" ? run("delete") : setAsking("delete")
+          }
         >
-          {deleting ? `Delete this ${what}: sure?` : "Delete"}
+          {asking === "delete" ? `Delete this ${what}: sure?` : "Delete"}
         </button>
-        <button type="button" className={ITEM} disabled>
-          Audit this
-          <span className="rd-footnote text-rd-ink-3 block">
-            Comes with the auditor
-          </span>
-        </button>
+        {kind === "story" && (
+          <button
+            type="button"
+            className={ITEM}
+            disabled={audit.isPending}
+            onClick={() =>
+              asking === "audit" ? startAudit() : setAsking("audit")
+            }
+          >
+            {asking === "audit" ? "Start the audit" : "Audit this"}
+            <span className="rd-footnote text-rd-ink-3 block">
+              {asking === "audit"
+                ? `On tier 1, ${COST_PER_STORY}`
+                : "The auditor rereads the story"}
+            </span>
+          </button>
+        )}
       </div>
     </details>
   );

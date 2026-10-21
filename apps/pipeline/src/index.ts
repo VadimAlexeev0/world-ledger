@@ -1,6 +1,7 @@
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import { source } from "@world-ledger/db/schema/ingest";
+import type { DecisionRequest } from "@world-ledger/store/audit/decide";
 import type { CorrectionRequest } from "@world-ledger/store/correct";
 import { eq, notInArray, sql } from "drizzle-orm";
 
@@ -185,6 +186,14 @@ const handleInternal = async (
   if (request.method === "POST" && pathname === "/internal/correct") {
     const body: CorrectionRequest = await request.json();
     const outcome = await env.LEDGER.getByName("global", EUROPE).correct(body);
+    return "invalid" in outcome
+      ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
+      : json(outcome.receipt);
+  }
+  // The owner's approval or rejection of an auditor's proposal, written by the Ledger writer.
+  if (request.method === "POST" && pathname === "/internal/decide") {
+    const body: DecisionRequest = await request.json();
+    const outcome = await env.LEDGER.getByName("global", EUROPE).decide(body);
     return "invalid" in outcome
       ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
       : json(outcome.receipt);

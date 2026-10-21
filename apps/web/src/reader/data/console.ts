@@ -60,6 +60,42 @@ export const useCorrect = () => {
   );
 };
 
+const STARTED: Record<"story" | "since" | "sample", string> = {
+  story: "Audit started. Its edits and proposals reach the console as it ends.",
+  since:
+    "Audit of recent edits started. Its findings reach the console as it ends.",
+  sample: "Sample started. Its score reaches the console as it ends.",
+};
+
+/** Starts an audit on tier 1; it runs as a Workflow, so only its start is confirmed here. */
+export const useStartAudit = () =>
+  useMutation(
+    orpc.owner.console.audit.mutationOptions({
+      onSuccess: (_, input) => {
+        toast.success(STARTED[input.mode]);
+      },
+      onError: (error) => {
+        toast.error(`Could not start the audit: ${error.message}`);
+      },
+    })
+  );
+
+/** Approves or rejects an auditor's proposal through the Ledger writer. */
+export const useDecide = () => {
+  const refresh = useRefresh();
+  return useMutation(
+    orpc.owner.console.decide.mutationOptions({
+      onSuccess: (_, input) => {
+        toast.success(input.decision === "approve" ? "Approved." : "Rejected.");
+        refresh();
+      },
+      onError: (error) => {
+        toast.error(`Could not decide it: ${error.message}`);
+      },
+    })
+  );
+};
+
 /** The console as the server draws it. */
 export type ConsoleData = NonNullable<
   ReturnType<typeof useConsoleView>["data"]

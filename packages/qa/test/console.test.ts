@@ -10,6 +10,7 @@ import {
 } from "@world-ledger/db/settings";
 import type { ResolvedFinding } from "@world-ledger/ledger/contracts/audit";
 import { applyAudit } from "@world-ledger/store/audit/apply";
+import { decideProposal } from "@world-ledger/store/audit/decide";
 import { correct } from "@world-ledger/store/correct";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -154,6 +155,23 @@ describe("the owner's console", () => {
     expect(undone.corrections.find((c) => c.id === edit?.id)).toMatchObject({
       undoable: false,
       undone: true,
+    });
+
+    // Approved, the merge leaves the proposals for the corrections, final: no undo is offered.
+    const proposal = view.proposals[0]?.id ?? "";
+    const decided = await decideProposal(local.db, {
+      key: "qa-approve",
+      author: "owner",
+      correctionId: proposal,
+      decision: "approve",
+    });
+    expect("receipt" in decided).toBe(true);
+    const approved = await loadConsoleView(local.db, capturedAt);
+    expect(approved.proposals).toEqual([]);
+    expect(approved.corrections.find((c) => c.id === proposal)).toMatchObject({
+      status: "applied",
+      undoable: false,
+      diff: { kind: "merge" },
     });
   });
 });

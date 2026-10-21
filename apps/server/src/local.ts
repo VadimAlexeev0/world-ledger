@@ -15,6 +15,7 @@ import { appRouter } from "@world-ledger/api/routers/index";
 import { createAuth } from "@world-ledger/auth";
 import { LOCAL_D1_DIR, localD1 } from "@world-ledger/db/local";
 import { change, event, feedEntry } from "@world-ledger/db/schema/ledger";
+import { decideProposal } from "@world-ledger/store/audit/decide";
 import { correct, correctableKinds } from "@world-ledger/store/correct";
 import { and, desc, eq, gt, max } from "drizzle-orm";
 import { Hono } from "hono";
@@ -51,12 +52,28 @@ const correctionRequestSchema = z.object({
   reason: z.string().nullable(),
 });
 
-// Owner actions run in the pipeline Worker, which the local stack does not run. A correction is the
-// one done here, with the same function the Ledger writer runs; the write log watch below pings
-// open pages after it, as the Ledger does.
+const decisionRequestSchema = z.object({
+  key: z.string(),
+  author: z.string(),
+  correctionId: z.string(),
+  decision: z.enum(["approve", "reject"]),
+});
+
+// Owner actions run in the pipeline Worker, which the local stack does not run. A correction and a
+// decision on a proposal are done here, with the functions the Ledger writer runs; the write log
+// watch below pings open pages after them, as the Ledger does.
 const pipeline = async (path: string, body?: unknown): Promise<unknown> => {
   if (path === "/internal/correct") {
     const outcome = await correct(db, correctionRequestSchema.parse(body));
+    if ("invalid" in outcome) {
+      throw new ORPCError("BAD_REQUEST", {
+        message: outcome.invalid.join("; "),
+      });
+    }
+    return outcome.receipt;
+  }
+  if (path === "/internal/decide") {
+    const outcome = await decideProposal(db, decisionRequestSchema.parse(body));
     if ("invalid" in outcome) {
       throw new ORPCError("BAD_REQUEST", {
         message: outcome.invalid.join("; "),
