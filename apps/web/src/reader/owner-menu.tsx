@@ -1,9 +1,10 @@
 import { cn } from "@world-ledger/ui/lib/utils";
 import { EllipsisIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import type { FormEvent } from "react";
 
 import { useCorrect, useIsOwner, useStartAudit } from "./data/console";
-import { COST_PER_STORY } from "./pages/console-audit";
+import { COST_PER_STORY, PILL } from "./pages/console-audit";
 
 // The owner's "⋯" on a record (DESIGN.md §6, owner controls): hide, delete, and on a story "audit
 // this". Readers never see it. Hiding keeps a record counted but out of view; deleting takes it out
@@ -108,3 +109,77 @@ export const OwnerMenu = (props: {
   what: string;
   className?: string;
 }) => (useIsOwner() ? <Menu {...props} /> : null);
+
+// A topic's name is the ledger's own voice (WRITING.md §2); the owner can rename one in place.
+const TOPIC_NAME_MAX = 80;
+
+const TopicMenuBody = ({ id, name }: { id: string; name: string }) => {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const field = useId();
+  const [draft, setDraft] = useState(name);
+  const correct = useCorrect();
+  const close = () => ref.current?.removeAttribute("open");
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const next = draft.trim();
+    if (next && next !== name) {
+      correct.mutate({
+        kind: "topic",
+        id,
+        action: "rename",
+        name: next,
+        reason: null,
+      });
+    }
+    close();
+  };
+  return (
+    <details
+      ref={ref}
+      className="relative inline-block"
+      onToggle={() => setDraft(name)}
+    >
+      <summary
+        aria-label="Owner actions for this topic"
+        className="rd-focus text-rd-ink-3 hover:bg-rd-tile hover:text-rd-ink flex size-7 cursor-pointer list-none items-center justify-center rounded-full [&::-webkit-details-marker]:hidden"
+      >
+        <EllipsisIcon className="size-4" aria-hidden="true" />
+      </summary>
+      <form
+        onSubmit={submit}
+        className="reader rd-peek rounded-rd-peek absolute right-0 z-40 mt-1 w-80 p-4"
+      >
+        <label htmlFor={field} className="rd-footnote text-rd-ink-3 block">
+          Rename this topic
+        </label>
+        <input
+          id={field}
+          value={draft}
+          maxLength={TOPIC_NAME_MAX}
+          onChange={(e) => setDraft(e.target.value)}
+          className="rd-callout rd-focus bg-rd-tile text-rd-ink mt-2 w-full rounded-lg px-3 py-2 outline-none"
+        />
+        <div className="mt-3 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={close}
+            className={cn(PILL, "bg-rd-tile hover:bg-rd-tile-hover")}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={correct.isPending || draft.trim() === name}
+            className={cn(PILL, "bg-rd-ink text-rd-bg")}
+          >
+            Rename
+          </button>
+        </div>
+      </form>
+    </details>
+  );
+};
+
+/** The owner's menu on a topic: rename it. Nothing for anyone else. */
+export const TopicMenu = (props: { id: string; name: string }) =>
+  useIsOwner() ? <TopicMenuBody {...props} /> : null;

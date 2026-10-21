@@ -55,10 +55,11 @@ export const usePauseSource = () => {
   );
 };
 
-const DONE: Record<"hide" | "delete" | "undo", string> = {
+const DONE: Record<"hide" | "delete" | "undo" | "rename", string> = {
   hide: "Hidden from readers. You still see it, dimmed, with an undo.",
   delete: "Deleted. You still see it, dimmed, with an undo.",
   undo: "Undone.",
+  rename: "Renamed. The console can undo it.",
 };
 
 /** Hide, delete or undo through the Ledger writer, saying what happened. */

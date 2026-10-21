@@ -12,9 +12,11 @@ import {
 } from "./correction-lines";
 import { runBatch } from "./statements";
 import type { Statement } from "./statements";
+import { isRenamed, renameTopic, undoRename } from "./topic-names";
+import type { Renamed } from "./topic-names";
 
 // Owner and auditor corrections (ARCHITECTURE.md §3; the plan's §3.12 and §5): hide or delete a
-// record, or undo the latest correction of one. One D1 batch sets the record's visibility and
+// record, rename a topic, or undo the latest correction of one. One D1 batch sets the record's visibility and
 // appends the correction and its change row, keyed so a replay writes nothing. A hidden record still
 // counts toward standings; a deleted one counts nowhere.
 
@@ -35,8 +37,10 @@ export interface CorrectionRequest {
   // A user ID for the owner, a session ID for the auditor.
   author: string;
   subject: { kind: CorrectableKind; id: string };
-  action: "hide" | "delete" | "undo";
+  action: "hide" | "delete" | "undo" | "rename";
   reason: string | null;
+  // A rename's new name; topics only.
+  name?: string;
 }
 
 export interface CorrectionReceipt {
@@ -67,11 +71,17 @@ const TARGET: Record<CorrectionRequest["action"], Visibility | null> = {
   hide: "hidden",
   delete: "deleted",
   undo: null,
+  rename: null,
 };
 
+// A topic is always in view: it is renamed, never hidden.
 const subjectRow = (db: Database, kind: CorrectableKind, id: string) =>
-  db.get<{ visibility: Visibility; merged: string | null }>(sql`
-    select visibility, merged_into as merged from ${sql.identifier(kind)} where id = ${id}`);
+  db.get<{ visibility: Visibility; merged: string | null }>(
+    kind === "topic"
+      ? sql`select 'visible' as visibility, null as merged from topic where id = ${id}`
+      : sql`select visibility, merged_into as merged from ${sql.identifier(kind)}
+          where id = ${id}`
+  );
 
 /** The story a record sits in, when it sits in one. */
 export const storyOf = async (
@@ -160,50 +170,88 @@ const latestStanding = async (
     : null;
 };
 
-/** What the correction does, or why it cannot. */
-const plan = async (
+type Planned =
+  | {
+      visibility: Visibility;
+      payload: Before | Undoes | Renamed;
+      statements?: Statement[];
+    }
+  | { invalid: string[] };
+
+/** A topic's new name. */
+const planRename = async (
   db: Database,
   request: CorrectionRequest,
   current: Visibility
-): Promise<
-  | {
-      visibility: Visibility;
-      payload: Before | Undoes;
-      statements?: Statement[];
-    }
-  | { invalid: string[] }
-> => {
+): Promise<Planned> => {
   const { kind, id } = request.subject;
-  const target = TARGET[request.action];
-  if (target) {
-    if (current === target || current === "deleted") {
-      return { invalid: [`${kind} ${id} is already ${current}`] };
-    }
-    // An event a reader saw leaves with a line in its story's feed (DESIGN.md §3). A claim's effect
-    // shows in the story's next edition; a story taken down has no page to carry the line.
-    const withdrawn =
-      kind === "event" && current === "visible"
-        ? await withdrawnEventHeadline(db, id)
-        : null;
-    const line = withdrawn ? correctionLine(db, withdrawn) : null;
+  if (kind !== "topic") {
+    return { invalid: [`only a topic is renamed, not a ${kind}`] };
+  }
+  const renamed = await renameTopic(db, id, request.name ?? "");
+  return "invalid" in renamed
+    ? renamed
+    : {
+        visibility: current,
+        payload: renamed.payload,
+        statements: renamed.statements,
+      };
+};
+
+/** A record hidden or deleted. */
+const planHide = async (
+  db: Database,
+  request: CorrectionRequest,
+  current: Visibility,
+  target: Visibility
+): Promise<Planned> => {
+  const { kind, id } = request.subject;
+  if (kind === "topic") {
+    return { invalid: [`topic ${id} cannot be hidden or deleted; rename it`] };
+  }
+  if (current === target || current === "deleted") {
+    return { invalid: [`${kind} ${id} is already ${current}`] };
+  }
+  // An event a reader saw leaves with a line in its story's feed (DESIGN.md §3). A claim's effect
+  // shows in the story's next edition; a story taken down has no page to carry the line.
+  const withdrawn =
+    kind === "event" && current === "visible"
+      ? await withdrawnEventHeadline(db, id)
+      : null;
+  const line = withdrawn ? correctionLine(db, withdrawn) : null;
+  return {
+    visibility: target,
+    payload: {
+      before: current,
+      ...(line ? { feedEntryId: line.id } : {}),
+    },
+    ...(line
+      ? {
+          statements: [
+            db.run(sql`update ${sql.identifier(kind)} set visibility = ${target}
+              where id = ${id}`) as Statement,
+            line.statement,
+          ],
+        }
+      : {}),
+  };
+};
+
+/** The record's standing correction reversed. */
+const planUndo = async (
+  db: Database,
+  request: CorrectionRequest,
+  current: Visibility
+): Promise<Planned> => {
+  const { kind, id } = request.subject;
+  const latest = await latestStanding(db, kind, id);
+  if (latest?.action === "rename" && isRenamed(latest.payload)) {
     return {
-      visibility: target,
-      payload: {
-        before: current,
-        ...(line ? { feedEntryId: line.id } : {}),
-      },
-      ...(line
-        ? {
-            statements: [
-              db.run(sql`update ${sql.identifier(kind)} set visibility = ${target}
-                where id = ${id}`) as Statement,
-              line.statement,
-            ],
-          }
-        : {}),
+      visibility: current,
+      payload: { undoes: latest.id },
+      statements: [undoRename(db, id, latest.payload)],
     };
   }
-  const latest = await latestStanding(db, kind, id);
   if (latest?.action === "audit_edit") {
     // An auditor's applied edit: its own statements restore what it changed.
     const undo = await undoAuditEdit(db, latest.payload);
@@ -234,6 +282,21 @@ const plan = async (
         }
       : {}),
   };
+};
+
+/** What the correction does, or why it cannot. */
+const plan = (
+  db: Database,
+  request: CorrectionRequest,
+  current: Visibility
+): Promise<Planned> => {
+  if (request.action === "rename") {
+    return planRename(db, request, current);
+  }
+  const target = TARGET[request.action];
+  return target
+    ? planHide(db, request, current, target)
+    : planUndo(db, request, current);
 };
 
 /**

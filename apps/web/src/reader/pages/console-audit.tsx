@@ -166,6 +166,18 @@ export const DiffView = ({
         </dl>
       );
     }
+    case "rename": {
+      return (
+        <dl className="bg-rd-tile mt-2 space-y-2 rounded-xl p-3">
+          <Line term="Was">
+            <del className="text-rd-ink-2">{diff.before}</del>
+          </Line>
+          <Line term="Now">
+            <ins className="no-underline">{diff.after}</ins>
+          </Line>
+        </dl>
+      );
+    }
     default: {
       return (
         <dl className="bg-rd-tile mt-2 space-y-2 rounded-xl p-3">

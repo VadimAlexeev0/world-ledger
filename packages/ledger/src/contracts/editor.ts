@@ -268,6 +268,16 @@ export const writeSchema = z.object({
           .string()
           .nullish()
           .describe("A new topic's name, when none fits"),
+        rename: z
+          .string()
+          .nullish()
+          .describe(
+            "A new name for the ledger topic chosen, when its name breaks the house style"
+          ),
+        rename_why: z
+          .string()
+          .nullish()
+          .describe("Why it is renamed, in at most 12 words"),
       })
     )
     .min(1),

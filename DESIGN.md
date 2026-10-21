@@ -395,6 +395,7 @@ Card covers use quieter variants. A dispute shows its question large with the si
 
 - **Owner controls:**
   - built: a "⋯" menu on a story's title, an event's headline and an entity's name, offering hide, delete (asked twice) and, on a story, "audit this" (asked twice, with its cost);
+  - built: a "⋯" menu on a topic's title that renames it in place (owner, 21 Oct): a field with the name, Cancel and Rename; the console lists the rename as "Renamed", Was and Now, with its undo. A story editor may rename a topic too, as its edition is written, and the console lists that the same way;
   - built: an auditor proposal or edit shows as a diff in a tile: "Was" struck in grey, "Now" or "Reads" in ink; records moved or merged by name;
   - built: hidden or deleted content stays on the owner's story and entity pages, dimmed and labelled with an undo (§8); lists (home, the feed, search) leave it out for the owner too, and the console lists it with the undo;
   - built: a relation of a type an editor proposed shows a neutral "Flagged" chip in the entity page's relations and the graph panel, to everyone; the peek and the actors sheet say it in words ("A new kind of relation, flagged for review"). The console lists it under "Flagged for a look".

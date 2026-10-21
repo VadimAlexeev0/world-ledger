@@ -9,6 +9,7 @@ import { Fold, Part } from "../fold";
 import { StoryCardView } from "../home/cards";
 import { Feed } from "../home/feed";
 import { PageUpdates } from "../new-updates";
+import { TopicMenu } from "../owner-menu";
 import { Prose } from "../prose";
 import { BlockSheet } from "../sheets/sheet";
 import { BackLink } from "../shell/shell";
@@ -28,7 +29,10 @@ const TopicHeader = ({ topic }: { topic: TopicView }) => {
           {topic.status === "developing" ? "Developing" : "Settled"}
         </span>
       </div>
-      <h1 className="rd-display mt-3 text-balance">{topic.name}</h1>
+      <div className="mt-3 flex items-start gap-3">
+        <h1 className="rd-display min-w-0 flex-1 text-balance">{topic.name}</h1>
+        <TopicMenu id={topic.id} name={topic.name} />
+      </div>
       {topic.summary.length > 0 && (
         <Prose
           sentences={topic.summary}

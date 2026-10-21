@@ -16,6 +16,7 @@ import {
 
 const id = z.string().min(1).max(64);
 const MAX_REASON = 500;
+const MAX_NAME = 200;
 const MIN_SAMPLE = 5;
 const MAX_SAMPLE = 50;
 
@@ -60,14 +61,16 @@ export const consoleRouter = {
       return input;
     }),
 
-  // Hide, delete or undo the latest correction of a record.
+  // Hide, delete or undo the latest correction of a record, or rename a topic.
   correct: ownerProcedure
     .input(
       z.object({
         kind: z.enum(correctableKinds),
         id,
-        action: z.enum(["hide", "delete", "undo"]),
+        action: z.enum(["hide", "delete", "undo", "rename"]),
         reason: z.string().max(MAX_REASON).nullable().default(null),
+        // A rename's new name; the Ledger writer checks its length and that no topic has it.
+        name: z.string().max(MAX_NAME).optional(),
       })
     )
     .output(receiptSchema)
@@ -78,6 +81,7 @@ export const consoleRouter = {
         subject: { kind: input.kind, id: input.id },
         action: input.action,
         reason: input.reason,
+        ...(input.name === undefined ? {} : { name: input.name }),
       };
       return receiptSchema.parse(
         await context.pipeline("/internal/correct", request)

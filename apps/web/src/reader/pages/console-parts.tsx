@@ -124,6 +124,7 @@ const ACTION: Record<string, string> = {
   delete: "Deleted",
   undo: "Undone",
   audit_edit: "Audit edit",
+  rename: "Renamed",
 };
 
 const actionOf = (c: ConsoleData["corrections"][number]) =>

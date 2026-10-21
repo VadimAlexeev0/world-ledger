@@ -7,6 +7,7 @@ import {
   marker,
 } from "@world-ledger/db/schema/ledger";
 import { isLiveProcessing, liveSince } from "@world-ledger/db/settings";
+import { isRenamed } from "@world-ledger/store/topic-names";
 import { count, desc, eq, gte, max, ne, sql, sum } from "drizzle-orm";
 import { z } from "zod";
 
@@ -21,6 +22,7 @@ import {
   refSchema,
   refsOf,
 } from "./console-audit";
+import type { Diff } from "./console-audit";
 
 // The owner's console (UI milestone 7): the live-processing switch, what the models cost, the
 // sources and how they fare, the corrections made, and what the agents flagged for a second look.
@@ -209,11 +211,21 @@ const standingOf = (
 // An approved merge or move is final: no undo reverses it.
 const FINAL = new Set(["merge", "move"]);
 
-/** What an auditor's edit changed: its applied record, or the proposal the owner approved. */
-const diffOf = (action: string, payload: unknown) =>
-  action === "audit_edit" || action === "hide"
+/** What an edit changed: an auditor's applied record or approved proposal, or a topic's names. */
+const diffOf = (action: string, payload: unknown): Diff | null => {
+  if (action === "rename") {
+    return isRenamed(payload)
+      ? {
+          kind: "rename",
+          before: payload.renamed.from,
+          after: payload.renamed.to,
+        }
+      : null;
+  }
+  return action === "audit_edit" || action === "hide"
     ? (appliedDiff(payload) ?? proposalOf(payload)?.diff ?? null)
     : null;
+};
 
 const loadCorrections = async (db: Database) => {
   const rows = await db

@@ -320,6 +320,39 @@ describe("write phase", () => {
     expect(joined.ok ? [] : joined.errors).toEqual([]);
   });
 
+  it("renames a ledger topic when the editor gives a new name and why, and only then", () => {
+    const draft = goodDraft();
+    draft.topics = [
+      {
+        topic: "tp1",
+        rename: "The Veloria–Kestria border war",
+        rename_why: "Names the conflict, not one side's term",
+      },
+    ];
+    const renamed = checkWrite(draft, writeContext());
+    expect(renamed.ok ? renamed.result.topicRenames : renamed.errors).toEqual([
+      {
+        id: writeContext().view.topics[0]?.id,
+        name: "The Veloria–Kestria border war",
+        why: "Names the conflict, not one side's term",
+      },
+    ]);
+    const unexplained = goodDraft();
+    unexplained.topics = [{ topic: "tp1", rename: "The border war" }];
+    const refused = checkWrite(unexplained, writeContext());
+    expect(refused.ok ? [] : refused.errors).toEqual([
+      expect.stringMatching(/rename_why/u),
+    ]);
+    const fresh = goodDraft();
+    fresh.topics = [
+      { name: "Aram port", rename: "Aram harbour", rename_why: "x" },
+    ];
+    const notLedger = checkWrite(fresh, writeContext());
+    expect(notLedger.ok ? [] : notLedger.errors).toEqual([
+      expect.stringMatching(/only a ledger topic/u),
+    ]);
+  });
+
   it("builds the edition with ledger IDs, links marked once per section, and a coverage block", () => {
     const verdict = checkWrite(goodDraft(), writeContext());
     expect(verdict.ok ? [] : verdict.errors).toEqual([]);

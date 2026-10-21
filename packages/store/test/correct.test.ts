@@ -5,8 +5,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { correct } from "../src/correct";
 import type { CorrectionOutcome, CorrectionRequest } from "../src/correct";
+import { renameStatements } from "../src/editing/edit";
 import { fileDocument } from "../src/filing/file";
 import type { FilingReceipt } from "../src/filing/types";
+import { runBatch } from "../src/statements";
 import { filingOf, loadFixture, receiptOf, seedDocument } from "./helpers";
 
 let local: LocalD1;
@@ -94,5 +96,116 @@ describe("correct", () => {
       subject: { kind: "event", id: "ev_missing" },
     });
     expect(missing).toEqual({ invalid: ["no event ev_missing"] });
+  });
+});
+
+const topicName = async () => {
+  const row = await local.db.get<{ name: string; slug: string }>(
+    sql`select name, slug from topic where id = 'tp_settlers'`
+  );
+  return row;
+};
+
+const rename = (key: string, name: string): CorrectionRequest => ({
+  key,
+  author: "owner",
+  subject: { kind: "topic", id: "tp_settlers" },
+  action: "rename",
+  reason: "A party's name for the place",
+  name,
+});
+
+describe("renaming a topic", () => {
+  beforeEach(async () => {
+    await local.db.run(sql`insert into topic (id, slug, name)
+      values ('tp_settlers', 'settler-violence-in-judea-and-samaria',
+        'Settler violence in Judea and Samaria'),
+      ('tp_other', 'the-russia-ukraine-war', 'The Russia–Ukraine war')`);
+  });
+
+  it("renames it as a correction, and an undo puts the old name back", async () => {
+    receipt(
+      await correct(
+        local.db,
+        rename("rn-1", "Settler violence in the West Bank")
+      )
+    );
+    expect(await topicName()).toEqual({
+      name: "Settler violence in the West Bank",
+      slug: "settler-violence-in-the-west-bank",
+    });
+    const row = await local.db.get<{ action: string; payload: string }>(sql`
+      select action, payload from correction where subject_id = 'tp_settlers'`);
+    expect(row?.action).toBe("rename");
+    receipt(
+      await correct(local.db, {
+        ...rename("rn-undo", ""),
+        action: "undo",
+        reason: null,
+      })
+    );
+    expect(await topicName()).toEqual({
+      name: "Settler violence in Judea and Samaria",
+      slug: "settler-violence-in-judea-and-samaria",
+    });
+  });
+
+  it("refuses a name another topic has, a name too short, and hiding a topic", async () => {
+    const taken = await correct(
+      local.db,
+      rename("rn-2", "The Russia–Ukraine war")
+    );
+    expect("invalid" in taken && taken.invalid[0]).toMatch(/tp_other/u);
+    const short = await correct(local.db, rename("rn-3", "  x "));
+    expect("invalid" in short).toBe(true);
+    const hide = await correct(local.db, {
+      ...rename("rn-4", ""),
+      action: "hide",
+    });
+    expect("invalid" in hide && hide.invalid[0]).toMatch(/rename it/u);
+  });
+});
+
+describe("an editor renaming a topic", () => {
+  beforeEach(async () => {
+    await local.db.run(sql`insert into topic (id, slug, name)
+      values ('tp_settlers', 'settler-violence-in-judea-and-samaria',
+        'Settler violence in Judea and Samaria'),
+      ('tp_other', 'the-russia-ukraine-war', 'The Russia–Ukraine war')`);
+  });
+
+  it("writes the rename as its session's correction, which the owner can undo", async () => {
+    const renamed = await renameStatements(
+      local.db,
+      [
+        {
+          id: "tp_settlers",
+          name: "Settler violence in the West Bank",
+          why: "A party's name for the place",
+        },
+        { id: "tp_other", name: "Settler violence in the West Bank", why: "x" },
+      ],
+      "ses_editor"
+    );
+    await runBatch(local.db, renamed.statements);
+    const now = await topicName();
+    expect(now?.name).toBe("Settler violence in the West Bank");
+    const row = await local.db.get<{ author: string; reason: string }>(sql`
+      select author, reason from correction where subject_id = 'tp_settlers'`);
+    expect(row).toEqual({
+      author: "ses_editor",
+      reason: "A party's name for the place",
+    });
+    // The second rename asked for a name the first had taken: left out, with a note.
+    expect(renamed.notes).toEqual([expect.stringMatching(/left out/u)]);
+    receipt(
+      await correct(local.db, {
+        ...rename("ed-undo", ""),
+        action: "undo",
+        reason: null,
+      })
+    );
+    const restored = await topicName();
+    expect(restored?.name).toBe("Settler violence in Judea and Samaria");
   });
 });

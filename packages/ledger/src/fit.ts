@@ -33,6 +33,8 @@ export const FIT = {
   quote: { medium: 200, large: 320 },
   analysis: { min: 2, max: 4, words: about(100) },
   topicSummary: { min: 2, max: 3, words: about(70) },
+  // A topic's name, as the topic page's title and a card's label (store/src/topic-names.ts).
+  topicName: { min: 3, max: 80 },
   revisionReason: { words: 12 },
 } as const;
 

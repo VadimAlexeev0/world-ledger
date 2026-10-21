@@ -54,6 +54,12 @@ export const diffSchema = z.discriminatedUnion("kind", [
   }),
   z.object({ kind: z.literal("move"), claim: refSchema, event: refSchema }),
   z.object({ kind: z.literal("hide"), subject: refSchema }),
+  // A topic renamed by the owner or a story editor.
+  z.object({
+    kind: z.literal("rename"),
+    before: z.string(),
+    after: z.string(),
+  }),
 ]);
 export type Diff = z.infer<typeof diffSchema>;
 

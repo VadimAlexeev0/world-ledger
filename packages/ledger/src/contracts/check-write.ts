@@ -34,9 +34,17 @@ export interface EditMarker {
   priority: number;
 }
 
+export interface TopicRename {
+  id: string;
+  name: string;
+  why: string;
+}
+
 export interface WriteResult {
   edition: Edition;
   topics: TopicChoice[];
+  // Ledger topics the editor renamed, as corrections (owner, 21 Oct 2026).
+  topicRenames: TopicRename[];
   storyLinks: StoryLinkEntry[];
   topicSummaries: { topic: TopicChoice; summary: EditionSentence[] }[];
   markers: EditMarker[];
@@ -683,6 +691,47 @@ class WriteChecker {
     });
   }
 
+  renames(draft: WriteSubmission): TopicRename[] {
+    return draft.topics.flatMap((t, i) => {
+      const where = `topics[${i}].rename`;
+      const name = t.rename?.trim().replaceAll(/\s+/gu, " ");
+      if (!name) {
+        return [];
+      }
+      const id =
+        t.topic && kindOfKey(t.topic) === "topic"
+          ? this.idOf(t.topic, "topic", where)
+          : null;
+      if (!id) {
+        this.errors.push(
+          `${where}: only a ledger topic (tp…) is renamed; a new topic takes its name as given`
+        );
+        return [];
+      }
+      const { min, max } = FIT.topicName;
+      if (name.length < min || name.length > max) {
+        this.errors.push(
+          `${where}: ${name.length} characters; a topic's name runs ${min} to ${max}`
+        );
+      }
+      const why = t.rename_why?.trim() ?? "";
+      if (!why || wordCount(why) > FIT.revisionReason.words) {
+        this.errors.push(
+          `${where}: give rename_why, at most ${FIT.revisionReason.words} words, which the console shows`
+        );
+      }
+      const other = this.ctx.view.topics.find(
+        (v) => v.slug === slugify(name) && v.id !== id
+      );
+      if (other) {
+        this.errors.push(
+          `${where}: another topic is already named "${name}"; choose that topic instead`
+        );
+      }
+      return [{ id, name, why }];
+    });
+  }
+
   summaries(
     draft: WriteSubmission,
     topics: readonly TopicChoice[]
@@ -799,6 +848,7 @@ export const checkWrite = (
   });
   const eventHeadlines = checker.headlines(draft, blocks);
   const topics = checker.topics(draft);
+  const topicRenames = checker.renames(draft);
   const topicSummaries = checker.summaries(draft, topics);
   const storyLinks = checker.storyLinks(draft);
   const markers = checker.markers(draft);
@@ -820,6 +870,7 @@ export const checkWrite = (
         eventHeadlines,
       },
       topics,
+      topicRenames,
       storyLinks,
       topicSummaries,
       markers,

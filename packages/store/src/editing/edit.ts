@@ -4,6 +4,7 @@ import {
   change,
   claim,
   claimRelation,
+  correction,
   edition,
   event,
   marker,
@@ -13,6 +14,8 @@ import {
   storyTopic,
   topic,
 } from "@world-ledger/db/schema/ledger";
+import { newId } from "@world-ledger/ledger/ids";
+import { slugify } from "@world-ledger/ledger/keys";
 import type { TrustLabel } from "@world-ledger/ledger/vocabulary";
 import { and, eq, sql } from "drizzle-orm";
 
@@ -20,6 +23,7 @@ import { liveIds } from "../live";
 import type { MergeableKind } from "../live";
 import { inList, insertRows, runBatch } from "../statements";
 import type { Statement } from "../statements";
+import { renameTopic } from "../topic-names";
 import { planEdit } from "./plan";
 import type { EditPlan, EditState } from "./plan";
 import { editKey } from "./types";
@@ -294,6 +298,50 @@ export const editStatements = (
 ];
 
 /**
+ * The editor's topic renames, each a correction the console lists and the owner can undo. A name
+ * another topic has (in the ledger, or new in this edition, or renamed to just before) is left
+ * out with a note: the edition stands.
+ */
+export const renameStatements = async (
+  db: Database,
+  renames: StoryEdit["write"]["topicRenames"],
+  sessionId: string,
+  newSlugs: readonly string[] = []
+): Promise<{ statements: Statement[]; notes: string[] }> => {
+  const statements: Statement[] = [];
+  const notes: string[] = [];
+  const claimed = new Set(newSlugs);
+  for (const r of renames) {
+    if (claimed.has(slugify(r.name))) {
+      notes.push(`topic rename left out: another topic is named "${r.name}"`);
+      continue;
+    }
+    // oxlint-disable-next-line no-await-in-loop -- an edition renames a topic or two at most
+    const renamed = await renameTopic(db, r.id, r.name);
+    if ("invalid" in renamed) {
+      notes.push(`topic rename left out: ${renamed.invalid.join("; ")}`);
+      continue;
+    }
+    claimed.add(slugify(r.name));
+    statements.push(
+      ...renamed.statements,
+      db.insert(correction).values({
+        id: newId("cor"),
+        subjectKind: "topic",
+        subjectId: r.id,
+        action: "rename",
+        payload: renamed.payload,
+        status: "applied",
+        author: sessionId,
+        reason: r.why,
+        decidedAt: new Date(),
+      }) as Statement
+    );
+  }
+  return { statements, notes };
+};
+
+/**
  * Writes a story editor's result: idempotent by story and revision, checked against the ledger as
  * it is, and written as one batch. Called by the Ledger writer, and by local trials.
  */
@@ -310,12 +358,25 @@ export const editStory = async (
   if (!planned.ok) {
     return { invalid: planned.errors };
   }
-  await runBatch(db, editStatements(db, edit, planned.plan, now));
+  const renames = await renameStatements(
+    db,
+    edit.write.topicRenames,
+    edit.sessionId,
+    edit.write.topics.flatMap((t) => ("slug" in t ? [t.slug] : []))
+  );
+  await runBatch(db, [
+    ...editStatements(db, edit, planned.plan, now),
+    ...renames.statements,
+  ]);
   const written = await editedReceipt(db, edit.storyId, edit.revision);
   if (!written) {
     throw new Error(`the edit of ${edit.storyId} wrote no change row`);
   }
   return {
-    receipt: { ...written, replayed: false, notes: planned.plan.notes },
+    receipt: {
+      ...written,
+      replayed: false,
+      notes: [...planned.plan.notes, ...renames.notes],
+    },
   };
 };

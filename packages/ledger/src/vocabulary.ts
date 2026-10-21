@@ -225,6 +225,7 @@ export const correctionActions = [
   "delete",
   "undo",
   "audit_edit",
+  "rename",
 ] as const;
 export type CorrectionAction = (typeof correctionActions)[number];
 
