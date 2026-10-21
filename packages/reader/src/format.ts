@@ -5,17 +5,43 @@ import type { ClaimView, SourceChip, StandingStrip, When } from "./views/base";
 
 // How figures, dates, relations and coverage read on screen, shared by web and native. Dates are
 // written as a news report would, in UTC, never finer than the record knows (WRITING.md §2).
+//
+// Nothing here goes through Intl: a page drawn on the server must read the same in the browser,
+// and their ICU data differ (21 Oct 2026: the server wrote "$5.3bn", Chrome "$5.3B", and React
+// threw the server's page away).
 
 const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 const MINUTE_MS = 60_000;
 const COMPACT_FROM = 10_000;
+// Largest first. A value that rounds up to a whole unit takes it: 999,960 is "1m", not "1,000k".
+const UNITS: readonly [number, string][] = [
+  [1e12, "tn"],
+  [1e9, "bn"],
+  [1e6, "m"],
+  [1e3, "k"],
+];
+const ROUNDS_UP = 0.99995;
+const THOUSANDS = /\B(?=(?:\d{3})+(?!\d))/gu;
 
-const compactNumber = (value: number) =>
-  new Intl.NumberFormat("en-GB", {
-    notation: value >= COMPACT_FROM ? "compact" : "standard",
-    maximumFractionDigits: 1,
-  }).format(value);
+/** A number with grouped thousands and at most one decimal: "1,234.5", "12". */
+export const plainNumber = (value: number): string => {
+  const [whole = "0", fraction = "0"] = Math.abs(value).toFixed(1).split(".");
+  const sign = value < 0 && Math.abs(value) >= 0.05 ? "-" : "";
+  return `${sign}${whole.replaceAll(THOUSANDS, ",")}${fraction === "0" ? "" : `.${fraction}`}`;
+};
+
+/** "9,500", "12.3k", "2.4m", "5.3bn". */
+export const compactNumber = (value: number): string => {
+  const size = Math.abs(value);
+  if (size < COMPACT_FROM) {
+    return plainNumber(value);
+  }
+  const unit = UNITS.find(([at]) => size >= at * ROUNDS_UP);
+  return unit
+    ? `${plainNumber(value / unit[0])}${unit[1]}`
+    : plainNumber(value);
+};
 
 /** A figure with its bound as a sign: "~12", "40+", "≤3", "12–15". */
 export const formatQuantity = (q: ClaimQuantity | null): string => {
@@ -85,17 +111,62 @@ export const quoted = (text: string): string => {
   return `“${LOWER_START.test(words) ? "…" : ""}${words}”`;
 };
 
-const utc = (options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("en-GB", { ...options, timeZone: "UTC" });
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+// British news style: "Sept", and the rest cut to three letters.
+const SHORT_MONTHS = MONTHS.map((m) =>
+  m === "September" ? "Sept" : m.slice(0, 3)
+);
+const WEEKDAYS = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
 
-const day = utc({ day: "numeric", month: "short" });
-const dayYear = utc({ day: "numeric", month: "short", year: "numeric" });
-const month = utc({ month: "short", year: "numeric" });
-const year = utc({ year: "numeric" });
-const clock = utc({ hour: "2-digit", minute: "2-digit" });
-const dayOnly = utc({ day: "numeric" });
-const monthOnly = utc({ month: "short" });
-const fullDate = utc({ weekday: "long", day: "numeric", month: "long" });
+const pad = (n: number) => String(n).padStart(2, "0");
+const shortMonth = (date: Date) => SHORT_MONTHS[date.getUTCMonth()] ?? "";
+const yearOf = (date: Date) => {
+  const y = date.getUTCFullYear();
+  return y > 0 ? String(y) : `${1 - y} BC`;
+};
+
+const year = { format: yearOf };
+const day = {
+  format: (date: Date) => `${date.getUTCDate()} ${shortMonth(date)}`,
+};
+const dayYear = {
+  format: (date: Date) =>
+    `${date.getUTCDate()} ${shortMonth(date)} ${yearOf(date)}`,
+};
+const month = {
+  format: (date: Date) => `${shortMonth(date)} ${yearOf(date)}`,
+};
+const clock = {
+  format: (date: Date) =>
+    `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`,
+};
+const dayOnly = { format: (date: Date) => String(date.getUTCDate()) };
+const monthOnly = { format: shortMonth };
+const fullDate = {
+  format: (date: Date) =>
+    `${WEEKDAYS[date.getUTCDay()] ?? ""} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()] ?? ""}`,
+};
 
 /** A date as a news report writes it, no finer than what the record knows. */
 export const formatWhen = (when: When, now: number): string => {

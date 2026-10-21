@@ -367,6 +367,12 @@ const relayToStage = async (
   }
 };
 
+// A page drawn on the server that React must redraw in the browser wastes the server's work and
+// flashes: any hydration failure fails the plan (21 Oct 2026: "$5.3bn" on the server, "$5.3B" in
+// Chrome).
+const HYDRATION_FAILED = /Hydration failed|didn't match the client/u;
+let hydrationFailures = 0;
+
 const openPage = async (
   browser: Browser,
   target: Target,
@@ -374,9 +380,13 @@ const openPage = async (
   shot: Shot
 ): Promise<Page> => {
   const page = await browser.newPage();
-  page.on("pageerror", (error) =>
-    console.log(`  page error: ${String(error)}`)
-  );
+  page.on("pageerror", (error) => {
+    const text = String(error);
+    if (HYDRATION_FAILED.test(text)) {
+      hydrationFailures += 1;
+    }
+    console.log(`  page error: ${text}`);
+  });
   page.on("console", (message) => {
     if (message.type() === "error") {
       console.log(`  console: ${message.text().slice(0, 1000)}`);
@@ -681,6 +691,10 @@ const main = async (): Promise<void> => {
     if (found.size > 0) {
       process.exitCode = 1;
     }
+  }
+  if (hydrationFailures > 0) {
+    console.log(`\nhydration: ${hydrationFailures} pages failed to hydrate`);
+    process.exitCode = 1;
   }
 };
 

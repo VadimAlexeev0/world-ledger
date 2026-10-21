@@ -1,4 +1,4 @@
-import { formatDay } from "@world-ledger/reader/format";
+import { compactNumber, formatDay } from "@world-ledger/reader/format";
 import { layoutSeries } from "@world-ledger/reader/geometry/chart";
 import type { TileOf } from "@world-ledger/reader/views/blocks";
 import { cn } from "@world-ledger/ui/lib/utils";
@@ -11,11 +11,6 @@ import { useSize } from "./use-size";
 // the first chart a reader meets, not with every page (DESIGN.md §11.3).
 
 type Content = TileOf<"figures_over_time">;
-
-const compact = new Intl.NumberFormat("en-GB", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
 
 /** Lines on one shared axis from zero, labelled directly at their ends. */
 export const SeriesChartView = ({
@@ -65,7 +60,7 @@ export const SeriesChartView = ({
                 textAnchor="end"
                 className="fill-rd-ink-3 text-[11px]"
               >
-                {compact.format(t.value)}
+                {compactNumber(t.value)}
               </text>
             </g>
           ))}
@@ -116,7 +111,7 @@ export const SeriesChartView = ({
                     dy="0.32em"
                     className="fill-rd-ink text-[12px] font-semibold"
                   >
-                    {compact.format(lastValue)}
+                    {compactNumber(lastValue)}
                   </text>
                 )}
               </g>
