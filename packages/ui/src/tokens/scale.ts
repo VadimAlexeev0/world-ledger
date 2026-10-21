@@ -131,6 +131,8 @@ export const layout = {
   paletteWidth: "38rem",
   navHeight: "3rem",
   graphPanel: "22rem",
+  // On a phone the graph's panel is a sheet along the bottom, at most this tall; the web is above.
+  graphSheet: "44svh",
 } as const;
 
 // Phone below 720px, tablet to 1119px, desktop from 1120px.

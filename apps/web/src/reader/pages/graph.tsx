@@ -27,9 +27,11 @@ import {
 } from "./graph-filters";
 import { CenterCard, FocusedRelation, RelationList } from "./graph-panel";
 
-// The web sits full bleed; the panel floats over its left side, or along the bottom on a phone.
+// The web sits full bleed; the panel floats over its left side. On a phone the panel sits along
+// the bottom, up to --rd-graph-sheet tall, and the web takes the room above it, keeping half a
+// long name's width clear at each side and two lines of name below the lowest face.
 const WIDE_INSETS = { top: 96, right: 96, bottom: 96, left: 440 };
-const PHONE_INSETS = { top: 48, right: 40, bottom: 340, left: 40 };
+const PHONE_INSETS = { top: 48, right: 64, bottom: 56, left: 64 };
 
 const toggled = <T,>(set: ReadonlySet<T>, value: T): Set<T> => {
   const next = new Set(set);
@@ -78,8 +80,8 @@ const Explorer = ({
   const recentre = (id: string) =>
     route.onChange({ center: id, relation: undefined });
   return (
-    <div className="relative h-[calc(100svh-3rem)] overflow-hidden">
-      <div className="bg-rd-bg absolute inset-0 [--rd-tile:var(--rd-bg)]">
+    <div className="bg-rd-bg relative h-[calc(100svh-3rem)] overflow-hidden">
+      <div className="tablet:bottom-0 absolute inset-x-0 top-0 bottom-[calc(var(--rd-graph-sheet)+0.5rem)] [--rd-tile:var(--rd-bg)]">
         <Network
           nodes={view.nodes}
           edges={view.edges}
@@ -92,7 +94,7 @@ const Explorer = ({
       </div>
       <aside
         aria-label="Graph controls"
-        className="rd-glass rounded-rd-tile tablet:top-4 tablet:right-auto tablet:bottom-4 tablet:left-4 tablet:max-h-none tablet:w-[var(--rd-graph-panel)] tablet:overflow-hidden absolute inset-x-2 bottom-2 flex max-h-[44svh] flex-col overflow-y-auto shadow-[var(--rd-shadow)]"
+        className="rd-glass rounded-rd-tile tablet:top-4 tablet:right-auto tablet:bottom-4 tablet:left-4 tablet:max-h-none tablet:w-[var(--rd-graph-panel)] tablet:overflow-hidden absolute inset-x-2 bottom-2 flex max-h-[var(--rd-graph-sheet)] flex-col overflow-y-auto shadow-[var(--rd-shadow)]"
       >
         <div className="tablet:p-6 p-5">
           <CenterCard center={graph.center} />
