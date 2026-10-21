@@ -651,7 +651,7 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
     - **21 Oct, 10:53:** redeployed (code only: the three Workers); the live switch is still unset. With an empty ledger the QA covers the shell: home's empty state and the method page, light, dark and phone, zero axe violations, as the QA account `prod` (`packages/qa`, now a known stage). The story plans need stories, so they run on production after the switch (step 15), and on dry-run ledgers locally before it (`plans/dry-1.json`, `plans/dry-2.json`).
 14. The owner reviews the dry run and production's QA, and approves.
 15. Switch on from the console. Read the first 50 documents call by call; the auditor samples after the first day.
-16. Decide the frozen canary stage: tear it down, or keep it as staging.
+16. Decide the frozen canary stage ✔: torn down on 21 Oct (owner). The editor and audit wiring therefore first runs on production at the switch, read call by call.
 17. Review the sources and drop those that fail more than they are worth. On 21 Oct, KCNA failed every run (HTTP 530) and China's foreign ministry 4 runs in 10 (HTTP 403). The owner deferred this to before the switch.
 
 **Phase 5: after launch** (step 12).
@@ -681,7 +681,11 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
 - the tier-1 model for the auditor, after its trial;
 - the switch, at step 14;
 - read-only access to production's database for monitoring, which auto mode blocks now;
-- keeping or tearing down canary.
+- keeping or tearing down canary ✔ (torn down, 21 Oct).
+- **Decided 21 Oct, evening:**
+  - places in the ledger's own voice take internationally recognised names (the West Bank, the occupied Palestinian territories); a party's designation such as "Judea and Samaria" stays only in its quotes and claims, and filing resolves it to the recognised place (WRITING.md §2, `packages/ledger/src/places.ts`);
+  - the owner renames a topic from its page, and a story editor may rename one in its edition; both are corrections with an undo;
+  - the first daily cap on production is $5 (already `DAILY_BUDGET_USD=5`).
 
 ## 11. UI build plan
 

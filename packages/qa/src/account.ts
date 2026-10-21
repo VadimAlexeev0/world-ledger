@@ -90,7 +90,7 @@ const insertRemote = async (
 };
 
 const main = async (): Promise<void> => {
-  const stageName = process.argv[2] ?? "canary";
+  const stageName = process.argv[2] ?? "local";
   const stage = stageOf(stageName);
   // The owner's account, for shooting the console and record menus, exists only on the local stack.
   const owner = process.argv.includes("--owner");

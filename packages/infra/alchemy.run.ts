@@ -27,12 +27,8 @@ interface StageDomains {
 
 // Deployed stages get their own hostnames under the root domain; dev runs on localhost.
 const deployedStages: Record<string, StageDomains> = {
+  // Canary was torn down on 21 Oct 2026 (owner): production is the only deployed stage.
   prod: { web: ROOT_DOMAIN, api: `api.${ROOT_DOMAIN}`, cookiePrefix: "wl" },
-  canary: {
-    web: `canary.${ROOT_DOMAIN}`,
-    api: `api-canary.${ROOT_DOMAIN}`,
-    cookiePrefix: "wl-canary",
-  },
 };
 
 const stageDomains = Effect.map(

@@ -40,12 +40,6 @@ export const stages: Record<string, Stage> = {
     api: "https://api.worldledger.co.uk",
     database: "world-ledger-db-prod-ub2a6au2f2ckm4y4",
   },
-  // Frozen until cut-over: nothing, not even a sign-in, may write to it.
-  canary: {
-    web: "https://canary.worldledger.co.uk",
-    api: "https://api-canary.worldledger.co.uk",
-    database: "world-ledger-database-canary-xqcs2dkxbhkva46m",
-  },
 };
 
 export const stageOf = (name: string): Stage => {

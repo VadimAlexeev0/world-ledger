@@ -2,7 +2,7 @@
 // agent trials (ARCHITECTURE.md §9). Documents go to .local/corpus/<name>/<id>.json.
 //
 // usage:
-//   pnpm --filter @world-ledger/qa corpus <name> [--stage canary] [--hours 72] [--limit 60] [--match regex]
+//   pnpm --filter @world-ledger/qa corpus <name> [--stage prod] [--hours 72] [--limit 60] [--match regex]
 //   pnpm --filter @world-ledger/qa corpus <name> --clusters 8
 //
 // --clusters picks the classic ledger's most widely reported events and exports every report of
@@ -29,14 +29,15 @@ const MIN_CLUSTER_SOURCES = 3;
 const DOCS_PER_CLUSTER = 8;
 const HOUR_MS = 3_600_000;
 
+// Canary was torn down on 21 Oct 2026 (owner); production's bucket holds what it captures.
 const buckets: Record<string, string> = {
-  canary: "world-ledger-documents-canary-ijsce4y4no42istw",
+  prod: "world-ledger-documents-prod-4sdgbypnzqfljzow",
 };
 
 const parseArgs = (args: string[]): Options => {
   const options: Options = {
     name: args[0] ?? "corpus",
-    stage: "canary",
+    stage: "prod",
     hours: DEFAULT_HOURS,
     limit: DEFAULT_LIMIT,
     match: null,

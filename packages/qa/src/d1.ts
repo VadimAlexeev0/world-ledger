@@ -3,7 +3,7 @@
 // usage: pnpm --filter @world-ledger/qa d1 "<sql>" [stage]
 import { queryD1, stageOf } from "./stage.ts";
 
-const [sql, stageName = "canary"] = process.argv.slice(2);
+const [sql, stageName = "prod"] = process.argv.slice(2);
 if (!sql) {
   throw new Error('usage: d1 "<sql>" [stage]');
 }
