@@ -2,8 +2,10 @@
 // several writers made of one story against the editor's own writing rules, with the story's claims
 // and standings beside them. Each edition gets every fault, located and graded, and a score from
 // them; the same judge reads every variant of a story in one session, so they are graded alike.
+// The editions are shown in an order shuffled by --seed, so no writer always comes first.
 //
-// usage: tsx scripts/judge-edition.ts --ledger <d1 dir> --story <id> --out <file> <edit-story output>...
+// usage: tsx scripts/judge-edition.ts --ledger <d1 dir> --story <id> --out <file> [--seed 1]
+//          <edit-story output>...
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -79,6 +81,8 @@ type Grades = z.infer<typeof gradeSchema>;
 const SYSTEM = `You judge the editions that different writers made of one news story, for World Ledger, an autonomous record of world events. Each edition was written from the same record: the story's claims, who asserts them, and each claim's standing. Judge each edition strictly against the writing rules below, sentence by sentence, against the claims it cites.
 
 Report every fault you find, located and graded: major for what misleads a reader (misattribution, a standing misstated or mixed in one sentence, hedging words, a presupposition the claims dispute, a softened or neutralized term, a verb stronger than its claim, a missed central development or a lead that is not the newest development); minor for what costs clarity (a party given no role on first mention, wasted words, repetition, weak or unattributed analysis, a title or standfirst of the wrong shape). Do not reward length: a shorter edition that says what matters is better. Judge every edition by the same standard; they are labelled, not ranked.
+
+The analysis block is the editor's own realist analysis (rule 31): its judgements about the parties' power and security are the editor's, so no claim needs to state them. Fault analysis only when it misstates the claims it builds on, presupposes what they dispute, or puts its own judgement in a party's mouth.
 
 ${WRITING_RULES}
 
@@ -186,7 +190,16 @@ const main = async () => {
   }
   const ctx = storyContext(view, editorPorts(local.db));
   const keyOf = (id: string) => ctx.keys.key.get(id) ?? id;
-  const editions = files.map((file, i) => {
+  // A seeded shuffle: the same seed shows the same order.
+  let state = Number(flag("seed") ?? "1") || 1;
+  const order = files
+    .map((file) => {
+      state = (state * 16_807) % 2_147_483_647;
+      return { file, at: state };
+    })
+    .toSorted((a, b) => a.at - b.at)
+    .map((o) => o.file);
+  const editions = order.map((file, i) => {
     const saved = JSON.parse(readFileSync(file, "utf-8")) as {
       variant: string;
       cost: number;
@@ -204,7 +217,7 @@ const main = async () => {
       text: renderEdition(edition, keyOf),
     };
   });
-  const state = await runSession(
+  const session = await runSession(
     spec,
     {
       story: renderStory({ ...ctx, view: { ...view, edition: null } }),
@@ -212,8 +225,8 @@ const main = async () => {
     },
     trialModel()
   );
-  const grades = state.results.grade as Grades | undefined;
-  const usage: Usage = state.usage;
+  const grades = session.results.grade as Grades | undefined;
+  const usage: Usage = session.usage;
   const rows = editions.map((e) => {
     const graded = grades?.editions.find((g) => g.label === e.label);
     const faults = graded?.faults ?? [];

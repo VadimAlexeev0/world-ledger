@@ -620,6 +620,11 @@ Phase 1 is done when a story from the seeded ledger renders at `/` with its edit
    - The aim is to lift the holdout from about 80 and hold Mada Masr at about 91.
 9. **Filing.** Audit the seeded ledger for duplicate events, wrong merges and wrong entity matches. This is the first measurement of identity at write time; fix what the audit finds.
 10. **Writing.** The editor's benchmark (Muse, Haiku and Sonnet, judged by Opus) sets the writer's model. If a Claude model writes measurably better, the owner's Anthropic credit pays for it.
+    - **Measured 21 Oct (FINDINGS.md §5):** Sonnet scores about 6–8 points above Muse (85.5 against 77.3 without the confounded story), at ten times the cost; Haiku shows no gain.
+    - **The owner's options:**
+      - keep Muse for every edition;
+      - Sonnet for stories of significance 4–5 only, the few that lead the page;
+      - Sonnet for every edition, about $30–50 a day more.
 11. **Dry run at volume.**
     - Put 100 recent captured documents through the whole loop locally.
     - Measure:

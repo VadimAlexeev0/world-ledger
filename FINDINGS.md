@@ -237,6 +237,20 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - **A blind sample** re-judged a story's 8 judged claims for $0.10. All 8 labels agreed with the editor's; dimensions agreed fully except incentive alignment (7 of 8) and specificity and plausibility (5 of 8).
   - **Expected cost:** about $0.1–0.4 per story audit, so a "since" audit of eight stories is $1–3.
 
+- **The writing benchmark (21 Oct, step 10; `apps/pipeline/scripts/judge-edition.ts`).** Five stories from the first dry run, their editions removed. Muse judged and wrote each; Haiku 5.5 and Sonnet 5.5 (medium effort) wrote and self-checked from Muse's judge phase, so only the writing differs. Opus graded each story's three editions together against the editor's writing rules: a major fault costs 10 points, a minor one 3.
+
+  | Writer | Cost per edition | Time | Score, first judging | Score, second judging | Without the drone story | Major faults (second) |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Muse | $0.005–0.014, judge phase included | 1.7–3.2 min | 75.6 | 78.2 | 77.3 | 4 |
+  | Haiku | $0.010–0.022 | 1–2 min | 74.2 | 75.2 | 79.8 | 7 |
+  | Sonnet | $0.068–0.123 | about 20 s | 80.0 | 83.8 | 85.5 | 3 |
+  - **The second judging** told the judge, as auditor prompt 2 tells the auditor, that the analysis block's judgements are the editor's own, and shuffled the order. The shuffle left Muse first every time, so position bias is not ruled out.
+  - **The judge varies a lot:** Muse's Iran edition scored 78, then 88. With five stories, Sonnet beat Muse on three in the second judging and on two in the first.
+  - **The drone story was confounded:** its record files Global Times' own voice under "the author" (fixed for new filings), and every writer misattributed it.
+  - **The faults differ by writer.** Muse's commonest were repetition, parties given no role, and an outlet's evaluation told as fact. Haiku hedged in words twice. Sonnet's two majors were a verb stronger than its claim and an aim given to Washington.
+  - **What it means:** Sonnet writes about 6–8 points better, at ten times Muse's cost. At 300–500 editor runs a day that is $30–50 a day for writing alone, past the $20 cap. Haiku shows no gain. The owner decides the writer's model; the options are in the plan's step 10.
+  - **Opus spent judging:** $0.61 and $0.60.
+
 ## 6. Open questions
 
 - **Does a populated ledger help, and does it matter which model filled it?** The owner asked on 20 Oct. The trial:
