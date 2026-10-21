@@ -74,8 +74,9 @@ const inSourceLanguage = (item: FeedItem, src: SourceDefinition) =>
 // and a listing gives no dates, so its weeks-old links would look new. The source starts from
 // the next item it lists.
 
-// A source's health needs only its recent runs; kept whole, the log grows by about 24,000 rows a day.
-const RUN_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
+// A source's health needs only its recent runs; the log grows by about 24,000 rows a day, and the
+// console reads it whole for each source's last run, so three days (a weekend's failures) is kept.
+const RUN_RETENTION_MS = 3 * 24 * 60 * 60 * 1000;
 
 export const pruneIngestRuns = async (db: Database) => {
   await db
