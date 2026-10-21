@@ -216,7 +216,7 @@ const analysisAsAccounts = (fix: Fix, draft: WriteSubmission): string[] => {
     (s) => (s.text.match(ACCOUNT)?.length ?? 0) >= ACCOUNTS_IN_ANALYSIS
   )
     ? [
-        `your fix to ${fix.sentence} makes the analysis a list of what parties say. An analysis sentence weighs what the claims mean for the parties' power and security: name the party behind a claim not established in a clause ("if, as Lavrov says, …") and keep the judgement`,
+        `your fix to ${fix.sentence} makes the analysis a list of what parties say. An analysis sentence weighs what the claims mean for the parties' power and security (rule 31): keep the judgement, and name the party behind a premise not established within the sentence`,
       ]
     : [];
 };

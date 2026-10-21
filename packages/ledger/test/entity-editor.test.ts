@@ -161,6 +161,18 @@ describe("checkProfile", () => {
     expect(errors.some((e) => e.includes("write names, not IDs"))).toBe(true);
   });
 
+  it("refuses a passive that hides who says it", () => {
+    const errors = errorsOf(
+      profile([
+        {
+          text: "Mara Venn is believed to have asked for troops.",
+          cites: ["cl_ask"],
+        },
+      ])
+    );
+    expect(errors.some((e) => e.includes('"is believed to"'))).toBe(true);
+  });
+
   it("counts the budget: three sentences, about 70 words, a one-line description", () => {
     const long = Array.from({ length: 30 }, () => "word").join(" ");
     const errors = errorsOf(

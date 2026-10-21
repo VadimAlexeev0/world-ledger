@@ -70,6 +70,11 @@ const BANNED: { pattern: RegExp; why: string }[] = [
       /\b(?:unverified|unconfirmed|uncorroborated|corroborated|the ledger|trust label)\b/iu,
     why: "talks about verification or the ledger; the marks say that",
   },
+  {
+    pattern:
+      /\b(?:(?:is|are|was|were) (?:believed|thought|said|understood|rumou?red) to|it is (?:believed|thought|said|understood) that)\b/iu,
+    why: 'a passive hedge hides who says it: name the party ("police say he belongs to…")',
+  },
 ];
 
 /** The text a reader sees: links replaced by their labels. */

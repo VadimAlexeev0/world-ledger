@@ -19,7 +19,10 @@ Each rule carries its reason and, where it came from a failure, the failure. A m
 - **Attribute every evaluation, intention, threat, prediction and allegation** to whoever made it.
 - **State established claims plainly, as what happened**: _Israel votes on 27 October_, never _three outlets report that Israel votes on 27 October_ (narrate-8). Anything not established is told as what its asserters say: _Kyiv says…_, _the Houthi-run health ministry says…_. Naming the party is information, not hedging.
 - **Name the party, not the outlet.** When a party's words reach us through an outlet, name the party: _Merz said_, never _Anadolu Agency reported, and Merz said_. Name an outlet only when the account is its own reporting. Use at most two names in one attribution; the reader can open the claim for the rest.
+- **An outlet's own report of a fact no one disputes is told plainly**, never _the outlet says_. Its mark already says how far it holds. In the first dry run the self-check added _Global Times says_ to six sentences of the paper's own reporting, which read as doubt the record didn't hold (21 Oct 2026; code now refuses such a fix).
+- **Name the party once.** _Toppling the Iranian regime is a key objective for Benjamin Netanyahu, Netanyahu says_ says the name twice and nothing more (dry-1). Make the party the subject: _Netanyahu says toppling the Iranian regime is a key objective_.
 - **Banned:** _reportedly_, _allegedly_, _it remains unclear_, _multiple outlets_, _according to reports_, and any verdict on verification (_this is unverified_, _these points rest on one side's word alone_). The marks carry that.
+- **No passive that hides who says it:** _is believed to_, _is thought to_, _is said to_, _it is understood that_. It is hedging with the speaker taken out. The second dry run wrote _The man is believed to belong to the hacking group Qilin_; write who believes it: _Police say the man belongs to the hacking group Qilin_ (21 Oct 2026; code refuses it).
 - **Never write about the ledger.** Don't mention trust labels, assessment, or counts of sources or claims. narrate-1 once wrote _all claims are currently unassessed_ into a summary (05d1f8a).
 - **Spell names as the entity registry does**, the same way throughout, even where the claims spell them several ways. A later mention may use the short form a news report would (_Sisi_, _Netanyahu_).
 - **Write dates as a news report would** (_on 14 March_, _in early March_), and only where the reader needs them. Never use ISO dates or _week of_. Keep dates out of titles unless the date is the news.
@@ -39,6 +42,7 @@ Each rule carries its reason and, where it came from a failure, the failure. A m
 - The first leads with the newest material development, attribution after it: _Companies have pledged more than €800 billion for investment in Germany by 2028, Merz said_. Never open _Anadolu Agency reports that…_ (20e5ff1).
 - The second gives the stakes or the open question.
 - It doesn't repeat the title; it adds to it.
+- It leads with the news, never with background, and so does the first block. A lead resting only on background events tells the reader old news as new: in an editor trial on the seed ledger, the first facts block of the Egypt–Saudi story opened with Egypt's part in the 2015 coalition (21 Oct 2026; the self-check now notices it).
 - No sentence about what a report doesn't say (_the report does not specify the terms_). Unknowns go to what's next or open questions.
 
 **Statements ("What we know")**
@@ -46,6 +50,7 @@ Each rule carries its reason and, where it came from a failure, the failure. A m
 - At most six, one sentence each, the most important first.
 - The first statements rest on central claims: the ones reports led with.
 - Leave supporting detail to the claims, which the reader can open.
+- Never repeat a sentence from the standfirst or another block word for word. The reader has just read it. In the second dry run a facts block opened with the standfirst's two sentences again (21 Oct 2026; code notices it). Restate only to add: the standfirst says what happened, the statements give the detail.
 
 **Event headlines** (timeline and event sections)
 
@@ -71,6 +76,8 @@ Each rule carries its reason and, where it came from a failure, the failure. A m
 
 - Its own labelled block, never mixed into factual prose. Two to four sentences of realist analysis of what the story means for the parties' power and security, or none when there is no strategic dimension.
 - Titles, standfirsts and statements stay literal and attributed.
+- **The judgement is the ledger's own; the premises keep their standing.** An analysis sentence weighs interests and capabilities, and that weighing needs no party to have said it. When it builds on a claim not established, name the party behind that claim inside the sentence and keep the judgement, in whatever form reads best: _Lavrov's offer to weigh economic deals, while ruling out political concessions, lets Moscow seek gains without giving up leverage_; _With Kyiv saying the strikes hit energy sites, the winter grid becomes the war's pressure point_.
+- **Never turn it into a list of who says what.** _Washington says the outreach will pave the way for talks, Lavrov says Russia would consider economic initiatives, and two sources say the talks aim to end the war_ is three statements with the analysis taken out. The second dry run's self-check did exactly this to an analysis that had weighed what Washington and Moscow each gain (21 Oct 2026; code now refuses such a fix). Vary the form: when Muse was shown one pattern (_if, as Lavrov says, …_), it opened all three sentences with it.
 
 **Entity profile**
 
@@ -80,6 +87,7 @@ Each rule carries its reason and, where it came from a failure, the failure. A m
 ## 4. Sentences and marks
 
 - **One standing per sentence.** A sentence takes the weakest standing among the claims it cites, so joining an established fact to a disputed figure marks the whole sentence disputed. Split them: _The coalition lost two officers in Najran._ and _The Houthi-run health ministry says 536 people have been killed or injured._
+- **One development per sentence.** Joining unrelated developments in one sentence makes the reader find the seam. The first dry run's standfirst joined three; an auditor's story audit found a sentence tying two unrelated developments together (21 Oct 2026).
 - **Cite exactly what the sentence says.** Each sentence cites the claims it rests on and no others; a cited claim that only supports background makes the mark misleading.
 - **Link a name on its first mention in a section,** not every mention. Repeated links clutter the page (UI review, 20 Oct 2026). Code validates every link.
 - **Successive days are developments, not conflicts.** Say claims compete only when they are rival accounts of the same happening at the same time.
@@ -95,6 +103,8 @@ The failures it exists to catch, all from writing the first fixture stories:
 | A verb stronger than the claim | _…parliament refused to vote until it knew what the army would do._ | Mada Masr reports a postponed vote, not a refusal. |
 | One party's figure stated as fact | _The escalation has killed or injured 536 people in Yemen…_ | The toll rests on the Houthi-run health ministry alone. |
 | A presupposition the sources dispute | _A day later Ukraine broke Trump's energy ceasefire…_ | The sources say neither side agreed to a ceasefire, so there was none to break. |
+| An outlet named for its own undisputed report (dry-1) | _China announced on 19 October adjustments to export controls on certain drone-related items taking effect on 18 November, Global Times says._ | It is the paper's own reporting and nothing disputes it; naming the outlet reads as doubt the record doesn't hold. |
+| Analysis made a list of accounts (dry-2) | _Washington says …, Lavrov says …, and two sources say …_ | The fix kept the attributions and dropped the judgement; attribute the premise inside the sentence instead. |
 
 Questions for the turn:
 
@@ -105,6 +115,7 @@ Questions for the turn:
 5. Is anything named as an outlet's that was a party's, or the reverse?
 6. Is any loaded term used in the ledger's own voice?
 7. Could a word go without losing meaning?
+8. Does each analysis sentence still weigh what the claims mean for the parties' power and security, its unestablished premises named inside it?
 
 ## 6. Writing for small models
 
