@@ -30,6 +30,7 @@ export const emptyCounts = (): Record<Standing, number> => ({
   disputed: 0,
   uncorroborated: 0,
   doubtful: 0,
+  unjudged: 0,
 });
 
 export const chipOf = (source: SourceRecord): SourceChip => ({

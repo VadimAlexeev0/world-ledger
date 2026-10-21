@@ -248,18 +248,27 @@ export const QuoteLine = ({
 };
 
 /** What the glyphs mean, once, at the foot of a detail view. */
-export const StandingKey = ({ className }: { className?: string }) => (
+/** A key to the glyphs: the five standings, and "not yet judged" when the sheet shows it. */
+export const StandingKey = ({
+  className,
+  unjudged = false,
+}: {
+  className?: string;
+  unjudged?: boolean;
+}) => (
   <ul
     className={cn(
       "rd-footnote text-rd-ink-3 flex flex-wrap gap-x-5 gap-y-1",
       className
     )}
   >
-    {standings.map((s) => (
-      <li key={s} className="inline-flex items-center gap-1.5">
-        <StandingGlyph standing={s} size={8} labelled={false} />
-        {standingNames[s]}
-      </li>
-    ))}
+    {standings
+      .filter((s) => unjudged || s !== "unjudged")
+      .map((s) => (
+        <li key={s} className="inline-flex items-center gap-1.5">
+          <StandingGlyph standing={s} size={8} labelled={false} />
+          {standingNames[s]}
+        </li>
+      ))}
   </ul>
 );

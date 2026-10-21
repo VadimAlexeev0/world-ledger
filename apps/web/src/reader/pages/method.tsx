@@ -107,7 +107,7 @@ const Standings = ({ view }: { view: MethodView }) => (
 
 const MethodBody = ({ view }: { view: MethodView }) => (
   <div className="mt-14">
-    <Part label="The five standings" note="A recent claim of each">
+    <Part label="The standings" note="A recent claim of each">
       <Standings view={view} />
     </Part>
     <Part

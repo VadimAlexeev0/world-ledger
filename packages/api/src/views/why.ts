@@ -92,12 +92,16 @@ const exampleOf = async (db: Database, label: TrustLabel) => {
 };
 
 export const loadMethodView = async (db: Database): Promise<MethodView> => {
-  const [byLabel, examples, blocs] = await Promise.all([
+  const [byLabel, [unjudged], examples, blocs] = await Promise.all([
     db
       .select({ label: claim.label, claims: count() })
       .from(claim)
       .where(and(visibleClaim, isNotNull(claim.label)))
       .groupBy(claim.label),
+    db
+      .select({ claims: count() })
+      .from(claim)
+      .where(and(visibleClaim, isNull(claim.label))),
     Promise.all(trustLabels.map((l) => exampleOf(db, l))),
     db
       .select({ bloc: source.bloc, sources: count() })
@@ -106,7 +110,9 @@ export const loadMethodView = async (db: Database): Promise<MethodView> => {
       .groupBy(source.bloc)
       .orderBy(desc(count()), source.bloc),
   ]);
-  const claims = new Map<Standing, number>();
+  const claims = new Map<Standing, number>([
+    ["unjudged", unjudged?.claims ?? 0],
+  ]);
   for (const { label, claims: n } of byLabel) {
     if (label) {
       const s = standingOf(label);

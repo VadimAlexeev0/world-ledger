@@ -3,7 +3,8 @@ import type { Standing } from "@world-ledger/reader/standing";
 import { cn } from "@world-ledger/ui/lib/utils";
 
 // The verification language (DESIGN.md §3). Shapes work without colour: solid, ringed, half,
-// hollow, struck. Colour marks the exceptions; what is established reads as plain ink.
+// hollow, struck, and dotted for a claim not yet judged. Colour marks the exceptions; what is
+// established reads as plain ink.
 
 export const standingText: Record<Standing, string> = {
   established: "text-rd-ink",
@@ -11,6 +12,7 @@ export const standingText: Record<Standing, string> = {
   disputed: "text-st-disputed-text",
   uncorroborated: "text-rd-ink-2",
   doubtful: "text-st-doubtful-text",
+  unjudged: "text-rd-ink-2",
 };
 
 const glyphColour: Record<Standing, string> = {
@@ -19,6 +21,7 @@ const glyphColour: Record<Standing, string> = {
   disputed: "text-st-disputed",
   uncorroborated: "text-st-uncorroborated",
   doubtful: "text-st-doubtful",
+  unjudged: "text-st-unjudged",
 };
 
 export const standingFill: Record<Standing, string> = {
@@ -27,9 +30,21 @@ export const standingFill: Record<Standing, string> = {
   disputed: "var(--st-disputed)",
   uncorroborated: "var(--st-uncorroborated)",
   doubtful: "var(--st-doubtful)",
+  unjudged: "var(--st-unjudged)",
 };
 
 const STROKE = 1.3;
+// Eight round dots on the hollow ring's circle (circumference 2π × 3.9 ≈ 24.5): at 10px ten
+// smaller dots read as faint, eight as a dotted ring.
+const DOTS = "0.01 3.05";
+const DOT = 1.6;
+// Standings drawn on the hollow ring, with their inner mark if any.
+const RINGED: ReadonlySet<Standing> = new Set([
+  "one_bloc",
+  "disputed",
+  "uncorroborated",
+  "doubtful",
+]);
 
 /** Standing as a shape, so it reads without colour. */
 export const StandingGlyph = ({
@@ -52,9 +67,22 @@ export const StandingGlyph = ({
       className={cn("inline-block shrink-0", glyphColour[standing], className)}
       aria-hidden="true"
     >
-      {standing === "established" ? (
+      {standing === "established" && (
         <circle cx="5" cy="5" r="4.5" fill="currentColor" />
-      ) : (
+      )}
+      {standing === "unjudged" && (
+        <circle
+          cx="5"
+          cy="5"
+          r="3.9"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={DOT}
+          strokeLinecap="round"
+          strokeDasharray={DOTS}
+        />
+      )}
+      {RINGED.has(standing) && (
         <circle
           cx="5"
           cy="5"

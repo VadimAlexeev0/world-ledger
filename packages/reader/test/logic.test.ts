@@ -20,7 +20,12 @@ import {
   timeSpanOf,
 } from "../src/graph-filter";
 import { ftsQuery, matchesWords, queryWords } from "../src/search";
-import { combineStandings, standings } from "../src/standing";
+import {
+  combineStandings,
+  standingOf,
+  standings,
+  standingsIn,
+} from "../src/standing";
 import type { FeedGroup, FeedItem } from "../src/views/story";
 
 const NOW = Date.UTC(2026, 9, 20);
@@ -39,6 +44,30 @@ describe("standings", () => {
     expect(combineStandings(["established", "disputed", "doubtful"])).toBe(
       "disputed"
     );
+  });
+
+  it("show a claim no editor has judged as not yet judged, below conflict and doubt", () => {
+    expect(standingOf(null)).toBe("unjudged");
+    expect(standingOf("unverified")).toBe("uncorroborated");
+    expect(combineStandings(["established", "unjudged"])).toBe("unjudged");
+    expect(combineStandings(["uncorroborated", "unjudged"])).toBe("unjudged");
+    expect(combineStandings(["disputed", "unjudged"])).toBe("disputed");
+  });
+
+  it("find every standing a view holds, so a key lists only the glyphs it shows", () => {
+    const block = {
+      kind: "timeline",
+      steps: [
+        { standing: "established", claims: [{ standing: "unjudged" }] },
+        { standing: "disputed", label: "standing" },
+      ],
+    };
+    expect([...standingsIn(block)].toSorted()).toEqual([
+      "disputed",
+      "established",
+      "unjudged",
+    ]);
+    expect(standingsIn({ standing: "something else" }).size).toBe(0);
   });
 });
 

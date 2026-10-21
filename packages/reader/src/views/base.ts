@@ -2,12 +2,12 @@ import {
   claimRelationKinds,
   quantityBounds,
   stances,
-  standings,
   timePrecisions,
 } from "@world-ledger/ledger/vocabulary";
 import { z } from "zod";
 
 import { checkSchema } from "../contract";
+import { standings } from "../standing";
 
 // Views are what reader screens render, platform-neutral: web and native draw the same views, and
 // the API validates every view it serves against these schemas. Types are inferred from them, so

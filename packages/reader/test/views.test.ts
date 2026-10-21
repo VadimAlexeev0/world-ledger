@@ -225,15 +225,14 @@ describe("a story before its first edition", () => {
     expect(story?.graphCenter).not.toBeNull();
   });
 
-  it("follows the stories that are written up on the home page", () => {
+  it("stays off the home page until it is written up", () => {
     const home = reader.home();
     expect(() => homeViewSchema.parse(home)).not.toThrow();
     const cards = [...home.top, ...home.more];
-    expect(cards.at(-1)?.id).toBe(ID);
-    expect(cards.filter((c) => !c.edited).map((c) => c.id)).toEqual([ID]);
-    expect(
-      home.feed.filter((g) => g.storyId === ID).map((g) => g.storyTitle)
-    ).not.toHaveLength(0);
+    expect(cards.map((c) => c.id)).not.toContain(ID);
+    expect(cards.every((c) => c.edited)).toBe(true);
+    expect(home.feed.filter((g) => g.storyId === ID)).toHaveLength(0);
+    expect(fixtureReader.home().feed.map((g) => g.storyId)).toContain(ID);
   });
 
   it("peeks, is found by its working title, and counts in its parties' news", () => {
@@ -249,19 +248,11 @@ describe("a story before its first edition", () => {
     expect(reader.entity(SAUDI)?.stories.map((s) => s.id)).toContain(ID);
   });
 
-  it("puts its scheduled events in the calendar, as no one has written its what's next", () => {
+  it("keeps its scheduled events out of the calendar until an editor writes its what's next", () => {
     const { upcoming } = withoutEdition(
       "st_sanctions_thaw",
       "Sanctions eased"
     ).home();
-    expect(upcoming).toContainEqual(
-      expect.objectContaining({
-        at: "2026-11-01",
-        precision: "month",
-        label: "Putin, Trump and Xi could meet at APEC summit in November",
-        storyId: "st_sanctions_thaw",
-        storyTitle: "Sanctions eased",
-      })
-    );
+    expect(upcoming.map((u) => u.storyId)).not.toContain("st_sanctions_thaw");
   });
 });

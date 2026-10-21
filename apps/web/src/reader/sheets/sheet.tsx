@@ -1,3 +1,4 @@
+import { standingsIn } from "@world-ledger/reader/standing";
 import type { BlockView } from "@world-ledger/reader/views/blocks";
 import { XIcon } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
@@ -156,7 +157,12 @@ export const BlockSheet = ({
       onClose={onClose}
     >
       {detail.body}
-      {detail.keyed && <StandingKey className="mt-8" />}
+      {detail.keyed && (
+        <StandingKey
+          className="mt-8"
+          unjudged={standingsIn(block).has("unjudged")}
+        />
+      )}
     </SheetFrame>
   );
 };

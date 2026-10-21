@@ -1,5 +1,5 @@
 import { formatQuantity } from "../format";
-import type { EventRecord, UpdateRecord } from "../records";
+import type { UpdateRecord } from "../records";
 import { combineStandings, standingOf } from "../standing";
 import type {
   FeedCursor,
@@ -9,14 +9,12 @@ import type {
   StoryCard,
   UpcomingItem,
 } from "../views/story";
-import { centralStanding, chipOf, claimStanding } from "./claims";
+import { chipOf, claimStanding } from "./claims";
 import { hasPage, storyIdsOf, storyTitle, unique } from "./ledger-index";
 import type { LedgerIndex } from "./ledger-index";
-import { FEED_WINDOW_MS, hasNews, storyCard } from "./stories";
+import { FEED_WINDOW_MS, storyCard } from "./stories";
 
 const DAY_MS = 86_400_000;
-// "2026-10-27": the length of a day in an ISO timestamp.
-const ISO_DAY = 10;
 const TOP_STORIES = 5;
 export const FEED_ITEMS = 60;
 // Updates to one story within this span read as one moment in the feed.
@@ -131,9 +129,15 @@ export const feedOf = (
   };
 };
 
+// Home shows only stories an editor has written up (owner, 21 Oct; DESIGN.md §5.2): one without an
+// edition has only its filed title and unjudged claims, and it is reachable by link and search.
+// A feed page loads story records without their editions, so the record's own flag decides.
+const writtenUp = (ix: LedgerIndex) => (u: UpdateRecord) =>
+  ix.stories.has(u.storyId) || ix.storyRecords.get(u.storyId)?.edited === true;
+
 /** Every update the view holds, newest first, as moments: a page of the feed from the server. */
 export const feedPageOf = (ix: LedgerIndex): FeedGroup[] =>
-  feedGroups(itemsOf(ix, ix.records.updates));
+  feedGroups(itemsOf(ix, ix.records.updates.filter(writtenUp(ix))));
 
 /**
  * One moment from two halves. A half of corroborations alone stood one up as its headline; joined,
@@ -197,38 +201,6 @@ export const withOlderPages = (
   return feed;
 };
 
-// The calendar is kept to the day, week or month; a date known only to its year is not listed.
-const CALENDAR_PRECISION: Partial<
-  Record<EventRecord["timePrecision"], UpcomingItem["precision"]>
-> = { minute: "day", hour: "day", day: "day", week: "week", month: "month" };
-
-/**
- * A story without an edition has no "what's next" yet; its scheduled events stand in, headlined as
- * filed and resting on their central claims.
- */
-const scheduledOf = (ix: LedgerIndex, storyId: string): UpcomingItem[] =>
-  (ix.eventsByStory.get(storyId) ?? []).flatMap((event) => {
-    const precision = CALENDAR_PRECISION[event.timePrecision];
-    const title = storyTitle(ix, storyId);
-    if (!(event.scheduled && precision && title)) {
-      return [];
-    }
-    const central = (ix.claimsByEvent.get(event.id) ?? []).filter(
-      (c) => c.central
-    );
-    return [
-      {
-        at: new Date(event.timeStart).toISOString().slice(0, ISO_DAY),
-        precision,
-        label: event.headline,
-        standing: centralStanding(central),
-        claimIds: central.map((c) => c.id),
-        storyId,
-        storyTitle: title,
-      },
-    ];
-  });
-
 /** What the editors put in each story's "what's next". */
 const whatsNextOf = (ix: LedgerIndex): UpcomingItem[] =>
   [...ix.stories.values()].flatMap((story) =>
@@ -249,34 +221,20 @@ const whatsNextOf = (ix: LedgerIndex): UpcomingItem[] =>
     )
   );
 
-/**
- * Scheduled happenings from yesterday on: every story's "what's next", and the scheduled events of
- * stories not yet written up.
- */
+/** Scheduled happenings from yesterday on, as the editors put them in each story's "what's next". */
 export const upcomingOf = (ix: LedgerIndex): UpcomingItem[] =>
-  [
-    ...whatsNextOf(ix),
-    ...storyIdsOf(ix)
-      .filter((id) => !ix.stories.has(id))
-      .flatMap((id) => scheduledOf(ix, id)),
-  ]
+  whatsNextOf(ix)
     .filter((item) => Date.parse(item.at) >= ix.now - DAY_MS)
     .toSorted((a, b) => a.at.localeCompare(b.at));
 
-/**
- * Every story the view holds, as cards: those written up first, heaviest first. A story still on
- * its working title follows them, so it never leads the day without a first line to lead with, and
- * only once something has happened in it.
- */
+/** The stories an editor has written up, as cards, heaviest first. */
 export const rankedCards = (ix: LedgerIndex): StoryCard[] =>
   storyIdsOf(ix)
     .flatMap((id) => {
       const card = storyCard(ix, id);
-      return card && (card.edited || hasNews(ix, id)) ? [card] : [];
+      return card?.edited ? [card] : [];
     })
-    .toSorted(
-      (a, b) => Number(b.edited) - Number(a.edited) || b.weight - a.weight
-    );
+    .toSorted((a, b) => b.weight - a.weight);
 
 export const homeView = (ix: LedgerIndex): HomeView => {
   const cards = rankedCards(ix);
@@ -284,7 +242,7 @@ export const homeView = (ix: LedgerIndex): HomeView => {
     now: ix.now,
     top: cards.slice(0, TOP_STORIES),
     more: cards.slice(TOP_STORIES),
-    ...feedOf(ix),
+    ...feedOf(ix, writtenUp(ix)),
     upcoming: upcomingOf(ix),
   };
 };

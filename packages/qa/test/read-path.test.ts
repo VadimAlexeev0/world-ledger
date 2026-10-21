@@ -218,7 +218,7 @@ describe("a story before its first edition, loaded from D1", () => {
     await unedited.dispose();
   });
 
-  it("draws its page, its card on home and its peek as the assembler does", async () => {
+  it("draws its page, home and its peek as the assembler does", async () => {
     expect(await loadStoryView(unedited.db, ID, capturedAt)).toEqual(
       expected.story(ID)
     );
@@ -228,5 +228,21 @@ describe("a story before its first edition, loaded from D1", () => {
     expect(
       await loadPeek(unedited.db, { type: "story", id: ID }, capturedAt)
     ).toEqual(expected.peek({ type: "story", id: ID }));
+  });
+
+  it("stays off home and out of the feed's pages until it is written up", async () => {
+    const home = await loadHomeView(unedited.db, capturedAt);
+    expect([...home.top, ...home.more].map((c) => c.id)).not.toContain(ID);
+    expect(home.feed.map((g) => g.storyId)).not.toContain(ID);
+    // One page large enough for every update the fixtures hold.
+    const page = await loadFeedPage(
+      unedited.db,
+      { at: capturedAt + 1, id: "" },
+      500,
+      {},
+      capturedAt
+    );
+    expect(page.groups.length).toBeGreaterThan(0);
+    expect(page.groups.map((g) => g.storyId)).not.toContain(ID);
   });
 });

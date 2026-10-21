@@ -157,16 +157,19 @@ What the reader sees about how sure a statement is: the product's core promise, 
 | Disputed | ◐ half | Credible accounts conflict |
 | Not yet corroborated | ○ hollow | One origin so far |
 | Doubtful | ⊘ struck | Evidence weighs against it |
+| Not yet judged | ◌ dotted | The editor hasn't judged it yet; it takes its standing when the story is next edited |
+
+"Not yet judged" is not a standing: it shows where a claim has no label yet, between filing and the editor's turn, or while the daily cap holds editing back (owner, 21 Oct). Before it, an unjudged claim showed "not yet corroborated", a verdict no one had made, and a wrong one for a claim several outlets already back. Where a sentence rests on several claims, an unjudged one ranks just after doubtful: a disputed or doubtful claim still sets the mark, and otherwise the sentence is not yet judged.
 
 **How loud, by place:**
 
 | Place | Shows |
 | --- | --- |
-| Prose (standfirst, statements, profile) | Within-one-bloc, disputed, uncorroborated and doubtful sentences end with their glyph. An established sentence shows a quiet dot only while pointed at. |
-| Glance (tiles, timelines, cards, feed) | Only disputed and doubtful. Most fresh news is not yet corroborated, so flagging it would flag everything. |
+| Prose (standfirst, statements, profile) | Within-one-bloc, disputed, uncorroborated, doubtful and not-yet-judged sentences end with their glyph. An established sentence shows a quiet dot only while pointed at. |
+| Glance (tiles, timelines, cards, feed) | Only disputed and doubtful. Most fresh news is not yet corroborated or not yet judged, so flagging it would flag everything. |
 | Detail rows (peeks, sheets) | The glyph always. The word for disputed and doubtful, or where nothing else follows the glyph (`MetaLine`). |
 | Peek title for a sentence | The word, always: it's what the peek is about. |
-| Sheets with glyphs | A key to the four glyphs at the foot (`StandingKey`). |
+| Sheets with glyphs | A key to the glyphs at the foot (`StandingKey`), the dotted one included when the sheet shows it. |
 
 **Coverage in words, not charts:** "10 outlets in 6 regions" and "2 points disputed". The disputed count is the only coloured meta.
 
@@ -304,6 +307,7 @@ Tiles come from blocks in `packages/reader/src/tiles.ts`; the packer (`packages/
 The full scope; status is tracked in the plan's §3.13.
 
 - **Today (home):**
+  - only stories an editor has written up (owner, 21 Oct): a story without an edition has only its filed title and unjudged claims, so it waits off home, reachable by link, search and entity pages, until its first edition, usually minutes later;
   - date header, then the lead story (text beside a large cover), four story cards, and "More stories" as a two-column list;
   - "Latest" (moments grouped by story) beside "Coming up" (a calendar list).
 - **Story:**
@@ -320,13 +324,13 @@ The full scope; status is tracked in the plan's §3.13.
   - parts: stories (cards, developing first, settled ones folded), recent moments.
 - **Graph:**
   - full-bleed web; a glass side panel with the centre's face and line;
-  - reach (1–3 steps) and standing filters;
+  - reach (1–3 steps; it opens at 2, and at 1 on phones, where a dense web's names overlap: owner, 21 Oct, until names avoid each other, after launch) and standing filters;
   - relations as sentences, each a way to recentre;
   - a relation-type filter (chips with counts) and a time scrubber (the relations in force on one date; undated ones stay);
   - focusing a relation without leaving the page: its line lights, the rest steps back with every name still readable, and the panel shows its backing claims;
   - each relation's name on the web peeks its claims.
 - **Search results** (`/search?q=`): stories, people and places, events and claims in groups, the best 25 of each with its total, in the same rows as sheets. The address follows the field as you type.
-- **Method** (`/method`): how verification works: the five standings, each with the ledger's count and a recent claim to peek or ask "why this label" of; what the editor judges; the rules in their order; blocs, with the sources each has; and what a track record means. Reached from "How this was checked" and from every "why this label" sheet.
+- **Method** (`/method`): how verification works: the five standings, each with the ledger's count and a recent claim to peek or ask "why this label" of, then claims not yet judged, with their count; what the editor judges; the rules in their order; blocs, with the sources each has; and what a track record means. Reached from "How this was checked" and from every "why this label" sheet.
 - **Why this label** (a sheet, from any claim): a claim's standing is a button wherever its meta line shows (peeks, sheets, the graph panel). The sheet gives the standing and what it means, the claim, the rule that gave it (written for the label and what the editor found, `packages/reader/src/why.ts`), the editor's own words, each judged dimension in plain words, who gains, and when it was judged with the standings it had before. An unjudged claim says so. One sheet at a time, held outside the peek, so it outlives the peek that opened it.
 - **Owner console** (`/console`, the owner only): the live-processing switch, which asks once more before it turns on; cost and models by day; the auditor's proposals, each a diff to approve or reject; audits to start, with the last sample's score; corrections newest first, the auditor's edits as diffs, each standing one with an undo; what the agents flagged; and the sources, each with a pause. Built from the same rows and pills; nothing looks "admin". Whatever spends (an audit, the switch) or cannot be undone (an approved merge or move) asks once more and says so.
 - **Sign-in:** one centred column, using the same type and pill buttons.

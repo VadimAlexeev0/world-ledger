@@ -72,8 +72,8 @@ describe("why this label", () => {
     ).toMatch(/set aside/u);
   });
 
-  it("shows an unjudged claim as not yet corroborated, with nothing judged", () => {
+  it("shows an unjudged claim as not yet judged, with nothing judged", () => {
     const view = whyView({ id: "cl_1", proposition: "P", label: null }, []);
-    expect(view).toMatchObject({ standing: "uncorroborated", judged: null });
+    expect(view).toMatchObject({ standing: "unjudged", judged: null });
   });
 });

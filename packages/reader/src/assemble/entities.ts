@@ -48,6 +48,7 @@ export const trackRecordOf = (
     disputed: [],
     uncorroborated: [],
     doubtful: [],
+    unjudged: [],
   };
   for (const claim of claims) {
     const standing = standingOf(claim.label);
