@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { StoryCard } from "@world-ledger/reader/views/story";
+import { useState } from "react";
 
 import { RefLink } from "../peek/ref-link";
 import { plainText } from "../plain";
@@ -92,23 +93,44 @@ export const StoryCardView = ({ card }: { card: StoryCard }) => (
   </Link>
 );
 
-/** Further stories, by headline: two columns from tablet width. */
-export const MoreStories = ({ cards }: { cards: StoryCard[] }) => (
-  <ul className="tablet:grid-cols-2 tablet:gap-x-12 grid">
-    {cards.map((card) => (
-      <li key={card.id} className="border-rd-hair border-t py-5">
-        <Link
-          to="/stories/$id"
-          params={{ id: card.id }}
-          className="group rd-focus block rounded"
-        >
-          <TopicLabel story={card} />
-          <div className="rd-headline mt-1 group-hover:underline">
-            {card.title}
-          </div>
-          <StoryMeta story={card} className="mt-1.5" />
-        </Link>
-      </li>
-    ))}
-  </ul>
+/** One further story: its topic, headline and line. */
+const MoreStory = ({ card }: { card: StoryCard }) => (
+  <li className="border-rd-hair border-t py-5">
+    <Link
+      to="/stories/$id"
+      params={{ id: card.id }}
+      className="group rd-focus block rounded"
+    >
+      <TopicLabel story={card} />
+      <div className="rd-headline mt-1 group-hover:underline">{card.title}</div>
+      <StoryMeta story={card} className="mt-1.5" />
+    </Link>
+  </li>
 );
+
+// Home is a front page, not an index (DESIGN.md §5.2): six further stories, then six at a time.
+const MORE_SHOWN = 6;
+
+/** Further stories, by headline: two columns from tablet width, six at a time. */
+export const MoreStories = ({ cards }: { cards: StoryCard[] }) => {
+  const [shown, setShown] = useState(MORE_SHOWN);
+  const rest = cards.length - shown;
+  return (
+    <>
+      <ul className="tablet:grid-cols-2 tablet:gap-x-12 grid">
+        {cards.slice(0, shown).map((card) => (
+          <MoreStory key={card.id} card={card} />
+        ))}
+      </ul>
+      {rest > 0 && (
+        <button
+          type="button"
+          onClick={() => setShown((n) => n + MORE_SHOWN)}
+          className="rd-press rd-focus bg-rd-tile hover:bg-rd-tile-hover rd-callout mt-6 rounded-full px-5 py-2 font-medium"
+        >
+          Show {Math.min(rest, MORE_SHOWN)} more
+        </button>
+      )}
+    </>
+  );
+};

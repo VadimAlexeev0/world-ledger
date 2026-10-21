@@ -306,7 +306,7 @@ A sheet is a block in full (`sheets/sheet.tsx`, with one module per block kind i
 | Content | 70rem max, 24px gutters | Fluid, 24px | Fluid, 16px |
 | Glance tiles | 4 columns, 15rem rows, 16px gap | 4 columns, 13rem rows | 2 columns, rows as tall as a column is wide |
 | Reading parts | Label column + 42.5rem content (1 : 2.6), label sticky | Same | Label above content |
-| Home | Lead text (3 of 5 parts) beside its cover (2 parts, 22rem tall); four cards, 2 across, each with a 10rem cover; more stories in 2 columns; latest (2 parts) beside coming up (1 part) | The same, the lead's cover 18rem; coming up below latest | One column; the lead's cover 14rem, cards' 10rem |
+| Home | Lead text (3 of 5 parts) beside its cover (2 parts, 22rem tall); four cards, 2 across, each with a 10rem cover; six more stories in 2 columns, six more at a time; latest (2 parts) beside coming up (1 part) | The same, the lead's cover 18rem; coming up below latest | One column; the lead's cover 14rem, cards' 10rem |
 
 Tiles come from blocks in `packages/reader/src/tiles.ts`; the packer (`packages/reader/src/pack.ts`) takes the column count, so the same tiles pack for 4 or 2 columns with no holes.
 
@@ -316,7 +316,7 @@ The full scope; status is tracked in the plan's §3.13.
 
 - **Today (home):**
   - only stories an editor has written up (owner, 21 Oct): a story without an edition has only its filed title and unjudged claims, so it waits off home, reachable by link, search and entity pages, until its first edition, usually minutes later;
-  - date header, then the lead story (text beside its cover), four story cards, and "More stories" as a two-column list;
+  - date header, then the lead story (text beside its cover), four story cards, and "More stories" as a two-column list of the next six by weight; "Show more" adds six at a time, so home stays a front page, not an index (owner, 21 Oct, on 23 headlines in one list: "not good reader ux");
   - quiet (owner, 21 Oct: "home page features stories aren't overpowering"): home is read, not looked at. Headlines carry it and the pictures support them, so no picture is taller than the lead's text beside it needs, and a card's headline is set like a row title (`rd-headline`), not a heading. Each step down the page is quieter than the one before: lead, cards, list;
   - "Latest" (moments grouped by story) beside "Coming up" (a calendar list, at most two items a story, so one story's schedule never fills it: in the fourth dry run three of nine were Abuja's traffic lights).
 - **Story:**
