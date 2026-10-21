@@ -313,7 +313,7 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
 - **For the owner's decision** (plan step 17): drop or replace Efecto Cocuyo and China's foreign ministry, and decide whether Reuters' business feeds stay.
 - **The owner's first pruning (21 Oct).** Switched off: Efecto Cocuyo and China's foreign ministry (HTTP 403s, nothing captured), Fox News (world coverage mostly relayed wire copy), Responsible Statecraft (a think tank's argument, which scope excludes), Science (HTTP 403, nothing captured) and the Taipei Times (HTTP 403 on 14 of 170 runs, nothing captured). Kept: Reuters whole, the BBC, France 24, Politico, Drop Site, Declassified UK and every government feed.
   - **Volume is concentrated.** In the day to 21 Oct, 11:30, Reuters discovered 222 documents (world 106, business 78, legal 28), the Japan Times 38, Yonhap 32, the Times of Israel 20 and the BBC 14; 19 of the 44 Western sources discovered none. Pruning small sources makes the list leaner but saves little; cost follows the few large feeds.
-  - **Eight government feeds discovered nothing in a day** though their listings had items: the White House, the Pentagon, NATO, the EEAS, the Élysée, Germany's foreign office, the Kantei and the UK's defence ministry. Being checked as a capture fault.
+  - **Eight government feeds discovered nothing in a day** though their listings had items: the White House, the Pentagon, NATO, the EEAS, the Élysée, Germany's foreign office, the Kantei and the UK's defence ministry. Not a fault: their feeds had published nothing since the baseline taken at the 20 Oct deploy (the White House's newest item was 20 Oct, 20:36 UTC; the baseline 22:40).
 
 ## 7. Open questions
 
