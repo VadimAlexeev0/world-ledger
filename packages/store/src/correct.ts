@@ -67,7 +67,7 @@ const subjectRow = (db: Database, kind: CorrectableKind, id: string) =>
     select visibility, merged_into as merged from ${sql.identifier(kind)} where id = ${id}`);
 
 /** The story a record sits in, when it sits in one. */
-const storyOf = async (
+export const storyOf = async (
   db: Database,
   kind: CorrectableKind,
   id: string

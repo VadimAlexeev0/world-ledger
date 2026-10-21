@@ -214,6 +214,29 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - **The edition:** run 2 named roles on first mention and wrote real analysis (Cairo's leverage from acting only on a Saudi request; Raei's warning as deterrence). Its first facts block opened with background (Egypt's part in the 2015 coalition); a lead resting only on background events is now noticed in the self-check.
   - **Caching:** run 1's check phase read nothing from cache in three turns (about $0.015 of $0.050), though its prefix repeated. Not yet explained.
 
+- **The first dry run on production's captured documents (21 Oct, `apps/pipeline/scripts/dry-run.ts`).** 15 documents from production's capture: reader, filing, story editors, then entity editors, all on Muse.
+
+  | Stage | Runs | Done | Skipped | Failed | Cost | Median time |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Reader | 15 | 13 | 2 (opinion, sport) | 0 | $0.173 | 3.8 min |
+  | Story editor | 16 | 16 | 0 | 0 | $0.171 | 3.5 min |
+  | Entity editor | 176 | 130 | 46 (too few claims) | 0 | $0.100 | 4 s |
+  - **$0.034 per admitted document, editors included.** At about 950 captured documents a day, that would bind the $20 cap, but most of the editors' cost here came from stories with a single document. How it amortises over larger stories is what the next batches measure.
+  - **Most entities cost nothing.** 46 had too few claims for a profile, and most of the 130 done were enriched from Wikidata without a model call; the rest cost about $0.003 each.
+  - **Seven of the 15 documents were Global Times.** The capture's source mix shapes the dry run; step 17's source review sets it.
+  - **The reader filed 38 assertions under "the author".** Code took them for a party's statement, so the editor's self-check added "Global Times says" to six sentences of the outlet's own reporting. Because the speaker key comes from the label, "the author" at two outlets would also have counted as one speaker. checkRead now files such stand-ins under the outlet, and a self-check fix may no longer name an outlet for its own undisputed report.
+  - **The editions read well.** They gave the title and lead to the development and attributed what was not established. The analysis sections argued in realist terms (one called Beijing's spokesperson's remarks pressure on Taipei to drop its curbs). Seen faults: one standfirst joined three unrelated developments; one restated a party's claim with its own name twice ("Toppling the Iranian regime is a key objective for Benjamin Netanyahu, Netanyahu says"); significance was 2 everywhere.
+
+- **The auditor's first trials (21 Oct, Opus; `apps/pipeline/scripts/audit-story.ts`).**
+  - **Two story audits ($0.46) found real faults:**
+    - the analysis softening "the Iranian regime" to "Iran";
+    - sentences crediting "the author";
+    - a sentence tying two unrelated developments together.
+  - **One misread:** it asked claims to support the analysis block's own judgements. Auditor prompt 2 says those judgements are the editor's.
+  - **Wasted turns:** one audit spent three rejected turns because "the author" was taken for a party (fixed at the source, above).
+  - **A blind sample** re-judged a story's 8 judged claims for $0.10. All 8 labels agreed with the editor's; dimensions agreed fully except incentive alignment (7 of 8) and specificity and plausibility (5 of 8).
+  - **Expected cost:** about $0.1–0.4 per story audit, so a "since" audit of eight stories is $1–3.
+
 ## 6. Open questions
 
 - **Does a populated ledger help, and does it matter which model filled it?** The owner asked on 20 Oct. The trial:

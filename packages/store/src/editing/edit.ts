@@ -121,7 +121,7 @@ const loadState = async (db: Database, edit: StoryEdit): Promise<EditState> => {
 };
 
 /** A claim merged into another: its assertions, links and backing move to it. */
-const sameAsStatements = (
+export const sameAsStatements = (
   db: Database,
   { claimId, otherId }: EditPlan["sameAs"][number]
 ): Statement[] => [
@@ -159,7 +159,7 @@ const sameAsStatements = (
 ];
 
 /** A story merged into the one edited: its events and feed move to it. */
-const storyMergeStatements = (
+export const storyMergeStatements = (
   db: Database,
   fromId: string,
   intoId: string
@@ -181,7 +181,7 @@ const storyMergeStatements = (
 ];
 
 /** An event merged into another: its claims, participants and feed move to it. */
-const eventMergeStatements = (
+export const eventMergeStatements = (
   db: Database,
   { fromId, intoId }: EditPlan["eventMerges"][number]
 ): Statement[] => [

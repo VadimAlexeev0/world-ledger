@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { applyAudit } from "../src/audit/apply";
 import type { AuditOutcome } from "../src/audit/apply";
+import { decideProposal } from "../src/audit/decide";
 import { correct } from "../src/correct";
 import { fileDocument } from "../src/filing/file";
 import { filingOf, loadFixture, receiptOf, seedDocument } from "./helpers";
@@ -202,5 +203,95 @@ describe("applyAudit", () => {
       reason: null,
     });
     expect(await typeOf()).toBe(entityType);
+  });
+});
+
+const proposals = (): ResolvedFinding[] => [
+  {
+    check: "duplicate",
+    about: [{ kind: "claim", id: claimA }],
+    note: "One proposition filed twice",
+    safe: false,
+    fix: {
+      kind: "relink",
+      claimId: claimA,
+      otherId: claimB,
+      relation: "same_as",
+    },
+  },
+  {
+    check: "misattribution",
+    about: [{ kind: "claim", id: claimB }],
+    note: "No document makes this claim",
+    safe: false,
+    fix: { kind: "hide", subject: { kind: "claim", id: claimB } },
+  },
+];
+
+const proposed = () =>
+  local.db.all<{ id: string; action: string }>(
+    sql`select id, action from correction where status = 'proposed' order by action`
+  );
+
+const decide = (
+  key: string,
+  correctionId: string,
+  decision: "approve" | "reject"
+) => decideProposal(local.db, { key, author: "owner", correctionId, decision });
+
+describe("decideProposal", () => {
+  it("approves a hide the owner can undo, rejects a merge, and writes nothing on a replay", async () => {
+    receipt(
+      await applyAudit(local.db, {
+        sessionId: "ses_audit",
+        storyId,
+        findings: proposals(),
+      })
+    );
+    const [merge, hide] = await proposed();
+    expect([merge?.action, hide?.action]).toEqual(["audit_edit", "hide"]);
+    const approved = await decide("d1", hide?.id ?? "", "approve");
+    expect("receipt" in approved && approved.receipt.touched.claim).toEqual([
+      claimB,
+    ]);
+    const hidden = await local.db.get<{ v: string }>(
+      sql`select visibility as v from claim where id = ${claimB}`
+    );
+    expect(hidden?.v).toBe("hidden");
+    await decide("d2", merge?.id ?? "", "reject");
+    const statuses = await local.db.all<{ status: string }>(
+      sql`select status from correction order by status`
+    );
+    expect(statuses.map((r) => r.status)).toEqual(["applied", "rejected"]);
+    const again = await decide("d1", hide?.id ?? "", "approve");
+    expect("receipt" in again && again.receipt.replayed).toBe(true);
+    await correct(local.db, {
+      key: "undo-hide",
+      author: "owner",
+      subject: { kind: "claim", id: claimB },
+      action: "undo",
+      reason: null,
+    });
+    const shown = await local.db.get<{ v: string }>(
+      sql`select visibility as v from claim where id = ${claimB}`
+    );
+    expect(shown?.v).toBe("visible");
+  });
+
+  it("approves a claim merge with the editor's statements", async () => {
+    receipt(
+      await applyAudit(local.db, {
+        sessionId: "ses_audit",
+        storyId,
+        findings: proposals().slice(0, 1),
+      })
+    );
+    const [merge] = await proposed();
+    const done = await decide("d3", merge?.id ?? "", "approve");
+    expect("receipt" in done).toBe(true);
+    const row = await local.db.get<{ merged: string | null }>(
+      sql`select merged_into as merged from claim where id = ${claimA}`
+    );
+    expect(row?.merged).toBe(claimB);
   });
 });

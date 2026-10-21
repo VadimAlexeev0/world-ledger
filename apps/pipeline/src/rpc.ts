@@ -2,6 +2,10 @@ import type { WikidataHit } from "@world-ledger/agent/reader/ports";
 import type { WikidataItem } from "@world-ledger/ledger/wikidata";
 import type { AuditOutcome, AuditWrite } from "@world-ledger/store/audit/apply";
 import type {
+  DecisionOutcome,
+  DecisionRequest,
+} from "@world-ledger/store/audit/decide";
+import type {
   CorrectionOutcome,
   CorrectionRequest,
 } from "@world-ledger/store/correct";
@@ -55,6 +59,8 @@ export interface LedgerRpc extends Rpc.DurableObjectBranded {
   release: (storyId: string, revision: number) => Promise<void>;
   // The auditor's findings: safe fixes applied, the rest proposed to the owner.
   audit: (write: AuditWrite) => Promise<AuditOutcome>;
+  // The owner's approval or rejection of an auditor's proposal.
+  decide: (request: DecisionRequest) => Promise<DecisionOutcome>;
 }
 
 export interface ReadDocumentParams {
