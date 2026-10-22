@@ -62,7 +62,7 @@ const replayed = async (
   return row ? { seq: row.seq, touched: row.touched, replayed: true } : null;
 };
 
-const live = async (db: Database, kind: string, id: string) => {
+export const live = async (db: Database, kind: string, id: string) => {
   const row = await db.get<{
     merged: string | null;
     visibility: Visibility;
@@ -76,7 +76,7 @@ const live = async (db: Database, kind: string, id: string) => {
 const run = (db: Database, query: ReturnType<typeof sql>) =>
   db.run(query) as Statement;
 
-type Approval =
+export type Approval =
   | {
       statements: Statement[];
       touched: Partial<Record<SubjectKind, string[]>>;
@@ -267,7 +267,7 @@ const approveHide = async (
 };
 
 /** The statements of an approved fix, and what they touch; or why it no longer holds. */
-const approval = (
+export const approval = (
   db: Database,
   fix: ResolvedFix,
   now: Date

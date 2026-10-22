@@ -8,6 +8,11 @@ import type {
   DecisionOutcome,
   DecisionRequest,
 } from "@world-ledger/store/audit/decide";
+import { ownerFix } from "@world-ledger/store/audit/owner-fix";
+import type {
+  OwnerFixOutcome,
+  OwnerFixRequest,
+} from "@world-ledger/store/audit/owner-fix";
 import { budgetToday, dailyCap } from "@world-ledger/store/budget";
 import {
   correct as applyCorrection,
@@ -184,6 +189,26 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
             notes: [],
           });
         }
+        this.announce(touched.story ?? []);
+      }
+      return outcome;
+    });
+  }
+
+  /** The owner's precise correction (LEARNING-PLAN.md §4): what it changed goes back to its editors. */
+  fix(request: OwnerFixRequest): Promise<OwnerFixOutcome> {
+    return this.serial(async () => {
+      const outcome = await ownerFix(createDb(this.env), request);
+      if ("receipt" in outcome && !outcome.receipt.replayed) {
+        const { seq, touched } = outcome.receipt;
+        await this.markTouched(`fix:${request.key}`, {
+          seq,
+          ids: {},
+          touched,
+          impact: {},
+          replayed: false,
+          notes: [],
+        });
         this.announce(touched.story ?? []);
       }
       return outcome;

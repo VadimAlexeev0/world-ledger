@@ -2,6 +2,7 @@ import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import { source } from "@world-ledger/db/schema/ingest";
 import type { DecisionRequest } from "@world-ledger/store/audit/decide";
+import type { OwnerFixRequest } from "@world-ledger/store/audit/owner-fix";
 import type { CorrectionRequest } from "@world-ledger/store/correct";
 import type { NewRun } from "@world-ledger/store/playground/records";
 import { syncPromptHistory } from "@world-ledger/store/prompts/history";
@@ -205,6 +206,14 @@ const INTERNAL: Record<
   "/internal/decide": async (request, env) => {
     const body: DecisionRequest = await request.json();
     const outcome = await env.LEDGER.getByName("global", EUROPE).decide(body);
+    return "invalid" in outcome
+      ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
+      : json(outcome.receipt);
+  },
+  // The owner's precise correction, written by the Ledger writer.
+  "/internal/fix": async (request, env) => {
+    const body: OwnerFixRequest = await request.json();
+    const outcome = await env.LEDGER.getByName("global", EUROPE).fix(body);
     return "invalid" in outcome
       ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
       : json(outcome.receipt);

@@ -55,12 +55,26 @@ export type AppliedAuditEdit =
       feedEntryId?: string;
     }
   | { fix: "retype"; entityId: string; before: string; after: string }
-  | { fix: "relink"; claimId: string; otherId: string; relation: string };
+  | { fix: "relink"; claimId: string; otherId: string; relation: string }
+  // The owner's own (LEARNING-PLAN.md §4): an assertion's speaker, and a claim's trust label.
+  | {
+      fix: "attribution";
+      assertionId: string;
+      before: { actorEntityId: string | null; actorLabel: string };
+      after: { actorEntityId: string | null; actorLabel: string };
+    }
+  | {
+      fix: "rejudge";
+      claimId: string;
+      assessmentId: string;
+      before: { label: string | null; judgedKey: string | null };
+      after: string;
+    };
 
 const REASON_WORDS = 12;
 
 /** A revision reason readers can see: the finding's note, cut to whole words. */
-const reasonOf = (note: string) =>
+export const reasonOf = (note: string) =>
   note
     .split(/\s+/u)
     .slice(0, REASON_WORDS)
@@ -74,7 +88,7 @@ const plainText = (text: string) =>
  * The edition with each prose fix in place, last place first so earlier places keep their index.
  * A fix after publishing is a correction, dated, and reads apart from the editor's own revisions.
  */
-const patched = (
+export const patched = (
   edition: Edition,
   fixes: { fix: Extract<ResolvedFix, { kind: "prose" }>; note: string }[],
   at: number
@@ -160,7 +174,7 @@ const replayed = async (
   };
 };
 
-const currentEdition = async (db: Database, storyId: string) => {
+export const currentEdition = async (db: Database, storyId: string) => {
   const [row] = await db.all<{ revision: number; body: string }>(sql`
     select e.revision, e.body from edition e join story s on s.id = e.subject_id
     where e.subject_kind = 'story' and e.subject_id = ${storyId}

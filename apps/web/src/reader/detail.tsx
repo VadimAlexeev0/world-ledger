@@ -13,6 +13,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { StandingGlyph } from "./marks";
+import { OwnerMenu } from "./owner-menu";
 import { openWhy } from "./why/open";
 
 // The shared language of sheets and peeks: an eyebrow, a title, rows on one grid, quotes set off by
@@ -202,7 +203,9 @@ export const QuoteLine = ({
       : null;
   const showOriginal = original || !evidence.translation;
   return (
-    <figure className={cn("border-rd-hair-2 border-l-2 pl-4", className)}>
+    <figure
+      className={cn("group/quote border-rd-hair-2 border-l-2 pl-4", className)}
+    >
       <blockquote
         className="rd-callout text-rd-ink-2"
         dir="auto"
@@ -242,6 +245,13 @@ export const QuoteLine = ({
           <ArrowUpRightIcon className="size-3" aria-hidden="true" />
           <span className="sr-only">: {outlet}, opens in a new tab</span>
         </a>
+        <OwnerMenu
+          kind="assertion"
+          id={evidence.assertionId}
+          what="account"
+          speaker={evidence.party.label}
+          className="ml-1 align-middle open:opacity-100 focus-within:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/quote:opacity-100"
+        />
       </figcaption>
     </figure>
   );

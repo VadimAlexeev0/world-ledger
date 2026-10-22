@@ -48,10 +48,16 @@ const ACTION: Record<string, string> = {
   rename: "Renamed",
 };
 
-const actionOf = (c: Correction) =>
-  c.status === "rejected"
-    ? "Rejected"
-    : (ACTION[c.action] ?? labelOf(c.action));
+const actionOf = (c: Correction) => {
+  if (c.status === "rejected") {
+    return "Rejected";
+  }
+  // The owner's precise corrections are written as the auditor's edits are.
+  if (c.action === "audit_edit" && !c.agent) {
+    return "Corrected";
+  }
+  return ACTION[c.action] ?? labelOf(c.action);
+};
 
 const UndoButton = ({ correction }: { correction: Correction }) => {
   const correct = useCorrect();

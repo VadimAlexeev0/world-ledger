@@ -6,6 +6,10 @@ import type {
   DecisionRequest,
 } from "@world-ledger/store/audit/decide";
 import type {
+  OwnerFixOutcome,
+  OwnerFixRequest,
+} from "@world-ledger/store/audit/owner-fix";
+import type {
   CorrectionOutcome,
   CorrectionRequest,
 } from "@world-ledger/store/correct";
@@ -69,6 +73,7 @@ export interface LedgerRpc extends Rpc.DurableObjectBranded {
   audit: (write: AuditWrite) => Promise<AuditOutcome>;
   // The owner's approval or rejection of an auditor's proposal.
   decide: (request: DecisionRequest) => Promise<DecisionOutcome>;
+  fix: (request: OwnerFixRequest) => Promise<OwnerFixOutcome>;
 }
 
 export interface ReadDocumentParams {

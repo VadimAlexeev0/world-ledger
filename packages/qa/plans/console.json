@@ -172,6 +172,25 @@
       "wait": 800
     },
     {
+      "path": "/stories/st_0mvicmc24c8f01eb6ca",
+      "name": "owner-fix-sentence",
+      "click": [
+        "header details summary",
+        "button::-p-text(Fix a sentence…)",
+        "fieldset button"
+      ],
+      "wait": 800
+    },
+    {
+      "path": "/stories/st_0mvicmc24c8f01eb6ca",
+      "name": "owner-fix-claim",
+      "click": [
+        "#events li details summary",
+        "button::-p-text(Re-judge its standing…)"
+      ],
+      "wait": 800
+    },
+    {
       "path": "/console?tab=sources",
       "name": "console-sources-why",
       "click": ["button::-p-text(Pause)"],

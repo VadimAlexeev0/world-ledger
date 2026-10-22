@@ -74,14 +74,20 @@ const TARGET: Record<CorrectionRequest["action"], Visibility | null> = {
   rename: null,
 };
 
-// A topic is always in view: it is renamed, never hidden.
-const subjectRow = (db: Database, kind: CorrectableKind, id: string) =>
-  db.get<{ visibility: Visibility; merged: string | null }>(
-    kind === "topic"
-      ? sql`select 'visible' as visibility, null as merged from topic where id = ${id}`
+// A topic is always in view: it is renamed, never hidden. An assertion is never merged.
+const subjectRow = (db: Database, kind: CorrectableKind, id: string) => {
+  if (kind === "topic") {
+    return db.get<{ visibility: Visibility; merged: string | null }>(
+      sql`select 'visible' as visibility, null as merged from topic where id = ${id}`
+    );
+  }
+  return db.get<{ visibility: Visibility; merged: string | null }>(
+    kind === "assertion"
+      ? sql`select visibility, null as merged from assertion where id = ${id}`
       : sql`select visibility, merged_into as merged from ${sql.identifier(kind)}
           where id = ${id}`
   );
+};
 
 /** The story a record sits in, when it sits in one. */
 export const storyOf = async (

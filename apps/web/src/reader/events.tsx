@@ -16,7 +16,7 @@ const KEY_CLAIMS = 3;
 const NONE: HiddenOnPage["claims"] = [];
 
 export const ClaimLine = ({ claim }: { claim: ClaimView }) => (
-  <li className="grid grid-cols-[0.875rem_1fr] gap-x-2">
+  <li className="group/claim grid grid-cols-[0.875rem_1fr] gap-x-2">
     <span className="flex h-[1.4em] items-center">
       <StandingGlyph
         standing={claim.standing}
@@ -24,20 +24,30 @@ export const ClaimLine = ({ claim }: { claim: ClaimView }) => (
         className={isException(claim.standing) ? undefined : "text-rd-ink-3"}
       />
     </span>
-    <div className="min-w-0">
-      <RefLink
-        target={{
-          type: "claim",
-          id: claim.id,
-          storyId: claim.storyId,
-          eventId: claim.eventId,
-        }}
-        plain
-        className="rd-callout text-rd-ink hover:underline"
-      >
-        {claim.proposition}
-      </RefLink>
-      <p className="rd-footnote text-rd-ink-3 mt-0.5">{claimByline(claim)}</p>
+    <div className="flex min-w-0 items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <RefLink
+          target={{
+            type: "claim",
+            id: claim.id,
+            storyId: claim.storyId,
+            eventId: claim.eventId,
+          }}
+          plain
+          className="rd-callout text-rd-ink hover:underline"
+        >
+          {claim.proposition}
+        </RefLink>
+        <p className="rd-footnote text-rd-ink-3 mt-0.5">{claimByline(claim)}</p>
+      </div>
+      <OwnerMenu
+        kind="claim"
+        id={claim.id}
+        what="claim"
+        eventId={claim.eventId}
+        // Shown on hover where a pointer can hover, so a long list of claims stays quiet.
+        className="-mt-0.5 shrink-0 open:opacity-100 focus-within:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/claim:opacity-100"
+      />
     </div>
   </li>
 );

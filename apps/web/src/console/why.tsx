@@ -101,6 +101,7 @@ export const WhySheet = ({
   kinds,
   initialKind,
   initialScope = "record",
+  blocked = false,
   pending = false,
   error = null,
   onSubmit,
@@ -119,6 +120,8 @@ export const WhySheet = ({
   kinds?: readonly FaultKind[];
   initialKind?: FaultKind;
   initialScope?: CaseScope;
+  // True while a choice in `children` is still to be made.
+  blocked?: boolean;
   pending?: boolean;
   error?: string | null;
   onSubmit: (why: Why) => void;
@@ -142,7 +145,8 @@ export const WhySheet = ({
     field.current?.focus();
     return () => element?.close();
   }, []);
-  const ready = reason.trim().length >= MIN_REASON && kind !== null && !pending;
+  const ready =
+    reason.trim().length >= MIN_REASON && kind !== null && !pending && !blocked;
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
     if (!ready || kind === null) {

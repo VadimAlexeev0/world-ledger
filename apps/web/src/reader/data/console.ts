@@ -216,6 +216,30 @@ export const useStartAudit = () =>
     })
   );
 
+const FIXED: Record<string, string> = {
+  merge: "Merged. It cannot be undone.",
+  move: "Moved. It cannot be undone.",
+  relink: "Linked.",
+  retype: "Retyped. The console can undo it.",
+  prose: "The sentence is corrected, and readers see a correction line.",
+  attribution: "The speaker is fixed. The console can undo it.",
+  rejudge:
+    "Re-judged. Editors keep your label until new reporting changes the claim.",
+};
+
+/** A precise correction, written by the Ledger writer at once. */
+export const useFix = () => {
+  const refresh = useRefresh();
+  return useMutation(
+    orpc.owner.console.fix.mutationOptions({
+      onSuccess: (_, input) => {
+        notify.success(FIXED[input.fix.kind] ?? "Done.");
+        refresh();
+      },
+    })
+  );
+};
+
 /** The owner's verdict on a flag: confirmed, with a correction if it calls for one, or dismissed. */
 export const useFlag = () => {
   const refresh = useRefresh();

@@ -79,6 +79,25 @@ export const undoAuditEdit = async (
         ],
       };
     }
+    case "attribution": {
+      return {
+        statements: [
+          db.run(sql`update assertion set actor_entity_id = ${edit.before.actorEntityId},
+            actor_label = ${edit.before.actorLabel} where id = ${edit.assertionId}`) as Statement,
+        ],
+      };
+    }
+    case "rejudge": {
+      return {
+        statements: [
+          db.run(
+            sql`delete from assessment where id = ${edit.assessmentId}`
+          ) as Statement,
+          db.run(sql`update claim set label = ${edit.before.label},
+            judged_key = ${edit.before.judgedKey} where id = ${edit.claimId}`) as Statement,
+        ],
+      };
+    }
     default: {
       return { invalid: ["this correction holds no edit to undo"] };
     }

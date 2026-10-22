@@ -122,6 +122,7 @@ const EntityHeader = ({
                 kind="entity"
                 id={entity.id}
                 what="entity"
+                entityType={entity.type}
                 className="mt-3"
               />
             )}

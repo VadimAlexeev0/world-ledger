@@ -1,6 +1,13 @@
 import { ORPCError } from "@orpc/server";
+import type { CaseAction } from "@world-ledger/db/schema/cases";
 import { addTopUp, setLiveProcessing } from "@world-ledger/db/settings";
+import { relinkKinds } from "@world-ledger/ledger/contracts/editor";
+import { entityTypes, trustLabels } from "@world-ledger/ledger/vocabulary";
 import type { DecisionRequest } from "@world-ledger/store/audit/decide";
+import type {
+  OwnerFix,
+  OwnerFixRequest,
+} from "@world-ledger/store/audit/owner-fix";
 import { withCase, withCases } from "@world-ledger/store/cases/record";
 import { correctableKinds } from "@world-ledger/store/correct";
 import type { CorrectionRequest } from "@world-ledger/store/correct";
@@ -71,6 +78,87 @@ const pipelineStatusSchema = z.object({
 
 // The largest single top-up the console takes; a typo of an extra zero is caught by asking again.
 const MAX_TOP_UP = 10_000;
+
+const sentencePlaceSchema = z.object({
+  list: z.enum(["standfirst", "block"]),
+  block: z.number().int().min(0),
+  index: z.number().int().min(0),
+});
+
+const MAX_SENTENCE = 600;
+const MAX_LABEL = 200;
+
+const ownerFixSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("merge"),
+    record: z.enum(["claim", "event", "story", "entity"]),
+    fromId: id,
+    intoId: id,
+  }),
+  z.object({ kind: z.literal("move"), claimId: id, eventId: id }),
+  z.object({
+    kind: z.literal("relink"),
+    claimId: id,
+    otherId: id,
+    relation: z.enum(relinkKinds),
+  }),
+  z.object({
+    kind: z.literal("retype"),
+    entityId: id,
+    after: z.enum(entityTypes),
+  }),
+  z.object({
+    kind: z.literal("prose"),
+    storyId: id,
+    at: sentencePlaceSchema,
+    seen: z.string().max(MAX_SENTENCE * 2),
+    text: z.string().trim().min(1).max(MAX_SENTENCE).nullable(),
+  }),
+  z.object({
+    kind: z.literal("attribution"),
+    assertionId: id,
+    actorEntityId: id.nullable(),
+    actorLabel: z.string().trim().min(1).max(MAX_LABEL),
+  }),
+  z.object({
+    kind: z.literal("rejudge"),
+    claimId: id,
+    label: z.enum(trustLabels),
+  }),
+]);
+
+const FIX_ACTION = {
+  merge: "merge",
+  move: "move",
+  relink: "relink",
+  retype: "retype",
+  prose: "rewrite",
+  attribution: "fix_attribution",
+  rejudge: "rejudge",
+} as const satisfies Record<OwnerFix["kind"], CaseAction>;
+
+/** The record a precise correction is about, for its case. */
+const fixSubject = (fix: OwnerFix): { kind: string; id: string } => {
+  switch (fix.kind) {
+    case "merge": {
+      return { kind: fix.record, id: fix.fromId };
+    }
+    case "move":
+    case "relink":
+    case "rejudge": {
+      return { kind: "claim", id: fix.claimId };
+    }
+    case "retype": {
+      return { kind: "entity", id: fix.entityId };
+    }
+    case "prose": {
+      return { kind: "story", id: fix.storyId };
+    }
+    default: {
+      return { kind: "assertion", id: fix.assertionId };
+    }
+  }
+};
 
 export const consoleRouter = {
   // The header, every half minute: the switch, budget, credit, capture and what waits.
@@ -268,6 +356,34 @@ export const consoleRouter = {
               : { visibility: receipt.visibility },
           outcome: receipt,
         })
+      );
+    }),
+
+  // A precise correction (LEARNING-PLAN.md §4): the auditor's checked fixes and the owner's own,
+  // written by the Ledger writer, each with its why.
+  fix: ownerProcedure
+    .input(z.object({ fix: ownerFixSchema, why: whySchema }))
+    .output(decisionReceiptSchema)
+    .handler(({ context, input }) => {
+      const request: OwnerFixRequest = {
+        key: crypto.randomUUID(),
+        author: context.session.user.id,
+        fix: input.fix,
+        reason: input.why.reason,
+      };
+      return withCase(
+        context.db,
+        {
+          action: FIX_ACTION[input.fix.kind],
+          subject: fixSubject(input.fix),
+          why: input.why,
+          author: request.author,
+        },
+        async () =>
+          decisionReceiptSchema.parse(
+            await context.pipeline("/internal/fix", request)
+          ),
+        (receipt) => ({ after: input.fix, outcome: receipt })
       );
     }),
 

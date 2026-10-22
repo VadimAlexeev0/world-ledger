@@ -9,7 +9,7 @@ import {
 import type { BlockOf, BlockView } from "@world-ledger/reader/views/blocks";
 import type { StoryView } from "@world-ledger/reader/views/story";
 import { PencilLineIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { orpc } from "@/utils/orpc";
@@ -23,6 +23,8 @@ import { Fold, Part } from "../fold";
 import { Dimmed, HiddenEventEntry, HiddenMark } from "../hidden";
 import { PageUpdates } from "../new-updates";
 import { OwnerMenu } from "../owner-menu";
+import { OwnerStoryProvider, sentencesOf } from "../owner/story-context";
+import type { OwnerStory } from "../owner/story-context";
 import { RefLink } from "../peek/ref-link";
 import { Prose, Statements } from "../prose";
 import { BlockSheet } from "../sheets/sheet";
@@ -276,81 +278,96 @@ const StoryBody = ({
     hiddenEvents.filter((e) => e.background)
   );
   const openBlock = open === undefined ? undefined : story.blocks[open];
+  // What the owner's corrections choose among: this story's events, claims and sentences.
+  const owned = useMemo<OwnerStory>(
+    () => ({
+      storyId: story.id,
+      events: story.events.map((e) => ({
+        id: e.id,
+        headline: e.headline,
+        claims: e.claims.map((c) => ({ id: c.id, proposition: c.proposition })),
+      })),
+      sentences: sentencesOf(story.standfirst, story.blocks),
+    }),
+    [story]
+  );
   return (
-    <article>
-      <PageUpdates
-        scope={{ storyId: story.id }}
-        since={story.now}
-        queryKey={orpc.reader.story.key({ input: { id: story.id } })}
-      />
-      <StoryHeader story={story} hidden={hidden?.self ?? null} />
-      {story.glance.length > 0 && (
-        <GlanceGrid
-          tiles={story.glance}
-          onOpen={(tile) => onOpen(tile.block)}
+    <OwnerStoryProvider value={owned}>
+      <article>
+        <PageUpdates
+          scope={{ storyId: story.id }}
+          since={story.now}
+          queryKey={orpc.reader.story.key({ input: { id: story.id } })}
         />
-      )}
-      <div className="tablet:mt-20 mt-14">
-        {factsOf(story.blocks).map((block) => (
-          <Part key={block.title} label={block.title}>
-            <Statements sentences={block.sentences} />
-          </Part>
-        ))}
-        <Part id="events" label="Event by event" note="Newest first">
-          <div className="space-y-12">
-            <Entries entries={news} claims={hiddenClaims} />
-          </div>
-          {earlier.length > 0 && (
-            <Fold
-              large
-              className="mt-12"
-              label={`${plural(earlier.length, "earlier happening", "earlier happenings")}, from background in later reports`}
-            >
-              <div className="mt-8 space-y-12">
-                <Entries entries={earlier} claims={hiddenClaims} />
-              </div>
-            </Fold>
-          )}
-        </Part>
-        {analysesOf(story.blocks).map((block) => (
-          <Part
-            key={block.sentences[0]?.claimIds.join(",") ?? "analysis"}
-            label="Analysis"
-            note="Interpretation, not reporting"
-          >
-            <FoldedProse block={block} />
-          </Part>
-        ))}
-        {story.checks.checked > 0 && <Checks checks={story.checks} />}
-        {story.related.length > 0 && (
-          <Part label="Connected stories">
-            <ul className="space-y-4">
-              {story.related.map((r) => (
-                <li key={`${r.id}${r.via}`}>
-                  <div className="rd-footnote text-rd-ink-3">
-                    {storyLinkPhrase(r.via, r.outgoing)}
-                  </div>
-                  <RefLink
-                    target={{ type: "story", id: r.id }}
-                    plain
-                    className="rd-headline mt-0.5 block hover:underline"
-                  >
-                    {r.title}
-                  </RefLink>
-                </li>
-              ))}
-            </ul>
-          </Part>
+        <StoryHeader story={story} hidden={hidden?.self ?? null} />
+        {story.glance.length > 0 && (
+          <GlanceGrid
+            tiles={story.glance}
+            onOpen={(tile) => onOpen(tile.block)}
+          />
         )}
-      </div>
-      {openBlock && (
-        <BlockSheet
-          block={openBlock}
-          context={story.title}
-          onClose={() => onOpen()}
-        />
-      )}
-    </article>
+        <div className="tablet:mt-20 mt-14">
+          {factsOf(story.blocks).map((block) => (
+            <Part key={block.title} label={block.title}>
+              <Statements sentences={block.sentences} />
+            </Part>
+          ))}
+          <Part id="events" label="Event by event" note="Newest first">
+            <div className="space-y-12">
+              <Entries entries={news} claims={hiddenClaims} />
+            </div>
+            {earlier.length > 0 && (
+              <Fold
+                large
+                className="mt-12"
+                label={`${plural(earlier.length, "earlier happening", "earlier happenings")}, from background in later reports`}
+              >
+                <div className="mt-8 space-y-12">
+                  <Entries entries={earlier} claims={hiddenClaims} />
+                </div>
+              </Fold>
+            )}
+          </Part>
+          {analysesOf(story.blocks).map((block) => (
+            <Part
+              key={block.sentences[0]?.claimIds.join(",") ?? "analysis"}
+              label="Analysis"
+              note="Interpretation, not reporting"
+            >
+              <FoldedProse block={block} />
+            </Part>
+          ))}
+          {story.checks.checked > 0 && <Checks checks={story.checks} />}
+          {story.related.length > 0 && (
+            <Part label="Connected stories">
+              <ul className="space-y-4">
+                {story.related.map((r) => (
+                  <li key={`${r.id}${r.via}`}>
+                    <div className="rd-footnote text-rd-ink-3">
+                      {storyLinkPhrase(r.via, r.outgoing)}
+                    </div>
+                    <RefLink
+                      target={{ type: "story", id: r.id }}
+                      plain
+                      className="rd-headline mt-0.5 block hover:underline"
+                    >
+                      {r.title}
+                    </RefLink>
+                  </li>
+                ))}
+              </ul>
+            </Part>
+          )}
+        </div>
+        {openBlock && (
+          <BlockSheet
+            block={openBlock}
+            context={story.title}
+            onClose={() => onOpen()}
+          />
+        )}
+      </article>
+    </OwnerStoryProvider>
   );
 };
 

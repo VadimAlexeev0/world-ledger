@@ -3,160 +3,65 @@ import { EllipsisIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
-import { COST_PER_STORY } from "@/console/audit";
 import { WhySheet } from "@/console/why";
-import type { Why, WhyMode } from "@/console/why";
 
-import {
-  useCorrect,
-  useEditAgain,
-  useIsOwner,
-  useStartAudit,
-} from "./data/console";
+import { useCorrect, useIsOwner } from "./data/console";
+import { FixFlow, ITEM_WORDS, fixesOf } from "./owner/fixes";
+import type { FixKey, FixTarget } from "./owner/fixes";
 
-// The owner's "⋯" on a record (DESIGN.md §6, owner controls): hide, delete, and on a story "edit
-// again" and "audit this", each asking why first (§15.1). Readers never see it. Hiding keeps a
-// record counted but out of view; deleting takes it out of every count. Both are undone from the
-// console, where the audit's edits and proposals land.
-
-type CorrectableKind =
-  | "story"
-  | "event"
-  | "claim"
-  | "assertion"
-  | "entity"
-  | "relation"
-  | "topic";
-
-// One story editor run, as the dry runs measured it (FINDINGS.md §5).
-const COST_PER_EDIT = "$0.02";
-
-const PILL =
-  "rd-press rd-focus rd-callout rounded-full px-5 py-2 font-medium disabled:opacity-60";
+// The owner's "⋯" on a record (DESIGN.md §6, owner controls): the corrections that record allows
+// (owner/fixes.tsx), each asking why first (§15.1). Readers never see it.
 
 const ITEM =
   "rd-callout rd-focus hover:bg-rd-tile disabled:text-rd-ink-3 block w-full rounded-lg px-3 py-2 text-left disabled:hover:bg-transparent";
 
-type Asking = "hide" | "delete" | "edit" | "audit";
+const PILL =
+  "rd-press rd-focus rd-callout rounded-full px-5 py-2 font-medium disabled:opacity-60";
 
-const ASK: Record<
-  Asking,
-  { title: (what: string) => string; action: string; mode: WhyMode }
-> = {
-  hide: { title: (what) => `Hide this ${what}`, action: "Hide", mode: "fault" },
-  delete: {
-    title: (what) => `Delete this ${what}`,
-    action: "Delete",
-    mode: "fault",
-  },
-  edit: {
-    title: () => "Edit this story again",
-    action: "Start the editor",
-    mode: "operational",
-  },
-  audit: {
-    title: () => "Audit this story",
-    action: "Start the audit",
-    mode: "operational",
-  },
-};
-
-const NOTE: Record<Asking, string> = {
-  hide: "Readers stop seeing it; it still counts, and you see it dimmed, with an undo.",
-  delete:
-    "It leaves every count; you still see it dimmed, with an undo in the console.",
-  edit: `The editor rewrites the story now, about ${COST_PER_EDIT}, within the day’s budget.`,
-  audit: `The auditor rereads the story on tier 1, ${COST_PER_STORY}.`,
-};
-
-const Menu = ({
-  kind,
-  id,
-  what,
-  className,
-}: {
-  kind: CorrectableKind;
-  id: string;
-  what: string;
-  className?: string;
-}) => {
+const Menu = ({ className, ...target }: FixTarget & { className?: string }) => {
   const ref = useRef<HTMLDetailsElement>(null);
-  const [asking, setAsking] = useState<Asking | null>(null);
-  const correct = useCorrect();
-  const audit = useStartAudit();
-  const again = useEditAgain();
-  const ask = (next: Asking) => {
+  const [fix, setFix] = useState<FixKey | null>(null);
+  const choose = (next: FixKey) => {
     ref.current?.removeAttribute("open");
-    setAsking(next);
+    setFix(next);
   };
-  const done = { onSuccess: () => setAsking(null) };
-  const submit = (why: Why) => {
-    if (asking === "hide" || asking === "delete") {
-      correct.mutate({ kind, id, action: asking, why }, done);
-    } else if (asking === "edit") {
-      again.mutate({ ids: [id], why }, done);
-    } else if (asking === "audit") {
-      audit.mutate({ mode: "story", storyId: id, why }, done);
-    }
-  };
-  const error = correct.error ?? again.error ?? audit.error;
   return (
     <>
       <details ref={ref} className={cn("relative inline-block", className)}>
         <summary
-          aria-label={`Owner actions for this ${what}`}
+          aria-label={`Owner actions for this ${target.what}`}
           className="rd-focus text-rd-ink-3 hover:bg-rd-tile hover:text-rd-ink flex size-7 cursor-pointer list-none items-center justify-center rounded-full [&::-webkit-details-marker]:hidden"
         >
           <EllipsisIcon className="size-4" aria-hidden="true" />
         </summary>
-        <div className="reader rd-peek rounded-rd-peek absolute right-0 z-40 mt-1 w-56 p-1.5">
-          <button type="button" className={ITEM} onClick={() => ask("hide")}>
-            Hide…
-          </button>
-          <button type="button" className={ITEM} onClick={() => ask("delete")}>
-            Delete…
-          </button>
-          {kind === "story" && (
-            <button type="button" className={ITEM} onClick={() => ask("edit")}>
-              Edit again…
-              <span className="rd-footnote text-rd-ink-3 block">
-                The editor rewrites the story now
-              </span>
+        <div className="reader rd-peek rounded-rd-peek absolute right-0 z-40 mt-1 w-60 p-1.5">
+          {fixesOf(target.kind).map((key) => (
+            <button
+              key={key}
+              type="button"
+              className={ITEM}
+              onClick={() => choose(key)}
+            >
+              {ITEM_WORDS[key].label}
+              {ITEM_WORDS[key].hint && (
+                <span className="rd-footnote text-rd-ink-3 block">
+                  {ITEM_WORDS[key].hint}
+                </span>
+              )}
             </button>
-          )}
-          {kind === "story" && (
-            <button type="button" className={ITEM} onClick={() => ask("audit")}>
-              Audit this…
-              <span className="rd-footnote text-rd-ink-3 block">
-                The auditor rereads the story
-              </span>
-            </button>
-          )}
+          ))}
         </div>
       </details>
-      {asking && (
-        <WhySheet
-          title={ASK[asking].title(what)}
-          note={NOTE[asking]}
-          action={ASK[asking].action}
-          mode={ASK[asking].mode}
-          pending={correct.isPending || again.isPending || audit.isPending}
-          error={error?.message ?? null}
-          onSubmit={submit}
-          onCancel={() => setAsking(null)}
-        />
+      {fix && (
+        <FixFlow target={target} fix={fix} onClose={() => setFix(null)} />
       )}
     </>
   );
 };
 
 /** The owner's menu on a record; nothing for anyone else. */
-export const OwnerMenu = (props: {
-  kind: CorrectableKind;
-  id: string;
-  what: string;
-  className?: string;
-}) => (useIsOwner() ? <Menu {...props} /> : null);
+export const OwnerMenu = (props: FixTarget & { className?: string }) =>
+  useIsOwner() ? <Menu {...props} /> : null;
 
 // A topic's name is the ledger's own voice (WRITING.md §2); the owner can rename one in place.
 const TOPIC_NAME_MAX = 80;
