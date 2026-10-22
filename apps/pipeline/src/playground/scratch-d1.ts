@@ -29,12 +29,25 @@ export interface ScratchSql {
   ) => StatementResult[] | Promise<StatementResult[]>;
 }
 
+// How much of a failed statement its error shows.
+const SQL_SHOWN = 160;
+
 /** Runs one statement on a Durable Object's SQLite, as D1 would answer it. */
 export const runStatement = (
   sql: SqlStorage,
   statement: Statement
 ): StatementResult => {
-  const cursor = sql.exec(statement.sql, ...statement.params);
+  let cursor: SqlStorageCursor<Record<string, SqlStorageValue>>;
+  try {
+    cursor = sql.exec(statement.sql, ...statement.params);
+  } catch (error) {
+    // Which statement failed, and with how many values: SQLite's own message names neither.
+    const text = statement.sql.replaceAll(/\s+/gu, " ").slice(0, SQL_SHOWN);
+    throw new Error(
+      `${error instanceof Error ? error.message : String(error)} [${statement.params.length} values] ${text}`,
+      { cause: error }
+    );
+  }
   if (statement.mode === "raw") {
     const rows = [...cursor.raw()];
     return { rows, changes: cursor.rowsWritten, columns: cursor.columnNames };
