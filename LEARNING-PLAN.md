@@ -2,7 +2,7 @@
 
 The owner, 22 Oct: "integrating admin actions into a teachings or learning system in a sort of reinforcement learning approach where on manual intervention in pipeline wherever there's a flag etc any admin action on data has a input from user where they describe as best as possible the reasoning behind why they made that call, this information can inform later runs in pipeline… make sure there's a visual overview of this in console for supervision… to make sure our pipeline is refined and self regulating."
 
-Status: proposed 22 Oct, waiting for the owner's approval. Once approved, built unattended in the order of §11, each step deployed to production and checked.
+Status: approved 22 Oct with one change (owner: "lessons should be directly folded into prompting; add a version control system for our prompting so we see this history"), built unattended in the order of §11, each step deployed to production and checked.
 
 ## 1. From first principles
 
@@ -22,6 +22,14 @@ Status: proposed 22 Oct, waiting for the owner's approval. Once approved, built 
   - the rate of each kind of fault over time, which should fall;
   - a fault that recurs after a lesson meant to stop it, which reopens the lesson;
   - how often each kind of flag was right, so a noisy flagger is tuned.
+- **A prompt is the agent's policy, so it is kept like code.** If a lesson is folded into the prompt's own words, the prompt changes. Then four things must always be answerable:
+  - what the agent ran with, at any session;
+  - what changed between two versions;
+  - who changed it, and why;
+  - how to go back.
+
+  That is version control. Each version is a whole snapshot with its parent, its author, its reason, the cases behind it and its test evidence. Production reads the live version at session start. A rollback is a new version, so history is never rewritten.
+
 - **The owner stays the authority.** Nothing general changes the pipeline without approval. Lessons never weaken the record's core rules: attribution, literalness, no outside knowledge, neutrality, recognised place names (WRITING.md). Every lesson is versioned and can be withdrawn.
 
 ## 2. Decided (owner, 22 Oct)
@@ -32,6 +40,8 @@ Status: proposed 22 Oct, waiting for the owner's approval. Once approved, built 
 | Corrections | More precise ones, and "Redo with my note" |
 | How teaching reaches the pipeline | Precedents at once; lessons on the owner's approval |
 | How a lesson is tested | Replay the cases it came from, plus a control set |
+| Where a lesson goes | Folded into the prompt's own text, in place, as a new version (owner, 22 Oct) |
+| Prompt history | Version control for every agent's prompt, visible in the console (owner, 22 Oct) |
 
 Defaults I chose, which the owner can change:
 
@@ -104,27 +114,49 @@ Defaults I chose, which the owner can change:
 - **Where they go:** a `<precedents>` block in the agent's opening, with the owner's words quoted. The prompt says to follow their reasoning where the situation is the same, and that they never override the core rules (WRITING.md first).
 - **Every session records which cases it was shown,** so the Learning tab can show a precedent's use and whether the fault recurred anyway.
 
-## 6. Lessons (live on approval)
+## 6. Prompts under version control, and lessons folded into them
+
+### 6.1 The prompt history
+
+- **A revision is a whole prompt** for one agent (reader, story editor, entity editor): every part's text, so any revision can run or be compared without rebuilding it from patches. Each records:
+  - its number per agent (reader r1, r2…) and its parent;
+  - its kind: `shipped` (imported from the code), `lesson` (the teacher's), `edit` (the owner's, in the prompt editor), `advisor` (the playground's advisor), `rollback`, or `rebase`;
+  - its status: `draft`, `proposed`, `live`, `retired` (once live, since replaced) or `rejected`;
+  - the edits from its parent: exact find-and-replace pairs where it came from them; the parts it changed otherwise;
+  - who made it and why, the cases it rests on, its replay evidence, and who made it live and why.
+- **One live revision per agent.** Production loads it at each session's start, cached for a minute, and the session records its revision. "Reader r14" in a transcript is exactly the text that ran.
+- **Changes reach production by making a revision live.** That takes a why, like every owner action, and needs no deploy. A rollback makes a new revision with an older one's text, so the history stays a straight line.
+- **The code's prompts are the seed.** Each agent's shipped prompt set keeps its version string (`reader-11`).
+  - When a deploy brings a new string, the pipeline imports it as a `shipped` revision on top of the live one, re-applying every lesson and edit made live since the last import (a rebase).
+  - Where an edit's text is already in the new prompt, it was folded into the code and is skipped.
+  - Where an edit's text no longer occurs once, the import waits as `proposed` with its conflicts listed, and the live revision stays until it is resolved.
+  - A development session that edits prompts starts from the live text (`pnpm --filter @world-ledger/agent prompts:pull`), so lessons are not lost to a deploy.
+- **The playground's saved versions become drafts in the same history,** including the advisor's three from 21 Oct. The prompt editor saves a draft. A column can run any revision, and a draft that has run can be proposed.
+
+### 6.2 Lessons are revisions
 
 - **The teacher** (tier 1, an agent spec like the advisor's):
   - It reads the new cases since its last run, grouped by agent and kind of fault, with their transcripts and outputs.
-  - It reads the agent's prompt and its live lessons, and searches the ledger as the advisor does.
-  - It proposes lessons, each one of:
-    - a rule added to the agent's **lessons part**, a new prompt part per agent, empty today;
-    - an exact edit to an existing part (find and replace, as the advisor's);
-    - a proposal for code: a check, a threshold, a scope rule. These are listed for a development session, not applied.
-  - It must cite the cases each lesson rests on, at least two unless the owner marked a case "everywhere".
+  - It reads the agent's live revision and searches the ledger as the advisor does.
   - It must test each case's premise first, as advisor-2 does.
-- **Replay (§7) runs at once.** For each lesson, playground columns compare "live prompts" with "live prompts plus the lesson" on its cases and on a control set of three recent outputs nobody corrected. A judge, on tier 1, decides per case:
+  - It proposes changes, each one of:
+    - **an edit folded into the prompt's own text:** exact find and replace in the part where the rule belongs, as the advisor's are. It changes a sentence or adds one beside its kin, rather than appending a list at the end;
+    - **a proposal for code:** a check, a threshold, a scope rule. These are listed for a development session, not applied.
+  - It must cite the cases each change rests on, at least two unless the owner marked a case "everywhere".
+- **Each proposal becomes a `proposed` revision** on top of the live one. Replay (§7) runs at once: playground columns compare the live revision with the proposed one on its cases and on a control set of three recent outputs nobody corrected. A judge, on tier 1, decides per case:
   - did the fault recur;
   - did the control get worse.
-- **The owner approves or rejects in the Learning tab,** seeing the lesson's text, its cases, the replay's columns and the verdicts. Approved, it goes live.
-- **Live lessons load from D1 at session start,** composed after the shipped prompt, so a lesson changes behaviour without a deploy.
-  - Each session records its prompt version and the live lesson set (`reader-11+L4,L7`).
-  - Withdrawing a lesson takes effect at the next session.
+- **The owner approves or rejects in the Learning tab,** with a why, seeing:
+  - the change as a difference;
+  - its cases;
+  - the replay's columns and verdicts.
+
+  Approved, it becomes the live revision.
+
+- **Proposals stack:** several proposed revisions on one live revision are approved one at a time. Each later one is rebased on the new live text, and a conflict sends it back to the teacher.
 - **Guard rails:**
-  - A lesson that touches attribution, literalness, neutrality or place names is shown with that warning, and the judge checks it never weakens them.
-  - At most 20 live lessons per agent. Past that, the teacher proposes folding them into the shipped prompt, a change for a development session, so prompts do not grow without end.
+  - A change that touches attribution, literalness, neutrality or place names is shown with that warning, and the judge checks it never weakens them.
+  - The teacher is told the prompt's length and asked to keep it. A revision that grows a part by more than a tenth says so on its card.
 
 ## 7. Replay: rewinding a case on a scratch ledger
 
@@ -142,7 +174,7 @@ Defaults I chose, which the owner can change:
 ## 8. Self-regulation
 
 - **Fault rate:** cases per 100 agent outputs, by agent and kind of fault, weekly.
-- **Recurrence:** a new case of the same agent and kind as a live lesson is linked to it. Two recurrences reopen the lesson for the teacher, with the new cases.
+- **Recurrence:** a new case of the same agent and kind as a lesson made live is linked to that revision. Two recurrences put it back to the teacher, with the new cases.
 - **Flag precision:** confirmed against dismissed, per kind of flag. A kind below one in two after ten decisions is put to the teacher:
   - a rule flag's threshold, as a code proposal;
   - a model note's instruction, as a lesson.
@@ -156,7 +188,7 @@ DESIGN.md §15 is written first. The tab is in the console's dense register (§1
 - **Header tiles:**
   - cases this week;
   - faults per 100 outputs, with a 12-week sparkline;
-  - lessons live;
+  - lessons made live, and revisions waiting for approval;
   - recurrences;
   - flag precision;
   - the teacher's last run and cost.
@@ -172,6 +204,15 @@ DESIGN.md §15 is written first. The tab is in the console's dense register (§1
   - **A proposed lesson** shows its text (or its edit, as a difference), the cases it rests on, the replay's verdicts with a link to the replay's columns, and Approve or Reject, each with a why.
   - **A live lesson** shows its effect: faults of its kind before and since, and recurrences.
 - **Teacher runs:** when, what each proposed, and the cost.
+- **Prompts' history** (the Playground tab's Prompts panel, and linked from every lesson): per agent, a timeline of revisions, newest first. Each shows:
+  - its number and kind;
+  - who made it and why;
+  - its cases and evidence;
+  - its difference from its parent;
+  - "Make live" or "Roll back to this", each with a why.
+
+  Any two revisions can be compared. The live one is marked in words.
+
 - **In Quality,** flags get Confirm and Dismiss. Quality stays the place for work waiting, Learning the place for what the system learnt.
 
 ## 10. Data considerations
@@ -179,10 +220,10 @@ DESIGN.md §15 is written first. The tab is in the console's dense register (§1
 - **Tables in production's D1:**
   - `case` (the intervention and its why);
   - `case_use` (a precedent shown to a session);
-  - `lesson` (with its versions and status);
-  - `lesson_case`;
+  - `prompt_revision` (every revision of every agent's prompt, whole), which takes in the playground's `prompt_version`;
+  - `prompt_live` (each agent's live revision);
   - `teacher_run`.
-- **Sessions gain two fields:** their prompt version with lesson set, and the precedents they were shown.
+- **Sessions gain two fields:** their prompt revision, and the precedents they were shown.
 - **Writes:** data changes still go through the Ledger writer. Cases and lessons are written by the API and the pipeline, outside the ledger clock.
 - **Cost:**
   - Precedents add up to about 1,500 input tokens a session, cached after its first turn: a fraction of a cent, about $0.0002 on Haiku. Muse's figure is measured in step 6.
@@ -196,19 +237,24 @@ DESIGN.md §15 is written first. The tab is in the console's dense register (§1
 
 Each step ends deployed to production and checked, with findings in FINDINGS.md, prose rules in WRITING.md and screens in DESIGN.md first.
 
-1. **DESIGN.md §15 and the "Why" sheet's design;** this plan's tables and migrations.
-2. **Capture:**
+1. **The design:** DESIGN.md §15 (the Learning tab, the "Why" sheet) and §14.4 (the prompt history).
+2. **Prompt version control:**
+   - `prompt_revision` and `prompt_live`, seeded with each agent's shipped prompt as r1;
+   - production loading the live revision at session start, and sessions recording it;
+   - the rebase on a new shipped version, and `prompts:pull`;
+   - the playground's versions taken in as drafts, and columns running any revision;
+   - the history in the Prompts panel, with "Make live" and "Roll back".
+3. **Capture:**
    - the `case` table and the API's required why on every action;
-   - the "Why" sheet wired into every existing action: owner menu, proposals, sources, Read now, Edit again, audits, the switch;
+   - the "Why" sheet wired into every action: owner menu, proposals, sources, Read now, Edit again, audits, the switch, making a revision live;
    - automatic context.
-3. **Flags:** Confirm and Dismiss in Quality.
-4. **Precise corrections:** the auditor's fixes offered to the owner, fixing an attribution, and re-judging a label, through the Ledger writer and the owner menu.
-5. **"Redo with my note"** for stories and entities.
-6. **Precedents:** retrieval, the `<precedents>` block in each agent's opening, and `case_use`. Then a playground trial with and without precedents on real cases.
-7. **Live lessons:** the lessons prompt part per agent, loaded from D1 at session start, versioned on sessions.
+4. **Flags:** Confirm and Dismiss in Quality.
+5. **Precise corrections:** the auditor's fixes offered to the owner, fixing an attribution, and re-judging a label, through the Ledger writer and the owner menu.
+6. **"Redo with my note"** for stories and entities.
+7. **Precedents:** retrieval, the `<precedents>` block in each agent's opening, and `case_use`. Then a playground trial with and without precedents on real cases.
 8. **Replay:** rewinding a filing and reverting a correction on scratch ledgers, measured against production.
-9. **The teacher and lesson validation:** its spec, its Workflow, replay columns and the judge.
-10. **The Learning tab,** with approve, reject and withdraw.
+9. **The teacher:** its spec, its Workflow, proposed revisions with replay columns and the judge.
+10. **The Learning tab:** cases, proposed revisions to approve or reject, metrics, the teacher's runs.
 11. **Self-regulation:** fault rate, recurrence links, flag precision, triggers.
 12. **The end-to-end proof** (§12), FINDINGS.md, and the owner's guide.
 
@@ -222,4 +268,4 @@ Each step ends deployed to production and checked, with findings in FINDINGS.md,
 
   The live loop starts with the owner's first real action.
 
-- **I will not approve lessons.** A proposed lesson waits for the owner, so the pipeline never changes its general behaviour by itself.
+- **I will not make a revision live.** A proposed revision waits for the owner, so the pipeline never changes its general behaviour by itself. Seeding r1 from the shipped prompts changes nothing: it is the text production runs today.
