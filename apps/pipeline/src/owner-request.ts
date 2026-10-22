@@ -13,7 +13,7 @@ import { z } from "zod";
 
 import { editAgain } from "./editor/again";
 import { EUROPE } from "./placement";
-import { checkScratchLedger } from "./playground/check";
+import { checkRewind, checkScratchLedger } from "./playground/check";
 import { startAdvisor, startPlayground } from "./playground/start";
 import { readNow } from "./reader/read-now";
 import { stoppedBy } from "./stopped";
@@ -34,6 +34,8 @@ const requestSchema = z.strictObject({
   entities: z.array(z.string()).max(MAX_ENTITIES).default([]),
   // The playground's scratch ledger, tried on production's data (PLAYGROUND-PLAN.md §6, step 1).
   scratchCheck: z.boolean().default(false),
+  // The rewind measured on production's data: documents production read (LEARNING-PLAN.md §7).
+  rewindCheck: z.array(z.string()).max(20).default([]),
   // A playground run started from a development session (PLAYGROUND-PLAN.md §5): its subject and
   // its columns' configurations, which the store validates.
   playground: z
@@ -119,6 +121,12 @@ export const runOwnerRequest = async (env: Env): Promise<void> => {
         scratchCheck: request.data.scratchCheck
           ? await scratchCheck(env)
           : null,
+        rewindCheck:
+          request.data.rewindCheck.length > 0
+            ? await checkRewind(env, request.data.rewindCheck).catch(
+                (error: unknown) => ({ failed: stoppedBy(error) })
+              )
+            : null,
         playground: request.data.playground
           ? await startPlayground(env, {
               subject: request.data.playground.subject,

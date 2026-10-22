@@ -3,6 +3,7 @@ import type { Database } from "@world-ledger/db";
 import { claim, story } from "@world-ledger/db/schema/ledger";
 import { correct } from "@world-ledger/store/correct";
 import { loadStoryView } from "@world-ledger/store/editing/view";
+import { rewindFiling } from "@world-ledger/store/playground/rewind";
 import { count, desc, isNull, sql } from "drizzle-orm";
 
 import { EUROPE } from "../placement";
@@ -108,6 +109,84 @@ export const checkScratchLedger = async (env: Env) => {
         },
       },
     };
+  } finally {
+    await ledger.wipe();
+  }
+};
+
+// The rewind's measure on production's data (LEARNING-PLAN.md §7): on a scratch copy, each
+// document's filing rewound in turn, with the ledger's references checked whole after each and
+// the rows outside the filing counted before and after. Every count a dangling reference finds
+// should be zero; the rows outside should not move.
+const DANGLING = {
+  assertionClaim: sql`select count(*) as n from assertion a
+    where not exists (select 1 from claim c where c.id = a.claim_id)`,
+  claimEvent: sql`select count(*) as n from claim c
+    where not exists (select 1 from event e where e.id = c.event_id)`,
+  eventStory: sql`select count(*) as n from event e
+    where not exists (select 1 from story s where s.id = e.story_id)`,
+  participantEntity: sql`select count(*) as n from event_entity ee
+    where not exists (select 1 from entity e where e.id = ee.entity_id)
+      or not exists (select 1 from event v where v.id = ee.event_id)`,
+  relationEnds: sql`select count(*) as n from relation r
+    where not exists (select 1 from entity e where e.id = r.subject_id)
+      or not exists (select 1 from entity e where e.id = r.object_id)`,
+  relationClaims: sql`select count(*) as n from relation_claim rc
+    where not exists (select 1 from claim c where c.id = rc.claim_id)
+      or not exists (select 1 from relation r where r.id = rc.relation_id)`,
+  claimRelations: sql`select count(*) as n from claim_relation cr
+    where not exists (select 1 from claim c where c.id = cr.claim_id)
+      or not exists (select 1 from claim c where c.id = cr.other_claim_id)`,
+  speakers: sql`select count(*) as n from assertion a where a.actor_entity_id is not null
+    and not exists (select 1 from entity e where e.id = a.actor_entity_id)`,
+};
+
+const countOf = async (db: Database, query: ReturnType<typeof sql>) => {
+  const [row] = await db.all<{ n: number }>(query);
+  return row?.n ?? 0;
+};
+
+const danglingOf = async (db: Database) => {
+  const out: Record<string, number> = {};
+  for (const [name, query] of Object.entries(DANGLING)) {
+    // oxlint-disable-next-line no-await-in-loop -- a scratch copy, one check at a time
+    out[name] = await countOf(db, query);
+  }
+  return out;
+};
+
+/** Assertions of other documents: the rows a rewind must never touch. */
+const othersOf = (db: Database, documentId: string) =>
+  countOf(
+    db,
+    sql`select count(*) as n from assertion where document_id != ${documentId}`
+  );
+
+export const checkRewind = async (env: Env, documentIds: readonly string[]) => {
+  const id = `rewind-${Date.now().toString(36)}`;
+  await snapshotLedger(env.DB, env.DOCUMENTS, id);
+  const ledger = env.SCRATCH_LEDGER.getByName(id, EUROPE);
+  try {
+    await ledger.seed(id);
+    const scratch = createDb({ DB: scratchD1(ledger) });
+    const before = await danglingOf(scratch);
+    const documents = [];
+    for (const documentId of documentIds) {
+      // oxlint-disable-next-line no-await-in-loop -- one rewind at a time, each measured
+      const others = await othersOf(scratch, documentId);
+      // oxlint-disable-next-line no-await-in-loop -- one rewind at a time, each measured
+      const [report, ms] = await timed(() => rewindFiling(scratch, documentId));
+      documents.push({
+        documentId,
+        report,
+        ms,
+        // oxlint-disable-next-line no-await-in-loop -- one rewind at a time, each measured
+        othersMoved: (await othersOf(scratch, documentId)) - others,
+        // oxlint-disable-next-line no-await-in-loop -- one rewind at a time, each measured
+        dangling: await danglingOf(scratch),
+      });
+    }
+    return { id, before, documents };
   } finally {
     await ledger.wipe();
   }
