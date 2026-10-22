@@ -7,11 +7,14 @@ import {
   takeOwnerRequest,
   writeSetting,
 } from "@world-ledger/db/settings";
+import { caseScopes, faultKinds } from "@world-ledger/ledger/vocabulary";
+import { trialCase } from "@world-ledger/store/cases/record";
 import { DEFAULT_ADVISOR_ROUNDS } from "@world-ledger/store/playground/advisor";
 import { and, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { editAgain } from "./editor/again";
+import { startTeacher } from "./learning/start";
 import { EUROPE } from "./placement";
 import { checkRewind, checkScratchLedger } from "./playground/check";
 import { startAdvisor, startPlayground } from "./playground/start";
@@ -57,7 +60,46 @@ const requestSchema = z.strictObject({
       maxRounds: z.number().int().min(1).default(DEFAULT_ADVISOR_ROUNDS),
     })
     .optional(),
+  // A development session's cases, to try the learning loop (LEARNING-PLAN.md §11, step 12).
+  trialCases: z
+    .array(
+      z.object({
+        subject: z.object({
+          kind: z.string().min(1).max(32),
+          id: z.string().min(1).max(64),
+        }),
+        reason: z.string().min(1).max(2000),
+        fault: z.enum(faultKinds),
+        scope: z.enum(caseScopes),
+      })
+    )
+    .max(20)
+    .default([]),
+  // The teacher on the trial cases: a trial run, which reads only them.
+  teach: z.object({ reason: z.string().min(1).max(500) }).optional(),
 });
+
+/** Each trial case written in turn, since D1 serves one query at a time; a failure is reported. */
+const trialCases = async (
+  db: Database,
+  cases: z.infer<typeof requestSchema>["trialCases"]
+) => {
+  const written: unknown[] = [];
+  for (const c of cases) {
+    written.push(
+      // oxlint-disable-next-line no-await-in-loop -- one case at a time
+      await trialCase(db, c.subject, {
+        reason: c.reason,
+        fault: c.fault,
+        scope: c.scope,
+      }).catch((error: unknown) => ({
+        subject: c.subject.id,
+        failed: stoppedBy(error),
+      }))
+    );
+  }
+  return written;
+};
 
 /** The scratch ledger's check, or why it failed: a failure is the finding, not a crash. */
 const scratchCheck = async (env: Env) => {
@@ -134,6 +176,17 @@ export const runOwnerRequest = async (env: Env): Promise<void> => {
               columns: request.data.playground.columns as never[],
               startedBy: "session",
               note: request.data.playground.note ?? null,
+            }).catch((error: unknown) => ({ failed: stoppedBy(error) }))
+          : null,
+        trialCases:
+          request.data.trialCases.length > 0
+            ? await trialCases(db, request.data.trialCases)
+            : null,
+        teach: request.data.teach
+          ? await startTeacher(env, {
+              startedBy: "session",
+              reason: request.data.teach.reason,
+              trial: true,
             }).catch((error: unknown) => ({ failed: stoppedBy(error) }))
           : null,
         advise: request.data.advise

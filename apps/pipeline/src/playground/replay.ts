@@ -10,7 +10,7 @@ import {
   liveRevision,
   revisionToRun,
 } from "@world-ledger/store/prompts/history";
-import { and, desc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 
 import { startPlayground } from "./start";
 
@@ -44,6 +44,8 @@ const UNDOABLE = new Set([
 
 export const MAX_REPLAY_CASES = 6;
 export const MAX_CONTROLS = 3;
+// Controls come from this many of the agent's latest finished sessions.
+const CONTROL_POOL = 200;
 
 export interface ReplayRequest {
   agent: PlaygroundAgent;
@@ -118,30 +120,29 @@ const controlsOf = async (
   if (n <= 0) {
     return [];
   }
-  const corrected = await db
-    .select({ sessionId: ownerCase.sessionId })
-    .from(ownerCase)
-    .where(isNotNull(ownerCase.sessionId));
-  const sessions = await db
-    .select({ id: agentSession.subjectId })
-    .from(agentSession)
-    .where(
-      and(
-        eq(agentSession.agent, SESSION_AGENT[agent] as "reader"),
-        eq(agentSession.status, "done"),
-        corrected.length > 0
-          ? notInArray(
-              agentSession.id,
-              corrected.flatMap((c) => (c.sessionId ? [c.sessionId] : []))
-            )
-          : undefined
+  // Sessions some case is about are left out in code: as a bound list they would outgrow D1's
+  // hundred parameters once the cases do.
+  const [corrected, sessions] = await Promise.all([
+    db
+      .selectDistinct({ sessionId: ownerCase.sessionId })
+      .from(ownerCase)
+      .where(isNotNull(ownerCase.sessionId)),
+    db
+      .select({ session: agentSession.id, id: agentSession.subjectId })
+      .from(agentSession)
+      .where(
+        and(
+          eq(agentSession.agent, SESSION_AGENT[agent] as "reader"),
+          eq(agentSession.status, "done")
+        )
       )
-    )
-    .orderBy(desc(agentSession.startedAt))
-    .limit(n * 4);
+      .orderBy(desc(agentSession.startedAt))
+      .limit(CONTROL_POOL),
+  ]);
+  const caseSessions = new Set(corrected.map((c) => c.sessionId));
   const out: PlaygroundSubject[] = [];
   for (const s of sessions) {
-    if (out.length < n && !taken.has(s.id)) {
+    if (out.length < n && !taken.has(s.id) && !caseSessions.has(s.session)) {
       taken.add(s.id);
       out.push({ kind: SUBJECT_KIND[agent], id: s.id });
     }

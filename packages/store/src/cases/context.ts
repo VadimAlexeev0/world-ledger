@@ -19,7 +19,7 @@ import {
 } from "@world-ledger/db/schema/ledger";
 import { promptRevision } from "@world-ledger/db/schema/prompts";
 import type { FaultKind } from "@world-ledger/ledger/vocabulary";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
 // What surrounds an owner action, captured without asking (LEARNING-PLAN.md §3): the agent whose
 // work it is about and its session, the source, story and entities involved, the kind for a
@@ -376,12 +376,20 @@ const relationContext = async (
     .from(relationClaim)
     .where(eq(relationClaim.relationId, id))
     .limit(1);
-  const fromClaim = backing
-    ? await claimContext(db, backing.claimId, fault)
-    : NOTHING;
+  const [fromClaim, names] = await Promise.all([
+    backing ? claimContext(db, backing.claimId, fault) : NOTHING,
+    db
+      .select({ id: entity.id, name: entity.name })
+      .from(entity)
+      .where(inArray(entity.id, [row.subjectId, row.objectId])),
+  ]);
+  const nameOf = (entityId: string) =>
+    names.find((n) => n.id === entityId)?.name ?? entityId;
   return {
     ...fromClaim,
-    label: `Relation: ${row.type}`,
+    label: clip(
+      `${nameOf(row.subjectId)} ${row.type.replaceAll("_", " ")} ${nameOf(row.objectId)}`
+    ),
     entityIds: [row.subjectId, row.objectId],
     kindKey: row.type,
     before: row,

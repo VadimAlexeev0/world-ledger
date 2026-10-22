@@ -76,6 +76,43 @@ export const openCase = async (
   return id;
 };
 
+/**
+ * A development session's case, to try the learning loop on production's data (LEARNING-PLAN.md
+ * §11, step 12): captured as an owner's would be, with no action behind it, and marked "trial" so
+ * no production session sees it as a precedent and only a trial run of the teacher reads it.
+ */
+export const trialCase = async (
+  db: Database,
+  subject: CaseSubject,
+  why: Why
+): Promise<{ id: string; agent: string | null; sessionId: string | null }> => {
+  const context = await caseContext(db, subject, why.fault);
+  const id = newId("cs");
+  await db.insert(ownerCase).values({
+    id,
+    action: "note",
+    status: "trial",
+    subjectKind: subject.kind,
+    subjectId: subject.id,
+    subjectLabel: context.label,
+    reason: why.reason,
+    fault: why.fault,
+    scope: why.scope,
+    author: "session",
+    agent: context.agent,
+    sessionId: context.sessionId,
+    model: context.model,
+    promptRevision: context.promptRevision,
+    sourceId: context.sourceId,
+    storyId: context.storyId,
+    entityIds: context.entityIds,
+    kindKey: context.kindKey,
+    before: context.before,
+    doneAt: new Date(),
+  });
+  return { id, agent: context.agent, sessionId: context.sessionId };
+};
+
 export const finishCase = async (
   db: Database,
   id: string,

@@ -3,10 +3,12 @@ import type { LocalD1 } from "@world-ledger/db/local";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { withCase, withCases } from "../src/cases/record";
+import { precedentsFor } from "../src/cases/precedents";
+import { trialCase, withCase, withCases } from "../src/cases/record";
 import type { Why } from "../src/cases/record";
 import { fileDocument } from "../src/filing/file";
 import type { FilingReceipt } from "../src/filing/types";
+import { unreadCases } from "../src/learning/teacher";
 import { filingOf, loadFixture, receiptOf, seedDocument } from "./helpers";
 import type { Fixture } from "./helpers";
 
@@ -136,5 +138,24 @@ describe("an owner's case", () => {
       ["done", fixture.doc.source.id],
       ["done", fixture.doc.source.id],
     ]);
+  });
+
+  it("keeps a trial case from production's sessions, for a trial teacher only", async () => {
+    const claimId = filed.ids["c1"] ?? "";
+    const written = await trialCase(
+      local.db,
+      { kind: "claim", id: claimId },
+      { ...why("misattributed"), scope: "everywhere" }
+    );
+    expect(written).toMatchObject({
+      agent: "reader",
+      sessionId: fixture.sessionId,
+    });
+    const [row] = await cases();
+    expect(row).toMatchObject({ action: "note", status: "trial" });
+    expect(await precedentsFor(local.db, { agent: "reader" })).toEqual([]);
+    expect(await unreadCases(local.db, "reader")).toEqual([]);
+    const trial = await unreadCases(local.db, "reader", true);
+    expect(trial.map((c) => c.id)).toEqual([written.id]);
   });
 });
