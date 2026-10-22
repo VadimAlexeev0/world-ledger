@@ -165,5 +165,14 @@ export const MIGRATIONS: Migration[] = [
       "CREATE INDEX `owner_case_scope_idx` ON `owner_case` (`agent`,`scope`,`kind_key`,`created_at`);",
       "CREATE INDEX `owner_case_story_idx` ON `owner_case` (`story_id`,`created_at`);"
     ]
+  },
+  {
+    "name": "20261022020527_teacher",
+    "statements": [
+      "CREATE TABLE `teacher_run` (\n\t`id` text PRIMARY KEY,\n\t`status` text NOT NULL,\n\t`started_by` text NOT NULL,\n\t`reason` text,\n\t`cases` text DEFAULT '[]' NOT NULL,\n\t`lessons` text DEFAULT '[]' NOT NULL,\n\t`replays` text DEFAULT '[]' NOT NULL,\n\t`code_proposals` text DEFAULT '[]' NOT NULL,\n\t`summary` text,\n\t`cost_usd` real DEFAULT 0 NOT NULL,\n\t`error` text,\n\t`started_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,\n\t`ended_at` integer\n);",
+      "ALTER TABLE `owner_case` ADD `seen_by` text;",
+      "CREATE INDEX `owner_case_seen_idx` ON `owner_case` (`seen_by`,`agent`);",
+      "CREATE INDEX `teacher_run_started_idx` ON `teacher_run` (`started_at`);"
+    ]
   }
 ];

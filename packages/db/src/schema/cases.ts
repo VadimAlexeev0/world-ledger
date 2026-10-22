@@ -4,6 +4,7 @@ import {
   index,
   integer,
   primaryKey,
+  real,
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
@@ -94,6 +95,8 @@ export const ownerCase = sqliteTable(
     outcome: text("outcome", { mode: "json" }).$type<unknown>(),
     // The prompt revision a lesson folded it into, once one did.
     lessonRevision: text("lesson_revision"),
+    // The teacher run that read it, so the next reads only what is new.
+    seenBy: text("seen_by"),
     createdAt: at("created_at")
       .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
       .notNull(),
@@ -104,6 +107,7 @@ export const ownerCase = sqliteTable(
     // Precedents by scope and kind, newest first.
     index("owner_case_scope_idx").on(t.agent, t.scope, t.kindKey, t.createdAt),
     index("owner_case_story_idx").on(t.storyId, t.createdAt),
+    index("owner_case_seen_idx").on(t.seenBy, t.agent),
     index("owner_case_agent_idx").on(t.agent, t.createdAt),
     index("owner_case_subject_idx").on(t.subjectKind, t.subjectId),
     index("owner_case_source_idx").on(t.sourceId, t.createdAt),
@@ -127,4 +131,58 @@ export const caseUse = sqliteTable(
     primaryKey({ columns: [t.caseId, t.sessionId] }),
     index("case_use_session_idx").on(t.sessionId),
   ]
+);
+
+export const teacherRunStatuses = [
+  "running",
+  // Proposed its lessons; their replays run.
+  "replaying",
+  "done",
+  "failed",
+] as const;
+
+/** A note for a development session: a check, a threshold, a scope rule the teacher would add in code. */
+export interface CodeProposal {
+  agent: string;
+  title: string;
+  detail: string;
+  cases: string[];
+}
+
+/** The teacher (LEARNING-PLAN.md §6.2): one run reads the new cases and proposes lessons. */
+export const teacherRun = sqliteTable(
+  "teacher_run",
+  {
+    id: text("id").primaryKey(),
+    status: text("status", { enum: teacherRunStatuses }).notNull(),
+    // The owner's user ID, or "self" when the learning loop started it (§8).
+    startedBy: text("started_by").notNull(),
+    // Why it ran: the owner's words, or what tripped it.
+    reason: text("reason"),
+    cases: text("cases", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    // The proposed revisions, and the replays that test them.
+    lessons: text("lessons", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    replays: text("replays", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    codeProposals: text("code_proposals", { mode: "json" })
+      .$type<CodeProposal[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    summary: text("summary"),
+    costUsd: real("cost_usd").notNull().default(0),
+    error: text("error"),
+    startedAt: at("started_at")
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    endedAt: at("ended_at"),
+  },
+  (t) => [index("teacher_run_started_idx").on(t.startedAt)]
 );

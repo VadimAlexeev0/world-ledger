@@ -85,3 +85,20 @@ describe("rewinding a filing", () => {
     expect(report.rewound).toBe(false);
   });
 });
+
+describe("rewinding a long filing", () => {
+  it("stays within the statement's parameters", async () => {
+    // Many claims at once: the fixture's filing, then its claims linked to each other.
+    const fixture = loadFixture("mada-masr-muse");
+    await seedDocument(local, fixture);
+    receiptOf(await fileDocument(local.db, filingOf(fixture)));
+    await local.db
+      .run(sql`insert or ignore into claim_relation (claim_id, other_claim_id, kind)
+      select a.id, b.id, 'refines' from claim a join claim b on a.id < b.id`);
+    const report = await rewindFiling(local.db, fixture.doc.id);
+    expect(report.rewound).toBe(true);
+    expect(
+      await local.db.get(sql`select count(*) as n from claim_relation`)
+    ).toEqual({ n: 0 });
+  });
+});

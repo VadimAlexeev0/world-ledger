@@ -17,8 +17,8 @@ import type { Statement } from "../statements";
 // A batch is written in milliseconds; this much either side of its change row is the batch.
 const BEFORE_MS = 5000;
 const AFTER_MS = 1000;
-// D1 binds at most 100 parameters to a statement.
-const CHUNK = 80;
+// D1 binds at most 100 parameters to a statement, and some statements name a chunk twice.
+const CHUNK = 45;
 
 export interface RewindReport {
   rewound: boolean;
