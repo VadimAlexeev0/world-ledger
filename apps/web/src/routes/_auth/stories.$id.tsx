@@ -12,13 +12,20 @@ const Story = () => {
     <StoryPage
       id={id}
       open={open}
-      onOpen={(block) => navigate({ search: { open: block }, hash: undefined })}
+      onOpen={(block) =>
+        navigate({
+          search: { open: block },
+          hash: undefined,
+          resetScroll: false,
+        })
+      }
     />
   );
 };
 
 export const Route = createFileRoute("/_auth/stories/$id")({
   // An open sheet is part of the address (?open=<block>), so it survives a reload and can be shared.
+  // Opening and closing one keep the page's scroll: the reader returns to where they were.
   validateSearch: (search: Record<string, unknown>): { open?: number } => ({
     open: optionalInt(search.open, 0),
   }),

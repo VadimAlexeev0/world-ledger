@@ -12,7 +12,9 @@ const Topic = () => {
     <TopicPage
       id={id}
       open={open}
-      onOpen={(block) => navigate({ search: { open: block } })}
+      onOpen={(block) =>
+        navigate({ search: { open: block }, resetScroll: false })
+      }
     />
   );
 };
