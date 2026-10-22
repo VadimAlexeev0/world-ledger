@@ -122,12 +122,43 @@ const Folded = ({ text }: { text: string }) => {
   );
 };
 
-const LessonCard = ({ revision }: { revision: Revision }) => {
+/** The replay's verdicts, or why there are none yet. */
+const Replay = ({ revision }: { revision: Revision }) => {
+  const evidence = isEvidence(revision.evidence) ? revision.evidence : null;
+  if (!evidence) {
+    return (
+      <p className="text-rd-ink-3 text-[12px]">
+        {revision.kind === "lesson"
+          ? "Its replay is running; its verdicts come here when the judge has read them."
+          : "No replay: it did not come from the teacher."}
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-1">
+      <p className="text-rd-ink-3 text-[12px] font-medium">
+        Replay: fixed {evidence.fixed} of {evidence.judged} cases judged;
+        {` ${evidence.controlsWorse} of ${evidence.controls} controls worse`}
+        {evidence.grown.length > 0 &&
+          `; grows ${evidence.grown.join(", ")} by more than a tenth`}
+      </p>
+      <Verdicts evidence={evidence} />
+    </div>
+  );
+};
+
+const LessonCard = ({
+  revision,
+  trial,
+}: {
+  revision: Revision;
+  // From a trial run of the teacher, on a development session's cases.
+  trial: boolean;
+}) => {
   const text = useRevisionText(revision.id, true);
   const live = useMakeLive();
   const reject = useRejectRevision();
   const [diff, setDiff] = useState(false);
-  const evidence = isEvidence(revision.evidence) ? revision.evidence : null;
   const touchesCore = (text.data?.edits ?? []).some(
     (e) => CORE.test(e.find) || CORE.test(e.replace)
   );
@@ -142,6 +173,15 @@ const LessonCard = ({ revision }: { revision: Revision }) => {
           {madeWords(revision)}, <Ago at={revision.createdAt} />
         </span>
         <p className="text-rd-ink">{revision.title}</p>
+        {trial && (
+          <p className="text-rd-ink-2 mt-1 flex items-center gap-1.5 text-[12px]">
+            <span className="bg-rd-tile text-rd-ink-2 rounded-full px-1.5 text-[11px] leading-[18px]">
+              Trial
+            </span>
+            From a trial of the teacher on a development session&rsquo;s cases,
+            not yours.
+          </p>
+        )}
       </header>
       {touchesCore && (
         <p className="text-rd-ink flex items-start gap-1.5 text-[12px]">
@@ -153,23 +193,7 @@ const LessonCard = ({ revision }: { revision: Revision }) => {
         </p>
       )}
       {revision.why && <Folded text={revision.why} />}
-      {evidence ? (
-        <div className="space-y-1">
-          <p className="text-rd-ink-3 text-[12px] font-medium">
-            Replay: fixed {evidence.fixed} of {evidence.judged} cases judged;
-            {` ${evidence.controlsWorse} of ${evidence.controls} controls worse`}
-            {evidence.grown.length > 0 &&
-              `; grows ${evidence.grown.join(", ")} by more than a tenth`}
-          </p>
-          <Verdicts evidence={evidence} />
-        </div>
-      ) : (
-        <p className="text-rd-ink-3 text-[12px]">
-          {revision.kind === "lesson"
-            ? "Its replay is running; its verdicts come here when the judge has read them."
-            : "No replay: it did not come from the teacher."}
-        </p>
-      )}
+      <Replay revision={revision} />
       {revision.cases > 0 && text.data && (
         <p className="text-rd-ink-3 text-[12px]">
           Rests on{" "}
@@ -230,7 +254,8 @@ const LessonCard = ({ revision }: { revision: Revision }) => {
 };
 
 /** The proposed revisions, newest first, as cards. */
-export const Waiting = () => {
+export const Waiting = ({ runs }: { runs: Learning["runs"] }) => {
+  const trials = new Set(runs.filter((r) => r.trial).map((r) => r.id));
   const history = usePromptHistory();
   const proposed = (history.data?.agents ?? [])
     .flatMap((a) => a.revisions)
@@ -249,7 +274,7 @@ export const Waiting = () => {
   return (
     <div className="space-y-3">
       {proposed.map((r) => (
-        <LessonCard key={r.id} revision={r} />
+        <LessonCard key={r.id} revision={r} trial={trials.has(r.author)} />
       ))}
     </div>
   );

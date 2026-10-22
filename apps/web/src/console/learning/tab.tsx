@@ -100,7 +100,7 @@ export const LearningTab = () => {
     <div className="space-y-4">
       <Tiles learning={data} />
       <Panel title="Waiting for you">
-        <Waiting />
+        <Waiting runs={data.runs} />
       </Panel>
       {data.byFault.length > 0 ? (
         <div className="grid gap-4 lg:grid-cols-2">
