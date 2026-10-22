@@ -74,6 +74,7 @@ export interface LedgerRpc extends Rpc.DurableObjectBranded {
   // The owner's approval or rejection of an auditor's proposal.
   decide: (request: DecisionRequest) => Promise<DecisionOutcome>;
   fix: (request: OwnerFixRequest) => Promise<OwnerFixOutcome>;
+  reeditEntity: (entityId: string) => Promise<{ started: boolean }>;
 }
 
 export interface ReadDocumentParams {

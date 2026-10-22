@@ -359,6 +359,38 @@ export const consoleRouter = {
       );
     }),
 
+  // "Redo with my note" (LEARNING-PLAN.md §4): the editor runs again now, and the why is its
+  // instruction; the run writes what came of it on the case.
+  redo: ownerProcedure
+    .input(
+      z.object({
+        kind: z.enum(["story", "entity"]),
+        id,
+        why: whySchema,
+      })
+    )
+    .output(z.object({ started: z.boolean(), waiting: z.boolean() }))
+    .handler(({ context, input }) =>
+      withCase(
+        context.db,
+        {
+          action: "redo",
+          subject: { kind: input.kind, id: input.id },
+          why: input.why,
+          author: context.session.user.id,
+        },
+        async () =>
+          z.object({ started: z.boolean(), waiting: z.boolean() }).parse(
+            await context.pipeline("/internal/redo", {
+              kind: input.kind,
+              id: input.id,
+            })
+          ),
+        // The editor writes `after` itself when it has run.
+        (outcome) => ({ outcome })
+      )
+    ),
+
   // A precise correction (LEARNING-PLAN.md §4): the auditor's checked fixes and the owner's own,
   // written by the Ledger writer, each with its why.
   fix: ownerProcedure

@@ -7,6 +7,7 @@ import {
 } from "@world-ledger/ledger/contracts/entity-editor";
 import { z } from "zod";
 
+import { ownerNotesBlock } from "../owner-notes";
 import { lookUp } from "../reader/memory";
 import type { AgentSpec } from "../session";
 import { readTool, submitTool } from "../tools";
@@ -83,10 +84,13 @@ const readTools = [
 export interface EntityEditorSpecOptions {
   // Prompt parts in place of the shipped ones, for trials and the playground.
   prompts?: Partial<EntityEditorPrompts>;
+  // The owner's notes for this run, from "Redo with my note".
+  notes?: readonly string[];
 }
 
 export const makeEntityEditorSpec = ({
   prompts: replaced = {},
+  notes = [],
 }: EntityEditorSpecOptions = {}): AgentSpec<EntityEditorContext> => {
   const prompts = { ...ENTITY_EDITOR_PROMPTS, ...replaced };
   return {
@@ -98,7 +102,7 @@ export const makeEntityEditorSpec = ({
         throw new Error(`entity ${ctx.entityId} is no longer in the ledger`);
       }
       noteDossier(memory, dossier);
-      return renderOpening(dossier);
+      return `${renderOpening(dossier)}${ownerNotesBlock(notes)}`;
     },
     maxTurns: MAX_TURNS,
     maxRejections: MAX_REJECTIONS,

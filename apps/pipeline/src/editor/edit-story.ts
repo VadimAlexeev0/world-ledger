@@ -1,6 +1,9 @@
 import type { EditorPrompts } from "@world-ledger/agent/editor/prompt";
 import { makeStoryEditorSpec } from "@world-ledger/agent/editor/spec";
 import { createDb } from "@world-ledger/db";
+import type { Database } from "@world-ledger/db";
+import { story } from "@world-ledger/db/schema/ledger";
+import { pendingNotes, settleNotes } from "@world-ledger/store/cases/redo";
 import { editorPorts } from "@world-ledger/store/editing/ports";
 import { loadStoryView } from "@world-ledger/store/editing/view";
 import {
@@ -15,6 +18,7 @@ import type {
   WorkflowStep,
   WorkflowStepConfig,
 } from "cloudflare:workers";
+import { eq } from "drizzle-orm";
 
 import { EUROPE } from "../placement";
 import { livePrompt } from "../prompts";
@@ -44,6 +48,15 @@ const CONFIG: Record<StepKind, WorkflowStepConfig> = {
   quick: QUICK,
 };
 
+/** A story's current edition number, or null when it is gone. */
+const storyRevision = async (db: Database, storyId: string) => {
+  const [row] = await db
+    .select({ revision: story.revision })
+    .from(story)
+    .where(eq(story.id, storyId));
+  return row?.revision ?? null;
+};
+
 export class EditStory extends WorkflowEntrypoint<Env, EditStoryParams> {
   async run(
     event: Readonly<WorkflowEvent<EditStoryParams>>,
@@ -58,6 +71,11 @@ export class EditStory extends WorkflowEntrypoint<Env, EditStoryParams> {
     const prompt = await step.do("prompt", QUICK, () =>
       livePrompt(db, "storyEditor")
     );
+    // The owner's notes from "Redo with my note", and the edition they asked about.
+    const asked = await step.do("notes", QUICK, async () => ({
+      notes: await pendingNotes(db, "story", storyId),
+      revision: await storyRevision(db, storyId),
+    }));
     await step.do("open", QUICK, async () => {
       await openEditorSession(db, {
         id: sessionId,
@@ -71,6 +89,7 @@ export class EditStory extends WorkflowEntrypoint<Env, EditStoryParams> {
     const ending = await runEditor({
       spec: makeStoryEditorSpec({
         prompts: prompt.parts as Partial<EditorPrompts>,
+        notes: asked.notes.map((n) => n.note),
       }),
       sessionId,
       revision,
@@ -90,6 +109,22 @@ export class EditStory extends WorkflowEntrypoint<Env, EditStoryParams> {
       await this.end(storyId, revision, sessionId, ending);
       return ending.status;
     });
+    if (asked.notes.length > 0) {
+      await step.do("notes settled", QUICK, async () => {
+        await settleNotes(
+          db,
+          asked.notes.map((n) => n.caseId),
+          {
+            sessionId,
+            status: ending.status,
+            outcome: ending.outcome,
+            revisionBefore: asked.revision,
+            revisionAfter: await storyRevision(db, storyId),
+          }
+        );
+        return asked.notes.length;
+      });
+    }
     return ending.outcome;
   }
 

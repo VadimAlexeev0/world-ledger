@@ -9,6 +9,7 @@ import { syncPromptHistory } from "@world-ledger/store/prompts/history";
 import { eq, notInArray, sql } from "drizzle-orm";
 
 import { editAgain } from "./editor/again";
+import { redo } from "./editor/redo";
 import { captureDocument, markScrapeFailed } from "./ingest/capture";
 import { discoverSource, pruneIngestRuns } from "./ingest/discover";
 import { MAX_FETCH_ATTEMPTS } from "./ingest/fetch-queue";
@@ -224,6 +225,14 @@ const INTERNAL: Record<
   "/internal/read-now": async (request, env) => {
     const body: { documentIds: string[] } = await request.json();
     const outcome = await readNow(env, createDb(env), body.documentIds);
+    return "refused" in outcome
+      ? json({ error: outcome.refused }, CONFLICT)
+      : json(outcome);
+  },
+  // The owner's "Redo with my note": a story's or an entity's editor, now, with the note.
+  "/internal/redo": async (request, env) => {
+    const body: { kind: "story" | "entity"; id: string } = await request.json();
+    const outcome = await redo(env, createDb(env), body);
     return "refused" in outcome
       ? json({ error: outcome.refused }, CONFLICT)
       : json(outcome);

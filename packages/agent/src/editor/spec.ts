@@ -10,6 +10,7 @@ import { kindOfKey } from "@world-ledger/ledger/contracts/story";
 import { describeSuspects } from "@world-ledger/ledger/contracts/suspects";
 import { z } from "zod";
 
+import { ownerNotesBlock } from "../owner-notes";
 import type { ToolAnswer } from "../reader/ports";
 import type { AgentSpec, Phase } from "../session";
 import { readTool, submitTool } from "../tools";
@@ -211,16 +212,20 @@ const checkPhase = (prompts: EditorPrompts): Phase<StoryContext> => ({
 export interface EditorSpecOptions {
   // Prompt parts in place of the shipped ones, for trials and the playground.
   prompts?: Partial<EditorPrompts>;
+  // The owner's notes for this run, from "Redo with my note".
+  notes?: readonly string[];
 }
 
 export const makeStoryEditorSpec = ({
   prompts: replaced = {},
+  notes = [],
 }: EditorSpecOptions = {}): AgentSpec<StoryContext> => {
   const prompts = { ...EDITOR_PROMPTS, ...replaced };
   return {
     agent: "story_editor",
     system: prompts.system,
-    opening: (ctx) => Promise.resolve(renderStory(ctx)),
+    opening: (ctx) =>
+      Promise.resolve(`${renderStory(ctx)}${ownerNotesBlock(notes)}`),
     maxTurns: MAX_TURNS,
     maxRejections: MAX_REJECTIONS,
     phases: [judgePhase(prompts), writePhase(prompts), checkPhase(prompts)],

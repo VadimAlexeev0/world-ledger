@@ -2,6 +2,9 @@ import type { EntityEditorPrompts } from "@world-ledger/agent/entity-editor/prom
 import { makeEntityEditorSpec } from "@world-ledger/agent/entity-editor/spec";
 import type { Wikidata, WikidataItems } from "@world-ledger/agent/wikidata";
 import { createDb } from "@world-ledger/db";
+import type { Database } from "@world-ledger/db";
+import { edition } from "@world-ledger/db/schema/ledger";
+import { pendingNotes, settleNotes } from "@world-ledger/store/cases/redo";
 import { freshItem } from "@world-ledger/store/profile/dossier";
 import { materialChange } from "@world-ledger/store/profile/material";
 import { entityEditorPorts } from "@world-ledger/store/profile/ports";
@@ -20,6 +23,7 @@ import type {
   WorkflowStep,
   WorkflowStepConfig,
 } from "cloudflare:workers";
+import { and, eq, max } from "drizzle-orm";
 
 import { EUROPE } from "../placement";
 import { livePrompt } from "../prompts";
@@ -62,6 +66,17 @@ export const gateWikidata = (env: Env): Wikidata & WikidataItems => {
   };
 };
 
+/** An entity's latest profile edition, or null before its first. */
+const profileRevision = async (db: Database, entityId: string) => {
+  const [row] = await db
+    .select({ revision: max(edition.revision) })
+    .from(edition)
+    .where(
+      and(eq(edition.subjectKind, "entity"), eq(edition.subjectId, entityId))
+    );
+  return row?.revision ?? null;
+};
+
 export class EditEntity extends WorkflowEntrypoint<Env, EditEntityParams> {
   async run(
     event: Readonly<WorkflowEvent<EditEntityParams>>,
@@ -76,9 +91,19 @@ export class EditEntity extends WorkflowEntrypoint<Env, EditEntityParams> {
     const prompt = await step.do("prompt", QUICK, () =>
       livePrompt(db, "entityEditor")
     );
+    // The owner's notes from "Redo with my note": a note asks for a profile, so the run edits.
+    const { notes, edition: before } = await step.do(
+      "notes",
+      QUICK,
+      async () => ({
+        notes: await pendingNotes(db, "entity", entityId),
+        edition: await profileRevision(db, entityId),
+      })
+    );
     const ending = await runEntityEditor({
       spec: makeEntityEditorSpec({
         prompts: prompt.parts as Partial<EntityEditorPrompts>,
+        notes: notes.map((n) => n.note),
       }),
       sessionId,
       entityId,
@@ -91,7 +116,10 @@ export class EditEntity extends WorkflowEntrypoint<Env, EditEntityParams> {
       ),
       ports: () => entityEditorPorts(db, wikidata),
       model: readerModel(this.env),
-      materiality: () => materialChange(db, entityId),
+      materiality: async () =>
+        notes.length > 0
+          ? { mode: "edit" as const, reason: "the owner asked, with a note" }
+          : await materialChange(db, entityId),
       enrichment: () => freshItem(db, wikidata, entityId),
       open: () =>
         openEntitySession(db, {
@@ -106,6 +134,22 @@ export class EditEntity extends WorkflowEntrypoint<Env, EditEntityParams> {
       await this.end(entityId, revision, sessionId, ending);
       return ending.status;
     });
+    if (notes.length > 0) {
+      await step.do("notes settled", QUICK, async () => {
+        await settleNotes(
+          db,
+          notes.map((n) => n.caseId),
+          {
+            sessionId,
+            status: ending.status,
+            outcome: ending.outcome,
+            revisionBefore: before,
+            revisionAfter: await profileRevision(db, entityId),
+          }
+        );
+        return notes.length;
+      });
+    }
     return ending.outcome;
   }
 

@@ -239,6 +239,34 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
    * The owner's "Edit again": each story's editor starts now, not after a quiet spell. A story
    * whose editor still runs, or that the gate holds, waits in `ready` and starts when it can.
    */
+  /**
+   * The owner's "Redo with my note" on an entity: its editor starts now, the gate looked at afresh
+   * since the owner's request has just opened it. Busy or shut, it waits a quiet spell.
+   */
+  reeditEntity(entityId: string): Promise<{ started: boolean }> {
+    return this.serial(async () => {
+      const now = Date.now();
+      const { sql } = this.ctx.storage;
+      const revisionOf = () =>
+        sql
+          .exec<{ revision: number }>(
+            "select revision from revisions where kind = 'entity' and id = ?",
+            entityId
+          )
+          .toArray()[0]?.revision ?? 0;
+      const before = revisionOf();
+      this.gate = null;
+      await this.startEditEntity({
+        kind: "entity",
+        id: entityId,
+        since: now,
+        last: now,
+        impact: "medium",
+      });
+      return { started: revisionOf() > before };
+    });
+  }
+
   reedit(
     storyIds: string[]
   ): Promise<{ started: string[]; waiting: string[] }> {

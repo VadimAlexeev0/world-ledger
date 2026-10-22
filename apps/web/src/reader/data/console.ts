@@ -240,6 +240,23 @@ export const useFix = () => {
   );
 };
 
+/** "Redo with my note": the editor runs again now, with the owner's reason as its instruction. */
+export const useRedo = () => {
+  const refresh = useRefresh();
+  return useMutation(
+    orpc.owner.console.redo.mutationOptions({
+      onSuccess: ({ started }) => {
+        notify.success(
+          started
+            ? "The editor is at work with your note. The page updates when it is done, usually within five minutes."
+            : "The editor is busy here; it starts with your note when the current run ends."
+        );
+        refresh();
+      },
+    })
+  );
+};
+
 /** The owner's verdict on a flag: confirmed, with a correction if it calls for one, or dismissed. */
 export const useFlag = () => {
   const refresh = useRefresh();

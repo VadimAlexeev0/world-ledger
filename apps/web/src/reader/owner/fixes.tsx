@@ -17,6 +17,7 @@ import {
   useCorrect,
   useEditAgain,
   useFix,
+  useRedo,
   useStartAudit,
 } from "../data/console";
 import { ListPick, SearchPick } from "./pickers";
@@ -47,7 +48,8 @@ export type FixKey =
   | "prose"
   | "retype"
   | "rejudge"
-  | "speaker";
+  | "speaker"
+  | "redo";
 
 /** The record a fix is about, and what the page knows of it. */
 export interface FixTarget {
@@ -85,7 +87,7 @@ const TYPE_WORDS: Record<EntityType, string> = {
 export const fixesOf = (kind: CorrectableKind): FixKey[] => {
   switch (kind) {
     case "story": {
-      return ["edit", "audit", "prose", "merge", "hide", "delete"];
+      return ["redo", "edit", "audit", "prose", "merge", "hide", "delete"];
     }
     case "event": {
       return ["merge", "hide", "delete"];
@@ -94,7 +96,7 @@ export const fixesOf = (kind: CorrectableKind): FixKey[] => {
       return ["rejudge", "move", "merge", "hide", "delete"];
     }
     case "entity": {
-      return ["retype", "merge", "hide", "delete"];
+      return ["redo", "retype", "merge", "hide", "delete"];
     }
     case "assertion": {
       return ["speaker", "hide", "delete"];
@@ -116,6 +118,10 @@ export const ITEM_WORDS: Record<FixKey, { label: string; hint?: string }> = {
   retype: { label: "Change its type…" },
   rejudge: { label: "Re-judge its standing…" },
   speaker: { label: "Fix who said it…" },
+  redo: {
+    label: "Redo with my note…",
+    hint: "The editor runs again with your reason",
+  },
 };
 
 const Chips = <T extends string>({
@@ -221,6 +227,12 @@ const SHEETS: Record<FixKey, (t: FixTarget) => Sheet> = {
     action: "Re-judge",
     mode: "fault",
     fault: "wrong_standing",
+  }),
+  redo: (t) => ({
+    title: `Redo this ${t.what} with your note`,
+    note: `Its editor runs again now, about ${COST_PER_EDIT}, with what you write as its instruction. The rules still hold.`,
+    action: "Redo",
+    mode: "fault",
   }),
   speaker: () => ({
     title: "Fix who said it",
@@ -608,15 +620,18 @@ export const FixFlow = ({
   const again = useEditAgain();
   const audit = useStartAudit();
   const precise = useFix();
+  const redo = useRedo();
   const { chosen, choice } = useChoice(fix, target);
   const sheet = SHEETS[fix](target);
   const done = { onSuccess: onClose };
-  const error = correct.error ?? again.error ?? audit.error ?? precise.error;
+  const error =
+    correct.error ?? again.error ?? audit.error ?? precise.error ?? redo.error;
   const pending =
     correct.isPending ||
     again.isPending ||
     audit.isPending ||
-    precise.isPending;
+    precise.isPending ||
+    redo.isPending;
 
   const submit = (why: Why) => {
     switch (fix) {
@@ -634,6 +649,12 @@ export const FixFlow = ({
       }
       case "audit": {
         audit.mutate({ mode: "story", storyId: target.id, why }, done);
+        return;
+      }
+      case "redo": {
+        if (target.kind === "story" || target.kind === "entity") {
+          redo.mutate({ kind: target.kind, id: target.id, why }, done);
+        }
         return;
       }
       default: {

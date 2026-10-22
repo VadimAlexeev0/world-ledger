@@ -86,8 +86,9 @@ export const finishCase = async (
     .update(ownerCase)
     .set({
       status: "done",
-      after: end.after ?? null,
-      outcome: end.outcome ?? null,
+      // Left as they are when not given: a redo's editor may have written its own `after`.
+      ...(end.after === undefined ? {} : { after: end.after }),
+      ...(end.outcome === undefined ? {} : { outcome: end.outcome }),
       doneAt: now(),
     })
     .where(eq(ownerCase.id, id));
