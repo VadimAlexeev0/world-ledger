@@ -1,6 +1,9 @@
 import { formatWhen, relationName } from "@world-ledger/reader/format";
 import { cn } from "@world-ledger/ui/lib/utils";
+import { useState } from "react";
 import type { ReactNode } from "react";
+
+import { WhySheet } from "@/console/why";
 
 import { Avatar } from "./avatar";
 import { useCorrect } from "./data/console";
@@ -32,19 +35,34 @@ export const HiddenMark = ({
   className?: string;
 }) => {
   const correct = useCorrect();
+  const [asking, setAsking] = useState(false);
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <Chip>{CHIP[visibility]}</Chip>
       <button
         type="button"
-        disabled={correct.isPending}
-        onClick={() =>
-          correct.mutate({ kind, id, action: "undo", reason: null })
-        }
+        onClick={() => setAsking(true)}
         className="rd-footnote rd-focus text-rd-accent rounded hover:underline disabled:opacity-60"
       >
-        Undo
+        Undo…
       </button>
+      {asking && (
+        <WhySheet
+          title={`Undo: show this ${kind} again`}
+          note="Readers see it again, as it was."
+          action="Undo"
+          mode="operational"
+          pending={correct.isPending}
+          error={correct.error?.message ?? null}
+          onSubmit={(why) =>
+            correct.mutate(
+              { kind, id, action: "undo", why },
+              { onSuccess: () => setAsking(false) }
+            )
+          }
+          onCancel={() => setAsking(false)}
+        />
+      )}
     </span>
   );
 };

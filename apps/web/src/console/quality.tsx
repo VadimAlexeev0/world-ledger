@@ -16,6 +16,7 @@ import {
 import { DataTable, consoleFeatures } from "./data-table";
 import { count } from "./format";
 import { LINK, Nothing, Pager, Panel } from "./ui";
+import { WhySheet } from "./why";
 
 // The Quality tab (DESIGN.md §13.3): audits and their scores, the auditor's proposals to decide,
 // what the agents flagged for a second look, and every correction with Undo where it stands.
@@ -53,6 +54,7 @@ const actionOf = (c: Correction) =>
 
 const UndoButton = ({ correction }: { correction: Correction }) => {
   const correct = useCorrect();
+  const [asking, setAsking] = useState(false);
   const { kind, id } = correction.subject;
   if (!correction.undoable || !isCorrectable(kind)) {
     return correction.undone ? (
@@ -60,14 +62,32 @@ const UndoButton = ({ correction }: { correction: Correction }) => {
     ) : null;
   }
   return (
-    <button
-      type="button"
-      disabled={correct.isPending}
-      onClick={() => correct.mutate({ kind, id, action: "undo", reason: null })}
-      className={`${LINK} text-[13px] disabled:opacity-50`}
-    >
-      Undo
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        className={`${LINK} text-[13px] disabled:opacity-50`}
+      >
+        Undo…
+      </button>
+      {asking && (
+        <WhySheet
+          title={`Undo: ${actionOf(correction).toLowerCase()} ${kind}`}
+          note="The record goes back to how it was before this correction."
+          action="Undo"
+          mode="operational"
+          pending={correct.isPending}
+          error={correct.error?.message ?? null}
+          onSubmit={(why) =>
+            correct.mutate(
+              { kind, id, action: "undo", why },
+              { onSuccess: () => setAsking(false) }
+            )
+          }
+          onCancel={() => setAsking(false)}
+        />
+      )}
+    </>
   );
 };
 

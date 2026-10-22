@@ -20,7 +20,8 @@ import { SourcesTab } from "./sources";
 import { budgetTone, captureTone, creditTone } from "./status";
 import { CONSOLE_TABS, TAB_NAMES } from "./tabs";
 import type { ConsoleTab } from "./tabs";
-import { BUTTON, Chip, Meter, PRIMARY } from "./ui";
+import { BUTTON, Chip, Meter } from "./ui";
+import { WhySheet } from "./why";
 
 // The owner's console (DESIGN.md §13): a header that keeps the system's state in view, tabs kept
 // in the address, and one job to each tab.
@@ -37,13 +38,14 @@ const ClockTime = ({ at }: { at: number }) => (
   </time>
 );
 
-/** Processing, on or off; turning it on asks once more, since it starts spending. */
+/** Processing, on or off; either way asks why, and turning it on says what it starts. */
 const LiveControl = ({ live }: { live: ConsoleStatus["live"] }) => {
   const setLive = useSetLive();
   const [asking, setAsking] = useState(false);
-  if (live.on) {
-    return (
-      <div className="flex items-center gap-2">
+  const turnTo = !live.on;
+  return (
+    <div className="flex items-center gap-2">
+      {live.on ? (
         <Chip tone="good" label="Processing">
           On
           {live.since && (
@@ -53,50 +55,33 @@ const LiveControl = ({ live }: { live: ConsoleStatus["live"] }) => {
             </span>
           )}
         </Chip>
-        <button
-          type="button"
-          disabled={setLive.isPending}
-          onClick={() => setLive.mutate({ on: false })}
-          className={BUTTON}
-        >
-          Turn off
-        </button>
-      </div>
-    );
-  }
-  if (asking) {
-    return (
-      <div className="bg-rd-tile flex flex-wrap items-center gap-2 rounded-xl py-1.5 pr-1.5 pl-3">
-        <p className="text-rd-ink max-w-md text-[13px]">
-          Readers start on each document captured from now on, and the editors
-          follow, within the day’s budget.
-        </p>
-        <button
-          type="button"
-          disabled={setLive.isPending}
-          onClick={() =>
-            setLive.mutate({ on: true }, { onSettled: () => setAsking(false) })
-          }
-          className={PRIMARY}
-        >
-          Turn on
-        </button>
-        <button
-          type="button"
-          onClick={() => setAsking(false)}
-          className={BUTTON}
-        >
-          Cancel
-        </button>
-      </div>
-    );
-  }
-  return (
-    <div className="flex items-center gap-2">
-      <Chip label="Processing">Off</Chip>
+      ) : (
+        <Chip label="Processing">Off</Chip>
+      )}
       <button type="button" onClick={() => setAsking(true)} className={BUTTON}>
-        Turn on…
+        {live.on ? "Turn off…" : "Turn on…"}
       </button>
+      {asking && (
+        <WhySheet
+          title={turnTo ? "Turn processing on" : "Turn processing off"}
+          note={
+            turnTo
+              ? "Readers start on each document captured from now on, and the editors follow, within the day’s budget."
+              : "Readers stop taking new documents; sessions already running finish."
+          }
+          action={turnTo ? "Turn on" : "Turn off"}
+          mode="operational"
+          pending={setLive.isPending}
+          error={setLive.error?.message ?? null}
+          onSubmit={(why) =>
+            setLive.mutate(
+              { on: turnTo, why },
+              { onSuccess: () => setAsking(false) }
+            )
+          }
+          onCancel={() => setAsking(false)}
+        />
+      )}
     </div>
   );
 };

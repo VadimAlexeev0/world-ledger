@@ -218,7 +218,7 @@ DESIGN.md §15 is written first. The tab is in the console's dense register (§1
 ## 10. Data considerations
 
 - **Tables in production's D1:**
-  - `case` (the intervention and its why);
+  - `owner_case` (the intervention and its why; `case` is an SQL keyword);
   - `case_use` (a precedent shown to a session);
   - `prompt_revision` (every revision of every agent's prompt, whole), which takes in the playground's `prompt_version`;
   - `prompt_live` (each agent's live revision);

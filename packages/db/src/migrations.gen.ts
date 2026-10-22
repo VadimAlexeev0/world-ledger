@@ -146,5 +146,15 @@ export const MIGRATIONS: Migration[] = [
       "CREATE UNIQUE INDEX `prompt_revision_agent_n_idx` ON `prompt_revision` (`agent`,`n`);",
       "CREATE INDEX `prompt_revision_agent_status_idx` ON `prompt_revision` (`agent`,`status`);"
     ]
+  },
+  {
+    "name": "20261022010948_owner_cases",
+    "statements": [
+      "CREATE TABLE `owner_case` (\n\t`id` text PRIMARY KEY,\n\t`action` text NOT NULL,\n\t`status` text NOT NULL,\n\t`subject_kind` text NOT NULL,\n\t`subject_id` text NOT NULL,\n\t`subject_label` text,\n\t`reason` text NOT NULL,\n\t`fault` text NOT NULL,\n\t`scope` text NOT NULL,\n\t`author` text NOT NULL,\n\t`agent` text,\n\t`session_id` text,\n\t`model` text,\n\t`prompt_revision` text,\n\t`source_id` text,\n\t`story_id` text,\n\t`entity_ids` text DEFAULT '[]' NOT NULL,\n\t`kind_key` text,\n\t`before` text,\n\t`after` text,\n\t`outcome` text,\n\t`lesson_revision` text,\n\t`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,\n\t`done_at` integer\n);",
+      "CREATE INDEX `owner_case_created_idx` ON `owner_case` (`created_at`);",
+      "CREATE INDEX `owner_case_agent_idx` ON `owner_case` (`agent`,`created_at`);",
+      "CREATE INDEX `owner_case_subject_idx` ON `owner_case` (`subject_kind`,`subject_id`);",
+      "CREATE INDEX `owner_case_source_idx` ON `owner_case` (`source_id`,`created_at`);"
+    ]
   }
 ];

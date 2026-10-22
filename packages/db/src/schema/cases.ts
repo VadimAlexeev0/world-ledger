@@ -1,0 +1,97 @@
+import { caseScopes, faultKinds } from "@world-ledger/ledger/vocabulary";
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+// The owner's cases (LEARNING-PLAN.md §3, §10): every owner action with its why, and what was
+// around it, captured without asking: the record before and after, the agent session that produced
+// it, that session's model and prompt revision, and the source, story and entities involved.
+// Outside the ledger: written by the API beside the action, never by the Ledger writer.
+
+export const caseActions = [
+  // On data.
+  "hide",
+  "delete",
+  "undo",
+  "rename",
+  "approve",
+  "reject",
+  "flag_confirm",
+  "flag_dismiss",
+  "fix_attribution",
+  "rejudge",
+  "redo",
+  // Operational.
+  "pause_source",
+  "resume_source",
+  "read_now",
+  "edit_again",
+  "audit",
+  "processing_on",
+  "processing_off",
+  // On the prompts.
+  "prompt_live",
+  "prompt_reject",
+  "prompt_rollback",
+  "prompt_draft",
+] as const;
+export type CaseAction = (typeof caseActions)[number];
+
+export const caseStatuses = [
+  // Written as the action starts; the action has not answered yet.
+  "pending",
+  // The action went through.
+  "done",
+] as const;
+export type CaseStatus = (typeof caseStatuses)[number];
+
+const at = (name: string) => integer(name, { mode: "timestamp_ms" });
+
+export const ownerCase = sqliteTable(
+  "owner_case",
+  {
+    id: text("id").primaryKey(),
+    action: text("action", { enum: caseActions }).notNull(),
+    status: text("status", { enum: caseStatuses }).notNull(),
+    // What it was done to: a ledger subject, a source, a document, a proposal, a flag or a
+    // prompt revision.
+    subjectKind: text("subject_kind").notNull(),
+    subjectId: text("subject_id").notNull(),
+    // One line naming it, as the owner saw it: "Claim: Talks resumed in Doha".
+    subjectLabel: text("subject_label"),
+    // The why.
+    reason: text("reason").notNull(),
+    fault: text("fault", { enum: faultKinds }).notNull(),
+    scope: text("scope", { enum: caseScopes }).notNull(),
+    // The owner's user ID, or "session" for a development session.
+    author: text("author").notNull(),
+    // Captured: the agent whose work it is about, its session, model and prompt revision.
+    agent: text("agent"),
+    sessionId: text("session_id"),
+    model: text("model"),
+    promptRevision: text("prompt_revision"),
+    sourceId: text("source_id"),
+    storyId: text("story_id"),
+    entityIds: text("entity_ids", { mode: "json" })
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'`),
+    // For a "kind" scope: the story's or the entity's kind, such as "person".
+    kindKey: text("kind_key"),
+    before: text("before", { mode: "json" }).$type<unknown>(),
+    after: text("after", { mode: "json" }).$type<unknown>(),
+    // What the action returned: a correction's receipt, the sessions it started.
+    outcome: text("outcome", { mode: "json" }).$type<unknown>(),
+    // The prompt revision a lesson folded it into, once one did.
+    lessonRevision: text("lesson_revision"),
+    createdAt: at("created_at")
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+    doneAt: at("done_at"),
+  },
+  (t) => [
+    index("owner_case_created_idx").on(t.createdAt),
+    index("owner_case_agent_idx").on(t.agent, t.createdAt),
+    index("owner_case_subject_idx").on(t.subjectKind, t.subjectId),
+    index("owner_case_source_idx").on(t.sourceId, t.createdAt),
+  ]
+);

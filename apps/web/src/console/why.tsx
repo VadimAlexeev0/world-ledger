@@ -17,7 +17,7 @@ import { BUTTON, CONTROL, PRIMARY } from "./ui";
 
 export interface Why {
   reason: string;
-  kind: FaultKind;
+  fault: FaultKind;
   scope: CaseScope;
 }
 
@@ -94,10 +94,12 @@ const Chips = <T extends string>({
 
 export const WhySheet = ({
   title,
+  note,
   action,
   mode,
   kinds,
   initialKind,
+  initialScope = "record",
   pending = false,
   error = null,
   onSubmit,
@@ -105,12 +107,15 @@ export const WhySheet = ({
 }: {
   // What is being done, to what: "Hide the claim 'Talks resumed…'".
   title: string;
+  // What the action will do, where it is not plain: "Readers start on each document…".
+  note?: string;
   // The action's own button.
   action: string;
   mode: WhyMode;
   // The fault kinds to offer, where they differ from a correction's.
   kinds?: readonly FaultKind[];
   initialKind?: FaultKind;
+  initialScope?: CaseScope;
   pending?: boolean;
   error?: string | null;
   onSubmit: (why: Why) => void;
@@ -122,7 +127,7 @@ export const WhySheet = ({
   const [kind, setKind] = useState<FaultKind | null>(
     initialKind ?? (mode === "fault" ? null : "operational")
   );
-  const [scope, setScope] = useState<CaseScope>("record");
+  const [scope, setScope] = useState<CaseScope>(initialScope);
   const recent = useMemo(() => readRecent(), []);
   useEffect(() => {
     const element = dialog.current;
@@ -138,7 +143,7 @@ export const WhySheet = ({
       return;
     }
     keepRecent(reason.trim());
-    onSubmit({ reason: reason.trim(), kind, scope });
+    onSubmit({ reason: reason.trim(), fault: kind, scope });
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -162,6 +167,7 @@ export const WhySheet = ({
         >
           {title}
         </h2>
+        {note && <p className="text-rd-ink-2 text-[13px]">{note}</p>}
         <div>
           <label htmlFor={reasonId} className="text-rd-ink-2 block text-[12px]">
             What was wrong, or why this call. Say it so the pipeline could learn
@@ -223,5 +229,46 @@ export const WhySheet = ({
         </div>
       </form>
     </dialog>
+  );
+};
+
+/** A button that asks why before it acts: the action runs from the sheet, which closes when done. */
+export const WhyButton = ({
+  label,
+  className = BUTTON,
+  onSubmit,
+  ...sheet
+}: {
+  label: string;
+  className?: string;
+  title: string;
+  note?: string;
+  action: string;
+  mode: WhyMode;
+  kinds?: readonly FaultKind[];
+  initialKind?: FaultKind;
+  initialScope?: CaseScope;
+  pending?: boolean;
+  error?: string | null;
+  onSubmit: (why: Why, done: () => void) => void;
+}) => {
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAsking(true)}
+        className={className}
+      >
+        {label}
+      </button>
+      {asking && (
+        <WhySheet
+          {...sheet}
+          onSubmit={(why) => onSubmit(why, () => setAsking(false))}
+          onCancel={() => setAsking(false)}
+        />
+      )}
+    </>
   );
 };

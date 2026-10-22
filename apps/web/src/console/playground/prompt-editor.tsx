@@ -103,7 +103,7 @@ export const PromptEditor = ({
   const changed = start.data
     ? Object.keys(edits).filter((k) => edits[k] !== start.data.parts[k])
     : [];
-  const submit = ({ reason }: Why) => {
+  const submit = (why: Why) => {
     if (!start.data) {
       return;
     }
@@ -113,7 +113,7 @@ export const PromptEditor = ({
         parentId: base,
         parts: { ...start.data.parts, ...edits },
         title: title.trim(),
-        why: reason,
+        why,
       },
       { onSuccess: onSaved }
     );

@@ -15,16 +15,8 @@ import type { QueuePage } from "@/reader/data/console";
 
 import { DataTable, consoleFeatures } from "./data-table";
 import { count, usd } from "./format";
-import {
-  BUTTON,
-  LINK,
-  Nothing,
-  Pager,
-  Panel,
-  PRIMARY,
-  Search,
-  Select,
-} from "./ui";
+import { LINK, Nothing, Pager, Panel, PRIMARY, Search, Select } from "./ui";
+import { WhySheet } from "./why";
 
 // The Read now tab (DESIGN.md §13.3): documents waiting for a reader, 50 a page from the server,
 // searched and filtered there. Up to 20 can be picked across pages; a bar fixed to the bottom says
@@ -115,6 +107,64 @@ const columns = helper.columns([
   }),
 ]);
 
+/** The picked documents, and "Read now", which asks why first. */
+const ReadBar = ({
+  picked,
+  onClear,
+}: {
+  picked: ReadonlyMap<string, Row>;
+  onClear: () => void;
+}) => {
+  const read = useReadNow();
+  const [asking, setAsking] = useState(false);
+  const n = picked.size;
+  const full = n >= MAX_PICKED;
+  return (
+    <div className="bg-rd-tile border-rd-hair sticky bottom-0 flex flex-wrap items-center gap-3 rounded-b-xl border-t px-4 py-3">
+      <p className="text-rd-ink-2 flex-1 text-[13px]">
+        {n === 0
+          ? `Pick up to ${MAX_PICKED} documents to read now.`
+          : `${n} picked${full ? " (the most at once)" : ""} · about ${usd(n * COST_PER_DOCUMENT)}`}
+      </p>
+      {n > 0 && (
+        <button type="button" onClick={onClear} className={LINK}>
+          Clear
+        </button>
+      )}
+      <button
+        type="button"
+        disabled={n === 0}
+        onClick={() => setAsking(true)}
+        className={PRIMARY}
+      >
+        Read {n === 0 ? "" : `${n} `}now…
+      </button>
+      {asking && (
+        <WhySheet
+          title={`Read ${n === 1 ? "1 document" : `${n} documents`} now`}
+          note={`About ${usd(n * COST_PER_DOCUMENT)} with their editors, within the day’s budget. Editors follow what they file for three hours.`}
+          action="Read now"
+          mode="operational"
+          pending={read.isPending}
+          error={read.error?.message ?? null}
+          onSubmit={(why) =>
+            read.mutate(
+              { ids: [...picked.keys()], why },
+              {
+                onSuccess: () => {
+                  onClear();
+                  setAsking(false);
+                },
+              }
+            )
+          }
+          onCancel={() => setAsking(false)}
+        />
+      )}
+    </div>
+  );
+};
+
 export const QueueTab = () => {
   const [page, setPage] = useState(0);
   const [source, setSource] = useState("");
@@ -128,9 +178,7 @@ export const QueueTab = () => {
     ...(bloc ? { bloc } : {}),
     ...(q ? { q } : {}),
   });
-  const read = useReadNow();
   const [picked, setPicked] = useState<ReadonlyMap<string, Row>>(new Map());
-  const [asking, setAsking] = useState(false);
   const full = picked.size >= MAX_PICKED;
 
   const toggle = useCallback(
@@ -153,7 +201,6 @@ export const QueueTab = () => {
   const table = useTable({ features: consoleFeatures, columns, data });
   const sources = query.data?.sources ?? [];
   const blocs = sortBlocs(sources.map((s) => s.bloc));
-  const n = picked.size;
 
   const refilter = (set: (value: string) => void) => (value: string) => {
     set(value);
@@ -216,67 +263,7 @@ export const QueueTab = () => {
           />
         </PickingContext>
       </div>
-      <div className="bg-rd-tile border-rd-hair sticky bottom-0 flex flex-wrap items-center gap-3 rounded-b-xl border-t px-4 py-3">
-        {asking ? (
-          <>
-            <p className="text-rd-ink flex-1 text-[13px]">
-              Reads {n === 1 ? "1 document" : `${n} documents`} now, about{" "}
-              {usd(n * COST_PER_DOCUMENT)} with their editors, within the day’s
-              budget. Editors follow what they file for three hours.
-            </p>
-            <button
-              type="button"
-              disabled={read.isPending}
-              onClick={() =>
-                read.mutate(
-                  { ids: [...picked.keys()] },
-                  {
-                    onSuccess: () => {
-                      setPicked(new Map());
-                      setAsking(false);
-                    },
-                  }
-                )
-              }
-              className={PRIMARY}
-            >
-              Read now
-            </button>
-            <button
-              type="button"
-              onClick={() => setAsking(false)}
-              className={BUTTON}
-            >
-              Cancel
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="text-rd-ink-2 flex-1 text-[13px]">
-              {n === 0
-                ? `Pick up to ${MAX_PICKED} documents to read now.`
-                : `${n} picked${full ? " (the most at once)" : ""} · about ${usd(n * COST_PER_DOCUMENT)}`}
-            </p>
-            {n > 0 && (
-              <button
-                type="button"
-                onClick={() => setPicked(new Map())}
-                className={LINK}
-              >
-                Clear
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={n === 0}
-              onClick={() => setAsking(true)}
-              className={PRIMARY}
-            >
-              Read {n === 0 ? "" : `${n} `}now…
-            </button>
-          </>
-        )}
-      </div>
+      <ReadBar picked={picked} onClear={() => setPicked(new Map())} />
     </Panel>
   );
 };

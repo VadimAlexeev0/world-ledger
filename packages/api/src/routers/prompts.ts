@@ -1,4 +1,5 @@
 import { ORPCError } from "@orpc/server";
+import { withCase } from "@world-ledger/store/cases/record";
 import {
   makeLive,
   rejectRevision,
@@ -16,6 +17,7 @@ import {
   loadRevisionText,
   revisionTextSchema,
 } from "../views/prompts";
+import { whySchema } from "../why";
 
 // The prompt history (DESIGN.md §14.4, LEARNING-PLAN.md §6.1): read it, save a draft, and move the
 // live revision, each move with the owner's why. Nothing here deploys: production reads the live
@@ -23,8 +25,6 @@ import {
 
 const id = z.string().min(1).max(64);
 const MAX_PART = 60_000;
-const MIN_WHY = 3;
-const why = z.string().trim().min(MIN_WHY).max(4000);
 
 const decisionSchema = z.object({
   ok: z.boolean(),
@@ -35,15 +35,22 @@ const decisionSchema = z.object({
     .nullable(),
 });
 
-const decided = (outcome: Decision) =>
-  outcome.ok
-    ? { ok: true, revision: outcome.revision, reason: null, conflicts: null }
-    : {
-        ok: false,
-        revision: null,
-        reason: outcome.reason,
-        conflicts: outcome.conflicts ?? null,
-      };
+/** A decision that went through; one that did not is an error, so the Why sheet stays open. */
+const decided = (outcome: Decision) => {
+  if (!outcome.ok) {
+    throw new ORPCError("CONFLICT", {
+      message: outcome.conflicts?.length
+        ? `${outcome.reason}: ${outcome.conflicts.map((c) => `${c.part}, ${c.reason}`).join("; ")}`
+        : outcome.reason,
+    });
+  }
+  return {
+    ok: true,
+    revision: outcome.revision,
+    reason: null,
+    conflicts: null,
+  };
+};
 
 export const promptsRouter = {
   history: ownerProcedure
@@ -68,7 +75,7 @@ export const promptsRouter = {
         parentId: id.nullable(),
         parts: z.record(z.string(), z.string().max(MAX_PART)),
         title: z.string().trim().min(1).max(120),
-        why,
+        why: whySchema,
       })
     )
     .output(z.object({ id: z.string(), n: z.number() }))
@@ -80,48 +87,89 @@ export const promptsRouter = {
         kind: "edit",
         status: "draft",
         title: input.title,
-        why: input.why,
+        why: input.why.reason,
         author: context.session.user.id,
       });
+      // The draft is the action's subject, so its case is written once the draft exists.
+      await withCase(
+        context.db,
+        {
+          action: "prompt_draft",
+          subject: { kind: "prompt_revision", id: saved },
+          why: input.why,
+          author: context.session.user.id,
+        },
+        () => Promise.resolve({ id: saved, n })
+      );
       return { id: saved, n };
     }),
 
   makeLive: ownerProcedure
-    .input(z.object({ id, why }))
+    .input(z.object({ id, why: whySchema }))
     .output(decisionSchema)
-    .handler(async ({ context, input }) =>
-      decided(
-        await makeLive(context.db, {
-          id: input.id,
-          by: context.session.user.id,
+    .handler(({ context, input }) =>
+      withCase(
+        context.db,
+        {
+          action: "prompt_live",
+          subject: { kind: "prompt_revision", id: input.id },
           why: input.why,
-        })
+          author: context.session.user.id,
+        },
+        async () =>
+          decided(
+            await makeLive(context.db, {
+              id: input.id,
+              by: context.session.user.id,
+              why: input.why.reason,
+            })
+          )
       )
     ),
 
   rollBack: ownerProcedure
-    .input(z.object({ to: id, why }))
+    .input(z.object({ to: id, why: whySchema }))
     .output(decisionSchema)
-    .handler(async ({ context, input }) =>
-      decided(
-        await rollBack(context.db, {
-          to: input.to,
-          by: context.session.user.id,
+    .handler(({ context, input }) =>
+      withCase(
+        context.db,
+        {
+          action: "prompt_rollback",
+          subject: { kind: "prompt_revision", id: input.to },
           why: input.why,
-        })
+          author: context.session.user.id,
+        },
+        async () =>
+          decided(
+            await rollBack(context.db, {
+              to: input.to,
+              by: context.session.user.id,
+              why: input.why.reason,
+            })
+          )
       )
     ),
 
   reject: ownerProcedure
-    .input(z.object({ id, why }))
+    .input(z.object({ id, why: whySchema }))
     .output(decisionSchema)
-    .handler(async ({ context, input }) =>
-      decided(
-        await rejectRevision(context.db, {
-          id: input.id,
-          by: context.session.user.id,
+    .handler(({ context, input }) =>
+      withCase(
+        context.db,
+        {
+          action: "prompt_reject",
+          subject: { kind: "prompt_revision", id: input.id },
           why: input.why,
-        })
+          author: context.session.user.id,
+        },
+        async () =>
+          decided(
+            await rejectRevision(context.db, {
+              id: input.id,
+              by: context.session.user.id,
+              why: input.why.reason,
+            })
+          )
       )
     ),
 };

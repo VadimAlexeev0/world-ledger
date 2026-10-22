@@ -1,12 +1,13 @@
 import { Link } from "@tanstack/react-router";
+import type { FaultKind } from "@world-ledger/ledger/vocabulary";
 import type { ReactNode } from "react";
-import { useState } from "react";
 
 import { Ago } from "@/reader/ago";
 import { useDecide, useStartAudit } from "@/reader/data/console";
 import type { QualityData } from "@/reader/data/console";
 
-import { BUTTON, LINK, Nothing, PRIMARY } from "./ui";
+import { LINK, Nothing } from "./ui";
+import { WhyButton } from "./why";
 
 // The auditor in the console's Quality tab (DESIGN.md §13.3): what its edits changed and its
 // proposals would change, drawn as diffs; the owner's approval or rejection of a proposal; and the
@@ -184,58 +185,23 @@ export const DiffView = ({
   }
 };
 
-/** A button that asks once more before it acts: for spend, and for what cannot be undone. */
-export const ConfirmButton = ({
-  label,
-  question,
-  confirm,
-  pending,
-  onConfirm,
-}: {
-  label: string;
-  question: string;
-  confirm: string;
-  pending: boolean;
-  onConfirm: () => void;
-}) => {
-  const [asking, setAsking] = useState(false);
-  if (!asking) {
-    return (
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => setAsking(true)}
-        className={BUTTON}
-      >
-        {label}
-      </button>
-    );
+const afterApproval = (diff: Diff | null) => {
+  if (!diff) {
+    return "Nothing to change: approving files it as seen.";
   }
-  return (
-    <div className="bg-rd-bg w-full rounded-lg p-3">
-      <p className="text-rd-ink text-[13px]">{question}</p>
-      <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => {
-            onConfirm();
-            setAsking(false);
-          }}
-          className={PRIMARY}
-        >
-          {confirm}
-        </button>
-        <button
-          type="button"
-          onClick={() => setAsking(false)}
-          className={BUTTON}
-        >
-          Cancel
-        </button>
-      </div>
-    </div>
-  );
+  return FINAL.has(diff.kind)
+    ? "Cannot be undone once approved."
+    : "Can be undone from the corrections once approved.";
+};
+
+// The kind of fault an approved proposal fixes, as the owner's case records it.
+const FAULT_OF: Record<string, FaultKind> = {
+  prose: "prose",
+  merge: "duplicate",
+  move: "wrong_link",
+  relink: "wrong_link",
+  retype: "wrong_name",
+  rename: "wrong_name",
 };
 
 const Decision = ({
@@ -244,47 +210,48 @@ const Decision = ({
   proposal: QualityData["proposals"][number];
 }) => {
   const decide = useDecide();
-  const final = FINAL.has(proposal.diff?.kind ?? "");
-  const approve = () => decide.mutate({ id: proposal.id, decision: "approve" });
+  const kind = proposal.diff?.kind ?? "";
+  const what = proposal.diff ? labelOf(kind).toLowerCase() : "proposal";
+  const sheet = {
+    pending: decide.isPending,
+    error: decide.error?.message ?? null,
+  };
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      {final ? (
-        <ConfirmButton
-          label="Approve…"
-          question={`Approved, the ${proposal.diff?.kind} is written at once and cannot be undone. Approve it?`}
-          confirm="Approve"
-          pending={decide.isPending}
-          onConfirm={approve}
-        />
-      ) : (
-        <button
-          type="button"
-          disabled={decide.isPending}
-          onClick={approve}
-          className={BUTTON}
-        >
-          Approve
-        </button>
-      )}
-      <button
-        type="button"
-        disabled={decide.isPending}
-        onClick={() => decide.mutate({ id: proposal.id, decision: "reject" })}
-        className={`${LINK} px-2 text-[13px] disabled:opacity-50`}
-      >
-        Reject
-      </button>
+      <WhyButton
+        label="Approve…"
+        title={`Approve the auditor’s ${what}`}
+        note={afterApproval(proposal.diff)}
+        action="Approve"
+        mode="fault"
+        {...(FAULT_OF[kind] ? { initialKind: FAULT_OF[kind] } : {})}
+        {...sheet}
+        onSubmit={(why, done) =>
+          decide.mutate(
+            { id: proposal.id, decision: "approve", why },
+            { onSuccess: done }
+          )
+        }
+      />
+      <WhyButton
+        label="Reject…"
+        className={`${LINK} px-2 text-[13px]`}
+        title={`Reject the auditor’s ${what}`}
+        note="Nothing changes. Say what the auditor got wrong."
+        action="Reject"
+        mode="fault"
+        kinds={["flag_wrong", "other"]}
+        initialKind="flag_wrong"
+        {...sheet}
+        onSubmit={(why, done) =>
+          decide.mutate(
+            { id: proposal.id, decision: "reject", why },
+            { onSuccess: done }
+          )
+        }
+      />
     </div>
   );
-};
-
-const afterApproval = (diff: Diff | null) => {
-  if (!diff) {
-    return "Nothing to change: approving files it as seen.";
-  }
-  return FINAL.has(diff.kind)
-    ? "Cannot be undone once approved."
-    : "Can be undone from the corrections once approved.";
 };
 
 /** The auditor's findings it would not apply itself, each for the owner to approve or reject. */
@@ -452,19 +419,29 @@ export const AuditPanel = ({ audit }: { audit: QualityData["audit"] }) => {
           Each runs on tier 1, {COST_PER_STORY}.
         </p>
         <div className="flex flex-wrap gap-2">
-          <ConfirmButton
+          <WhyButton
             label="Audit recent edits…"
-            question={`Audits up to eight stories edited since the last such audit, newest first, on tier 1: ${COST_PER_STORY}. Start it?`}
-            confirm="Start"
+            title="Audit recent edits"
+            note={`Audits up to eight stories edited since the last such audit, newest first, on tier 1: ${COST_PER_STORY}.`}
+            action="Start"
+            mode="operational"
             pending={start.isPending}
-            onConfirm={() => start.mutate({ mode: "since" })}
+            error={start.error?.message ?? null}
+            onSubmit={(why, done) =>
+              start.mutate({ mode: "since", why }, { onSuccess: done })
+            }
           />
-          <ConfirmButton
+          <WhyButton
             label="Score a sample…"
-            question={`Judges a story’s claims blind and scores the editor against it, on tier 1: ${COST_PER_STORY}. Start it?`}
-            confirm="Start"
+            title="Score a sample"
+            note={`Judges a story’s claims blind and scores the editor against it, on tier 1: ${COST_PER_STORY}.`}
+            action="Start"
+            mode="operational"
             pending={start.isPending}
-            onConfirm={() => start.mutate({ mode: "sample" })}
+            error={start.error?.message ?? null}
+            onSubmit={(why, done) =>
+              start.mutate({ mode: "sample", why }, { onSuccess: done })
+            }
           />
         </div>
       </div>

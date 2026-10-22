@@ -80,16 +80,16 @@ const Moves = ({ revision }: { revision: Revision }) => {
   const pending = live.isPending || reject.isPending || back.isPending;
   const error = live.error ?? reject.error ?? back.error;
   const close = () => setMove(null);
-  const submit = ({ reason }: Why) => {
+  const submit = (why: Why) => {
     const options = {
       onSuccess: (outcome: { ok: boolean }) => outcome.ok && close(),
     };
     if (move === "live") {
-      live.mutate({ id: revision.id, why: reason }, options);
+      live.mutate({ id: revision.id, why }, options);
     } else if (move === "reject") {
-      reject.mutate({ id: revision.id, why: reason }, options);
+      reject.mutate({ id: revision.id, why }, options);
     } else if (move === "back") {
-      back.mutate({ to: revision.id, why: reason }, options);
+      back.mutate({ to: revision.id, why }, options);
     }
   };
   const open = revision.status === "draft" || revision.status === "proposed";

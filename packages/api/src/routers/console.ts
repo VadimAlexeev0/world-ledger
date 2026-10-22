@@ -1,5 +1,6 @@
 import { addTopUp, setLiveProcessing } from "@world-ledger/db/settings";
 import type { DecisionRequest } from "@world-ledger/store/audit/decide";
+import { withCase, withCases } from "@world-ledger/store/cases/record";
 import { correctableKinds } from "@world-ledger/store/correct";
 import type { CorrectionRequest } from "@world-ledger/store/correct";
 import { z } from "zod";
@@ -24,12 +25,12 @@ import {
   sessionPageSchema,
   sourceTableRowSchema,
 } from "../views/console-tables";
+import { whySchema } from "../why";
 
 // The owner's console and record tools (UI milestone 7). Reads go straight to D1; a correction is
 // a ledger write, so it goes to the pipeline's one Ledger writer, which pings open pages.
 
 const id = z.string().min(1).max(64);
-const MAX_REASON = 500;
 const MAX_NAME = 200;
 // At most this many documents for one "Read now", as the pipeline also holds.
 const MAX_READ_NOW = 20;
@@ -131,47 +132,98 @@ export const consoleRouter = {
   // The switch for unattended spend. Turned on, readers start on documents captured from then on,
   // within the day's budget.
   setLive: ownerProcedure
-    .input(z.object({ on: z.boolean() }))
-    .handler(async ({ context, input }) => {
-      await setLiveProcessing(context.db, input.on);
-      return { on: input.on };
-    }),
+    .input(z.object({ on: z.boolean(), why: whySchema }))
+    .handler(({ context, input }) =>
+      withCase(
+        context.db,
+        {
+          action: input.on ? "processing_on" : "processing_off",
+          subject: { kind: "setting", id: "live_processing" },
+          why: input.why,
+          author: context.session.user.id,
+        },
+        async () => {
+          await setLiveProcessing(context.db, input.on);
+          return { on: input.on };
+        }
+      )
+    ),
 
   // Read chosen documents now, while the switch is off: readers start at once, within the day's
   // budget, and the editors follow what they file for a few hours.
   readNow: ownerProcedure
-    .input(z.object({ ids: z.array(id).min(1).max(MAX_READ_NOW) }))
+    .input(
+      z.object({ ids: z.array(id).min(1).max(MAX_READ_NOW), why: whySchema })
+    )
     .output(z.object({ started: z.array(z.string()) }))
-    .handler(async ({ context, input }) =>
-      z.object({ started: z.array(z.string()) }).parse(
-        await context.pipeline("/internal/read-now", {
-          documentIds: input.ids,
+    .handler(({ context, input }) =>
+      withCases(
+        context.db,
+        { action: "read_now", why: input.why, author: context.session.user.id },
+        input.ids.map((documentId) => ({ kind: "document", id: documentId })),
+        async () =>
+          z.object({ started: z.array(z.string()) }).parse(
+            await context.pipeline("/internal/read-now", {
+              documentIds: input.ids,
+            })
+          ),
+        (result, subject) => ({
+          outcome: { started: result.started.includes(subject.id) },
         })
       )
     ),
 
   // Run stories' editors now: to try a new prompt, or after a correction, with the switch off.
   editAgain: ownerProcedure
-    .input(z.object({ ids: z.array(id).min(1).max(MAX_EDIT_AGAIN) }))
+    .input(
+      z.object({ ids: z.array(id).min(1).max(MAX_EDIT_AGAIN), why: whySchema })
+    )
     .output(
       z.object({ started: z.array(z.string()), waiting: z.array(z.string()) })
     )
-    .handler(async ({ context, input }) =>
-      z
-        .object({ started: z.array(z.string()), waiting: z.array(z.string()) })
-        .parse(
-          await context.pipeline("/internal/edit-again", {
-            storyIds: input.ids,
-          })
-        )
+    .handler(({ context, input }) =>
+      withCases(
+        context.db,
+        {
+          action: "edit_again",
+          why: input.why,
+          author: context.session.user.id,
+        },
+        input.ids.map((storyId) => ({ kind: "story", id: storyId })),
+        async () =>
+          z
+            .object({
+              started: z.array(z.string()),
+              waiting: z.array(z.string()),
+            })
+            .parse(
+              await context.pipeline("/internal/edit-again", {
+                storyIds: input.ids,
+              })
+            ),
+        (result, subject) => ({
+          outcome: { started: result.started.includes(subject.id) },
+        })
+      )
     ),
 
   pauseSource: ownerProcedure
-    .input(z.object({ id, paused: z.boolean() }))
-    .handler(async ({ context, input }) => {
-      await setSourcePaused(context.db, input.id, input.paused);
-      return input;
-    }),
+    .input(z.object({ id, paused: z.boolean(), why: whySchema }))
+    .handler(({ context, input }) =>
+      withCase(
+        context.db,
+        {
+          action: input.paused ? "pause_source" : "resume_source",
+          subject: { kind: "source", id: input.id },
+          why: input.why,
+          author: context.session.user.id,
+        },
+        async () => {
+          await setSourcePaused(context.db, input.id, input.paused);
+          return { id: input.id, paused: input.paused };
+        }
+      )
+    ),
 
   // Hide, delete or undo the latest correction of a record, or rename a topic.
   correct: ownerProcedure
@@ -180,40 +232,73 @@ export const consoleRouter = {
         kind: z.enum(correctableKinds),
         id,
         action: z.enum(["hide", "delete", "undo", "rename"]),
-        reason: z.string().max(MAX_REASON).nullable().default(null),
+        why: whySchema,
         // A rename's new name; the Ledger writer checks its length and that no topic has it.
         name: z.string().max(MAX_NAME).optional(),
       })
     )
     .output(receiptSchema)
-    .handler(async ({ context, input }) => {
+    .handler(({ context, input }) => {
       const request: CorrectionRequest = {
         key: crypto.randomUUID(),
         author: context.session.user.id,
         subject: { kind: input.kind, id: input.id },
         action: input.action,
-        reason: input.reason,
+        reason: input.why.reason,
         ...(input.name === undefined ? {} : { name: input.name }),
       };
-      return receiptSchema.parse(
-        await context.pipeline("/internal/correct", request)
+      return withCase(
+        context.db,
+        {
+          action: input.action,
+          subject: request.subject,
+          why: input.why,
+          author: request.author,
+        },
+        async () =>
+          receiptSchema.parse(
+            await context.pipeline("/internal/correct", request)
+          ),
+        (receipt) => ({
+          after:
+            input.action === "rename"
+              ? { name: input.name }
+              : { visibility: receipt.visibility },
+          outcome: receipt,
+        })
       );
     }),
 
   // Approve or reject an auditor's proposal. Approved, a hide can be undone; a merge or a move
   // cannot, which the console says before the owner approves.
   decide: ownerProcedure
-    .input(z.object({ id, decision: z.enum(["approve", "reject"]) }))
+    .input(
+      z.object({
+        id,
+        decision: z.enum(["approve", "reject"]),
+        why: whySchema,
+      })
+    )
     .output(decisionReceiptSchema)
-    .handler(async ({ context, input }) => {
+    .handler(({ context, input }) => {
       const request: DecisionRequest = {
         key: crypto.randomUUID(),
         author: context.session.user.id,
         correctionId: input.id,
         decision: input.decision,
       };
-      return decisionReceiptSchema.parse(
-        await context.pipeline("/internal/decide", request)
+      return withCase(
+        context.db,
+        {
+          action: input.decision,
+          subject: { kind: "correction", id: input.id },
+          why: input.why,
+          author: request.author,
+        },
+        async () =>
+          decisionReceiptSchema.parse(
+            await context.pipeline("/internal/decide", request)
+          )
       );
     }),
 
@@ -222,22 +307,37 @@ export const consoleRouter = {
   audit: ownerProcedure
     .input(
       z.discriminatedUnion("mode", [
-        z.object({ mode: z.literal("story"), storyId: id }),
-        z.object({ mode: z.literal("since") }),
+        z.object({ mode: z.literal("story"), storyId: id, why: whySchema }),
+        z.object({ mode: z.literal("since"), why: whySchema }),
         z.object({
           mode: z.literal("sample"),
           size: z.number().int().min(MIN_SAMPLE).max(MAX_SAMPLE).optional(),
+          why: whySchema,
         }),
       ])
     )
     .output(z.object({ id: z.string() }))
-    .handler(async ({ context, input }) => {
+    .handler(({ context, input }) => {
+      const { why, ...audit } = input;
       const params: AuditParams = {
-        ...input,
+        ...audit,
         requestedBy: context.session.user.id,
       };
-      return z
-        .object({ id: z.string() })
-        .parse(await context.pipeline("/internal/audit", params));
+      return withCase(
+        context.db,
+        {
+          action: "audit",
+          subject:
+            audit.mode === "story"
+              ? { kind: "story", id: audit.storyId }
+              : { kind: "audit", id: audit.mode },
+          why,
+          author: params.requestedBy,
+        },
+        async () =>
+          z
+            .object({ id: z.string() })
+            .parse(await context.pipeline("/internal/audit", params))
+      );
     }),
 };

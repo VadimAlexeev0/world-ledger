@@ -158,6 +158,18 @@
       "name": "owner-menu",
       "click": "header details summary",
       "wait": 600
+    },
+    {
+      "path": "/stories/st_0mvicmc24c8f01eb6ca",
+      "name": "owner-why",
+      "click": ["header details summary", "button::-p-text(Hide…)"],
+      "wait": 800
+    },
+    {
+      "path": "/console?tab=sources",
+      "name": "console-sources-why",
+      "click": ["button::-p-text(Pause)"],
+      "wait": 1200
     }
   ]
 }

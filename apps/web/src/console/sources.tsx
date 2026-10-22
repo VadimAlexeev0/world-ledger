@@ -11,6 +11,7 @@ import { DataTable, consoleFeatures } from "./data-table";
 import { count, percent } from "./format";
 import { BUTTON, Nothing, Panel, Search, Select, ToneIcon } from "./ui";
 import type { Tone } from "./ui";
+import { WhySheet } from "./why";
 
 // The Sources tab (DESIGN.md §13.3): every source in one sortable table, failing ones first.
 
@@ -61,18 +62,34 @@ const FIRST_SORT: SortingState = [{ id: "state", desc: false }];
 
 const PauseButton = ({ source }: { source: SourceRow }) => {
   const pause = usePauseSource();
+  const [asking, setAsking] = useState(false);
   if (!source.active) {
     return null;
   }
+  const verb = source.paused ? "Resume" : "Pause";
   return (
-    <button
-      type="button"
-      disabled={pause.isPending}
-      onClick={() => pause.mutate({ id: source.id, paused: !source.paused })}
-      className={BUTTON}
-    >
-      {source.paused ? "Resume" : "Pause"}
-    </button>
+    <>
+      <button type="button" onClick={() => setAsking(true)} className={BUTTON}>
+        {verb}
+      </button>
+      {asking && (
+        <WhySheet
+          title={`${verb} ${source.name}`}
+          action={verb}
+          mode="operational"
+          initialScope="source"
+          pending={pause.isPending}
+          error={pause.error?.message ?? null}
+          onSubmit={(why) =>
+            pause.mutate(
+              { id: source.id, paused: !source.paused, why },
+              { onSuccess: () => setAsking(false) }
+            )
+          }
+          onCancel={() => setAsking(false)}
+        />
+      )}
+    </>
   );
 };
 
