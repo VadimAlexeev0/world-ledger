@@ -5,6 +5,7 @@ import {
   isProperSurface,
   sameFamily,
   splitName,
+  textNames,
 } from "../src/entity-names";
 import { identityKey } from "../src/keys";
 
@@ -62,5 +63,51 @@ describe("identityKey", () => {
     );
     expect(identityKey("U.S.")).toBe(identityKey("US"));
     expect(identityKey("The")).toBe("");
+  });
+});
+
+describe("textNames", () => {
+  it("finds an entity by a distinctive word of any of its names", () => {
+    expect(
+      textNames("The Aram Front shelled the port", [
+        "the Front",
+        "Aram Liberation Front",
+      ])
+    ).toBe(true);
+    expect(
+      textNames("Commander Sela's forces held the bridge", ["Ana Sela"])
+    ).toBe(true);
+  });
+
+  it("finds a state in its demonym and a group in its singular", () => {
+    expect(textNames("Velorian drones struck a depot", ["Veloria"])).toBe(true);
+    expect(textNames("Houthi fighters retook the hill", ["Houthis"])).toBe(
+      true
+    );
+  });
+
+  it("needs every word of a name made only of common words", () => {
+    expect(
+      textNames("Government forces repelled the attack", ["government forces"])
+    ).toBe(true);
+    expect(
+      textNames("The government said the attack failed", ["government forces"])
+    ).toBe(false);
+  });
+
+  it("misses a claim about neither entity, but not one that names them in passing", () => {
+    // Production's two faulty ties (FINDINGS.md §9): only the first is about neither entity.
+    expect(
+      textNames(
+        "The operations involved fighter jets, drones, field artillery, rocket launchers and sniper units",
+        ["Majed Abdullah al-Nuzayli", "Yemeni Government Forces"]
+      )
+    ).toBe(false);
+    expect(
+      textNames(
+        "Yevhen Khmara and Mykhailo Drapatyi discussed the importance of stable arms deliveries and further cooperation with the Lockheed Martin delegation led by Orlando Sanchez Jr.",
+        ["Orlando Sanchez Jr.", "Lockheed Martin"]
+      )
+    ).toBe(true);
   });
 });

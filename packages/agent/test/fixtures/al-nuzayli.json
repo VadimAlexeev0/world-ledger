@@ -1,0 +1,968 @@
+{
+  "about": "A reader session from production (dry-4, imported 21 Oct 2026): its document and the read it submitted. Relation 0 ties al-Nuzayli to the government forces on c3, a claim listing weapons (rel_0mviczm6r3be1f90c83, FINDINGS.md §9).",
+  "doc": {
+    "id": "44fd5e5c-7416-4ef8-b06e-3c2b78feb9b4",
+    "url": "https://www.aa.com.tr/en/middle-east/yemeni-government-forces-claim-835-strikes-against-houthis-in-24-hours/4096284",
+    "title": "Yemeni government forces claim 835 strikes against Houthis in 24 hours",
+    "language": "en",
+    "publishedAt": 1792600157000,
+    "source": {
+      "id": "anadolu",
+      "name": "Anadolu Agency",
+      "kind": "state_media",
+      "bloc": "turkey",
+      "originGroup": "tr-state",
+      "country": "TR"
+    }
+  },
+  "body": "Sahin Demir\n21 October 2026•Update: 21 October 2026\nYemeni government forces said they carried out 835 strikes against Houthi positions and military movements over the past 24 hours as part of their ongoing Operation “Dawn of Yemen.”\nArmy spokesman Majed Abdullah al-Nuzayli said in a statement on US social media company X that the operations involved fighter jets, drones, field artillery, rocket launchers and sniper units.\nThe strikes targeted Houthi troop movements, gatherings, reinforcements, weapons, armored vehicles, firing positions, fortifications and supply routes, according to the statement.\nThe military claimed that approximately 285 Houthi fighters and commanders were neutralized, while around 190 military vehicles, pieces of equipment and drones were destroyed or damaged.\nIn the southwestern province of Taiz, government forces, supported by local fighters, repelled attempts by the Houthis to retake positions, al-Nuzayli said.\nHe added that Houthi forces had deployed additional troops and reinforcements but failed to achieve their tactical objectives.\nOn the northern and eastern fronts west of Marib, government armored units, artillery and drones continued targeting Houthi movements, fortifications and weapons systems, restricting their ability to maneuver and concentrate forces, according to the statement.\nAl-Nuzayli said the operations were continuing in accordance with the military’s operational plans.\nEarlier Wednesday, Yemeni media reported airstrikes targeting Houthi positions east of the coastal city of Mokha, a missile attack on Aden airport and renewed clashes west of Taiz.\nYemen TV reported the airstrikes east of Mokha without providing details on casualties or damage. The broadcaster also said the Houthis targeted Aden airport with a ballistic missile, but it was unclear whether the missile hit its target.\nSeparately, the Houthis claimed responsibility for a ballistic missile attack on Aden, saying they had targeted a Saudi military operations room at Badr Camp in the city.\nMeanwhile, Al-Jumhuriya TV reported heavy clashes between government forces and Houthi fighters near the old airport and Mount Han, west of Taiz city.\nOn Tuesday, the Yemeni army said it had carried out 744 attacks against Houthi positions over the previous 24 hours, neutralizing around 200 fighters and destroying or damaging 90 military vehicles and other assets.\nThe latest developments come amid an offensive launched by Yemen’s internationally recognized government earlier this month to recapture Houthi-held areas, including the capital Sanaa, with support from the Saudi-led coalition.\nYemen has been engulfed in conflict since the Houthis seized Sanaa and several other provinces in 2014, prompting a Saudi-led coalition to intervene in March 2015 in support of the internationally recognized government.\nThe Houthis control much of northern and western Yemen, while government forces and their allies hold Aden and large parts of the country’s southern and eastern provinces.",
+  "roster": [
+    {
+      "id": "ent_0mviclk77a84d737f9d",
+      "name": "United States",
+      "type": "state",
+      "description": "Country",
+      "matched": ["US"]
+    },
+    {
+      "id": "ent_0mvickprifa1cca20ca",
+      "name": "Saudi Arabia",
+      "type": "state",
+      "description": "Middle Eastern kingdom",
+      "matched": ["Saudi"]
+    }
+  ],
+  "read": {
+    "entities": [
+      {
+        "key": "e1",
+        "surface": "Yemeni government forces",
+        "name": "Yemeni Government Forces",
+        "type": "organization",
+        "description": "Yemen's government forces"
+      },
+      {
+        "key": "e2",
+        "surface": "Houthis",
+        "name": "Houthis",
+        "type": "armed_group",
+        "description": "Houthi movement in Yemen"
+      },
+      {
+        "key": "e3",
+        "surface": "Majed Abdullah al-Nuzayli",
+        "name": "Majed Abdullah al-Nuzayli",
+        "type": "person",
+        "description": "Yemeni army spokesman"
+      },
+      {
+        "key": "e4",
+        "surface": "X",
+        "name": "X",
+        "type": "organization",
+        "description": "US social media company"
+      },
+      {
+        "key": "e5",
+        "surface": "Taiz",
+        "name": "Taiz",
+        "type": "place",
+        "description": "Province and city in southwestern Yemen"
+      },
+      {
+        "key": "e6",
+        "surface": "Marib",
+        "name": "Marib",
+        "type": "place",
+        "description": "Governorate in Yemen"
+      },
+      {
+        "key": "e7",
+        "surface": "Mokha",
+        "name": "Mokha",
+        "type": "place",
+        "description": "Coastal city in Yemen"
+      },
+      {
+        "key": "e8",
+        "surface": "Aden",
+        "name": "Aden",
+        "type": "place",
+        "description": "City in southern Yemen"
+      },
+      {
+        "key": "e9",
+        "surface": "Aden airport",
+        "name": "Aden Airport",
+        "type": "place",
+        "description": "Airport in Aden"
+      },
+      {
+        "key": "e10",
+        "surface": "Badr Camp",
+        "name": "Badr Camp",
+        "type": "place",
+        "description": "Military camp in Aden"
+      },
+      {
+        "key": "e11",
+        "surface": "Yemen TV",
+        "name": "Yemen TV",
+        "type": "organization",
+        "description": "Yemeni broadcaster"
+      },
+      {
+        "key": "e12",
+        "surface": "Al-Jumhuriya TV",
+        "name": "Al-Jumhuriya TV",
+        "type": "organization",
+        "description": "Yemeni TV broadcaster"
+      },
+      {
+        "key": "e13",
+        "ref": "ent_0mviclk77a84d737f9d",
+        "surface": "Saudi",
+        "name": "Saudi Arabia",
+        "type": "state"
+      },
+      {
+        "key": "e14",
+        "surface": "Saudi-led coalition",
+        "name": "Saudi-led Coalition",
+        "type": "armed_group",
+        "description": "Coalition led by Saudi Arabia"
+      },
+      {
+        "key": "e15",
+        "surface": "Yemen",
+        "name": "Yemen",
+        "type": "state",
+        "description": "Country in Arabian Peninsula"
+      },
+      {
+        "key": "e16",
+        "surface": "Sanaa",
+        "name": "Sanaa",
+        "type": "place",
+        "description": "Capital of Yemen"
+      },
+      {
+        "key": "e17",
+        "surface": "Mount Han",
+        "name": "Mount Han",
+        "type": "place",
+        "description": "Mountain west of Taiz city"
+      },
+      {
+        "key": "e18",
+        "surface": "old airport",
+        "name": "Taiz Old Airport",
+        "type": "place",
+        "description": "Old airport west of Taiz city"
+      },
+      {
+        "key": "e19",
+        "surface": "local fighters",
+        "name": "Pro-Government Local Fighters",
+        "type": "armed_group",
+        "description": "Local fighters supporting Yemeni government forces"
+      },
+      {
+        "key": "e20",
+        "surface": "Yemen’s internationally recognized government",
+        "name": "Government of Yemen",
+        "type": "organization",
+        "description": "Yemen's internationally recognized government"
+      }
+    ],
+    "occurrences": [
+      {
+        "key": "o1",
+        "headline": "Yemeni forces say 835 strikes hit Houthis in day",
+        "type": "conflict.ground",
+        "when": {
+          "date": "2026-10-21",
+          "precision": "day"
+        },
+        "country": "YE",
+        "participants": [
+          {
+            "entity": "e1",
+            "role": "actor"
+          },
+          {
+            "entity": "e2",
+            "role": "target"
+          }
+        ],
+        "scheduled": false,
+        "background": false,
+        "impact": "high"
+      },
+      {
+        "key": "o2",
+        "headline": "Airstrikes hit Houthi positions east of Mokha",
+        "type": "conflict.airstrike",
+        "when": {
+          "date": "2026-10-21",
+          "precision": "day"
+        },
+        "place": "e7",
+        "country": "YE",
+        "participants": [
+          {
+            "entity": "e2",
+            "role": "target"
+          }
+        ],
+        "scheduled": false,
+        "background": false,
+        "impact": "medium"
+      },
+      {
+        "key": "o3",
+        "headline": "Houthis say missile hits Saudi room in Aden",
+        "type": "conflict.missile",
+        "when": {
+          "date": "2026-10-21",
+          "precision": "day"
+        },
+        "place": "e8",
+        "country": "YE",
+        "participants": [
+          {
+            "entity": "e2",
+            "role": "actor"
+          },
+          {
+            "entity": "e13",
+            "role": "target"
+          }
+        ],
+        "scheduled": false,
+        "background": false,
+        "impact": "medium"
+      },
+      {
+        "key": "o4",
+        "headline": "Government, Houthi forces clash west of Taiz",
+        "type": "conflict.ground",
+        "when": {
+          "date": "2026-10-21",
+          "precision": "day"
+        },
+        "place": "e5",
+        "country": "YE",
+        "participants": [
+          {
+            "entity": "e1",
+            "role": "actor"
+          },
+          {
+            "entity": "e2",
+            "role": "actor"
+          }
+        ],
+        "scheduled": false,
+        "background": false,
+        "impact": "medium"
+      },
+      {
+        "key": "o5",
+        "headline": "Yemeni army says 744 attacks hit Houthis Tuesday",
+        "type": "conflict.ground",
+        "when": {
+          "date": "2026-10-20",
+          "precision": "day"
+        },
+        "country": "YE",
+        "participants": [
+          {
+            "entity": "e1",
+            "role": "actor"
+          },
+          {
+            "entity": "e2",
+            "role": "target"
+          }
+        ],
+        "scheduled": false,
+        "background": true,
+        "impact": "medium"
+      },
+      {
+        "key": "o6",
+        "headline": "Yemeni government launches offensive to retake north",
+        "type": "conflict.ground",
+        "when": {
+          "date": "2026-10",
+          "precision": "month"
+        },
+        "place": "e16",
+        "country": "YE",
+        "participants": [
+          {
+            "entity": "e20",
+            "role": "actor"
+          },
+          {
+            "entity": "e14",
+            "role": "actor"
+          },
+          {
+            "entity": "e2",
+            "role": "target"
+          }
+        ],
+        "scheduled": false,
+        "background": true,
+        "impact": "high"
+      },
+      {
+        "key": "o7",
+        "headline": "Houthis seize Sanaa and provinces in 2014",
+        "type": "conflict.ground",
+        "when": {
+          "date": "2014",
+          "precision": "year"
+        },
+        "place": "e16",
+        "country": "YE",
+        "participants": [
+          {
+            "entity": "e2",
+            "role": "actor"
+          }
+        ],
+        "scheduled": false,
+        "background": true,
+        "impact": "high"
+      },
+      {
+        "key": "o8",
+        "headline": "Saudi-led coalition intervenes in Yemen in 2015",
+        "type": "cooperation.military",
+        "when": {
+          "date": "2015-03",
+          "precision": "month"
+        },
+        "country": "YE",
+        "participants": [
+          {
+            "entity": "e14",
+            "role": "actor"
+          },
+          {
+            "entity": "e20",
+            "role": "affected"
+          }
+        ],
+        "scheduled": false,
+        "background": true,
+        "impact": "high"
+      }
+    ],
+    "claims": [
+      {
+        "key": "c1",
+        "occurrence": "o1",
+        "proposition": "Yemeni government forces carried out 835 strikes against Houthi positions and military movements over the past 24 hours",
+        "modality": "fact",
+        "central": true,
+        "self_attested": true,
+        "quantity": {
+          "value": 835,
+          "bound": "exact",
+          "measure": "strikes"
+        },
+        "assertions": [
+          {
+            "actor": "e1",
+            "actor_label": "Yemeni government forces",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [3]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c2",
+        "occurrence": "o1",
+        "proposition": "The 835 strikes were part of ongoing Operation \"Dawn of Yemen\"",
+        "modality": "fact",
+        "central": false,
+        "self_attested": true,
+        "assertions": [
+          {
+            "actor": "e1",
+            "actor_label": "Yemeni government forces",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [3]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c3",
+        "occurrence": "o1",
+        "proposition": "The operations involved fighter jets, drones, field artillery, rocket launchers and sniper units",
+        "modality": "fact",
+        "central": false,
+        "self_attested": true,
+        "assertions": [
+          {
+            "actor": "e3",
+            "actor_label": "Army spokesman Majed Abdullah al-Nuzayli",
+            "via": ["X"],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [4]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c4",
+        "occurrence": "o1",
+        "proposition": "The strikes targeted Houthi troop movements, gatherings, reinforcements, weapons, armored vehicles, firing positions, fortifications and supply routes",
+        "modality": "fact",
+        "central": false,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor": "e1",
+            "actor_label": "the statement",
+            "via": ["Majed Abdullah al-Nuzayli", "X"],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [5]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c5",
+        "occurrence": "o1",
+        "proposition": "Approximately 285 Houthi fighters and commanders were neutralized in the strikes",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "high_impact": "casualties",
+        "quantity": {
+          "value": 285,
+          "bound": "about",
+          "measure": "Houthi fighters neutralized"
+        },
+        "assertions": [
+          {
+            "actor": "e1",
+            "actor_label": "The military",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [6],
+              "quote": "approximately 285 Houthi fighters and commanders were neutralized"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c6",
+        "occurrence": "o1",
+        "proposition": "Around 190 military vehicles, pieces of equipment and drones were destroyed or damaged in the strikes",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "quantity": {
+          "value": 190,
+          "bound": "about",
+          "measure": "military vehicles and equipment destroyed or damaged"
+        },
+        "assertions": [
+          {
+            "actor": "e1",
+            "actor_label": "The military",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [6],
+              "quote": "around 190 military vehicles, pieces of equipment and drones were destroyed or damaged"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c7",
+        "occurrence": "o1",
+        "proposition": "In Taiz, government forces supported by local fighters repelled attempts by Houthis to retake positions",
+        "modality": "fact",
+        "central": true,
+        "self_attested": true,
+        "assertions": [
+          {
+            "actor": "e3",
+            "actor_label": "al-Nuzayli",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [7]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c8",
+        "occurrence": "o1",
+        "proposition": "Houthi forces deployed additional troops and reinforcements but failed to achieve their tactical objectives in Taiz",
+        "modality": "fact",
+        "central": false,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor": "e3",
+            "actor_label": "Army spokesman Majed Abdullah al-Nuzayli",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [8]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c9",
+        "occurrence": "o1",
+        "proposition": "On northern and eastern fronts west of Marib, government armored units, artillery and drones continued targeting Houthi movements, fortifications and weapons systems",
+        "modality": "fact",
+        "central": false,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor": "e1",
+            "actor_label": "the statement",
+            "via": ["Majed Abdullah al-Nuzayli", "X"],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [9]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c10",
+        "occurrence": "o1",
+        "proposition": "The targeting west of Marib restricted Houthis' ability to maneuver and concentrate forces",
+        "modality": "evaluation",
+        "central": false,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor": "e1",
+            "actor_label": "the statement",
+            "via": ["Majed Abdullah al-Nuzayli", "X"],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [9],
+              "quote": "restricting their ability to maneuver and concentrate forces"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c11",
+        "occurrence": "o1",
+        "proposition": "The operations were continuing in accordance with the military's operational plans",
+        "modality": "fact",
+        "central": false,
+        "self_attested": true,
+        "assertions": [
+          {
+            "actor": "e3",
+            "actor_label": "Al-Nuzayli",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [10]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c12",
+        "occurrence": "o2",
+        "proposition": "Airstrikes targeted Houthi positions east of Mokha",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor_label": "Yemeni media",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [11]
+            }
+          },
+          {
+            "actor": "e11",
+            "actor_label": "Yemen TV",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [12]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c13",
+        "occurrence": "o2",
+        "proposition": "Yemen TV did not provide details on casualties or damage for the airstrikes east of Mokha",
+        "modality": "fact",
+        "central": false,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor_label": "Anadolu Agency",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [12],
+              "quote": "without providing details on casualties or damage"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c14",
+        "occurrence": "o3",
+        "proposition": "Houthis targeted Aden airport with a ballistic missile",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "high_impact": "attack_attribution",
+        "assertions": [
+          {
+            "actor": "e11",
+            "actor_label": "The broadcaster",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [13]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c15",
+        "occurrence": "o3",
+        "proposition": "It was unclear whether the missile targeting Aden airport hit its target",
+        "modality": "fact",
+        "central": false,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor_label": "Anadolu Agency",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [13],
+              "quote": "but it was unclear whether the missile hit its target"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c16",
+        "occurrence": "o3",
+        "proposition": "Houthis carried out a ballistic missile attack on Aden",
+        "modality": "fact",
+        "central": true,
+        "self_attested": true,
+        "high_impact": "attack_attribution",
+        "assertions": [
+          {
+            "actor": "e2",
+            "actor_label": "the Houthis",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [14]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c17",
+        "occurrence": "o3",
+        "proposition": "Houthis targeted a Saudi military operations room at Badr Camp in Aden",
+        "modality": "fact",
+        "central": true,
+        "self_attested": true,
+        "high_impact": "attack_attribution",
+        "assertions": [
+          {
+            "actor": "e2",
+            "actor_label": "the Houthis",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [14],
+              "quote": "they had targeted a Saudi military operations room at Badr Camp in the city"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c18",
+        "occurrence": "o4",
+        "proposition": "Renewed clashes occurred between government forces and Houthi fighters west of Taiz",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor_label": "Yemeni media",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [11],
+              "quote": "renewed clashes west of Taiz"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c19",
+        "occurrence": "o4",
+        "proposition": "Heavy clashes occurred between government forces and Houthi fighters near the old airport and Mount Han, west of Taiz city",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor": "e12",
+            "actor_label": "Al-Jumhuriya TV",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [15]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c20",
+        "occurrence": "o5",
+        "proposition": "The Yemeni army carried out 744 attacks against Houthi positions over the 24 hours before Tuesday",
+        "modality": "fact",
+        "central": true,
+        "self_attested": true,
+        "quantity": {
+          "value": 744,
+          "bound": "exact",
+          "measure": "attacks"
+        },
+        "assertions": [
+          {
+            "actor": "e1",
+            "actor_label": "the Yemeni army",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [16],
+              "quote": "had carried out 744 attacks against Houthi positions over the previous 24 hours"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c21",
+        "occurrence": "o5",
+        "proposition": "Around 200 Houthi fighters were neutralized in the 744 attacks",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "high_impact": "casualties",
+        "quantity": {
+          "value": 200,
+          "bound": "about",
+          "measure": "fighters neutralized"
+        },
+        "assertions": [
+          {
+            "actor": "e1",
+            "actor_label": "the Yemeni army",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [16],
+              "quote": "neutralizing around 200 fighters"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c22",
+        "occurrence": "o5",
+        "proposition": "90 military vehicles and other assets were destroyed or damaged in the 744 attacks",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "quantity": {
+          "value": 90,
+          "bound": "exact",
+          "measure": "military vehicles and assets destroyed or damaged"
+        },
+        "assertions": [
+          {
+            "actor": "e1",
+            "actor_label": "the Yemeni army",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [16],
+              "quote": "destroying or damaging 90 military vehicles and other assets"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c23",
+        "occurrence": "o6",
+        "proposition": "Yemen's internationally recognized government launched an offensive earlier in October 2026 to recapture Houthi-held areas, including the capital Sanaa",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "high_impact": "territorial_change",
+        "assertions": [
+          {
+            "actor_label": "Anadolu Agency",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [17]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c24",
+        "occurrence": "o6",
+        "proposition": "The government's offensive has support from the Saudi-led coalition",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor_label": "Anadolu Agency",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [17],
+              "quote": "with support from the Saudi-led coalition"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c25",
+        "occurrence": "o6",
+        "proposition": "Houthis control much of northern and western Yemen, while government forces and their allies hold Aden and large parts of southern and eastern provinces",
+        "modality": "fact",
+        "central": false,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor_label": "Anadolu Agency",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [19]
+            }
+          }
+        ]
+      },
+      {
+        "key": "c26",
+        "occurrence": "o7",
+        "proposition": "Houthis seized Sanaa and several other provinces in 2014",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "high_impact": "territorial_change",
+        "assertions": [
+          {
+            "actor_label": "Anadolu Agency",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [18],
+              "quote": "the Houthis seized Sanaa and several other provinces in 2014"
+            }
+          }
+        ]
+      },
+      {
+        "key": "c27",
+        "occurrence": "o8",
+        "proposition": "A Saudi-led coalition intervened in March 2015 in support of the internationally recognized government of Yemen",
+        "modality": "fact",
+        "central": true,
+        "self_attested": false,
+        "assertions": [
+          {
+            "actor_label": "Anadolu Agency",
+            "via": [],
+            "stance": "asserts",
+            "cite": {
+              "sentences": [18],
+              "quote": "prompting a Saudi-led coalition to intervene in March 2015 in support of the internationally recognized government"
+            }
+          }
+        ]
+      }
+    ],
+    "claim_links": [
+      {
+        "claim": "c14",
+        "other": "c17",
+        "kind": "competes"
+      }
+    ],
+    "relations": [
+      {
+        "subject": "e3",
+        "type": "holds_office",
+        "object": "e1",
+        "claim": "c3",
+        "stance": "backs"
+      },
+      {
+        "subject": "e14",
+        "type": "backs",
+        "object": "e20",
+        "claim": "c24",
+        "stance": "backs"
+      },
+      {
+        "subject": "e19",
+        "type": "backs",
+        "object": "e1",
+        "claim": "c7",
+        "stance": "backs"
+      },
+      {
+        "subject": "e10",
+        "type": "located_in",
+        "object": "e8",
+        "claim": "c17",
+        "stance": "backs"
+      }
+    ]
+  }
+}

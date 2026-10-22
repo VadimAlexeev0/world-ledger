@@ -119,3 +119,42 @@ export const namesAreNear = (a: Set<string>, b: Set<string>): boolean => {
   const shared = [...a].filter((w) => b.has(w)).length;
   return shared > 0 && shared > Math.min(a.size, b.size) * NEAR_SHARE;
 };
+
+const MIN_STEM_CHARS = 4;
+// The letters a demonym or plural adds to a name's word: "Yemen" in "Yemeni", "Ukraine" in
+// "Ukrainian", "Houthi" in "Houthis".
+const STEM_SLACK = 2;
+
+const sameStem = (a: string, b: string): boolean => {
+  if (a === b) {
+    return true;
+  }
+  let shared = 0;
+  while (shared < Math.min(a.length, b.length) && a[shared] === b[shared]) {
+    shared += 1;
+  }
+  return (
+    shared >= MIN_STEM_CHARS &&
+    shared >= Math.min(a.length, b.length) - STEM_SLACK
+  );
+};
+
+/**
+ * Whether a text names an entity by any of its names: by one distinctive word of a name
+ * ("Sanchez" for "Orlando Sanchez Jr."), or, for a name made only of common words ("the
+ * government forces"), by all of them. Lenient by design: it answers whether the text could be
+ * about the entity at all, never whether it says something particular about it.
+ */
+export const textNames = (text: string, names: readonly string[]): boolean => {
+  const words = identityKey(text).split(" ");
+  const has = (word: string) => words.some((w) => sameStem(w, word));
+  return names.some((name) => {
+    const own = identityKey(name).split(" ").filter(Boolean);
+    const distinctive = own.filter(
+      (w) => w.length >= MIN_WORD_CHARS && !GENERIC_WORDS.has(w)
+    );
+    return distinctive.length > 0
+      ? distinctive.some(has)
+      : own.length > 0 && own.every(has);
+  });
+};

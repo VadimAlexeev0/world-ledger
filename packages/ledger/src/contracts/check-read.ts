@@ -1,6 +1,7 @@
 import { createCitationChecker } from "../citations";
 import type { CitedSpan } from "../citations";
 import { timesApart } from "../claim-time";
+import { textNames } from "../entity-names";
 import type { DocumentSentence } from "../sentences";
 import { familyOf, isOccurrenceType } from "../taxonomy";
 import type { Family } from "../taxonomy";
@@ -18,6 +19,8 @@ export interface ReadContext {
   sentences: DocumentSentence[];
   // Entity IDs offered in the roster.
   roster: ReadonlySet<string>;
+  // What the ledger calls each roster entity, by ID: its name and the aliases found in the document.
+  rosterNames?: ReadonlyMap<string, readonly string[]>;
   // When the document was published or found: the latest a non-scheduled happening can be.
   publishedAt: Date;
   // The outlet's name: what its own voice is filed under.
@@ -45,6 +48,8 @@ export interface ResolvedTime {
 type Occurrence = ReadSubmission["occurrences"][number];
 type Claim = ReadSubmission["claims"][number];
 type Assertion = Claim["assertions"][number];
+type ReadEntity = ReadSubmission["entities"][number];
+type Relation = ReadSubmission["relations"][number];
 
 export type ResolvedOccurrence = Occurrence & {
   time: ResolvedTime;
@@ -135,6 +140,8 @@ class ReadChecker {
   readonly entityKeys: Set<string>;
   readonly occurrenceKeys: Set<string>;
   readonly claimKeys: Set<string>;
+  readonly entityByKey: Map<string, ReadEntity>;
+  readonly propositions: Map<string, string>;
   readonly checkCitation: ReturnType<typeof createCitationChecker>;
 
   constructor(read: ReadSubmission, ctx: ReadContext) {
@@ -143,6 +150,8 @@ class ReadChecker {
     this.entityKeys = new Set(read.entities.map((e) => e.key));
     this.occurrenceKeys = new Set(read.occurrences.map((o) => o.key));
     this.claimKeys = new Set(read.claims.map((c) => c.key));
+    this.entityByKey = new Map(read.entities.map((e) => [e.key, e]));
+    this.propositions = new Map(read.claims.map((c) => [c.key, c.proposition]));
     this.checkCitation = createCitationChecker(ctx.body, ctx.sentences);
   }
 
@@ -340,7 +349,44 @@ class ReadChecker {
           `relations[${i}]: type ${r.type} is not in the list; use a listed type, or give a reason why none fits`
         );
       }
+      if (this.citesUnnamed(r)) {
+        this.fail(
+          `relations[${i}].claim: ${r.claim} names neither ${r.subject} nor ${r.object}, so it cannot state that ${r.subject} ${r.type} ${r.object}; cite the claim that states it (record that claim first if the document states the tie, even in passing), or remove the relation`
+        );
+      }
     }
+  }
+
+  /** What an entity of the read is called: as the document writes it, in full, and as the ledger records it. */
+  namesOf(key: string): string[] {
+    const entity = this.entityByKey.get(key);
+    if (!entity) {
+      return [];
+    }
+    const recorded = entity.ref
+      ? (this.ctx.rosterNames?.get(entity.ref) ?? [])
+      : [];
+    return [entity.surface, entity.name, ...recorded];
+  }
+
+  /**
+   * A relation backed by a claim that names neither of its entities: code can't tell whether a
+   * claim states a tie, but one about neither entity can't. Production tied al-Nuzayli to the
+   * Yemeni government forces on "The operations involved fighter jets, drones, field artillery,
+   * rocket launchers and sniper units" (FINDINGS.md §9, 22 Oct 2026).
+   */
+  citesUnnamed(r: Relation): boolean {
+    const proposition = this.propositions.get(r.claim);
+    const subject = this.namesOf(r.subject);
+    const object = this.namesOf(r.object);
+    if (
+      proposition === undefined ||
+      subject.length === 0 ||
+      object.length === 0
+    ) {
+      return false;
+    }
+    return !textNames(proposition, [...subject, ...object]);
   }
 }
 

@@ -233,3 +233,72 @@ describe("event headlines", () => {
     );
   });
 });
+
+describe("a relation's claim", () => {
+  const partyBody =
+    "Ana Sela was elected leader of the National Union Party on Monday. The new NUP leader pledged to contest the election.";
+  const partyRead: ReadSubmission = {
+    entities: [
+      {
+        key: "e1",
+        ref: "ent_nup",
+        surface: "National Union Party",
+        name: "National Union Party",
+        type: "organization",
+      },
+      {
+        key: "e2",
+        ref: null,
+        surface: "Ana Sela",
+        name: "Ana Sela",
+        type: "person",
+      },
+    ],
+    occurrences: [
+      {
+        ...occurrence("o1"),
+        headline: "National Union Party elects Ana Sela leader",
+        type: "politics.leadership",
+      },
+    ],
+    claims: [
+      {
+        ...claim("c1", "o1", 2),
+        proposition: "The new NUP leader pledged to contest the election",
+      },
+    ],
+    claim_links: [],
+    relations: [
+      {
+        subject: "e2",
+        type: "leads",
+        object: "e1",
+        claim: "c1",
+        stance: "backs",
+      },
+    ],
+  };
+  const check = (rosterNames?: ReadonlyMap<string, readonly string[]>) =>
+    checkRead(partyRead, {
+      final: true,
+      body: partyBody,
+      sentences: splitSentences(partyBody),
+      roster: new Set(["ent_nup"]),
+      rosterNames,
+      publishedAt: new Date("2026-10-20T00:00:00Z"),
+    });
+
+  it("must name one of the relation's entities", () => {
+    const checked = check();
+    expect(checked.ok ? [] : checked.errors).toEqual([
+      "relations[0].claim: c1 names neither e2 nor e1, so it cannot state that e2 leads e1; cite the claim that states it (record that claim first if the document states the tie, even in passing), or remove the relation",
+    ]);
+  });
+
+  it("may name a roster entity as the ledger records it", () => {
+    const checked = check(
+      new Map([["ent_nup", ["National Union Party", "NUP"]]])
+    );
+    expect(checked.ok ? [] : checked.errors).toEqual([]);
+  });
+});

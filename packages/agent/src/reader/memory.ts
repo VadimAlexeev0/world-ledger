@@ -96,13 +96,17 @@ export const noteCandidates = (memory: Memory, candidates: Candidates) => {
 export const readContextOf = (
   ctx: ReaderContext,
   memory: Memory
-): ReadContext => ({
-  body: ctx.doc.body,
-  sentences: ctx.sentences,
-  roster: new Set((readerMemory(memory).roster ?? []).map((e) => e.id)),
-  publishedAt: ctx.doc.publishedAt,
-  outlet: ctx.doc.source.name,
-});
+): ReadContext => {
+  const roster = readerMemory(memory).roster ?? [];
+  return {
+    body: ctx.doc.body,
+    sentences: ctx.sentences,
+    roster: new Set(roster.map((e) => e.id)),
+    rosterNames: new Map(roster.map((e) => [e.id, [e.name, ...e.matched]])),
+    publishedAt: ctx.doc.publishedAt,
+    outlet: ctx.doc.source.name,
+  };
+};
 
 /** What the filing may use: IDs shown, event times, and the claims of events shown in full. */
 export const fileContextOf = (memory: Memory): FileContext => {
