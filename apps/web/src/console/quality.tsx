@@ -14,6 +14,7 @@ import {
   reasonText,
 } from "./audit";
 import { DataTable, consoleFeatures } from "./data-table";
+import { FlagActions } from "./flag-actions";
 import { count } from "./format";
 import { LINK, Nothing, Pager, Panel } from "./ui";
 import { WhySheet } from "./why";
@@ -208,6 +209,12 @@ const markerColumns = markers.columns([
     enableSorting: false,
     meta: { align: "right" },
     cell: (c) => <Ago at={c.getValue()} />,
+  }),
+  markers.display({
+    id: "verdict",
+    header: "",
+    meta: { align: "right" },
+    cell: (c) => <FlagActions flag={c.row.original} />,
   }),
 ]);
 

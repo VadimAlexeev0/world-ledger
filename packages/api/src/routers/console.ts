@@ -1,8 +1,10 @@
+import { ORPCError } from "@orpc/server";
 import { addTopUp, setLiveProcessing } from "@world-ledger/db/settings";
 import type { DecisionRequest } from "@world-ledger/store/audit/decide";
 import { withCase, withCases } from "@world-ledger/store/cases/record";
 import { correctableKinds } from "@world-ledger/store/correct";
 import type { CorrectionRequest } from "@world-ledger/store/correct";
+import { openFlag, settleFlag } from "@world-ledger/store/flags";
 import { z } from "zod";
 
 import { ownerProcedure } from "../index";
@@ -268,6 +270,71 @@ export const consoleRouter = {
         })
       );
     }),
+
+  // The owner's verdict on an open flag: confirmed, with the correction it calls for if any, or
+  // dismissed as not a problem (LEARNING-PLAN.md §4).
+  flag: ownerProcedure
+    .input(
+      z.object({
+        id,
+        verdict: z.enum(["confirm", "dismiss"]),
+        correction: z.enum(["hide", "delete"]).nullable().default(null),
+        why: whySchema,
+      })
+    )
+    .output(z.object({ receipt: receiptSchema.nullable() }))
+    .handler(({ context, input }) =>
+      withCase(
+        context.db,
+        {
+          action: input.verdict === "confirm" ? "flag_confirm" : "flag_dismiss",
+          subject: { kind: "marker", id: input.id },
+          why: input.why,
+          author: context.session.user.id,
+        },
+        async () => {
+          const flag = await openFlag(context.db, input.id);
+          if (!flag) {
+            throw new ORPCError("CONFLICT", {
+              message: "This flag is no longer open.",
+            });
+          }
+          const kind = correctableKinds.find((k) => k === flag.subjectKind);
+          const fix = input.verdict === "confirm" ? input.correction : null;
+          if (fix && !kind) {
+            throw new ORPCError("BAD_REQUEST", {
+              message: `A ${flag.subjectKind} cannot be hidden or deleted.`,
+            });
+          }
+          const receipt =
+            fix && kind
+              ? receiptSchema.parse(
+                  await context.pipeline("/internal/correct", {
+                    key: crypto.randomUUID(),
+                    author: context.session.user.id,
+                    subject: { kind, id: flag.subjectId },
+                    action: fix,
+                    reason: input.why.reason,
+                  } satisfies CorrectionRequest)
+                )
+              : null;
+          await settleFlag(
+            context.db,
+            input.id,
+            input.verdict === "confirm"
+              ? { status: "resolved" }
+              : { status: "dismissed", dismissal: input.why.reason }
+          );
+          return { receipt };
+        },
+        (result) => ({
+          after: {
+            flag: input.verdict === "confirm" ? "resolved" : "dismissed",
+          },
+          outcome: result,
+        })
+      )
+    ),
 
   // Approve or reject an auditor's proposal. Approved, a hide can be undone; a merge or a move
   // cannot, which the console says before the owner approves.

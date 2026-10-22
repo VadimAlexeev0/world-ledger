@@ -216,6 +216,23 @@ export const useStartAudit = () =>
     })
   );
 
+/** The owner's verdict on a flag: confirmed, with a correction if it calls for one, or dismissed. */
+export const useFlag = () => {
+  const refresh = useRefresh();
+  return useMutation(
+    orpc.owner.console.flag.mutationOptions({
+      onSuccess: (_, input) => {
+        notify.success(
+          input.verdict === "confirm"
+            ? `Confirmed${input.correction ? ` and ${input.correction === "hide" ? "hidden" : "deleted"}` : ""}. The flag is resolved.`
+            : "Dismissed. The flag is closed with your reason."
+        );
+        refresh();
+      },
+    })
+  );
+};
+
 /** Approves or rejects an auditor's proposal through the Ledger writer. */
 export const useDecide = () => {
   const refresh = useRefresh();

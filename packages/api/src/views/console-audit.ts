@@ -1,10 +1,12 @@
 import type { Database } from "@world-ledger/db";
 import { document } from "@world-ledger/db/schema/ingest";
 import {
+  assertion,
   change,
   claim,
   entity,
   event,
+  relation,
   story,
 } from "@world-ledger/db/schema/ledger";
 import {
@@ -15,6 +17,7 @@ import {
 } from "@world-ledger/db/settings";
 import { symmetryOf } from "@world-ledger/ledger/contracts/audit-sample";
 import { eq, inArray, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import { z } from "zod";
 
 // The auditor's side of the console (UI milestone 7): what an applied audit edit changed and what
@@ -348,6 +351,29 @@ const labelRows = (
         .select({ id: claim.id, label: claim.proposition })
         .from(claim)
         .where(inArray(claim.id, ids));
+    }
+    case "relation": {
+      // "Lockheed Martin — led by — Orlando Sanchez Jr.": both ends by name.
+      const from = alias(entity, "relation_from");
+      const to = alias(entity, "relation_to");
+      return db
+        .select({
+          id: relation.id,
+          label: sql<string>`${from.name} || ' — ' || replace(${relation.type}, '_', ' ') || ' — ' || ${to.name}`,
+        })
+        .from(relation)
+        .innerJoin(from, eq(from.id, relation.subjectId))
+        .innerJoin(to, eq(to.id, relation.objectId))
+        .where(inArray(relation.id, ids));
+    }
+    case "assertion": {
+      return db
+        .select({
+          id: assertion.id,
+          label: sql<string>`${assertion.actorLabel} || ': ' || ${assertion.text}`,
+        })
+        .from(assertion)
+        .where(inArray(assertion.id, ids));
     }
     case "document": {
       return db

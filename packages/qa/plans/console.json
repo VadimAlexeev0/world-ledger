@@ -32,6 +32,12 @@
       "wait": 1500
     },
     {
+      "path": "/console?tab=quality",
+      "name": "console-flag-confirm",
+      "click": ["button::-p-text(Confirm…)"],
+      "wait": 1200
+    },
+    {
       "path": "/console",
       "name": "console-live-ask",
       "click": "button::-p-text(Turn on…)",

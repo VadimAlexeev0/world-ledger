@@ -7,7 +7,7 @@ import {
 import type { CaseScope, FaultKind } from "@world-ledger/ledger/vocabulary";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { FormEvent, KeyboardEvent } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 
 import { BUTTON, CONTROL, PRIMARY } from "./ui";
 
@@ -95,6 +95,7 @@ const Chips = <T extends string>({
 export const WhySheet = ({
   title,
   note,
+  children,
   action,
   mode,
   kinds,
@@ -109,6 +110,8 @@ export const WhySheet = ({
   title: string;
   // What the action will do, where it is not plain: "Readers start on each document…".
   note?: string;
+  // A choice the action needs besides its why, such as which correction a flag calls for.
+  children?: ReactNode;
   // The action's own button.
   action: string;
   mode: WhyMode;
@@ -122,6 +125,7 @@ export const WhySheet = ({
   onCancel: () => void;
 }) => {
   const dialog = useRef<HTMLDialogElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
   const reasonId = useId();
   const [reason, setReason] = useState("");
   const [kind, setKind] = useState<FaultKind | null>(
@@ -134,6 +138,8 @@ export const WhySheet = ({
     if (element && !element.open) {
       element.showModal();
     }
+    // The reasoning first, whatever choices sit above it.
+    field.current?.focus();
     return () => element?.close();
   }, []);
   const ready = reason.trim().length >= MIN_REASON && kind !== null && !pending;
@@ -158,7 +164,7 @@ export const WhySheet = ({
         e.preventDefault();
         onCancel();
       }}
-      className="bg-rd-tile text-rd-ink tablet:m-auto tablet:rounded-2xl tablet:max-w-lg m-0 mt-auto w-full max-w-none rounded-t-2xl p-0 shadow-xl backdrop:bg-black/40"
+      className="bg-rd-tile text-rd-ink tablet:m-auto tablet:rounded-2xl tablet:max-w-lg m-0 mt-auto w-full max-w-none rounded-t-2xl p-0 text-left shadow-xl backdrop:bg-black/40"
     >
       <form onSubmit={submit} className="space-y-3 p-4">
         <h2
@@ -168,6 +174,7 @@ export const WhySheet = ({
           {title}
         </h2>
         {note && <p className="text-rd-ink-2 text-[13px]">{note}</p>}
+        {children}
         <div>
           <label htmlFor={reasonId} className="text-rd-ink-2 block text-[12px]">
             What was wrong, or why this call. Say it so the pipeline could learn
@@ -175,9 +182,7 @@ export const WhySheet = ({
           </label>
           <textarea
             id={reasonId}
-            // A dialog moves focus to its first field; this is it, on purpose.
-            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the sheet's one task is this field
-            autoFocus
+            ref={field}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             onKeyDown={onKey}
