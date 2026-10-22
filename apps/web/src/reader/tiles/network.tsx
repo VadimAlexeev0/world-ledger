@@ -1,24 +1,19 @@
 import { fitGraph, layoutGraph } from "@world-ledger/reader/geometry/graph";
 import type { GraphInsets, Point } from "@world-ledger/reader/geometry/graph";
 import type { EntityChip, RelationView } from "@world-ledger/reader/views/base";
-import type { TileOf } from "@world-ledger/reader/views/blocks";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 
 import { RefLink } from "../peek/ref-link";
-import { TileTitle } from "./frame";
-import type { TileProps } from "./frame";
 import { EdgeLabel, Edges, NodeFace, faceSize } from "./network-scene";
 import { useSize } from "./use-size";
 
-const TILE_INSETS: GraphInsets = { top: 64, right: 72, bottom: 40, left: 72 };
-// Room for a name half its width beyond the face at each side, and two lines of it below.
-const PHONE_INSETS: GraphInsets = { top: 52, right: 64, bottom: 56, left: 64 };
 const FACE_GAP = 6;
 
 /**
- * Who stands where: entities as faces, relations as lines. Pointing at an entity brings its
+ * The graph explorer's web (DESIGN.md §7.3): entities as faces, relations as lines, where it is
+ * explored by recentring; tiles and sheets draw the flow instead (flow.tsx). Pointing at an entity brings its
  * relations forward and names them; everything else steps back. A focused relation (from the graph
  * explorer) is lit the same way.
  */
@@ -183,22 +178,3 @@ export const Network = ({
     </div>
   );
 };
-
-export const NetworkTile = ({
-  content,
-  size,
-  still,
-  compact,
-}: TileProps<TileOf<"actors">>) => (
-  <div className="relative h-full">
-    <Network
-      nodes={content.nodes}
-      edges={content.edges}
-      center={content.center}
-      still={still}
-      avatar={size === "XL" && !compact ? 40 : 34}
-      insets={compact ? PHONE_INSETS : TILE_INSETS}
-    />
-    <TileTitle className="absolute top-4 left-5">{content.caption}</TileTitle>
-  </div>
-);

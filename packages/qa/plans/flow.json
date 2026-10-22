@@ -1,0 +1,43 @@
+{
+  "owner": false,
+  "shots": [
+    {
+      "path": "/stories/st_0mviczm6r8ad58e5d37",
+      "name": "flow-two-groups",
+      "element": ".rd-tile:has(> button[aria-label='Open Who backs whom'])",
+      "wait": 2500
+    },
+    {
+      "path": "/stories/st_0mviczm6r8ad58e5d37",
+      "name": "flow-sheet",
+      "click": "button[aria-label='Open Who backs whom']",
+      "element": "dialog[open]",
+      "wait": 2000
+    },
+    {
+      "path": "/stories/st_0mvicruwe08813f6850",
+      "name": "flow-fan-in",
+      "element": ".rd-tile:has(> button[aria-label='Open Owners of LNG Canada'])",
+      "wait": 2500
+    },
+    {
+      "path": "/stories/st_0mvid3uzbafac1afd23",
+      "name": "flow-officials",
+      "element": ".rd-tile:has(> button[aria-label='Open Officials and their posts'])",
+      "wait": 2500
+    },
+    {
+      "path": "/entities/ent_0mviclk77a84d737f9d",
+      "name": "flow-centre",
+      "element": ".rd-tile:has(> button[aria-label='Open Relations'])",
+      "wait": 2500
+    },
+    {
+      "path": "/entities/ent_0mviclk77a84d737f9d",
+      "name": "flow-centre-pointed",
+      "hover": ".rd-tile a[href*='/entities/']:not([href*='ent_0mviclk77a84d737f9d'])",
+      "element": ".rd-tile:has(> button[aria-label='Open Relations'])",
+      "wait": 2500
+    }
+  ]
+}

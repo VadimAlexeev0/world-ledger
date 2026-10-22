@@ -4,11 +4,9 @@ import type { BlockOf } from "@world-ledger/reader/views/blocks";
 
 import { MetaLine, Row, Rows } from "../detail";
 import { RefLink } from "../peek/ref-link";
-import { Network } from "../tiles/network";
-import { Lead, NAME_LINK, Visual } from "./parts";
+import { RelationFlow } from "../tiles/flow";
+import { Lead, NAME_LINK } from "./parts";
 import type { Detail } from "./parts";
-
-const SHEET_INSETS = { top: 56, right: 96, bottom: 48, left: 96 };
 
 /** A relation as a sentence, both parties linked, its type a way to the claims behind it. */
 export const RelationSentence = ({ relation }: { relation: RelationView }) => (
@@ -41,22 +39,20 @@ export const RelationSentence = ({ relation }: { relation: RelationView }) => (
   </p>
 );
 
-/** The web at full size with every relation named, and a row per relation. */
+/** The flow at full width and its natural height, and a row per relation. */
 export const actorsDetail = (block: BlockOf<"actors">): Detail => ({
   title: block.caption,
   keyed: true,
   body: (
     <>
-      <Visual>
-        <Network
+      <div className="rd-tile tablet:px-10 px-5 py-8">
+        <RelationFlow
           nodes={block.nodes}
           edges={block.edges}
           center={block.center}
-          avatar={40}
-          labelled
-          insets={SHEET_INSETS}
+          natural
         />
-      </Visual>
+      </div>
       <Rows className="mt-8">
         {block.edges.map((r) => (
           <Row

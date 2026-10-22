@@ -12,10 +12,10 @@ import { ArcTile } from "./arc";
 import { CoverageTile } from "./coverage";
 import { DisputeTile } from "./dispute";
 import { FigureTile } from "./figure";
+import { FlowTile } from "./flow";
 import { TileFrame } from "./frame";
 import type { TileAction } from "./frame";
 import { MapTile } from "./map";
-import { NetworkTile } from "./network";
 import { NewsTile } from "./news";
 import { NextTile } from "./next";
 import { QuoteTile } from "./quote";
@@ -62,7 +62,7 @@ export const TileContentView = ({
       return <MapTile content={content} {...at} />;
     }
     case "actors": {
-      return <NetworkTile content={content} {...at} />;
+      return <FlowTile content={content} {...at} />;
     }
     case "arc": {
       return <ArcTile content={content} {...at} />;

@@ -432,14 +432,32 @@ Card covers use quieter variants. A dispute shows its question large with the si
 
 ### 7.3 Networks
 
-- **Layout:** deterministic force layout scaled to fill the box, with a cap so small webs keep natural spacing (`geometry/graph.ts`).
-- **Faces:** avatars with names below, haloed. The centre has an accent ring. An image that fails to load gives way to initials.
+A web is read before it is explored. In a story's, entity's or topic's tile and sheet it is drawn as a **flow** (`geometry/flow.ts`), where every relation reads as a sentence without pointing at anything. The graph explorer keeps the **force layout** (`geometry/graph.ts`), where a web is explored by recentring (22 Oct: the force layout floated a story's two groups apart in an empty tile, hid every relation's name until pointed at, and in the sheet ran the names into each other).
+
 - **Only joined faces:** a face no line touches is left out, and a web with no lines draws no tile (21 Oct: dry-3's topic web showed nine faces and one line, and a story cover five faces and none). The editor is held to the same rule when it writes an actors block.
-- **Edges:**
-  - 1.25px lines in `ink-3` at 45%; disputed edges are dashed;
-  - focusing a face lights its edges in accent with arrowheads and names them;
-  - the rest drop to 30% opacity.
-- **Labels:** relation labels show only on focus in a tile; all show in a sheet.
+- **The flow:**
+  - Each relation runs from its subject on the left to its object on the right, so it reads as its sentence: _Majed Abdullah al-Nuzayli — holds office in → Yemeni Government Forces_.
+  - Parties are placed in columns by a layered layout. A party that is both a subject and an object sits in a middle column. Each column is ordered by its neighbours, so lines rarely cross. A party appears once, and a hub gathers its lines.
+  - Separate groups of relations are laid out apart. They sit side by side when the tile has room, and otherwise one above another.
+  - The drawing takes the size it needs and is centred: a web of two relations is not stretched across a wide tile.
+- **Parties:**
+  - A 24px face (initials without an image) beside the name, in `rd-label`, up to two lines.
+  - A subject's name is set right-aligned with its face against its line; an object's face starts its line's end.
+  - The centre of an entity's web has the accent ring.
+- **Lines:**
+  - 1.25px curves in `ink-3` at 55%, with a small arrowhead at the object.
+  - A relation's name is written on every line, in `rd-footnote` and `ink-2`, and the line breaks around it so the tile shows through. It sits at the end of the line no other line shares: beside the subject when several subjects meet one object, beside the object when one subject reaches several. Names in one column therefore never collide.
+  - Columns sit far enough apart for the relation names and a curve, and spread into spare width; rows spread into spare height, up to four fifths of the box.
+  - Where several lines meet one object, they carry no arrowheads: the gathering shows the direction, and heads would pile up.
+  - Disputed lines are dashed. Disputed and doubtful say so in their colour (§3); other standings show in the sheet's rows.
+- **Pointing:**
+  - Pointing at a party lights its lines in accent. The other lines step back to a quarter, and their relation names to `ink-3`, so every name stays readable.
+  - A party's name peeks the party, and a relation's name peeks its claims.
+- **Narrow tiles (a phone):**
+  - The flow drops its faces and tightens, so a web with short relation names, such as a company's owners, still draws as a flow.
+  - Where even that leaves no comfortable curve, the web becomes sentence rows, in the flow's groups. Each row gives the subject's name, then a hooked line to its relation names and the object's name. Relations between the same two parties share a row, and the centre's name is in accent.
+- **More than fits:** the most important relations are drawn, and a footnote says how many more the sheet holds.
+- **Sheet:** the flow at full width and its natural height, then a row per relation with its standing and dates.
 
 ### 7.4 Timelines
 
