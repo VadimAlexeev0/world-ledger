@@ -572,6 +572,8 @@ export const agentSession = sqliteTable(
     // How many lines the self-check changed: a quality signal per agent.
     checkChanges: integer("check_changes").notNull().default(0),
     transcriptKey: text("transcript_key"),
+    // The prompt revision it ran with (LEARNING-PLAN.md §6.1); null before version control.
+    promptRevision: text("prompt_revision"),
     startedAt: integer("started_at", { mode: "timestamp_ms" })
       .default(now)
       .notNull(),

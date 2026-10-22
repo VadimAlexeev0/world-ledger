@@ -31,7 +31,6 @@ import { newId } from "@world-ledger/ledger/ids";
 import {
   addColumn,
   roundConfig,
-  savePromptVersion,
   updateAdvisor,
 } from "@world-ledger/store/playground/advisor";
 import {
@@ -41,6 +40,10 @@ import {
 import type { PlaygroundAgent } from "@world-ledger/store/playground/config";
 import { failColumns } from "@world-ledger/store/playground/records";
 import type { PlaygroundSubject } from "@world-ledger/store/playground/records";
+import {
+  revisionToRun,
+  saveRevision,
+} from "@world-ledger/store/prompts/history";
 import { readRecord } from "@world-ledger/store/records";
 import { searchLedger } from "@world-ledger/store/search";
 import type { WorkflowStep, WorkflowStepConfig } from "cloudflare:workers";
@@ -83,8 +86,11 @@ export interface Base {
   snapshotId: string;
   columnId: string;
   config: unknown;
-  // The parts the base column's agent ran with, shipped ones where it changed none.
+  // The parts the base column's agent ran with: its revision's, with the column's own over them.
   parts: Record<string, string>;
+  // That revision, and its label ("reader r3"); null for a column from before version control.
+  revision: string | null;
+  label: string;
   // The kept filing an editor's rounds start from, and what it touched.
   filing: { snapshotId: string; story: string[]; entity: string[] } | null;
 }
@@ -107,6 +113,27 @@ const readJson = async (bucket: R2Bucket, key: string | null) => {
   }
   const object = await bucket.get(key);
   return object ? ((await object.json()) as unknown) : null;
+};
+
+/** The base column's filing an editor's rounds start from, when it was kept. */
+const keptFiling = async (
+  bucket: R2Bucket,
+  agent: PlaygroundAgent,
+  subject: PlaygroundSubject,
+  columnId: string,
+  touched: { story?: string[]; entity?: string[] } | undefined
+): Promise<Base["filing"]> => {
+  if (agent === "reader" || subject.kind !== "document" || !touched) {
+    return null;
+  }
+  const kept = await bucket.head(manifestKey(filedSnapshotId(columnId)));
+  return kept
+    ? {
+        snapshotId: filedSnapshotId(columnId),
+        story: touched.story ?? [],
+        entity: touched.entity ?? [],
+      }
+    : null;
 };
 
 /** What the advisor starts from, or why it cannot start. */
@@ -139,29 +166,25 @@ export const loadBase = async (
   }
   const agent = advisor.agent as PlaygroundAgent;
   const config = columnConfigSchema.parse(base.config);
-  const shipped: Record<string, string> = SHIPPED_PROMPTS[agent].parts;
+  const outputs = (await readJson(bucket, base.outputsKey)) as {
+    receipt?: { touched?: { story?: string[]; entity?: string[] } };
+    revisions?: Partial<Record<PlaygroundAgent, string | null>>;
+  } | null;
+  // The revision the base column ran; a column from before version control ran the code's text.
+  const ran = outputs?.revisions?.[agent];
+  const revision = ran ? await revisionToRun(db, ran) : null;
+  const shipped = SHIPPED_PROMPTS[agent];
   const subject = {
     kind: base.subjectKind,
     id: base.subjectId,
   } as PlaygroundSubject;
-  // An editor's rounds start from the base column's filing when it was kept.
-  let filing: Base["filing"] = null;
-  if (agent !== "reader" && subject.kind === "document") {
-    const kept = await bucket.head(
-      manifestKey(filedSnapshotId(advisor.baseColumnId))
-    );
-    const outputs = (await readJson(bucket, base.outputsKey)) as {
-      receipt?: { touched?: { story?: string[]; entity?: string[] } };
-    } | null;
-    const touched = outputs?.receipt?.touched;
-    if (kept && touched) {
-      filing = {
-        snapshotId: filedSnapshotId(advisor.baseColumnId),
-        story: touched.story ?? [],
-        entity: touched.entity ?? [],
-      };
-    }
-  }
+  const filing = await keptFiling(
+    bucket,
+    agent,
+    subject,
+    advisor.baseColumnId,
+    outputs?.receipt?.touched
+  );
   return {
     goal: advisor.goal,
     agent,
@@ -170,7 +193,12 @@ export const loadBase = async (
     snapshotId: base.snapshotId,
     columnId: advisor.baseColumnId,
     config,
-    parts: { ...shipped, ...config[agent].prompts },
+    parts: {
+      ...(revision?.parts ?? shipped.parts),
+      ...config[agent].prompts,
+    },
+    revision: revision?.id ?? null,
+    label: revision ? `${agent} r${revision.n}` : shipped.version,
     filing,
   };
 };
@@ -403,7 +431,7 @@ export class Advising {
       maxRounds: base.maxRounds,
       history: historyOf(this.rounds, this.best),
       parts: this.best.parts,
-      shippedVersion: SHIPPED_PROMPTS[base.agent].version,
+      shippedVersion: base.label,
       sessions: look.sessions,
       source: () => this.source(),
       searchLedger: async (query) => {
@@ -489,18 +517,24 @@ export class Advising {
     const { base, step, db, runId, advisorId } = this;
     const { n } = round;
     const parts = { ...this.best.parts, ...proposal.parts };
+    const best = this.best.versionId;
     const added = await step.do(`round ${n} column`, QUICK, async () => {
-      const version = await savePromptVersion(db, {
+      // A draft in the prompt history, on the best so far, with the exact edits from it.
+      const version = await saveRevision(db, {
         agent: base.agent,
-        name: proposal.name,
+        parentId: best ?? base.revision,
         parts,
+        kind: "advisor",
+        status: "draft",
+        title: proposal.name,
+        why: proposal.reason,
         author: advisorId,
-        reason: proposal.reason,
+        edits: proposal.edits,
       });
       const config = roundConfig(
         columnConfigSchema.parse(base.config),
         base.agent,
-        version.parts,
+        version.id,
         `Round ${n}: ${proposal.name}`.slice(0, 80),
         base.filing !== null
       );

@@ -6,7 +6,7 @@ import {
   Minimize2Icon,
   Maximize2Icon,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { notify } from "@/lib/toast";
 import { Ago } from "@/reader/ago";
@@ -16,7 +16,7 @@ import { duration, usd } from "../format";
 import { Nothing, Panel, ToneIcon } from "../ui";
 import type { Tone } from "../ui";
 import { AdvisorSection } from "./advisor";
-import { useColumnOutputs, usePlaygroundRun } from "./data";
+import { useColumnOutputs, usePlaygroundRun, usePromptHistory } from "./data";
 import type { ColumnView, RunView } from "./data";
 import { FiledView } from "./filed";
 import { Fold, FoldsProvider } from "./folds";
@@ -111,8 +111,21 @@ const Filed = ({ column }: { column: ColumnView }) => {
   return <FiledView filed={query.data.filed} />;
 };
 
+/** Each revision's number by its ID, from the prompt history. */
+const useRevisionNumbers = (): Map<string, number> => {
+  const history = usePromptHistory();
+  return useMemo(() => {
+    const numbers = new Map<string, number>();
+    for (const r of history.data?.agents.flatMap((a) => a.revisions) ?? []) {
+      numbers.set(r.id, r.n);
+    }
+    return numbers;
+  }, [history.data]);
+};
+
 const Column = ({ column }: { column: ColumnView }) => {
   const [folded, setFolded] = useState(false);
+  const numbers = useRevisionNumbers();
   const now = useNow();
   const took = tookOf(
     column.startedAt,
@@ -166,7 +179,7 @@ const Column = ({ column }: { column: ColumnView }) => {
         {!folded && (
           <>
             <p className="text-rd-ink-3 text-[12px]">
-              {configLine(column.config)}
+              {configLine(column.config, (id) => numbers.get(id) ?? null)}
             </p>
             {column.outcome && column.status === "failed" && (
               <p className="text-rd-ink text-[12px]">{column.outcome}</p>

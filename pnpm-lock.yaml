@@ -396,6 +396,9 @@ importers:
       '@world-ledger/api':
         specifier: workspace:*
         version: link:../../packages/api
+      '@world-ledger/ledger':
+        specifier: workspace:*
+        version: link:../../packages/ledger
       '@world-ledger/reader':
         specifier: workspace:*
         version: link:../../packages/reader

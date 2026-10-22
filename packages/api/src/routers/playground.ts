@@ -16,15 +16,12 @@ import { pageSchema } from "../views/console-tables";
 import {
   findSubjects,
   loadOutputs,
-  loadPrompts,
   loadRun,
   loadRuns,
   loadTranscript,
   outputsSchema,
   runPageSchema,
   runSchema,
-  savePrompt,
-  savePromptSchema,
   transcriptSchema,
 } from "../views/playground";
 
@@ -140,15 +137,6 @@ export const playgroundRouter = {
         input.advisorId,
         input.sessionId
       )
-    ),
-
-  prompts: ownerProcedure.handler(({ context }) => loadPrompts(context.db)),
-
-  savePrompt: ownerProcedure
-    .input(savePromptSchema)
-    .output(z.object({ id: z.string() }))
-    .handler(({ context, input }) =>
-      savePrompt(context.db, context.session.user.id, input)
     ),
 
   // Stories or entities by name, for a run's subject; documents come from the Read now queue.

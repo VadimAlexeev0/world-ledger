@@ -247,3 +247,48 @@ export const sessionStatuses = [
   "failed",
 ] as const;
 export type SessionStatus = (typeof sessionStatuses)[number];
+
+// Learning from the owner (LEARNING-PLAN.md §3): what kind of fault an action answers, and how far
+// the owner's reasoning reaches. Shared by the "Why" sheet, the cases and the teacher.
+export const faultKinds = [
+  "out_of_scope",
+  "misattributed",
+  "unfaithful",
+  "missed",
+  "duplicate",
+  "wrong_link",
+  "wrong_standing",
+  "wrong_name",
+  "prose",
+  "flag_right",
+  "flag_wrong",
+  "operational",
+  "other",
+] as const;
+export type FaultKind = (typeof faultKinds)[number];
+
+export const faultNames: Record<FaultKind, string> = {
+  out_of_scope: "Out of scope",
+  misattributed: "Misattributed",
+  unfaithful: "Not what the source says",
+  missed: "Missed what matters",
+  duplicate: "Duplicate",
+  wrong_link: "Wrong link",
+  wrong_standing: "Wrong standing",
+  wrong_name: "Wrong name or type",
+  prose: "Prose",
+  flag_right: "The flag was right",
+  flag_wrong: "The flag was wrong",
+  operational: "Operational",
+  other: "Other",
+};
+
+export const caseScopes = ["record", "source", "kind", "everywhere"] as const;
+export type CaseScope = (typeof caseScopes)[number];
+
+export const caseScopeNames: Record<CaseScope, string> = {
+  record: "This record",
+  source: "This source",
+  kind: "This kind",
+  everywhere: "Everywhere",
+};

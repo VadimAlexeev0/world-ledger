@@ -1,4 +1,6 @@
 import type { ReaderContext } from "@world-ledger/agent/reader/ports";
+import type { ReaderPrompts } from "@world-ledger/agent/reader/prompt";
+import { makeReaderSpec } from "@world-ledger/agent/reader/spec";
 import { createDb } from "@world-ledger/db";
 import {
   closeSession,
@@ -14,6 +16,7 @@ import type {
 } from "cloudflare:workers";
 
 import { EUROPE } from "../placement";
+import { livePrompt } from "../prompts";
 import type { ReadDocumentParams } from "../rpc";
 import { readerContext, readerModel } from "./context";
 import { runReader } from "./run";
@@ -66,11 +69,21 @@ export class ReadDocument extends WorkflowEntrypoint<Env, ReadDocumentParams> {
       return loaded;
     };
 
+    // The live prompt revision, read once: a replay runs the same text.
+    const prompt = await step.do("prompt", QUICK, () =>
+      livePrompt(db, "reader")
+    );
     await step.do("open", QUICK, async () => {
-      await openSession(db, { id: sessionId, agent: "reader", documentId });
+      await openSession(db, {
+        id: sessionId,
+        agent: "reader",
+        documentId,
+        promptRevision: prompt.revision,
+      });
       return sessionId;
     });
     const ending = await runReader({
+      spec: makeReaderSpec({ prompts: prompt.parts as Partial<ReaderPrompts> }),
       sessionId,
       // A turn's output past the step limit is kept in R2 beside the transcript.
       step: spilling(

@@ -1,3 +1,5 @@
+import type { EntityEditorPrompts } from "@world-ledger/agent/entity-editor/prompt";
+import { makeEntityEditorSpec } from "@world-ledger/agent/entity-editor/spec";
 import type { Wikidata, WikidataItems } from "@world-ledger/agent/wikidata";
 import { createDb } from "@world-ledger/db";
 import { freshItem } from "@world-ledger/store/profile/dossier";
@@ -20,6 +22,7 @@ import type {
 } from "cloudflare:workers";
 
 import { EUROPE } from "../placement";
+import { livePrompt } from "../prompts";
 import { readerModel } from "../reader/context";
 import { sessionIdOf, transcriptKey } from "../reader/read-document";
 import type { StepKind } from "../reader/run";
@@ -69,7 +72,14 @@ export class EditEntity extends WorkflowEntrypoint<Env, EditEntityParams> {
     const db = createDb(this.env);
     const wikidata = gateWikidata(this.env);
     const ledger = this.env.LEDGER.getByName("global", EUROPE);
+    // The live prompt revision, read once: a replay runs the same text.
+    const prompt = await step.do("prompt", QUICK, () =>
+      livePrompt(db, "entityEditor")
+    );
     const ending = await runEntityEditor({
+      spec: makeEntityEditorSpec({
+        prompts: prompt.parts as Partial<EntityEditorPrompts>,
+      }),
       sessionId,
       entityId,
       revision,
@@ -83,7 +93,12 @@ export class EditEntity extends WorkflowEntrypoint<Env, EditEntityParams> {
       model: readerModel(this.env),
       materiality: () => materialChange(db, entityId),
       enrichment: () => freshItem(db, wikidata, entityId),
-      open: () => openEntitySession(db, { id: sessionId, entityId }),
+      open: () =>
+        openEntitySession(db, {
+          id: sessionId,
+          entityId,
+          promptRevision: prompt.revision,
+        }),
       profile: (write) => ledger.profile(write),
       record: (turn, totals) => recordTurn(db, sessionId, turn, totals),
     });

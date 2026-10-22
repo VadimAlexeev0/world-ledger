@@ -9,7 +9,7 @@ import { notify } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
 // The Playground tab's data (DESIGN.md §14): runs, a run with its columns and sessions (live while
-// one runs), each column's outputs and each session's transcript when opened, and the prompts.
+// one runs), each column's outputs and each session's transcript when opened, and the prompt history.
 
 // A running column moves turn by turn; the run refetches this often while one runs.
 const LIVE_MS = 5000;
@@ -120,8 +120,19 @@ export const useStopAdvisor = () => {
   );
 };
 
-export const usePrompts = () =>
-  useQuery({ ...orpc.owner.playground.prompts.queryOptions(), retry: RETRY });
+export const usePromptHistory = () =>
+  useQuery({
+    ...orpc.owner.prompts.history.queryOptions(),
+    retry: RETRY,
+  });
+
+export const useRevisionText = (id: string, open: boolean) =>
+  useQuery({
+    ...orpc.owner.prompts.revision.queryOptions({ input: { id } }),
+    enabled: open,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: RETRY,
+  });
 
 export const useSubjects = (kind: "story" | "entity", q: string) =>
   useQuery({
@@ -152,19 +163,68 @@ export const useStartRun = () => {
   );
 };
 
-export const useSavePrompt = () => {
+interface Decided {
+  ok: boolean;
+  reason: string | null;
+}
+
+/** After a move of the prompt history: say how it went, and read the history again. */
+const usePromptsSettled = () => {
   const client = useQueryClient();
+  return (outcome: Decided, done: string) => {
+    if (outcome.ok) {
+      notify.success(done);
+    } else {
+      notify.error(outcome.reason ?? "It did not go through.");
+    }
+    client.invalidateQueries({ queryKey: orpc.owner.prompts.key() });
+  };
+};
+
+const failed = (error: Error) => notify.error(error.message);
+
+export const useSaveDraft = () => {
+  const settled = usePromptsSettled();
   return useMutation(
-    orpc.owner.playground.savePrompt.mutationOptions({
-      onSuccess: () => {
-        notify.success("Prompt version saved. It never goes live by itself.");
-        client.invalidateQueries({
-          queryKey: orpc.owner.playground.prompts.key(),
-        });
-      },
-      onError: (error) => {
-        notify.error(`Could not save the version: ${error.message}`);
-      },
+    orpc.owner.prompts.saveDraft.mutationOptions({
+      onSuccess: (saved) =>
+        settled(
+          { ok: true, reason: null },
+          `Saved as r${saved.n}, a draft. It goes live only when you make it live.`
+        ),
+      onError: failed,
+    })
+  );
+};
+
+export const useMakeLive = () => {
+  const settled = usePromptsSettled();
+  return useMutation(
+    orpc.owner.prompts.makeLive.mutationOptions({
+      onSuccess: (outcome) =>
+        settled(outcome, "Live. Sessions that start from now run it."),
+      onError: failed,
+    })
+  );
+};
+
+export const useRollBack = () => {
+  const settled = usePromptsSettled();
+  return useMutation(
+    orpc.owner.prompts.rollBack.mutationOptions({
+      onSuccess: (outcome) =>
+        settled(outcome, "Rolled back. Sessions that start from now run it."),
+      onError: failed,
+    })
+  );
+};
+
+export const useRejectRevision = () => {
+  const settled = usePromptsSettled();
+  return useMutation(
+    orpc.owner.prompts.reject.mutationOptions({
+      onSuccess: (outcome) => settled(outcome, "Rejected."),
+      onError: failed,
     })
   );
 };
@@ -175,7 +235,13 @@ export type RunView = NonNullable<ReturnType<typeof usePlaygroundRun>["data"]>;
 export type ColumnView = RunView["columns"][number];
 export type SessionView = ColumnView["sessions"][number];
 export type ColumnConfig = ColumnView["config"];
-export type Prompts = NonNullable<ReturnType<typeof usePrompts>["data"]>;
+export type PromptHistory = NonNullable<
+  ReturnType<typeof usePromptHistory>["data"]
+>;
+export type Revision = PromptHistory["agents"][number]["revisions"][number];
+export type RevisionText = NonNullable<
+  ReturnType<typeof useRevisionText>["data"]
+>;
 export type Outputs = NonNullable<ReturnType<typeof useColumnOutputs>["data"]>;
 export type Transcript = NonNullable<ReturnType<typeof useTranscript>["data"]>;
 export type Advisor = NonNullable<

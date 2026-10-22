@@ -1,14 +1,21 @@
 import { cn } from "@world-ledger/ui/lib/utils";
 import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
-import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
+import {
+  useDeferredValue,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { KeyboardEvent } from "react";
 
 import { Ago } from "@/reader/ago";
 import { useReadQueue } from "@/reader/data/console";
 
 import { BUTTON, CONTROL, LINK, PRIMARY } from "../ui";
-import { usePrompts, useStartRun, useSubjects } from "./data";
-import type { ColumnConfig, Prompts } from "./data";
+import { usePromptHistory, useStartRun, useSubjects } from "./data";
+import type { ColumnConfig, Revision } from "./data";
 import { AGENT_LABELS, AGENTS } from "./text";
 import type { AgentKey } from "./text";
 
@@ -92,7 +99,7 @@ interface AgentChoice {
   model: { provider: Provider; model: string; effort: Effort } | null;
   // Typing a model ID of its own, rather than one of MODELS.
   other: boolean;
-  // A saved prompt version's ID, or null for the shipped prompts.
+  // A prompt revision's ID, or null for the live one.
   version: string | null;
 }
 
@@ -113,9 +120,9 @@ const freshColumn = (n: number): ColumnChoice => ({
   agents: { reader: SHIPPED, storyEditor: SHIPPED, entityEditor: SHIPPED },
 });
 
-type Version = Prompts["versions"][number];
+type Version = Revision;
 
-/** The column as the API takes it: a saved version's parts in place of the shipped ones. */
+/** The column as the API takes it: the revision each agent runs, the live one where none is picked. */
 const configOf = (
   column: ColumnChoice,
   kind: SubjectKind,
@@ -127,8 +134,9 @@ const configOf = (
     return {
       run: choice.run && AGENTS_OF[kind].includes(key),
       ...(choice.model ? { model: choice.model } : {}),
+      ...(version ? { revision: version.id } : {}),
       phases: {},
-      prompts: version?.parts ?? {},
+      prompts: {},
     };
   };
   return {
@@ -139,7 +147,7 @@ const configOf = (
   };
 };
 
-/** "Claude Haiku 5.5, medium · prompts: reader-11-terser", or "As shipped". */
+/** "Claude Haiku 5.5, medium · prompt r3", or "As shipped". */
 const summaryOf = (choice: AgentChoice, versions: readonly Version[]) => {
   if (!choice.run) {
     return "Off";
@@ -151,7 +159,7 @@ const summaryOf = (choice: AgentChoice, versions: readonly Version[]) => {
   }
   const version = versions.find((v) => v.id === choice.version);
   if (version) {
-    parts.push(`prompts: ${version.name}`);
+    parts.push(`prompt r${version.n}`);
   }
   return parts.length === 0 ? "As shipped" : parts.join(" · ");
 };
@@ -278,19 +286,19 @@ const AgentSettings = ({
           />
         </div>
       )}
-      {own.length > 0 && (
+      {own.length > 1 && (
         <select
-          aria-label={`${label} prompts`}
+          aria-label={`${label} prompt`}
           value={choice.version ?? ""}
           onChange={(e) =>
             onChange({ ...choice, version: e.target.value || null })
           }
           className={cn(CONTROL, "bg-rd-tile w-full")}
         >
-          <option value="">Prompts as shipped</option>
           {own.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.name}
+            <option key={v.id} value={v.status === "live" ? "" : v.id}>
+              r{v.n} · {v.title}
+              {v.status === "live" ? " (live)" : ""}
               {v.judged && !v.judged.best
                 ? " (the advisor did not keep it)"
                 : ""}
@@ -672,7 +680,7 @@ export const NewRun = ({
 }: {
   onStarted: (runId: string) => void;
 }) => {
-  const prompts = usePrompts();
+  const prompts = usePromptHistory();
   const start = useStartRun();
   const noteId = useId();
   const [subject, setSubject] = useState<Subject | null>(null);
@@ -680,7 +688,10 @@ export const NewRun = ({
     freshColumn(1),
   ]);
   const [note, setNote] = useState("");
-  const versions = prompts.data?.versions ?? [];
+  const versions = useMemo(
+    () => prompts.data?.agents.flatMap((a) => a.revisions) ?? [],
+    [prompts.data]
+  );
   const set = (i: number, next: ColumnChoice) =>
     setColumns((now) => now.map((c, j) => (j === i ? next : c)));
   const copyLast = () =>

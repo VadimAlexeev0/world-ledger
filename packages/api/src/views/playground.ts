@@ -2,19 +2,11 @@ import type { Database } from "@world-ledger/db";
 import { document } from "@world-ledger/db/schema/ingest";
 import { entity, story } from "@world-ledger/db/schema/ledger";
 import {
-  advisorRun,
   playgroundColumn,
   playgroundRun,
   playgroundSession,
-  promptVersion,
 } from "@world-ledger/db/schema/playground";
-import { savePromptVersion } from "@world-ledger/store/playground/advisor";
-import {
-  SHIPPED_PROMPTS,
-  columnConfigSchema,
-  playgroundAgents,
-} from "@world-ledger/store/playground/config";
-import type { PlaygroundAgent } from "@world-ledger/store/playground/config";
+import { columnConfigSchema } from "@world-ledger/store/playground/config";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -445,93 +437,6 @@ const loadPlaygroundObject = async (
   }
   const text = await readObject(row.key);
   return text === null ? null : (JSON.parse(text) as unknown);
-};
-
-export const promptVersionSchema = z.object({
-  id: z.string(),
-  agent: z.string(),
-  name: z.string(),
-  parent: z.string(),
-  parts: z.record(z.string(), z.string()),
-  author: z.string(),
-  reason: z.string().nullable(),
-  createdAt: z.number(),
-  // For the advisor's versions: how its judge found the round, and whether it ended the best.
-  judged: z
-    .object({
-      verdict: z.enum(["better", "same", "worse"]).nullable(),
-      score: z.number().nullable(),
-      best: z.boolean(),
-    })
-    .nullable()
-    .default(null),
-});
-
-const RECENT_VERSIONS = 100;
-
-/** Each agent's shipped prompts, and the saved versions, newest first. */
-export const loadPrompts = async (db: Database) => {
-  const versions = await db
-    .select()
-    .from(promptVersion)
-    .orderBy(desc(promptVersion.createdAt))
-    .limit(RECENT_VERSIONS);
-  const advisors = [
-    ...new Set(
-      versions.flatMap((v) => (v.author.startsWith("adv_") ? [v.author] : []))
-    ),
-  ];
-  const runs =
-    advisors.length === 0
-      ? []
-      : await db
-          .select({
-            rounds: advisorRun.rounds,
-            best: advisorRun.bestVersionId,
-          })
-          .from(advisorRun)
-          .where(inArray(advisorRun.id, advisors));
-  const judgedOf = (id: string) => {
-    for (const run of runs) {
-      const round = run.rounds.find((r) => r.versionId === id);
-      if (round) {
-        return {
-          verdict: round.verdict,
-          score: round.score,
-          best: run.best === id,
-        };
-      }
-    }
-    return null;
-  };
-  return {
-    shipped: SHIPPED_PROMPTS,
-    versions: versions.map((v) => ({
-      ...v,
-      createdAt: v.createdAt.getTime(),
-      judged: v.author.startsWith("adv_") ? judgedOf(v.id) : null,
-    })),
-  };
-};
-
-export const savePromptSchema = z.object({
-  agent: z.enum(playgroundAgents as [string, ...string[]]),
-  name: z.string().min(1).max(80),
-  parts: z.record(z.string(), z.string().max(60_000)),
-  reason: z.string().max(500).nullable(),
-});
-
-export const savePrompt = async (
-  db: Database,
-  author: string,
-  input: z.infer<typeof savePromptSchema>
-) => {
-  const { id } = await savePromptVersion(db, {
-    ...input,
-    agent: input.agent as PlaygroundAgent,
-    author,
-  });
-  return { id };
 };
 
 const SUBJECT_LIMIT = 12;

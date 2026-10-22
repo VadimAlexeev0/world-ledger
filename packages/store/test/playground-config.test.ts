@@ -68,40 +68,35 @@ describe("an advisor round's column", () => {
     storyEditor: { prompts: { system: "owner's" } },
   });
 
-  it("runs the reader alone when the reader is tuned", () => {
-    const config = roundConfig(
-      base,
-      "reader",
-      { read: "edited" },
-      "Round 1",
-      false
-    );
+  it("runs the reader alone, on the round's revision, when the reader is tuned", () => {
+    const config = roundConfig(base, "reader", "pr_round1", "Round 1", false);
     expect(config.reader).toMatchObject({
       run: true,
       model: HAIKU,
-      prompts: { read: "edited" },
+      revision: "pr_round1",
+      prompts: {},
     });
     expect(config.storyEditor.run).toBe(false);
     expect(config.entityEditor.run).toBe(false);
   });
 
   it("runs an editor from the kept filing, or after a new reading without one", () => {
-    const kept = roundConfig(
-      base,
-      "storyEditor",
-      { writeChecklist: "edited" },
-      "Round 1",
-      true
-    );
+    const kept = roundConfig(base, "storyEditor", "pr_round1", "Round 1", true);
     expect(kept.reader.run).toBe(false);
     expect(kept.storyEditor).toMatchObject({
       run: true,
-      prompts: { writeChecklist: "edited" },
+      revision: "pr_round1",
     });
     expect(kept.entityEditor.run).toBe(false);
-    const fresh = roundConfig(base, "storyEditor", {}, "Round 1", false);
+    const fresh = roundConfig(
+      base,
+      "storyEditor",
+      "pr_round1",
+      "Round 1",
+      false
+    );
     expect(fresh.reader.run).toBe(true);
-    // The version's parts replace the column's own.
+    // The revision's parts replace the column's own.
     expect(fresh.storyEditor.prompts).toEqual({});
   });
 });

@@ -668,11 +668,31 @@ The owner, 21 Oct: "test and compare models in a rich way side by side collapsib
 - **Aligned:** opening a fold in one column opens it in every column, so the same part of each sits side by side.
 - **Live:** while a column runs, the run refetches every 5 seconds. A running session's turns and cost climb in place.
 
-### 14.4 Prompts
+### 14.4 Prompts and their history
 
-- **The prompt editor** lists an agent's parts. Each part is a text area beside the shipped text, with the difference marked line by line: removed lines struck through, added ones underlined.
-- A version is saved with a name and a reason, and listed under its agent with the shipped version it changes and who made it (the owner, the advisor, or a development session).
-- The advisor's versions carry their judgement ("judged worse, 2/10", or "kept as its best"). The ones it tried and did not keep fold under one line, so the list leads with versions worth running.
+Every agent's prompt is under version control (LEARNING-PLAN.md §6.1, owner 22 Oct: "add a version control system for our prompting so we see this history"). The Prompts panel shows it.
+
+- **An agent switch** (Reader, Story editor, Entity editor) above everything.
+- **The live revision** comes first, as a card:
+  - its number ("Reader r4");
+  - its kind in words ("a lesson", "your edit", "from the code", "a rollback");
+  - when it went live, and who made it live and why.
+- **The history**, newest first, one row per revision:
+  - number, kind, status in words ("live", "proposed", "draft", "retired", "rejected"), who made it, when, and the first line of why;
+  - the parts it changed, and a count of the cases it rests on.
+
+  A row opens to:
+  - its why in full;
+  - its difference from its parent, part by part, removed lines struck through and added ones underlined;
+  - its cases, each a link;
+  - its replay evidence, a link to the playground run with the verdicts;
+  - "Make live" on a draft or a proposed revision, and "Roll back to this" on a retired one. Each takes a why (§15.1).
+
+  Drafts the advisor tried and did not keep fold under one line.
+
+- **Compare:** two revisions picked from the history show their difference, part by part.
+- **The editor** starts from the live revision or any other. Each part is a text area beside its starting text, with the difference marked line by line. "Save as draft" takes a title and a why.
+- A proposed revision that conflicts with the live text, after a rebase, says which edit no longer fits, in amber.
 
 ### 14.5 The advisor
 
@@ -697,3 +717,46 @@ The owner chose an advisor that "iterates on its own" (PLAYGROUND-PLAN.md §3.4)
   - When the advisor finds the goal's premise false (the ledger or the outputs do not show what the goal assumes), the round says "Premise does not hold" with an amber mark, and its diagnosis says what the evidence shows.
 - **Its end** is one line: why it stopped (its last round, the goal met, or the owner), and the best version, which is saved in Prompts like any other.
 - **Live:** while it runs, the panel refetches every 5 seconds.
+
+## 15. Learning from the owner
+
+The owner, 22 Oct: every admin action carries the reasoning behind it, which informs later runs, with "a visual overview of this in console for supervision". How it works is in LEARNING-PLAN.md; these are its screens, in the console's register (§13.1).
+
+### 15.1 The "Why" sheet
+
+- **Every owner action opens it before it goes through:** hide, delete, undo, rename; a precise correction; approve or reject a proposal; confirm or dismiss a flag; pause or resume a source; Read now; Edit again; start an audit; the processing switch; make a prompt revision live or roll back. Top-ups and invites do not.
+- **It is a small dialog, anchored to the action** (a popover on a phone a bottom sheet):
+  - one line naming the action and its record ("Hide the claim 'Talks resumed…'");
+  - **the reasoning:** a text area, required, focused, at least a few words, with "What was wrong, or why this call. Say it so the pipeline could learn it." as its label;
+  - **what kind of fault:** a row of chips, one choice (LEARNING-PLAN.md §3), required on corrections and flags, preset to "Operational" on operational actions;
+  - **what it applies to:** "This record", "This source", "This kind", "Everywhere", preset to "This record";
+  - **recent reasons:** up to three of the owner's last, a click to reuse;
+  - the action's own button ("Hide", "Approve") and Cancel. Ctrl+Enter or Cmd+Enter submits.
+- **It never loses what was typed:** a failed action leaves the sheet open with the error under the button.
+- **On a phone** it is a bottom sheet over the page, the button at the bottom edge.
+
+### 15.2 The Learning tab
+
+- **A seventh tab, "Learning"** (`/console?tab=learning`), counting proposed revisions waiting for the owner.
+- **Tiles:** cases this week; faults per 100 outputs (with a 12-week sparkline); lessons made live; proposed revisions waiting; recurrences; flag precision; the teacher's last run and cost.
+- **Charts:**
+  - cases by kind of fault, by week, stacked;
+  - faults per 100 outputs by agent, one line each, with a mark on the day a revision of that agent went live.
+- **Waiting for you:** proposed revisions, as cards, newest first. Each shows:
+  - the agent and revision ("Reader r5, a lesson");
+  - the teacher's reasoning in two lines, folded;
+  - the difference from the live revision;
+  - the cases it rests on, as links;
+  - the replay's verdicts per case and per control (fixed, still wrong, worse, unchanged), with a link to its columns;
+  - Approve and Reject, each through the "Why" sheet.
+
+  A card whose change touches attribution, literalness, neutrality or place names carries that warning in amber.
+
+- **Cases:** a table, newest first, 50 a page, filtered by kind of fault and by agent: when, action, record, agent, kind, the first line of the reasoning, precedent uses, and the revision it went into. A row opens to:
+  - the reasoning in full;
+  - the record before and after;
+  - the session that produced it, with its transcript;
+  - the sessions it was shown to as a precedent, and whether the fault recurred there.
+- **Lessons made live:** a table of revisions that went live from cases. Each shows its faults of the same kind per 100 outputs before and since, and its recurrences. A revision with two recurrences is marked "Back with the teacher".
+- **Flags:** precision by kind of flag, confirmed against dismissed, as bars. A kind under one in two after ten decisions is marked "Being tuned".
+- **The teacher:** its runs, when, what each proposed, and the cost; and "Run the teacher" (it takes a why, like everything else).

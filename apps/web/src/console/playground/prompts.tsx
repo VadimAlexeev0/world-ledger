@@ -1,300 +1,410 @@
+import { Link } from "@tanstack/react-router";
 import { cn } from "@world-ledger/ui/lib/utils";
-import { useId, useMemo, useState } from "react";
+import { useState } from "react";
 
 import { Ago } from "@/reader/ago";
 
-import { CONTROL, LINK, Nothing, PRIMARY, Select } from "../ui";
-import { usePrompts, useSavePrompt } from "./data";
-import type { Prompts } from "./data";
-import { diffLines } from "./diff";
-import { AGENT_LABELS, AGENTS } from "./text";
+import { BUTTON, LINK, Nothing, PRIMARY, ToneIcon } from "../ui";
+import { WhySheet } from "../why";
+import type { Why } from "../why";
+import {
+  useMakeLive,
+  usePromptHistory,
+  useRejectRevision,
+  useRevisionText,
+  useRollBack,
+} from "./data";
+import type { PromptHistory, Revision } from "./data";
+import { Compare } from "./prompt-compare";
+import { PartsDifference } from "./prompt-diff";
+import { PromptEditor } from "./prompt-editor";
+import {
+  AGENT_LABELS,
+  AGENTS,
+  authorWords,
+  madeWords,
+  partWords,
+} from "./text";
 import type { AgentKey } from "./text";
 
-// The prompt editor (DESIGN.md §14.4): an agent's prompt parts, each beside the shipped text with
-// the difference marked line by line, saved as a named version that never goes live by itself.
+// The prompt history (DESIGN.md §14.4, LEARNING-PLAN.md §6.1): each agent's live revision first,
+// then every revision newest first, each opening to why it was made, its difference from its
+// parent and its decision. Moving the live revision always asks why (§15.1).
 
-const words = (key: string) =>
-  key
-    .replaceAll(/(?<lower>[a-z])(?<upper>[A-Z])/gu, "$<lower> $<upper>")
-    .toLowerCase();
+const firstLine = (text: string | null) => text?.split("\n")[0] ?? "";
 
-const Difference = ({ before, after }: { before: string; after: string }) => {
-  const lines = useMemo(() => diffLines(before, after), [before, after]);
-  const changed = lines.filter((l) => l.kind !== "same").length;
-  if (changed === 0) {
-    return <p className="text-rd-ink-3 text-[12px]">As shipped.</p>;
+const judgedWords = (r: Revision) => {
+  if (!r.judged) {
+    return null;
+  }
+  const score = r.judged.score === null ? "" : `, ${r.judged.score}/10`;
+  if (r.judged.best) {
+    return `the advisor's best${score}`;
+  }
+  return r.judged.verdict ? `judged ${r.judged.verdict}${score}` : "not judged";
+};
+
+/** The playground run a revision's replay ran in, where its evidence names one. */
+const evidenceRun = (evidence: unknown): string | null => {
+  if (evidence && typeof evidence === "object" && "runId" in evidence) {
+    const { runId } = evidence as { runId: unknown };
+    return typeof runId === "string" ? runId : null;
+  }
+  return null;
+};
+
+type Move = "live" | "reject" | "back";
+
+const MOVE_ACTION: Record<Move, string> = {
+  live: "Make live",
+  reject: "Reject",
+  back: "Roll back",
+};
+
+const moveTitle = (move: Move, agent: AgentKey, n: number) => {
+  const name = `${AGENT_LABELS[agent]} r${n}`;
+  if (move === "live") {
+    return `Make ${name} live`;
+  }
+  if (move === "reject") {
+    return `Reject ${name}`;
+  }
+  return `Roll the ${AGENT_LABELS[agent].toLowerCase()} back to r${n}`;
+};
+
+const Moves = ({ revision }: { revision: Revision }) => {
+  const [move, setMove] = useState<Move | null>(null);
+  const live = useMakeLive();
+  const reject = useRejectRevision();
+  const back = useRollBack();
+  const pending = live.isPending || reject.isPending || back.isPending;
+  const error = live.error ?? reject.error ?? back.error;
+  const close = () => setMove(null);
+  const submit = ({ reason }: Why) => {
+    const options = {
+      onSuccess: (outcome: { ok: boolean }) => outcome.ok && close(),
+    };
+    if (move === "live") {
+      live.mutate({ id: revision.id, why: reason }, options);
+    } else if (move === "reject") {
+      reject.mutate({ id: revision.id, why: reason }, options);
+    } else if (move === "back") {
+      back.mutate({ to: revision.id, why: reason }, options);
+    }
+  };
+  const open = revision.status === "draft" || revision.status === "proposed";
+  if (!open && revision.status !== "retired") {
+    return null;
   }
   return (
-    <ol className="bg-rd-bg max-h-80 overflow-auto rounded-lg p-2 font-mono text-[11px] leading-relaxed">
-      {lines.map((line, i) => (
-        // oxlint-disable-next-line react/no-array-index-key -- lines are a sequence
-        <li
-          key={i}
-          className={cn(
-            "break-words whitespace-pre-wrap",
-            line.kind === "same" && "text-rd-ink-3",
-            line.kind === "removed" && "text-rd-ink-2 line-through",
-            line.kind === "added" &&
-              "text-rd-ink underline decoration-[var(--cs-good)]"
-          )}
+    <div className="flex flex-wrap gap-2 pt-1">
+      {open && (
+        <>
+          <button
+            type="button"
+            onClick={() => setMove("live")}
+            className={PRIMARY}
+          >
+            Make live
+          </button>
+          <button
+            type="button"
+            onClick={() => setMove("reject")}
+            className={BUTTON}
+          >
+            Reject
+          </button>
+        </>
+      )}
+      {revision.status === "retired" && (
+        <button
+          type="button"
+          onClick={() => setMove("back")}
+          className={BUTTON}
         >
-          {line.kind === "added" ? "+ " : ""}
-          {line.kind === "removed" ? "− " : ""}
-          {line.text || " "}
-        </li>
-      ))}
-    </ol>
+          Roll back to this
+        </button>
+      )}
+      {move && (
+        <WhySheet
+          title={moveTitle(move, revision.agent, revision.n)}
+          action={MOVE_ACTION[move]}
+          mode="decision"
+          pending={pending}
+          error={error?.message ?? null}
+          onSubmit={submit}
+          onCancel={close}
+        />
+      )}
+    </div>
   );
 };
 
-/** Who made a version: the advisor saves under its session, a development session as "session". */
-const authorOf = (author: string) => {
-  if (author.startsWith("pgs_") || author.startsWith("adv_")) {
-    return "the advisor";
-  }
-  return author === "session" ? "a development session" : "you";
-};
-
-type Version = Prompts["versions"][number];
-
-const VERDICT_WORD = {
-  better: "better",
-  same: "no different",
-  worse: "worse",
-} as const;
-
-/** "judged worse, 2/10" for the advisor's versions; its best one is "kept as its best". */
-const judgedLine = (v: Version) => {
-  if (!v.judged) {
+const Decided = ({ revision }: { revision: Revision }) => {
+  if (!revision.decidedBy || revision.decidedAt === null) {
     return null;
   }
-  if (v.judged.best) {
-    return `kept as its best${v.judged.score === null ? "" : `, ${v.judged.score}/10`}`;
-  }
-  if (!v.judged.verdict) {
-    return "not judged";
-  }
-  return `judged ${VERDICT_WORD[v.judged.verdict]}${v.judged.score === null ? "" : `, ${v.judged.score}/10`}`;
+  const verb = revision.status === "rejected" ? "Rejected" : "Made live";
+  return (
+    <p className="text-rd-ink-2 text-[12px]">
+      {verb} by {authorWords(revision.decidedBy)},{" "}
+      <Ago at={revision.decidedAt} />
+      {revision.decidedWhy && `: ${revision.decidedWhy}`}
+    </p>
+  );
 };
 
-const VersionRow = ({ v }: { v: Version }) => {
-  const judged = judgedLine(v);
+const Conflicts = ({ revision }: { revision: Revision }) =>
+  revision.conflicts && revision.conflicts.length > 0 ? (
+    <div className="space-y-0.5">
+      {revision.conflicts.map((c) => (
+        <p
+          key={c.part}
+          className="text-rd-ink flex items-start gap-1.5 text-[12px]"
+        >
+          <span className="mt-0.5">
+            <ToneIcon tone="warning" />
+          </span>
+          <span>
+            {partWords(c.part)}: {c.reason}
+          </span>
+        </p>
+      ))}
+    </div>
+  ) : null;
+
+const Opened = ({ revision }: { revision: Revision }) => {
+  const text = useRevisionText(revision.id, true);
+  const run = evidenceRun(revision.evidence);
+  return (
+    <div className="space-y-2 pt-2 pb-1">
+      {revision.why && (
+        <p className="text-rd-ink-2 text-[13px] whitespace-pre-line">
+          {revision.why}
+        </p>
+      )}
+      <Decided revision={revision} />
+      <Conflicts revision={revision} />
+      {run && (
+        <Link
+          to="/console"
+          search={{ tab: "playground", run }}
+          className={cn(LINK, "text-[12px]")}
+        >
+          The replay that tested it
+        </Link>
+      )}
+      {text.data?.cases && text.data.cases.length > 0 && (
+        <p className="text-rd-ink-3 text-[12px]">
+          Rests on {text.data.cases.join(", ")}
+        </p>
+      )}
+      {text.data?.parent && (
+        <PartsDifference
+          before={text.data.parent.parts}
+          after={text.data.parts}
+        />
+      )}
+      {text.data && !text.data.parent && (
+        <p className="text-rd-ink-3 text-[12px]">
+          The first revision: the code&rsquo;s text as it shipped.
+        </p>
+      )}
+      {text.isPending && (
+        <p className="text-rd-ink-3 text-[12px]">Loading the text…</p>
+      )}
+      <Moves revision={revision} />
+    </div>
+  );
+};
+
+const STATUS_TONE = {
+  live: "good",
+  proposed: "warning",
+  draft: "neutral",
+  retired: "neutral",
+  rejected: "neutral",
+} as const;
+
+const RevisionRow = ({ revision }: { revision: Revision }) => {
+  const [open, setOpen] = useState(false);
+  const judged = judgedWords(revision);
+  const changed = revision.changed.map(partWords).join(", ");
   return (
     <li className="py-1.5">
-      <span className="text-rd-ink font-medium">{v.name}</span>{" "}
-      <span className="text-rd-ink-3 text-[12px]">
-        from {v.parent} ·{" "}
-        {Object.keys(v.parts).map(words).join(", ") || "no change"} ·{" "}
-        {authorOf(v.author)}, <Ago at={v.createdAt} />
-        {judged && ` · ${judged}`}
-      </span>
-      {v.reason && <p className="text-rd-ink-2 text-[12px]">{v.reason}</p>}
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="rd-focus hover:bg-rd-tile-hover -mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-1 text-left"
+      >
+        <span className="flex flex-wrap items-center gap-x-2 text-[13px]">
+          <span className="text-rd-ink font-medium tabular-nums">
+            r{revision.n}
+          </span>
+          <span className="text-rd-ink">{revision.title}</span>
+          <span className="text-rd-ink-3 inline-flex items-center gap-1 text-[12px]">
+            <ToneIcon tone={STATUS_TONE[revision.status]} />
+            {revision.status}
+          </span>
+        </span>
+        <span className="text-rd-ink-3 block text-[12px]">
+          {madeWords(revision)}, <Ago at={revision.createdAt} />
+          {changed && ` · changes ${changed}`}
+          {revision.cases > 0 &&
+            ` · ${revision.cases} ${revision.cases === 1 ? "case" : "cases"}`}
+          {judged && ` · ${judged}`}
+        </span>
+        {!open && revision.why && (
+          <span className="text-rd-ink-2 block truncate text-[12px]">
+            {firstLine(revision.why)}
+          </span>
+        )}
+      </button>
+      {open && <Opened revision={revision} />}
     </li>
   );
 };
 
-/** A version the advisor tried in a round and did not keep. */
-const tried = (v: Version) => v.judged !== null && !v.judged.best;
+/** A draft the advisor tried in a round and did not keep. */
+const untried = (r: Revision) =>
+  r.judged !== null && !r.judged.best && r.status === "draft";
 
-const Versions = ({ versions }: { versions: Version[] }) => {
+const History = ({ revisions }: { revisions: Revision[] }) => {
   const [open, setOpen] = useState(false);
-  const kept = versions.filter((v) => !tried(v));
-  const rest = versions.filter(tried);
-  if (versions.length === 0) {
-    return <p className="text-rd-ink-3 text-[12px]">No saved version yet.</p>;
-  }
+  const shown = revisions.filter((r) => !untried(r));
+  const folded = revisions.filter(untried);
   return (
-    <div>
-      {kept.length > 0 && (
-        <ul className="divide-rd-hair divide-y text-[13px]">
-          {kept.map((v) => (
-            <VersionRow key={v.id} v={v} />
-          ))}
-        </ul>
-      )}
-      {rest.length > 0 && (
-        <div className="pt-1">
+    <section aria-label="History" className="space-y-1">
+      <h3 className="text-rd-ink-3 text-[12px] font-medium">History</h3>
+      <ul className="divide-rd-hair divide-y">
+        {shown.map((r) => (
+          <RevisionRow key={r.id} revision={r} />
+        ))}
+      </ul>
+      {folded.length > 0 && (
+        <div>
           <button
             type="button"
             aria-expanded={open}
             onClick={() => setOpen((o) => !o)}
             className={cn(LINK, "text-[12px]")}
           >
-            {open ? "Hide" : "Show"} {rest.length}{" "}
-            {rest.length === 1 ? "version" : "versions"} the advisor tried and
-            did not keep
+            {open ? "Hide" : "Show"} {folded.length}{" "}
+            {folded.length === 1 ? "draft" : "drafts"} the advisor tried and did
+            not keep
           </button>
           {open && (
-            <ul className="divide-rd-hair divide-y text-[13px]">
-              {rest.map((v) => (
-                <VersionRow key={v.id} v={v} />
+            <ul className="divide-rd-hair divide-y">
+              {folded.map((r) => (
+                <RevisionRow key={r.id} revision={r} />
               ))}
             </ul>
           )}
         </div>
       )}
+    </section>
+  );
+};
+
+const LiveCard = ({
+  agent,
+  live,
+}: {
+  agent: AgentKey;
+  live: Revision | undefined;
+}) => {
+  if (!live) {
+    return (
+      <p className="text-rd-ink-3 text-[13px]">
+        No history yet: it starts from the code on the next deploy.
+      </p>
+    );
+  }
+  const since = live.liveAt ?? live.createdAt;
+  return (
+    <div className="bg-rd-bg rounded-lg px-3 py-2.5">
+      <p className="text-rd-ink text-[13px]">
+        <span className="font-semibold">
+          {AGENT_LABELS[agent]} r{live.n}
+        </span>{" "}
+        is live: {live.title}
+      </p>
+      <p className="text-rd-ink-3 text-[12px]">
+        Live since <Ago at={since} />
+        {live.decidedBy &&
+          `, made live by ${authorWords(live.decidedBy)}${live.decidedWhy ? `: ${live.decidedWhy}` : ""}`}
+        . Built on the code&rsquo;s {live.shipped}.
+      </p>
     </div>
   );
 };
 
-const Editor = ({ agent, prompts }: { agent: AgentKey; prompts: Prompts }) => {
-  const save = useSavePrompt();
-  const nameId = useId();
-  const reasonId = useId();
-  const textId = useId();
-  const shipped = prompts.shipped[agent];
-  const own = prompts.versions.filter((v) => v.agent === agent);
-  const partNames = Object.keys(shipped.parts);
-  const [base, setBase] = useState("");
-  const [part, setPart] = useState(partNames[0] ?? "system");
-  const [edits, setEdits] = useState<Record<string, string>>({});
-  const [name, setName] = useState("");
-  const [reason, setReason] = useState("");
-  const baseVersion = own.find((v) => v.id === base);
-  const shippedText = (key: string) =>
-    (shipped.parts as Record<string, string>)[key] ?? "";
-  const textOf = (key: string) =>
-    edits[key] ?? baseVersion?.parts[key] ?? shippedText(key);
-  const changed = partNames.filter((key) => textOf(key) !== shippedText(key));
+type Opening = "draft" | "compare" | null;
+
+const AgentHistory = ({
+  agent,
+  history,
+}: {
+  agent: AgentKey;
+  history: PromptHistory["agents"][number];
+}) => {
+  const [opening, setOpening] = useState<Opening>(null);
+  const live = history.revisions.find((r) => r.id === history.live);
+  const toggle = (next: Opening) =>
+    setOpening((now) => (now === next ? null : next));
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Select
-          label="Start from"
-          value={base}
-          onChange={(value) => {
-            setBase(value);
-            setEdits({});
-          }}
-          options={[
-            { value: "", label: `Shipped (${shipped.version})` },
-            ...own.map((v) => ({ value: v.id, label: v.name })),
-          ]}
+      <LiveCard agent={agent} live={live} />
+      {live && (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            aria-expanded={opening === "draft"}
+            onClick={() => toggle("draft")}
+            className={BUTTON}
+          >
+            New draft
+          </button>
+          {history.revisions.length > 1 && (
+            <button
+              type="button"
+              aria-expanded={opening === "compare"}
+              onClick={() => toggle("compare")}
+              className={BUTTON}
+            >
+              Compare two
+            </button>
+          )}
+        </div>
+      )}
+      {opening === "draft" && live && (
+        <PromptEditor
+          agent={agent}
+          revisions={history.revisions}
+          live={live}
+          onSaved={() => setOpening(null)}
         />
-        <p className="text-rd-ink-3 text-[12px]">
-          {changed.length === 0
-            ? "No part changed."
-            : `Changed: ${changed.map(words).join(", ")}.`}
-        </p>
-      </div>
-      <div className="grid gap-3 lg:grid-cols-[12rem_minmax(0,1fr)]">
-        <nav aria-label="Prompt parts">
-          <ul className="space-y-0.5">
-            {partNames.map((key) => (
-              <li key={key}>
-                <button
-                  type="button"
-                  aria-current={part === key ? "true" : undefined}
-                  onClick={() => setPart(key)}
-                  className={cn(
-                    "rd-focus flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-[13px]",
-                    part === key
-                      ? "bg-rd-bg text-rd-ink font-medium"
-                      : "text-rd-ink-2 hover:bg-rd-tile-hover"
-                  )}
-                >
-                  {words(key)}
-                  {changed.includes(key) && (
-                    <span className="text-rd-ink-3 text-[11px]">edited</span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="min-w-0 space-y-2">
-          <label htmlFor={textId} className="text-rd-ink-3 block text-[12px]">
-            {words(part)} ({textOf(part).length.toLocaleString("en-GB")}{" "}
-            characters)
-          </label>
-          <textarea
-            id={textId}
-            value={textOf(part)}
-            onChange={(e) =>
-              setEdits((now) => ({ ...now, [part]: e.target.value }))
-            }
-            rows={16}
-            className={cn(
-              CONTROL,
-              "h-auto w-full py-2 font-mono text-[12px] leading-relaxed"
-            )}
-          />
-          <p className="text-rd-ink-3 text-[12px] font-medium">
-            Difference from shipped
-          </p>
-          <Difference before={shippedText(part)} after={textOf(part)} />
-        </div>
-      </div>
-      <div className="border-rd-hair flex flex-wrap items-end gap-2 border-t pt-3">
-        <div>
-          <label htmlFor={nameId} className="text-rd-ink-3 block text-[12px]">
-            Version name
-          </label>
-          <input
-            id={nameId}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={cn(CONTROL, "mt-1 w-56")}
-            placeholder={`${shipped.version}-terser`}
-          />
-        </div>
-        <div className="min-w-0 flex-1">
-          <label htmlFor={reasonId} className="text-rd-ink-3 block text-[12px]">
-            What it tries
-          </label>
-          <input
-            id={reasonId}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className={cn(CONTROL, "mt-1 w-full")}
-          />
-        </div>
-        <button
-          type="button"
-          disabled={!name.trim() || changed.length === 0 || save.isPending}
-          onClick={() =>
-            save.mutate(
-              {
-                agent,
-                name: name.trim(),
-                parts: Object.fromEntries(
-                  partNames.map((key) => [key, textOf(key)])
-                ),
-                reason: reason.trim() || null,
-              },
-              {
-                onSuccess: () => {
-                  setName("");
-                  setReason("");
-                },
-              }
-            )
-          }
-          className={PRIMARY}
-        >
-          Save version
-        </button>
-      </div>
-      <section aria-label="Saved versions" className="space-y-1">
-        <h4 className="text-rd-ink-3 text-[12px] font-medium">
-          Saved versions of the {AGENT_LABELS[agent].toLowerCase()}
-        </h4>
-        <Versions versions={own} />
-      </section>
+      )}
+      {opening === "compare" && live && (
+        <Compare revisions={history.revisions} live={live} />
+      )}
+      <History revisions={history.revisions} />
     </div>
   );
 };
 
 export const PromptsPanel = () => {
-  const prompts = usePrompts();
+  const history = usePromptHistory();
   const [agent, setAgent] = useState<AgentKey>("reader");
-  if (!prompts.data) {
+  if (!history.data) {
     return (
       <Nothing>
-        {prompts.isError ? "The prompts did not load." : "Loading prompts…"}
+        {history.isError ? "The prompts did not load." : "Loading prompts…"}
       </Nothing>
     );
   }
+  const own = history.data.agents.find((a) => a.agent === agent);
   return (
     <div className="space-y-3">
       <fieldset className="bg-rd-bg inline-flex rounded-lg p-0.5">
@@ -316,8 +426,7 @@ export const PromptsPanel = () => {
           </button>
         ))}
       </fieldset>
-      {/* A new editor per agent, so one agent's edits never carry into another's. */}
-      <Editor key={agent} agent={agent} prompts={prompts.data} />
+      {own && <AgentHistory key={agent} agent={agent} history={own} />}
     </div>
   );
 };

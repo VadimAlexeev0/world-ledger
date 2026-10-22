@@ -4,6 +4,7 @@ import { source } from "@world-ledger/db/schema/ingest";
 import type { DecisionRequest } from "@world-ledger/store/audit/decide";
 import type { CorrectionRequest } from "@world-ledger/store/correct";
 import type { NewRun } from "@world-ledger/store/playground/records";
+import { syncPromptHistory } from "@world-ledger/store/prompts/history";
 import { eq, notInArray, sql } from "drizzle-orm";
 
 import { editAgain } from "./editor/again";
@@ -29,6 +30,7 @@ import { readNow } from "./reader/read-now";
 import { findUnreadDocuments, startReaders } from "./reader/start";
 import type { AuditParams } from "./rpc";
 import { pipelineStatus } from "./status";
+import { stoppedBy } from "./stopped";
 
 export { Audit } from "./auditor/audit";
 export { EditStory } from "./editor/edit-story";
@@ -247,6 +249,19 @@ const INTERNAL: Record<
   },
 };
 
+/**
+ * The prompt history brought up to the code (LEARNING-PLAN.md §6.1): seeded once, and a new prompt
+ * version from a deploy imported. A failure waits for the next tick; sessions fall back to the
+ * live revision they find, or the code's prompts.
+ */
+const syncPrompts = async (env: Env) => {
+  try {
+    await syncPromptHistory(createDb(env));
+  } catch (error) {
+    console.error("prompt history sync failed", stoppedBy(error));
+  }
+};
+
 const handleInternal = (request: Request, env: Env): Promise<Response> => {
   const { pathname } = new URL(request.url);
   if (pathname === "/feed") {
@@ -278,6 +293,7 @@ export default {
     try {
       await runOwnerRequest(env);
     } finally {
+      await syncPrompts(env);
       await runIngest(env, controller.scheduledTime);
     }
   },

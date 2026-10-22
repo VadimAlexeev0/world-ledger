@@ -20,6 +20,7 @@ import {
   columnConfigSchema,
   compileColumn,
 } from "@world-ledger/store/playground/config";
+import type { PlaygroundAgent } from "@world-ledger/store/playground/config";
 import {
   closePlaygroundSession,
   endColumn,
@@ -31,6 +32,10 @@ import { applyProfile } from "@world-ledger/store/profile/apply";
 import { freshItem, nextRevision } from "@world-ledger/store/profile/dossier";
 import { materialChange } from "@world-ledger/store/profile/material";
 import { entityEditorPorts } from "@world-ledger/store/profile/ports";
+import {
+  promptAgents,
+  revisionToRun,
+} from "@world-ledger/store/prompts/history";
 import {
   closeSession,
   openEditorSession,
@@ -49,6 +54,8 @@ import { runEditor } from "../editor/run";
 import { gateWikidata } from "../entity-editor/edit-entity";
 import { runEntityEditor } from "../entity-editor/run";
 import { EUROPE } from "../placement";
+import { livePrompt } from "../prompts";
+import type { SessionPrompt } from "../prompts";
 import { readerContext, readerModel } from "../reader/context";
 import { runReader } from "../reader/run";
 import type { StepKind, StepRunner } from "../reader/run";
@@ -226,7 +233,28 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
         return JSON.stringify(row?.config ?? null);
       });
       const config = columnConfigSchema.parse(JSON.parse(raw));
-      const agents = compileColumn(config);
+      // Each agent's prompt: the revision the column names, or the live one (LEARNING-PLAN.md §6.1).
+      const prompts = JSON.parse(
+        await step.do("prompts", QUICK, async () => {
+          const resolved: Record<string, SessionPrompt & { n: number | null }> =
+            {};
+          for (const agent of promptAgents) {
+            const named = config[agent].revision;
+            // oxlint-disable-next-line no-await-in-loop -- three small reads
+            const revision = named ? await revisionToRun(prod, named) : null;
+            resolved[agent] = revision
+              ? { revision: revision.id, n: revision.n, parts: revision.parts }
+              : // oxlint-disable-next-line no-await-in-loop -- three small reads
+                { ...(await livePrompt(prod, agent)), n: null };
+          }
+          return JSON.stringify(resolved);
+        })
+      ) as Record<PlaygroundAgent, SessionPrompt & { n: number | null }>;
+      const agents = compileColumn(config, {
+        reader: prompts.reader.parts,
+        storyEditor: prompts.storyEditor.parts,
+        entityEditor: prompts.entityEditor.parts,
+      });
       await step.do("seed", SEED, async () => {
         const report = await ledger.seed(snapshotId);
         await startColumn(prod, columnId, report);
@@ -462,6 +490,10 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
             columnId,
             subject,
             config,
+            // The revision each agent ran: a column's base, which the advisor starts from.
+            revisions: Object.fromEntries(
+              promptAgents.map((agent) => [agent, prompts[agent].revision])
+            ),
             receipt,
             filed,
             stories: config.storyEditor.run

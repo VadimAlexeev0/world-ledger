@@ -3,13 +3,12 @@ import {
   advisorRun,
   playgroundColumn,
   playgroundRun,
-  promptVersion,
 } from "@world-ledger/db/schema/playground";
 import type { AdvisorRound } from "@world-ledger/db/schema/playground";
 import { newId } from "@world-ledger/ledger/ids";
 import { count, eq } from "drizzle-orm";
 
-import { SHIPPED_PROMPTS, columnConfigSchema } from "./config";
+import { columnConfigSchema } from "./config";
 import type { ColumnConfig, PlaygroundAgent } from "./config";
 import type { PlaygroundSubject } from "./records";
 
@@ -18,37 +17,6 @@ import type { PlaygroundSubject } from "./records";
 
 export const MAX_ADVISOR_ROUNDS = 8;
 export const DEFAULT_ADVISOR_ROUNDS = 4;
-
-/** Saves a prompt version, keeping only the parts that differ from the shipped text. */
-export const savePromptVersion = async (
-  db: Database,
-  version: {
-    agent: PlaygroundAgent;
-    name: string;
-    parts: Record<string, string>;
-    author: string;
-    reason: string | null;
-  }
-): Promise<{ id: string; parts: Record<string, string> }> => {
-  const shipped = SHIPPED_PROMPTS[version.agent];
-  const shippedParts: Record<string, string> = shipped.parts;
-  const parts = Object.fromEntries(
-    Object.entries(version.parts).filter(
-      ([name, text]) => name in shippedParts && text !== shippedParts[name]
-    )
-  );
-  const id = newId("pv");
-  await db.insert(promptVersion).values({
-    id,
-    agent: version.agent,
-    name: version.name,
-    parent: shipped.version,
-    parts,
-    author: version.author,
-    reason: version.reason,
-  });
-  return { id, parts };
-};
 
 export const createAdvisor = async (
   db: Database,
@@ -126,7 +94,8 @@ export const addColumn = async (
 export const roundConfig = (
   base: ColumnConfig,
   agent: PlaygroundAgent,
-  parts: Record<string, string>,
+  // The round's draft revision in the prompt history.
+  revision: string,
   label: string,
   fromFiling: boolean
 ): ColumnConfig =>
@@ -136,17 +105,17 @@ export const roundConfig = (
     reader: {
       ...base.reader,
       run: agent === "reader" || (base.reader.run && !fromFiling),
-      ...(agent === "reader" ? { prompts: parts } : {}),
+      ...(agent === "reader" ? { revision, prompts: {} } : {}),
     },
     storyEditor: {
       ...base.storyEditor,
       run: agent === "storyEditor",
-      ...(agent === "storyEditor" ? { prompts: parts } : {}),
+      ...(agent === "storyEditor" ? { revision, prompts: {} } : {}),
     },
     entityEditor: {
       ...base.entityEditor,
       run: agent === "entityEditor",
-      ...(agent === "entityEditor" ? { prompts: parts } : {}),
+      ...(agent === "entityEditor" ? { revision, prompts: {} } : {}),
     },
   });
 

@@ -21,17 +21,25 @@ export interface SessionSubject {
   id: string;
   agent: Agent;
   documentId: string;
+  // The prompt revision it runs with (LEARNING-PLAN.md §6.1).
+  promptRevision?: string | null;
 }
 
 /** The session's row, once; its document is being processed. */
 export const openSession = async (
   db: Database,
-  { id, agent, documentId }: SessionSubject
+  { id, agent, documentId, promptRevision = null }: SessionSubject
 ): Promise<void> => {
   await db.batch([
     db
       .insert(agentSession)
-      .values({ id, agent, subjectKind: "document", subjectId: documentId })
+      .values({
+        id,
+        agent,
+        subjectKind: "document",
+        subjectId: documentId,
+        promptRevision,
+      })
       .onConflictDoNothing(),
     db
       .update(document)
@@ -53,16 +61,18 @@ export const openEditorSession = async (
     agent,
     subjectKind,
     subjectId,
+    promptRevision = null,
   }: {
     id: string;
     agent: Agent;
     subjectKind: "story" | "entity";
     subjectId: string;
+    promptRevision?: string | null;
   }
 ): Promise<void> => {
   await db
     .insert(agentSession)
-    .values({ id, agent, subjectKind, subjectId })
+    .values({ id, agent, subjectKind, subjectId, promptRevision })
     .onConflictDoNothing();
 };
 

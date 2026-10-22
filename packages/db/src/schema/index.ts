@@ -4,3 +4,4 @@ export * from "./auth";
 export * from "./ingest";
 export * from "./ledger";
 export * from "./playground";
+export * from "./prompts";

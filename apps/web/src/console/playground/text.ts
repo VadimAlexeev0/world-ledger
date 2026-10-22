@@ -27,8 +27,14 @@ export const SESSION_AGENTS: Record<string, string> = {
 
 const shortModel = (model: string) => model.split("/").at(-1) ?? model;
 
-/** "Reader: claude-haiku-5-5 (medium), prompts edited · Story editor: shipped". */
-export const configLine = (config: ColumnConfig): string =>
+/**
+ * "Reader: claude-haiku-5-5 (medium), r4 · Story editor: shipped model, live prompt". `numberOf`
+ * names a revision by its number where the history is at hand.
+ */
+export const configLine = (
+  config: ColumnConfig,
+  numberOf: (id: string) => number | null = () => null
+): string =>
   AGENTS.map((agent) => {
     const a = config[agent];
     if (!a.run) {
@@ -36,10 +42,61 @@ export const configLine = (config: ColumnConfig): string =>
     }
     const model = a.model
       ? `${shortModel(a.model.model)}${a.model.effort ? ` (${a.model.effort})` : ""}`
-      : "shipped";
-    const prompts = Object.keys(a.prompts).length > 0 ? ", prompts edited" : "";
-    return `${AGENT_LABELS[agent]}: ${model}${prompts}`;
+      : "shipped model";
+    const n = a.revision ? numberOf(a.revision) : null;
+    let prompt = "live prompt";
+    if (a.revision) {
+      prompt = n === null ? "an older prompt" : `r${n}`;
+    }
+    const edited = Object.keys(a.prompts).length > 0 ? ", edited" : "";
+    return `${AGENT_LABELS[agent]}: ${model}, ${prompt}${edited}`;
   }).join(" · ");
+
+/** "scope" → "scope", "storyRules" → "story rules": a prompt part as the panel names it. */
+export const partWords = (key: string) =>
+  key
+    .replaceAll(/(?<lower>[a-z])(?<upper>[A-Z])/gu, "$<lower> $<upper>")
+    .toLowerCase();
+
+// A prompt revision in words (DESIGN.md §14.4).
+export const KIND_WORDS = {
+  shipped: "from the code",
+  lesson: "a lesson",
+  edit: "an edit",
+  advisor: "the advisor's",
+  rollback: "a rollback",
+} as const;
+
+/** Who made a revision, or decided on one. */
+export const authorWords = (author: string): string => {
+  if (author === "code") {
+    return "the code";
+  }
+  if (author === "session") {
+    return "a development session";
+  }
+  if (author.startsWith("adv_") || author.startsWith("pgs_")) {
+    return "the advisor";
+  }
+  if (author.startsWith("tch_")) {
+    return "the teacher";
+  }
+  return "you";
+};
+
+/** How a revision came about: "from the code", "a lesson by the teacher", "an edit by you". */
+export const madeWords = (r: {
+  kind: keyof typeof KIND_WORDS;
+  author: string;
+}) => {
+  if (r.kind === "shipped") {
+    return "from the code";
+  }
+  if (r.kind === "advisor") {
+    return "by the advisor";
+  }
+  return `${KIND_WORDS[r.kind]} by ${authorWords(r.author)}`;
+};
 
 /** "4m 12s" from two moments, or "—". */
 export const tookOf = (start: number | null, end: number | null) => {

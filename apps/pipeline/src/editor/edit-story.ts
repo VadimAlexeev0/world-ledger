@@ -1,3 +1,5 @@
+import type { EditorPrompts } from "@world-ledger/agent/editor/prompt";
+import { makeStoryEditorSpec } from "@world-ledger/agent/editor/spec";
 import { createDb } from "@world-ledger/db";
 import { editorPorts } from "@world-ledger/store/editing/ports";
 import { loadStoryView } from "@world-ledger/store/editing/view";
@@ -15,6 +17,7 @@ import type {
 } from "cloudflare:workers";
 
 import { EUROPE } from "../placement";
+import { livePrompt } from "../prompts";
 import { readerModel } from "../reader/context";
 import { sessionIdOf, transcriptKey } from "../reader/read-document";
 import type { StepKind } from "../reader/run";
@@ -51,16 +54,24 @@ export class EditStory extends WorkflowEntrypoint<Env, EditStoryParams> {
     const db = createDb(this.env);
     const ledger = this.env.LEDGER.getByName("global", EUROPE);
 
+    // The live prompt revision, read once: a replay runs the same text.
+    const prompt = await step.do("prompt", QUICK, () =>
+      livePrompt(db, "storyEditor")
+    );
     await step.do("open", QUICK, async () => {
       await openEditorSession(db, {
         id: sessionId,
         agent: "story_editor",
         subjectKind: "story",
         subjectId: storyId,
+        promptRevision: prompt.revision,
       });
       return sessionId;
     });
     const ending = await runEditor({
+      spec: makeStoryEditorSpec({
+        prompts: prompt.parts as Partial<EditorPrompts>,
+      }),
       sessionId,
       revision,
       // A step's output past the step limit (a long story's view) is kept in R2.

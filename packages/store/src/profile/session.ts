@@ -8,7 +8,11 @@ import { newId } from "@world-ledger/ledger/ids";
 
 export const openEntitySession = async (
   db: Database,
-  { id, entityId }: { id: string; entityId: string }
+  {
+    id,
+    entityId,
+    promptRevision = null,
+  }: { id: string; entityId: string; promptRevision?: string | null }
 ): Promise<void> => {
   await db
     .insert(agentSession)
@@ -17,6 +21,7 @@ export const openEntitySession = async (
       agent: "entity_editor",
       subjectKind: "entity",
       subjectId: entityId,
+      promptRevision,
     })
     .onConflictDoNothing();
 };

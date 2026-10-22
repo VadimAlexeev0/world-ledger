@@ -125,6 +125,35 @@
       "wait": 1500
     },
     {
+      "path": "/console?tab=playground",
+      "name": "console-prompts-revision",
+      "click": [
+        "button::-p-text(Prompts)",
+        "button::-p-text(Show 3 drafts)",
+        "button::-p-text(Search variant names)"
+      ],
+      "full": true,
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-prompts-why",
+      "click": [
+        "button::-p-text(Prompts)",
+        "button::-p-text(Show 3 drafts)",
+        "button::-p-text(Search variant names)",
+        "button::-p-text(Make live)"
+      ],
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-prompts-draft",
+      "click": ["button::-p-text(Prompts)", "button::-p-text(New draft)"],
+      "full": true,
+      "wait": 1500
+    },
+    {
       "path": "/stories/st_0mvicmc24c8f01eb6ca",
       "name": "owner-menu",
       "click": "header details summary",

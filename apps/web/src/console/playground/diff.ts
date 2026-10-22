@@ -50,3 +50,39 @@ export const diffLines = (before: string, after: string): DiffLine[] => {
   }
   return out;
 };
+
+export type FoldedLine = DiffLine | { kind: "gap"; count: number };
+
+/** The changed lines with `context` unchanged ones either side; longer unchanged runs fold to a gap. */
+export const foldUnchanged = (lines: DiffLine[], context = 2): FoldedLine[] => {
+  const near = lines.map(() => false);
+  for (const [i, line] of lines.entries()) {
+    if (line.kind === "same") {
+      continue;
+    }
+    for (
+      let k = Math.max(0, i - context);
+      k <= Math.min(lines.length - 1, i + context);
+      k += 1
+    ) {
+      near[k] = true;
+    }
+  }
+  const out: FoldedLine[] = [];
+  let gap = 0;
+  for (const [i, line] of lines.entries()) {
+    if (line.kind !== "same" || near[i]) {
+      if (gap > 0) {
+        out.push({ kind: "gap", count: gap });
+        gap = 0;
+      }
+      out.push(line);
+    } else {
+      gap += 1;
+    }
+  }
+  if (gap > 0) {
+    out.push({ kind: "gap", count: gap });
+  }
+  return out;
+};

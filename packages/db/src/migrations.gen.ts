@@ -136,5 +136,15 @@ export const MIGRATIONS: Migration[] = [
       "CREATE TABLE `advisor_run` (\n\t`id` text PRIMARY KEY,\n\t`base_run_id` text NOT NULL,\n\t`base_column_id` text NOT NULL,\n\t`run_id` text,\n\t`agent` text NOT NULL,\n\t`goal` text NOT NULL,\n\t`max_rounds` integer NOT NULL,\n\t`status` text DEFAULT 'waiting' NOT NULL,\n\t`outcome` text,\n\t`stop_requested` integer DEFAULT false NOT NULL,\n\t`rounds` text DEFAULT '[]' NOT NULL,\n\t`best_version_id` text,\n\t`best_column_id` text,\n\t`cost_usd` real DEFAULT 0 NOT NULL,\n\t`started_by` text NOT NULL,\n\t`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,\n\t`ended_at` integer,\n\tCONSTRAINT `fk_advisor_run_base_run_id_playground_run_id_fk` FOREIGN KEY (`base_run_id`) REFERENCES `playground_run`(`id`) ON DELETE CASCADE\n);",
       "CREATE INDEX `advisor_run_base_idx` ON `advisor_run` (`base_run_id`,`created_at`);"
     ]
+  },
+  {
+    "name": "20261022004557_prompt_history",
+    "statements": [
+      "CREATE TABLE `prompt_live` (\n\t`agent` text PRIMARY KEY,\n\t`revision_id` text NOT NULL,\n\t`since` integer NOT NULL\n);",
+      "CREATE TABLE `prompt_revision` (\n\t`id` text PRIMARY KEY,\n\t`agent` text NOT NULL,\n\t`n` integer NOT NULL,\n\t`parent_id` text,\n\t`kind` text NOT NULL,\n\t`status` text NOT NULL,\n\t`title` text NOT NULL,\n\t`why` text,\n\t`parts` text NOT NULL,\n\t`changed` text DEFAULT '[]' NOT NULL,\n\t`edits` text,\n\t`shipped` text NOT NULL,\n\t`code_parts` text,\n\t`author` text NOT NULL,\n\t`cases` text DEFAULT '[]' NOT NULL,\n\t`evidence` text,\n\t`conflicts` text,\n\t`decided_by` text,\n\t`decided_why` text,\n\t`decided_at` integer,\n\t`live_at` integer,\n\t`retired_at` integer,\n\t`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL\n);",
+      "ALTER TABLE `agent_session` ADD `prompt_revision` text;",
+      "CREATE UNIQUE INDEX `prompt_revision_agent_n_idx` ON `prompt_revision` (`agent`,`n`);",
+      "CREATE INDEX `prompt_revision_agent_status_idx` ON `prompt_revision` (`agent`,`status`);"
+    ]
   }
 ];

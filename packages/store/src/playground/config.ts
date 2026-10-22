@@ -61,7 +61,9 @@ const agentSchema = (parts: readonly string[]) =>
     model: modelSchema.optional(),
     // A model for one phase by its name, over the agent's model.
     phases: z.record(z.string(), modelSchema.partial()).default({}),
-    // Prompt parts by name, in place of the shipped ones.
+    // A prompt revision to run (LEARNING-PLAN.md §6.1); the live one when absent.
+    revision: z.string().max(64).optional(),
+    // Prompt parts by name, over the revision's.
     prompts: z
       .record(z.string(), z.string().max(MAX_PART))
       .refine((p) => Object.keys(p).every((k) => parts.includes(k)), {
@@ -112,14 +114,22 @@ const optionsOf = <Ctx>(
   return { tiers };
 };
 
-/** The specs and options a column's agents run with. */
-export const compileColumn = (config: ColumnConfig) => {
-  const reader = makeReaderSpec({ prompts: config.reader.prompts });
+/** Each agent's prompt parts a column starts from: the revisions it runs, or the live ones. */
+export type ColumnBase = Record<PlaygroundAgent, Record<string, string>>;
+
+/** The specs and options a column's agents run with: its base prompts, its parts over them. */
+export const compileColumn = (
+  config: ColumnConfig,
+  base: Partial<ColumnBase> = {}
+) => {
+  const reader = makeReaderSpec({
+    prompts: { ...base.reader, ...config.reader.prompts },
+  });
   const storyEditor = makeStoryEditorSpec({
-    prompts: config.storyEditor.prompts,
+    prompts: { ...base.storyEditor, ...config.storyEditor.prompts },
   });
   const entityEditor = makeEntityEditorSpec({
-    prompts: config.entityEditor.prompts,
+    prompts: { ...base.entityEditor, ...config.entityEditor.prompts },
   });
   return {
     reader: { spec: reader, options: optionsOf(reader, config.reader) },
