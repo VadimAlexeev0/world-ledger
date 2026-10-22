@@ -2,6 +2,7 @@ import type { Database } from "@world-ledger/db";
 import { document } from "@world-ledger/db/schema/ingest";
 import { entity, story } from "@world-ledger/db/schema/ledger";
 import {
+  advisorRun,
   playgroundColumn,
   playgroundRun,
   playgroundSession,
@@ -455,6 +456,15 @@ export const promptVersionSchema = z.object({
   author: z.string(),
   reason: z.string().nullable(),
   createdAt: z.number(),
+  // For the advisor's versions: how its judge found the round, and whether it ended the best.
+  judged: z
+    .object({
+      verdict: z.enum(["better", "same", "worse"]).nullable(),
+      score: z.number().nullable(),
+      best: z.boolean(),
+    })
+    .nullable()
+    .default(null),
 });
 
 const RECENT_VERSIONS = 100;
@@ -466,11 +476,40 @@ export const loadPrompts = async (db: Database) => {
     .from(promptVersion)
     .orderBy(desc(promptVersion.createdAt))
     .limit(RECENT_VERSIONS);
+  const advisors = [
+    ...new Set(
+      versions.flatMap((v) => (v.author.startsWith("adv_") ? [v.author] : []))
+    ),
+  ];
+  const runs =
+    advisors.length === 0
+      ? []
+      : await db
+          .select({
+            rounds: advisorRun.rounds,
+            best: advisorRun.bestVersionId,
+          })
+          .from(advisorRun)
+          .where(inArray(advisorRun.id, advisors));
+  const judgedOf = (id: string) => {
+    for (const run of runs) {
+      const round = run.rounds.find((r) => r.versionId === id);
+      if (round) {
+        return {
+          verdict: round.verdict,
+          score: round.score,
+          best: run.best === id,
+        };
+      }
+    }
+    return null;
+  };
   return {
     shipped: SHIPPED_PROMPTS,
     versions: versions.map((v) => ({
       ...v,
       createdAt: v.createdAt.getTime(),
+      judged: v.author.startsWith("adv_") ? judgedOf(v.id) : null,
     })),
   };
 };

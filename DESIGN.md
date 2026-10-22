@@ -637,16 +637,21 @@ The owner, 21 Oct: "test and compare models in a rich way side by side collapsib
 ### 14.2 Runs
 
 - **The list**, newest first: what it ran on (the document's title, or the story's or entity's name), its columns' labels, its status (icon and word), its cost and when. "New run" sits at the top right.
-- **A new run** opens in a panel above the list.
-  - **Subject:** a document waiting for a reader, found by title as in Read now; or a story or an entity, found by name. A document production has read is refused, and the panel says why: a document is filed once.
-  - **Columns,** one to four, side by side, each a card:
+- **A new run** opens in a panel above the list. It shows one step at a time and surfaces a setting only when it is needed (owner, 22 Oct: "only surfaced when needed… be smart and don't just display everything, should be clean and pleasant to use").
+  - **What it runs on** comes first, and alone.
+    - A choice of kind: a document, a story or an entity.
+    - Then one search field. Nothing is listed until the field is focused. Focused and empty, it suggests the five newest documents waiting for a reader. Typing finds documents by title, and stories and entities by name, eight at most.
+    - The results open under the field as a list the keyboard can walk: arrows to move, Enter to pick, Escape to close.
+    - Once picked, the subject is one line with its source and "Change". A line under it says what will run: the whole chain for a document, or the editor alone for a story or an entity.
+    - A document production has read is refused, and the panel says why: a document is filed once.
+  - **Columns** appear only once there is a subject. There are one to four, side by side, each a card:
     - its label;
-    - for the reader, the story editor and the entity editor: whether it runs, and a model (provider, model ID, effort) or "as shipped";
-    - its prompts: as shipped, a saved version, or parts edited here.
+    - one line per agent the subject runs (all three for a document; the story editor alone for a story; the entity editor alone for an entity). Each line has a switch for whether it runs, and a summary such as "as shipped" or "Claude Haiku 5.5, medium · prompts: reader-11-terser";
+    - "Change" on a line opens that agent's settings. A model is picked from a short list of the models we use, or "Another model…", which reveals the provider and the model ID. Effort shows only once a model is chosen. Prompts are as shipped or a saved version. "Done" folds the line back to its summary.
 
     "Add a column" copies the last one, so a comparison changes one thing.
 
-  - **Start** says how many columns will run and that they cost what the models charge, with no cap.
+  - **Start** comes last: an optional note, how many columns will run, and that they cost what the models charge, with no cap.
 
 ### 14.3 A run
 
@@ -667,6 +672,7 @@ The owner, 21 Oct: "test and compare models in a rich way side by side collapsib
 
 - **The prompt editor** lists an agent's parts. Each part is a text area beside the shipped text, with the difference marked line by line: removed lines struck through, added ones underlined.
 - A version is saved with a name and a reason, and listed under its agent with the shipped version it changes and who made it (the owner, the advisor, or a development session).
+- The advisor's versions carry their judgement ("judged worse, 2/10", or "kept as its best"). The ones it tried and did not keep fold under one line, so the list leads with versions worth running.
 
 ### 14.5 The advisor
 

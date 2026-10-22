@@ -65,7 +65,8 @@ interface Shot {
   // Local stack only: POSTs this path to the local API server once the page is open, e.g.
   // "/dev/update/<story>" to file a test update, then waits for the ping it brings.
   post?: string;
-  click?: string;
+  // Clicks this element; a list clicks each in turn, letting what the last click opened settle.
+  click?: string | string[];
   // Taps this element with a finger, e.g. to open a peek as a bottom sheet; a list taps each in
   // turn, letting what the last tap opened settle between them.
   tap?: string | string[];
@@ -427,8 +428,13 @@ const interact = async (page: Page, shot: Shot): Promise<void> => {
   if (shot.y) {
     await page.evaluate((y: number) => window.scrollTo(0, y), shot.y);
   }
-  if (shot.click) {
-    await page.click(shot.click);
+  for (const [i, selector] of [shot.click ?? []].flat().entries()) {
+    if (i > 0) {
+      // oxlint-disable-next-line no-await-in-loop -- each click acts on what the last one opened
+      await sleep(SETTLE_MS);
+    }
+    // oxlint-disable-next-line no-await-in-loop -- clicks land in order
+    await page.click(selector);
   }
   for (const [i, selector] of [shot.tap ?? []].flat().entries()) {
     if (i > 0) {

@@ -62,6 +62,29 @@
       "wait": 1500
     },
     {
+      "path": "/console?tab=playground",
+      "name": "console-playground-new-picked",
+      "click": ["button::-p-text(New run)", "li[role=option]"],
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-playground-new-change",
+      "click": [
+        "button::-p-text(New run)",
+        "li[role=option]",
+        "button[aria-expanded='false']::-p-text(Change)"
+      ],
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-playground-new-search",
+      "click": "button::-p-text(New run)",
+      "type": "Saudi",
+      "wait": 2000
+    },
+    {
       "path": "/console?tab=playground&run=pg_0mvimyp2ma615d41731",
       "name": "console-playground-run",
       "full": true,

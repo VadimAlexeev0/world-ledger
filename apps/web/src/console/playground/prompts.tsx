@@ -3,7 +3,7 @@ import { useId, useMemo, useState } from "react";
 
 import { Ago } from "@/reader/ago";
 
-import { CONTROL, Nothing, PRIMARY, Select } from "../ui";
+import { CONTROL, LINK, Nothing, PRIMARY, Select } from "../ui";
 import { usePrompts, useSavePrompt } from "./data";
 import type { Prompts } from "./data";
 import { diffLines } from "./diff";
@@ -55,24 +55,87 @@ const authorOf = (author: string) => {
   return author === "session" ? "a development session" : "you";
 };
 
-const Versions = ({ versions }: { versions: Prompts["versions"] }) =>
-  versions.length === 0 ? (
-    <p className="text-rd-ink-3 text-[12px]">No saved version yet.</p>
-  ) : (
-    <ul className="divide-rd-hair divide-y text-[13px]">
-      {versions.map((v) => (
-        <li key={v.id} className="py-1.5">
-          <span className="text-rd-ink font-medium">{v.name}</span>{" "}
-          <span className="text-rd-ink-3 text-[12px]">
-            from {v.parent} ·{" "}
-            {Object.keys(v.parts).map(words).join(", ") || "no change"} ·{" "}
-            {authorOf(v.author)}, <Ago at={v.createdAt} />
-          </span>
-          {v.reason && <p className="text-rd-ink-2 text-[12px]">{v.reason}</p>}
-        </li>
-      ))}
-    </ul>
+type Version = Prompts["versions"][number];
+
+const VERDICT_WORD = {
+  better: "better",
+  same: "no different",
+  worse: "worse",
+} as const;
+
+/** "judged worse, 2/10" for the advisor's versions; its best one is "kept as its best". */
+const judgedLine = (v: Version) => {
+  if (!v.judged) {
+    return null;
+  }
+  if (v.judged.best) {
+    return `kept as its best${v.judged.score === null ? "" : `, ${v.judged.score}/10`}`;
+  }
+  if (!v.judged.verdict) {
+    return "not judged";
+  }
+  return `judged ${VERDICT_WORD[v.judged.verdict]}${v.judged.score === null ? "" : `, ${v.judged.score}/10`}`;
+};
+
+const VersionRow = ({ v }: { v: Version }) => {
+  const judged = judgedLine(v);
+  return (
+    <li className="py-1.5">
+      <span className="text-rd-ink font-medium">{v.name}</span>{" "}
+      <span className="text-rd-ink-3 text-[12px]">
+        from {v.parent} ·{" "}
+        {Object.keys(v.parts).map(words).join(", ") || "no change"} ·{" "}
+        {authorOf(v.author)}, <Ago at={v.createdAt} />
+        {judged && ` · ${judged}`}
+      </span>
+      {v.reason && <p className="text-rd-ink-2 text-[12px]">{v.reason}</p>}
+    </li>
   );
+};
+
+/** A version the advisor tried in a round and did not keep. */
+const tried = (v: Version) => v.judged !== null && !v.judged.best;
+
+const Versions = ({ versions }: { versions: Version[] }) => {
+  const [open, setOpen] = useState(false);
+  const kept = versions.filter((v) => !tried(v));
+  const rest = versions.filter(tried);
+  if (versions.length === 0) {
+    return <p className="text-rd-ink-3 text-[12px]">No saved version yet.</p>;
+  }
+  return (
+    <div>
+      {kept.length > 0 && (
+        <ul className="divide-rd-hair divide-y text-[13px]">
+          {kept.map((v) => (
+            <VersionRow key={v.id} v={v} />
+          ))}
+        </ul>
+      )}
+      {rest.length > 0 && (
+        <div className="pt-1">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            className={cn(LINK, "text-[12px]")}
+          >
+            {open ? "Hide" : "Show"} {rest.length}{" "}
+            {rest.length === 1 ? "version" : "versions"} the advisor tried and
+            did not keep
+          </button>
+          {open && (
+            <ul className="divide-rd-hair divide-y text-[13px]">
+              {rest.map((v) => (
+                <VersionRow key={v.id} v={v} />
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const Editor = ({ agent, prompts }: { agent: AgentKey; prompts: Prompts }) => {
   const save = useSavePrompt();

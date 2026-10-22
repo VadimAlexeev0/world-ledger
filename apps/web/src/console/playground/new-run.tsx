@@ -1,41 +1,57 @@
 import { cn } from "@world-ledger/ui/lib/utils";
-import { PlusIcon, XIcon } from "lucide-react";
-import { useDeferredValue, useId, useState } from "react";
+import { PlusIcon, SearchIcon, XIcon } from "lucide-react";
+import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
+import type { KeyboardEvent } from "react";
 
+import { Ago } from "@/reader/ago";
 import { useReadQueue } from "@/reader/data/console";
 
-import { BUTTON, CONTROL, LINK, PRIMARY, Search } from "../ui";
+import { BUTTON, CONTROL, LINK, PRIMARY } from "../ui";
 import { usePrompts, useStartRun, useSubjects } from "./data";
 import type { ColumnConfig, Prompts } from "./data";
 import { AGENT_LABELS, AGENTS } from "./text";
 import type { AgentKey } from "./text";
 
-// A new playground run (DESIGN.md §14.2): what it runs on, then one to four columns, each a model
-// and prompts for every agent, and whether it runs. "Add a column" copies the last, so a comparison
-// changes one thing at a time.
+// A new playground run (DESIGN.md §14.2), one step at a time: what it runs on, then one to four
+// columns, then Start. Each column shows a line per agent the subject runs, and an agent's model
+// and prompts open only when asked for. "Add a column" copies the last, so a comparison changes
+// one thing at a time.
 
 const MAX_COLUMNS = 4;
 const EFFORTS = ["minimal", "low", "medium", "high", "xhigh", "max"] as const;
 type Effort = (typeof EFFORTS)[number];
-
-// Suggestions for the model field; any ID the provider serves can be typed.
-const SUGGESTED = {
-  anthropic: [
-    "claude-fable-5-1",
-    "claude-opus-5-5",
-    "claude-sonnet-5-5",
-    "claude-haiku-5-5",
-  ],
-  openrouter: ["meta/muse-spark-1.3-contributor"],
-} as const;
-
-type Provider = keyof typeof SUGGESTED;
+type Provider = "anthropic" | "openrouter";
 type SubjectKind = "document" | "story" | "entity";
+
+// The models we use, picked by name; any other ID can be typed under "Another model…".
+const MODELS = [
+  { id: "claude-haiku-5-5", provider: "anthropic", name: "Claude Haiku 5.5" },
+  { id: "claude-sonnet-5-5", provider: "anthropic", name: "Claude Sonnet 5.5" },
+  { id: "claude-opus-5-5", provider: "anthropic", name: "Claude Opus 5.5" },
+  { id: "claude-fable-5-1", provider: "anthropic", name: "Claude Fable 5.1" },
+  {
+    id: "meta/muse-spark-1.3-contributor",
+    provider: "openrouter",
+    name: "Muse Spark 1.3",
+  },
+] as const satisfies readonly {
+  id: string;
+  provider: Provider;
+  name: string;
+}[];
+const OTHER = "other";
+const DEFAULT_EFFORT: Effort = "medium";
+
+// Suggestions, before typing, of documents waiting for a reader; and results once typing.
+const SUGGESTIONS = 5;
+const RESULTS = 8;
+const MIN_QUERY = 2;
 
 interface Subject {
   kind: SubjectKind;
   id: string;
   name: string;
+  note: string | null;
 }
 
 const KIND_WORD: Record<SubjectKind, string> = {
@@ -51,22 +67,31 @@ const KIND_CHOICE: Record<SubjectKind, string> = {
 };
 
 const KIND_SEARCH: Record<SubjectKind, string> = {
-  document: "Search waiting documents",
-  story: "Find a story",
-  entity: "Find an entity",
+  document: "Find a document waiting for a reader",
+  story: "Find a story by its title",
+  entity: "Find an entity by its name",
 };
 
-const KIND_HINT: Record<SubjectKind, string> = {
+const KIND_RUNS: Record<SubjectKind, string> = {
   document:
-    "The whole chain runs from a document production has not read: the reader, then the editors on what it touched.",
-  story: "The story editor alone runs on the story as the ledger holds it.",
-  entity: "The entity editor alone runs on the entity as the ledger holds it.",
+    "The whole chain runs: the reader files it, then the editors work on what it touched.",
+  story: "The story editor alone runs, on the story as the ledger holds it.",
+  entity: "The entity editor alone runs, on the entity as the ledger holds it.",
+};
+
+// The agents a subject runs.
+const AGENTS_OF: Record<SubjectKind, readonly AgentKey[]> = {
+  document: AGENTS,
+  story: ["storyEditor"],
+  entity: ["entityEditor"],
 };
 
 interface AgentChoice {
   run: boolean;
   // Null: as shipped.
   model: { provider: Provider; model: string; effort: Effort } | null;
+  // Typing a model ID of its own, rather than one of MODELS.
+  other: boolean;
   // A saved prompt version's ID, or null for the shipped prompts.
   version: string | null;
 }
@@ -76,23 +101,31 @@ interface ColumnChoice {
   agents: Record<AgentKey, AgentChoice>;
 }
 
-const SHIPPED: AgentChoice = { run: true, model: null, version: null };
+const SHIPPED: AgentChoice = {
+  run: true,
+  model: null,
+  other: false,
+  version: null,
+};
 
 const freshColumn = (n: number): ColumnChoice => ({
   label: n === 1 ? "Shipped" : `Column ${n}`,
   agents: { reader: SHIPPED, storyEditor: SHIPPED, entityEditor: SHIPPED },
 });
 
+type Version = Prompts["versions"][number];
+
 /** The column as the API takes it: a saved version's parts in place of the shipped ones. */
 const configOf = (
   column: ColumnChoice,
-  versions: Prompts["versions"]
+  kind: SubjectKind,
+  versions: readonly Version[]
 ): ColumnConfig => {
   const agent = (key: AgentKey) => {
     const choice = column.agents[key];
     const version = versions.find((v) => v.id === choice.version);
     return {
-      run: choice.run,
+      run: choice.run && AGENTS_OF[kind].includes(key),
       ...(choice.model ? { model: choice.model } : {}),
       phases: {},
       prompts: version?.parts ?? {},
@@ -106,7 +139,54 @@ const configOf = (
   };
 };
 
-const AgentRow = ({
+/** "Claude Haiku 5.5, medium · prompts: reader-11-terser", or "As shipped". */
+const summaryOf = (choice: AgentChoice, versions: readonly Version[]) => {
+  if (!choice.run) {
+    return "Off";
+  }
+  const parts: string[] = [];
+  if (choice.model) {
+    const known = MODELS.find((m) => m.id === choice.model?.model);
+    parts.push(`${known?.name ?? choice.model.model}, ${choice.model.effort}`);
+  }
+  const version = versions.find((v) => v.id === choice.version);
+  if (version) {
+    parts.push(`prompts: ${version.name}`);
+  }
+  return parts.length === 0 ? "As shipped" : parts.join(" · ");
+};
+
+/** The value of the model menu: as shipped, one of MODELS, or another model typed in. */
+const modelValue = (choice: AgentChoice) => {
+  if (choice.other) {
+    return OTHER;
+  }
+  return choice.model?.model ?? "";
+};
+
+const chooseModel = (choice: AgentChoice, value: string): AgentChoice => {
+  if (value === "") {
+    return { ...choice, model: null, other: false };
+  }
+  const effort = choice.model?.effort ?? DEFAULT_EFFORT;
+  if (value === OTHER) {
+    return {
+      ...choice,
+      other: true,
+      model: { provider: "openrouter", model: "", effort },
+    };
+  }
+  const known = MODELS.find((m) => m.id === value);
+  return known
+    ? {
+        ...choice,
+        other: false,
+        model: { provider: known.provider, model: known.id, effort },
+      }
+    : choice;
+};
+
+const AgentSettings = ({
   agent,
   choice,
   versions,
@@ -114,219 +194,437 @@ const AgentRow = ({
 }: {
   agent: AgentKey;
   choice: AgentChoice;
-  versions: Prompts["versions"];
+  versions: readonly Version[];
   onChange: (next: AgentChoice) => void;
 }) => {
-  const listId = useId();
   const own = versions.filter((v) => v.agent === agent);
+  const label = AGENT_LABELS[agent];
   return (
-    <fieldset className="border-rd-hair space-y-1.5 border-t pt-2">
-      <legend className="sr-only">{AGENT_LABELS[agent]}</legend>
-      <label className="flex items-center gap-2 text-[13px]">
-        <input
-          type="checkbox"
-          checked={choice.run}
-          onChange={(e) => onChange({ ...choice, run: e.target.checked })}
-          className="accent-rd-ink size-3.5"
-        />
-        <span className="text-rd-ink font-medium">{AGENT_LABELS[agent]}</span>
-      </label>
-      {choice.run && (
-        <div className="space-y-1.5 pl-5">
-          <div className="flex flex-wrap gap-1.5">
-            <select
-              aria-label={`${AGENT_LABELS[agent]} model`}
-              value={choice.model ? choice.model.provider : ""}
-              onChange={(e) => {
-                const provider = e.target.value as Provider | "";
-                onChange({
-                  ...choice,
-                  model: provider
-                    ? {
-                        provider,
-                        model: SUGGESTED[provider][0],
-                        effort: "medium",
-                      }
-                    : null,
-                });
-              }}
-              className={cn(CONTROL, "bg-rd-tile max-w-full")}
-            >
-              <option value="">Model as shipped</option>
-              <option value="anthropic">Anthropic</option>
-              <option value="openrouter">OpenRouter</option>
-            </select>
-            {choice.model && (
-              <select
-                aria-label={`${AGENT_LABELS[agent]} effort`}
-                value={choice.model.effort}
-                onChange={(e) =>
-                  onChange({
-                    ...choice,
-                    model: choice.model && {
-                      ...choice.model,
-                      effort: e.target.value as Effort,
-                    },
-                  })
-                }
-                className={cn(CONTROL, "bg-rd-tile")}
-              >
-                {EFFORTS.map((effort) => (
-                  <option key={effort} value={effort}>
-                    {effort}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-          {choice.model && (
-            <>
-              <input
-                aria-label={`${AGENT_LABELS[agent]} model ID`}
-                list={listId}
-                value={choice.model.model}
-                onChange={(e) =>
-                  onChange({
-                    ...choice,
-                    model: choice.model && {
-                      ...choice.model,
-                      model: e.target.value,
-                    },
-                  })
-                }
-                className={cn(
-                  CONTROL,
-                  "bg-rd-tile w-full font-mono text-[12px]"
-                )}
-              />
-              <datalist id={listId}>
-                {SUGGESTED[choice.model.provider].map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </datalist>
-            </>
-          )}
+    <div className="space-y-1.5 pt-1.5 pb-1">
+      <div className="flex flex-wrap gap-1.5">
+        <select
+          aria-label={`${label} model`}
+          value={modelValue(choice)}
+          onChange={(e) => onChange(chooseModel(choice, e.target.value))}
+          className={cn(CONTROL, "bg-rd-tile min-w-0 flex-1")}
+        >
+          <option value="">Model as shipped</option>
+          {MODELS.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+          <option value={OTHER}>Another model…</option>
+        </select>
+        {choice.model && (
           <select
-            aria-label={`${AGENT_LABELS[agent]} prompts`}
-            value={choice.version ?? ""}
+            aria-label={`${label} effort`}
+            value={choice.model.effort}
             onChange={(e) =>
-              onChange({ ...choice, version: e.target.value || null })
+              onChange({
+                ...choice,
+                model: choice.model && {
+                  ...choice.model,
+                  effort: e.target.value as Effort,
+                },
+              })
             }
-            className={cn(CONTROL, "bg-rd-tile w-full")}
+            className={cn(CONTROL, "bg-rd-tile")}
           >
-            <option value="">Prompts as shipped</option>
-            {own.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name} (from {v.parent})
+            {EFFORTS.map((effort) => (
+              <option key={effort} value={effort}>
+                {effort}
               </option>
             ))}
           </select>
+        )}
+      </div>
+      {choice.other && choice.model && (
+        <div className="flex gap-1.5">
+          <select
+            aria-label={`${label} provider`}
+            value={choice.model.provider}
+            onChange={(e) =>
+              onChange({
+                ...choice,
+                model: choice.model && {
+                  ...choice.model,
+                  provider: e.target.value as Provider,
+                },
+              })
+            }
+            className={cn(CONTROL, "bg-rd-tile")}
+          >
+            <option value="openrouter">OpenRouter</option>
+            <option value="anthropic">Anthropic</option>
+          </select>
+          <input
+            aria-label={`${label} model ID`}
+            placeholder="provider/model-id"
+            value={choice.model.model}
+            onChange={(e) =>
+              onChange({
+                ...choice,
+                model: choice.model && {
+                  ...choice.model,
+                  model: e.target.value,
+                },
+              })
+            }
+            className={cn(
+              CONTROL,
+              "bg-rd-tile placeholder:text-rd-ink-3 min-w-0 flex-1 font-mono text-[12px]"
+            )}
+          />
         </div>
       )}
-    </fieldset>
-  );
-};
-
-const SubjectPicker = ({
-  subject,
-  onPick,
-}: {
-  subject: Subject | null;
-  onPick: (subject: Subject | null) => void;
-}) => {
-  const [kind, setKind] = useState<SubjectKind>("document");
-  const [typed, setTyped] = useState("");
-  const q = useDeferredValue(typed.trim());
-  const documents = useReadQueue({
-    page: 0,
-    size: 8,
-    ...(q ? { q } : {}),
-  });
-  const named = useSubjects(kind === "entity" ? "entity" : "story", q);
-  if (subject) {
-    return (
-      <div className="flex flex-wrap items-center gap-2 text-[14px]">
-        <span className="text-rd-ink-3 text-[12px]">
-          {KIND_WORD[subject.kind]}
-        </span>
-        <span className="text-rd-ink font-medium">{subject.name}</span>
-        <button type="button" onClick={() => onPick(null)} className={LINK}>
-          Change
-        </button>
-      </div>
-    );
-  }
-  const options =
-    kind === "document"
-      ? (documents.data?.rows ?? []).map((d) => ({
-          id: d.id,
-          name: d.title ?? d.url,
-          note: d.source,
-        }))
-      : (named.data ?? []).map((r) => ({ id: r.id, name: r.name, note: r.id }));
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <fieldset className="bg-rd-bg inline-flex rounded-lg p-0.5">
-          <legend className="sr-only">Run on</legend>
-          {(["document", "story", "entity"] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={kind === k}
-              onClick={() => setKind(k)}
-              className={cn(
-                "rd-focus h-7 rounded-md px-3 text-[13px]",
-                kind === k
-                  ? "bg-rd-tile text-rd-ink font-medium"
-                  : "text-rd-ink-2"
-              )}
-            >
-              {KIND_CHOICE[k]}
-            </button>
+      {own.length > 0 && (
+        <select
+          aria-label={`${label} prompts`}
+          value={choice.version ?? ""}
+          onChange={(e) =>
+            onChange({ ...choice, version: e.target.value || null })
+          }
+          className={cn(CONTROL, "bg-rd-tile w-full")}
+        >
+          <option value="">Prompts as shipped</option>
+          {own.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.name}
+              {v.judged && !v.judged.best
+                ? " (the advisor did not keep it)"
+                : ""}
+            </option>
           ))}
-        </fieldset>
-        <Search label={KIND_SEARCH[kind]} value={typed} onChange={setTyped} />
-      </div>
-      <p className="text-rd-ink-3 text-[12px]">{KIND_HINT[kind]}</p>
-      <ul className="divide-rd-hair divide-y">
-        {options.map((o) => (
-          <li key={o.id}>
-            <button
-              type="button"
-              onClick={() => onPick({ kind, id: o.id, name: o.name })}
-              className="rd-focus hover:bg-rd-tile-hover flex w-full items-baseline gap-2 rounded-md px-2 py-1.5 text-left"
-            >
-              <span className="text-rd-ink min-w-0 flex-1 truncate text-[13px]">
-                {o.name}
-              </span>
-              <span className="text-rd-ink-3 shrink-0 text-[11px]">
-                {o.note}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+        </select>
+      )}
     </div>
   );
 };
 
+const AgentLine = ({
+  agent,
+  choice,
+  versions,
+  onChange,
+}: {
+  agent: AgentKey;
+  choice: AgentChoice;
+  versions: readonly Version[];
+  onChange: (next: AgentChoice) => void;
+}) => {
+  const [open, setOpen] = useState(false);
+  const label = AGENT_LABELS[agent];
+  return (
+    <div className="border-rd-hair border-t pt-2">
+      <div className="flex items-start gap-2">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={choice.run}
+          aria-label={`${label} runs`}
+          onClick={() => onChange({ ...choice, run: !choice.run })}
+          className={cn(
+            "rd-focus mt-0.5 flex h-4 w-7 shrink-0 items-center rounded-full p-0.5 transition-colors duration-150",
+            choice.run ? "bg-rd-ink" : "bg-rd-ink-3/40"
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "bg-rd-bg size-3 rounded-full transition-transform duration-150",
+              choice.run && "translate-x-3"
+            )}
+          />
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="text-rd-ink text-[13px] font-medium">{label}</p>
+          <p className="text-rd-ink-3 truncate text-[12px]">
+            {summaryOf(choice, versions)}
+          </p>
+        </div>
+        {choice.run && (
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            className={cn(LINK, "shrink-0 text-[12px]")}
+          >
+            {open ? "Done" : "Change"}
+          </button>
+        )}
+      </div>
+      {open && choice.run && (
+        <AgentSettings
+          agent={agent}
+          choice={choice}
+          versions={versions}
+          onChange={onChange}
+        />
+      )}
+    </div>
+  );
+};
+
+interface Option {
+  id: string;
+  name: string;
+  source: string | null;
+  at: number | null;
+}
+
+/** What the picker lists: suggestions or results for documents, results for stories and entities. */
+const useOptions = (kind: SubjectKind, q: string, open: boolean) => {
+  const searching = q.length >= MIN_QUERY;
+  const documents = useReadQueue({
+    page: 0,
+    size: searching ? RESULTS : SUGGESTIONS,
+    ...(searching ? { q } : {}),
+  });
+  const named = useSubjects(kind === "entity" ? "entity" : "story", q);
+  if (!open) {
+    return { options: [], loading: false, searching };
+  }
+  if (kind === "document") {
+    return {
+      options: (documents.data?.rows ?? []).map((d): Option => ({
+        id: d.id,
+        name: d.title ?? d.url,
+        source: d.source,
+        at: d.publishedAt ?? d.discoveredAt,
+      })),
+      loading: documents.isFetching && !documents.data,
+      searching,
+    };
+  }
+  return {
+    options: searching
+      ? (named.data ?? []).slice(0, RESULTS).map((r): Option => ({
+          id: r.id,
+          name: r.name,
+          source: null,
+          at: null,
+        }))
+      : [],
+    loading: searching && named.isFetching && !named.data,
+    searching,
+  };
+};
+
+const emptyLine = (kind: SubjectKind, searching: boolean, loading: boolean) => {
+  if (loading) {
+    return "Searching…";
+  }
+  if (searching) {
+    return "Nothing matches.";
+  }
+  return kind === "document"
+    ? "No document is waiting for a reader."
+    : `Type at least ${MIN_QUERY} letters.`;
+};
+
+const SubjectPicker = ({ onPick }: { onPick: (subject: Subject) => void }) => {
+  const listId = useId();
+  const field = useRef<HTMLInputElement>(null);
+  // Picking what to run on is the first and only thing to do, so the field takes the focus.
+  useEffect(() => {
+    field.current?.focus();
+  }, []);
+  const [kind, setKind] = useState<SubjectKind>("document");
+  const [typed, setTyped] = useState("");
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const q = useDeferredValue(typed.trim());
+  const { options, loading, searching } = useOptions(kind, q, open);
+  const pick = (o: Option) =>
+    onPick({
+      kind,
+      id: o.id,
+      name: o.name,
+      note: o.source,
+    });
+  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setOpen(true);
+      setActive((i) => Math.min(i + 1, options.length - 1));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setActive((i) => Math.max(i - 1, 0));
+    } else if (e.key === "Enter") {
+      const o = options[active];
+      if (o) {
+        e.preventDefault();
+        pick(o);
+      }
+    } else if (e.key === "Escape") {
+      setOpen(false);
+    }
+  };
+  const showList =
+    open && (options.length > 0 || kind === "document" || searching);
+  return (
+    <div className="space-y-2">
+      <fieldset className="bg-rd-bg inline-flex rounded-lg p-0.5">
+        <legend className="sr-only">Run on</legend>
+        {(["document", "story", "entity"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={kind === k}
+            onClick={() => {
+              setKind(k);
+              setActive(0);
+            }}
+            className={cn(
+              "rd-focus h-7 rounded-md px-3 text-[13px]",
+              kind === k
+                ? "bg-rd-tile text-rd-ink font-medium"
+                : "text-rd-ink-2"
+            )}
+          >
+            {KIND_CHOICE[k]}
+          </button>
+        ))}
+      </fieldset>
+      <div className="relative max-w-2xl">
+        <SearchIcon
+          aria-hidden="true"
+          className="text-rd-ink-3 pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2"
+        />
+        <input
+          ref={field}
+          type="search"
+          role="combobox"
+          aria-label={KIND_SEARCH[kind]}
+          aria-expanded={showList}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={
+            showList && options[active] ? `${listId}-${active}` : undefined
+          }
+          placeholder={KIND_SEARCH[kind]}
+          value={typed}
+          onChange={(e) => {
+            setTyped(e.target.value);
+            setActive(0);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
+          onBlur={() => setOpen(false)}
+          onKeyDown={onKey}
+          className={cn(CONTROL, "placeholder:text-rd-ink-3 w-full pl-8")}
+        />
+        {showList && (
+          // A combobox's popup is an ARIA listbox, as in the search palette: <select> and <datalist>
+          // cannot hold these rows, and the field carries the keys (aria-activedescendant).
+          <ul
+            id={listId}
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role -- combobox popup
+            role="listbox"
+            aria-label={KIND_SEARCH[kind]}
+            className="bg-rd-tile border-rd-hair absolute inset-x-0 top-full z-20 mt-1 max-h-80 overflow-auto rounded-lg border p-1 shadow-lg"
+          >
+            {!searching && kind === "document" && options.length > 0 && (
+              <li
+                role="presentation"
+                className="text-rd-ink-3 px-2 pt-1 pb-0.5 text-[11px] font-medium"
+              >
+                Newest waiting
+              </li>
+            )}
+            {options.map((o, i) => (
+              // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- keys go through the combobox field
+              <li
+                key={o.id}
+                id={`${listId}-${i}`}
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role -- combobox option
+                role="option"
+                aria-selected={i === active}
+                // Keeps the field focused, so the click lands before the list closes.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pick(o)}
+                onMouseEnter={() => setActive(i)}
+                className={cn(
+                  "flex cursor-pointer items-baseline gap-2 rounded-md px-2 py-1.5",
+                  i === active && "bg-rd-tile-hover"
+                )}
+              >
+                <span className="text-rd-ink min-w-0 flex-1 truncate text-[13px]">
+                  {o.name}
+                </span>
+                {o.source && (
+                  <span className="text-rd-ink-3 shrink-0 text-[11px]">
+                    {o.source}
+                    {o.at !== null && (
+                      <>
+                        {" · "}
+                        <Ago at={o.at} />
+                      </>
+                    )}
+                  </span>
+                )}
+              </li>
+            ))}
+            {options.length === 0 && (
+              <li
+                role="presentation"
+                className="text-rd-ink-3 px-2 py-1.5 text-[12px]"
+              >
+                {emptyLine(kind, searching, loading)}
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const Picked = ({
+  subject,
+  onChange,
+}: {
+  subject: Subject;
+  onChange: () => void;
+}) => (
+  <div className="space-y-1">
+    <p className="flex flex-wrap items-baseline gap-x-2 text-[14px]">
+      <span className="text-rd-ink-3 text-[12px]">
+        {KIND_WORD[subject.kind]}
+      </span>
+      <span className="text-rd-ink font-medium">{subject.name}</span>
+      {subject.note && (
+        <span className="text-rd-ink-3 text-[12px]">{subject.note}</span>
+      )}
+      <button
+        type="button"
+        onClick={onChange}
+        className={cn(LINK, "text-[12px]")}
+      >
+        Change
+      </button>
+    </p>
+    <p className="text-rd-ink-3 text-[12px]">{KIND_RUNS[subject.kind]}</p>
+  </div>
+);
+
 const ColumnCard = ({
   column,
   n,
+  kind,
   versions,
   onChange,
   onRemove,
 }: {
   column: ColumnChoice;
   n: number;
-  versions: Prompts["versions"];
+  kind: SubjectKind;
+  versions: readonly Version[];
   onChange: (next: ColumnChoice) => void;
   onRemove: (() => void) | null;
 }) => (
-  <div className="bg-rd-bg w-72 shrink-0 space-y-2 rounded-xl p-3">
+  <div className="bg-rd-bg w-80 shrink-0 space-y-2 rounded-xl p-3">
     <div className="flex items-center gap-2">
       <input
         aria-label={`Column ${n} label`}
@@ -345,8 +643,8 @@ const ColumnCard = ({
         </button>
       )}
     </div>
-    {AGENTS.map((agent) => (
-      <AgentRow
+    {AGENTS_OF[kind].map((agent) => (
+      <AgentLine
         key={agent}
         agent={agent}
         choice={column.agents[agent]}
@@ -358,6 +656,16 @@ const ColumnCard = ({
     ))}
   </div>
 );
+
+/** A column that would run nothing, or a typed model with no ID, cannot start. */
+const ready = (columns: readonly ColumnChoice[], kind: SubjectKind) =>
+  columns.every((c) => {
+    const agents = AGENTS_OF[kind].map((a) => c.agents[a]);
+    return (
+      agents.some((a) => a.run) &&
+      agents.every((a) => !a.model || a.model.model.trim().length > 0)
+    );
+  });
 
 export const NewRun = ({
   onStarted,
@@ -390,7 +698,7 @@ export const NewRun = ({
     start.mutate(
       {
         subject: { kind: subject.kind, id: subject.id },
-        columns: columns.map((c) => configOf(c, versions)),
+        columns: columns.map((c) => configOf(c, subject.kind, versions)),
         note: note.trim() || null,
       },
       {
@@ -404,68 +712,78 @@ export const NewRun = ({
   };
   return (
     <div className="space-y-4">
-      <section aria-label="Subject" className="space-y-2">
+      <section aria-label="What it runs on" className="space-y-2">
         <h3 className="text-rd-ink-3 text-[12px] font-medium">Run on</h3>
-        <SubjectPicker subject={subject} onPick={setSubject} />
+        {subject ? (
+          <Picked subject={subject} onChange={() => setSubject(null)} />
+        ) : (
+          <SubjectPicker onPick={setSubject} />
+        )}
       </section>
-      <section aria-label="Columns" className="space-y-2">
-        <h3 className="text-rd-ink-3 text-[12px] font-medium">
-          Columns · {columns.length} of {MAX_COLUMNS}
-        </h3>
-        <div className="flex items-start gap-3 overflow-x-auto pb-1">
-          {columns.map((c, i) => (
-            <ColumnCard
-              // oxlint-disable-next-line react/no-array-index-key -- columns are edited in place by position
-              key={i}
-              n={i + 1}
-              column={c}
-              versions={versions}
-              onChange={(next) => set(i, next)}
-              onRemove={
-                columns.length > 1
-                  ? () => setColumns((now) => now.filter((_, j) => j !== i))
-                  : null
-              }
+      {subject && (
+        <>
+          <section aria-label="Columns" className="space-y-2">
+            <h3 className="text-rd-ink-3 text-[12px] font-medium">
+              Columns · {columns.length} of {MAX_COLUMNS}
+            </h3>
+            <div className="flex items-start gap-3 overflow-x-auto pb-1">
+              {columns.map((c, i) => (
+                <ColumnCard
+                  // oxlint-disable-next-line react/no-array-index-key -- columns are edited in place by position
+                  key={i}
+                  n={i + 1}
+                  column={c}
+                  kind={subject.kind}
+                  versions={versions}
+                  onChange={(next) => set(i, next)}
+                  onRemove={
+                    columns.length > 1
+                      ? () => setColumns((now) => now.filter((_, j) => j !== i))
+                      : null
+                  }
+                />
+              ))}
+              {columns.length < MAX_COLUMNS && (
+                <button
+                  type="button"
+                  onClick={copyLast}
+                  className={cn(BUTTON, "shrink-0")}
+                >
+                  <PlusIcon aria-hidden="true" className="size-3.5" />
+                  Add a column
+                </button>
+              )}
+            </div>
+          </section>
+          <div className="border-rd-hair flex flex-wrap items-center gap-3 border-t pt-3">
+            <label htmlFor={noteId} className="sr-only">
+              Note: what this run tests
+            </label>
+            <input
+              id={noteId}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Note: what this run tests (optional)"
+              className={cn(
+                CONTROL,
+                "placeholder:text-rd-ink-3 min-w-0 flex-1 basis-64"
+              )}
             />
-          ))}
-          {columns.length < MAX_COLUMNS && (
+            <p className="text-rd-ink-3 text-[12px]">
+              Each column runs on its own copy of the ledger. No cap.
+            </p>
             <button
               type="button"
-              onClick={copyLast}
-              className={cn(BUTTON, "shrink-0")}
+              disabled={start.isPending || !ready(columns, subject.kind)}
+              onClick={run}
+              className={PRIMARY}
             >
-              <PlusIcon aria-hidden="true" className="size-3.5" />
-              Add a column
+              Start{" "}
+              {columns.length === 1 ? "1 column" : `${columns.length} columns`}
             </button>
-          )}
-        </div>
-      </section>
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1">
-          <label htmlFor={noteId} className="text-rd-ink-3 block text-[12px]">
-            Note (what this run tests)
-          </label>
-          <input
-            id={noteId}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            className={cn(CONTROL, "mt-1 w-full")}
-          />
-        </div>
-        <p className="text-rd-ink-3 max-w-xs text-[12px]">
-          Each column runs on its own copy of the ledger and costs what its
-          models charge; there is no cap.
-        </p>
-        <button
-          type="button"
-          disabled={!subject || start.isPending}
-          onClick={run}
-          className={PRIMARY}
-        >
-          Start{" "}
-          {columns.length === 1 ? "1 column" : `${columns.length} columns`}
-        </button>
-      </div>
+          </div>
+        </>
+      )}
     </div>
   );
 };
