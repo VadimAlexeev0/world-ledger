@@ -1,4 +1,5 @@
 import type { Database } from "@world-ledger/db";
+import { ownerCase } from "@world-ledger/db/schema/cases";
 import { advisorRun } from "@world-ledger/db/schema/playground";
 import {
   promptLive,
@@ -159,7 +160,12 @@ export const revisionTextSchema = z.object({
     )
     .nullable(),
   cases: z.array(z.string()),
+  // What each case is about, in words, for the owner.
+  caseLabels: z.record(z.string(), z.string()),
 });
+
+// A lesson rests on a few cases; D1 binds at most 100 parameters a query.
+const MAX_LABELLED = 50;
 
 /** One revision whole, beside its parent. */
 export const loadRevisionText = async (db: Database, id: string) => {
@@ -170,6 +176,14 @@ export const loadRevisionText = async (db: Database, id: string) => {
   if (!row) {
     return null;
   }
+  const labelled = row.cases.slice(0, MAX_LABELLED);
+  const labels =
+    labelled.length === 0
+      ? []
+      : await db
+          .select({ id: ownerCase.id, label: ownerCase.subjectLabel })
+          .from(ownerCase)
+          .where(inArray(ownerCase.id, labelled));
   const [parent] = row.parentId
     ? await db
         .select({
@@ -187,5 +201,8 @@ export const loadRevisionText = async (db: Database, id: string) => {
     parent: parent ?? null,
     edits: row.edits,
     cases: row.cases,
+    caseLabels: Object.fromEntries(
+      labels.flatMap((l) => (l.label ? [[l.id, l.label]] : []))
+    ),
   });
 };

@@ -81,7 +81,7 @@ The teacher is Opus. It reads the cases no teacher has read, one agent at a time
 
 Each lesson is replayed before it reaches you. On each of its cases, and on a few recent pieces of work nobody corrected, the agent runs twice on a scratch copy of the ledger: once with the live prompt and once with the lesson. An Opus judge reads each pair. The verdicts are on the card.
 
-- **"Run the teacher…"** in Learning starts it now. It runs one at a time and costs about a dollar with its replays.
+- **"Run the teacher…"** in Learning starts it now. It runs one at a time. The first trial, one lesson replayed five times, cost $1.35 in Opus and $0.17 in reader runs; each further lesson adds about a dollar of judging.
 - **On its own**, while processing is on and the day's budget lasts, it starts:
   - on five new cases about one agent;
   - on a live lesson whose fault came back twice;

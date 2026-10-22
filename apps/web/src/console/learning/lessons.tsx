@@ -12,7 +12,7 @@ import {
 } from "../playground/data";
 import type { Revision } from "../playground/data";
 import { PartsDifference } from "../playground/prompt-diff";
-import { AGENT_LABELS, madeWords } from "../playground/text";
+import { AGENT_LABELS, madeWords, partWords } from "../playground/text";
 import type { AgentKey } from "../playground/text";
 import { LINK, Nothing, PRIMARY, ToneIcon } from "../ui";
 import { WhyButton } from "../why";
@@ -46,15 +46,10 @@ const isEvidence = (value: unknown): value is Evidence =>
   "runs" in value &&
   Array.isArray((value as { runs: unknown }).runs);
 
-/** One run's verdict in a word or two. */
-const verdictWords = (
-  v: Verdict
-): { word: string; tone: "good" | "warning" | "critical" | "neutral" } => {
-  if (v.caseId === null) {
-    return v.worse
-      ? { word: "control worse", tone: "critical" }
-      : { word: "control no worse", tone: "good" };
-  }
+type VerdictTone = "good" | "warning" | "critical" | "neutral";
+
+/** What the replay found on a case: the fault fixed, still there, or never there. */
+const caseWords = (v: Verdict): { word: string; tone: VerdictTone } => {
   if (v.faultInCandidate === null) {
     return { word: "not judged", tone: "neutral" };
   }
@@ -66,39 +61,87 @@ const verdictWords = (
     : { word: "unchanged: the live run got it right too", tone: "neutral" };
 };
 
+/** One run's verdict in a word or two; a case can be right and still worse elsewhere. */
+const verdictWords = (v: Verdict): { word: string; tone: VerdictTone } => {
+  if (v.caseId === null) {
+    return v.worse
+      ? { word: "control worse", tone: "critical" }
+      : { word: "control no worse", tone: "good" };
+  }
+  const found = caseWords(v);
+  if (!v.worse) {
+    return found;
+  }
+  return {
+    word: `${found.word}, but worse elsewhere`,
+    tone: found.tone === "critical" ? "critical" : "warning",
+  };
+};
+
 // Changes near these rules get a second look (LEARNING-PLAN.md §6.2, guard rails).
 const CORE =
   /attribut|quot|verbatim|literal|neutral|take sides|side|place name|west bank|judea|occupied|recognis/iu;
 
-const Verdicts = ({ evidence }: { evidence: Evidence }) => (
-  <ul className="space-y-1">
-    {evidence.runs.map((v) => {
-      const { word, tone } = verdictWords(v);
-      return (
-        <li key={v.runId} className="flex items-start gap-1.5 text-[12px]">
-          <span className="mt-0.5">
-            <ToneIcon tone={tone} />
-          </span>
-          <span className="min-w-0">
-            <span className="text-rd-ink font-medium">
-              {v.caseId ?? "Control"}: {word}.
-            </span>{" "}
-            <span className="text-rd-ink-2">{v.reasons}</span>{" "}
-            <Link
-              to="/console"
-              search={{ tab: "playground", run: v.runId }}
-              className={cn(LINK, "text-[12px]")}
-            >
-              The runs
-            </Link>
-          </span>
-        </li>
-      );
-    })}
+const VerdictLine = ({ v, label }: { v: Verdict; label: string }) => {
+  const [open, setOpen] = useState(false);
+  const { word, tone } = verdictWords(v);
+  return (
+    <li className="flex items-start gap-1.5 text-[12px]">
+      <span className="mt-0.5">
+        <ToneIcon tone={tone} />
+      </span>
+      <div className="min-w-0">
+        <p className="text-rd-ink">
+          <span className="font-medium">{label}:</span> {word}.
+        </p>
+        <p className={cn("text-rd-ink-2", !open && "line-clamp-2")}>
+          {v.reasons}
+        </p>
+        <span className="flex gap-3">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            className={cn(LINK, "text-[12px]")}
+          >
+            {open ? "Less" : "The judge's reasons"}
+          </button>
+          <Link
+            to="/console"
+            search={{ tab: "playground", run: v.runId }}
+            className={cn(LINK, "text-[12px]")}
+          >
+            The runs
+          </Link>
+        </span>
+      </div>
+    </li>
+  );
+};
+
+const Verdicts = ({
+  evidence,
+  labels,
+}: {
+  evidence: Evidence;
+  labels: Readonly<Record<string, string>>;
+}) => (
+  <ul className="space-y-2">
+    {evidence.runs.map((v, i) => (
+      <VerdictLine
+        key={v.runId}
+        v={v}
+        label={
+          v.caseId === null
+            ? `Control ${evidence.runs.slice(0, i + 1).filter((r) => r.caseId === null).length}`
+            : (labels[v.caseId] ?? v.caseId)
+        }
+      />
+    ))}
   </ul>
 );
 
-const Folded = ({ text }: { text: string }) => {
+export const Folded = ({ text }: { text: string }) => {
   const [open, setOpen] = useState(false);
   return (
     <div>
@@ -123,7 +166,13 @@ const Folded = ({ text }: { text: string }) => {
 };
 
 /** The replay's verdicts, or why there are none yet. */
-const Replay = ({ revision }: { revision: Revision }) => {
+const Replay = ({
+  revision,
+  labels,
+}: {
+  revision: Revision;
+  labels: Readonly<Record<string, string>>;
+}) => {
   const evidence = isEvidence(revision.evidence) ? revision.evidence : null;
   if (!evidence) {
     return (
@@ -140,9 +189,9 @@ const Replay = ({ revision }: { revision: Revision }) => {
         Replay: fixed {evidence.fixed} of {evidence.judged} cases judged;
         {` ${evidence.controlsWorse} of ${evidence.controls} controls worse`}
         {evidence.grown.length > 0 &&
-          `; grows ${evidence.grown.join(", ")} by more than a tenth`}
+          `; grows ${evidence.grown.map(partWords).join(", ")} by more than a tenth`}
       </p>
-      <Verdicts evidence={evidence} />
+      <Verdicts evidence={evidence} labels={labels} />
     </div>
   );
 };
@@ -193,7 +242,7 @@ const LessonCard = ({
         </p>
       )}
       {revision.why && <Folded text={revision.why} />}
-      <Replay revision={revision} />
+      <Replay revision={revision} labels={text.data?.caseLabels ?? {}} />
       {revision.cases > 0 && text.data && (
         <p className="text-rd-ink-3 text-[12px]">
           Rests on{" "}
@@ -201,7 +250,7 @@ const LessonCard = ({
             <span key={id}>
               {i > 0 && ", "}
               <a href={`#case-${id}`} className={cn(LINK, "text-[12px]")}>
-                {id}
+                {text.data?.caseLabels[id] ?? id}
               </a>
             </span>
           ))}

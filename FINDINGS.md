@@ -401,3 +401,54 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
   - Lesson: a tuner given a goal will tune toward it. Before it edits, it needs to see the ledger the agent saw, and a rule to test the goal's premise against it. Both are in advisor-2. The judge alone does not catch a false premise; it judges against the goal it is given.
   - Measured for a Sonnet 5.5 check (half Opus's price for every token): a one-pass judgement of two reader columns took 29k tokens in and 1k out, $0.165 on Opus, so about $0.08 on Sonnet. One full-chain column read once comes to about $0.05. The reader's filing is most of what a check reads: about 30,000 of the 40,000 characters a full column produced on a 3,100-character document.
   - Found while reading the trial in the tab: a column's "Written" showed every subject's newest edition, including production's own editions that came with the snapshot. A reader-only column showed a story edition it never wrote, and a full-chain column showed one profile production had written. "Written" now shows only editions whose session is the column's own (22 Oct).
+
+## 9. Learning from the owner
+
+- **The rewind, measured on production's data (22 Oct, LEARNING-PLAN.md §7).** A replay of a reader's case re-reads its document on a scratch copy, so the copy must first be rewound to before that document was filed. Through the owner request's `rewindCheck`, eight documents production had read were rewound one by one on one scratch copy. After each, the check counted references left dangling across the whole ledger, and compared the other documents' assertions before and after.
+
+  | Document | Assertions removed | Claims removed | Time           |
+  | -------- | ------------------ | -------------- | -------------- |
+  | 9d7e0ab5 | 33                 | 28             | 1.3–2.0 s each |
+  | 0f410cc0 | 44                 | 43             |                |
+  | dfb92cba | 16                 | 12             |                |
+  | c8edaf4e | 7                  | 2              |                |
+  | b6181e0a | 139                | 139            |                |
+  | 8d099018 | 34                 | 28             |                |
+  | 39ea8063 | 2                  | 2              |                |
+  | f3f09c8f | 67                 | 67             |                |
+  - No reference dangled, and no other document's assertion moved.
+  - **Two faults found on the way, both fixed before the measurement:**
+    - The rewind removed an entity that another filing also named. It now keeps any entity another document's filing refers to.
+    - On a long filing it failed with "too many SQL variables". A statement that names one list twice bound 160 parameters, past D1's 100. It now binds at most 90 a statement.
+
+- **Most of the agents' own notes are not faults (22 Oct).** Production held 96 open notes raised by models. To build the first trial, I checked eleven that described a fault against the record as it stands now:
+  - **Three held.** Each was a relation whose only backing claim does not state the tie:
+    - "al-Nuzayli holds office in the Yemeni Government Forces", on a claim listing the weapons used;
+    - "Asuku holds office in the PBAT movement", on his statement about an inauguration;
+    - "Orlando Sanchez Jr. leads Lockheed Martin", on "the delegation led by Orlando Sanchez Jr.".
+  - **Seven did not hold.**
+    - Five had already been put right. Three claims whose speaker was noted as only "He" now name their speakers, two officials. Two event headlines noted as stating too much now read "says … could" and "reported".
+    - In the other two the note was wrong. The Wikidata match for Stephen Hubbard is right, and "al-Sisi leads Egypt" is a fair reading of "President of Egypt".
+  - **One I could not settle.** A note said a story called Aleksandar Vučić "former president". He is the sitting president, so that would be a fault, but I found no edition with those words.
+  - Most of the rest note that a claim rests on one outlet. That is a standing the auditor judges, not a fault.
+  - Lesson: a note is a lead, not a case. The teacher checks each case's premise against the record before it learns from it, and a development session writing trial cases has to check them as well.
+- **The first trial of the teacher (22 Oct, `tch_0mvja08jme5092c8cf8`, LEARNING-PLAN.md §11 step 12).** The three relation cases above went to production as trial cases written by "a development session". A trial run of the teacher read them; no production session sees them as precedents.
+  - **The teacher (Opus, $0.29)** confirmed each case's premise against its session and record and found one cause: the reader backed a lasting tie with any claim that mentioned the person, because the title it rested on appeared only in the entity's description, never as a claim.
+  - **Its lesson, reader r5** (proposed, not live), made four exact edits:
+    - rule 32 now asks for a claim that states that very tie, and gives a title said in passing as the outlet's claim first, with invented names in its example;
+    - one line in the read checklist;
+    - one question each in review and edit, which grows the review questions by more than a tenth.
+  - **It also proposed one change for code:** flag a relation whose cited claim names neither of its entities.
+  - **The replay** ran the reader twice on each case's document and on two controls: the live prompt (r1) beside r5, each on its own scratch copy. The columns cost $0.17 on OpenRouter. Five Opus judge sessions read the pairs for $1.06.
+
+    | Run | Live r1 | Candidate r5 | Judge |
+    | --- | --- | --- | --- |
+    | Sanchez, Lockheed Martin | repeats the fault: Putin, Peskov, Klitschko and others tied on claims that only mention them | every title recorded as a claim and cited | **fixed** |
+    | al-Nuzayli | cites a title claim; the fault is gone | cites a title claim that also names the forces | unchanged |
+    | Asuku | cites a title claim; the fault is gone | the same | unchanged, but worse elsewhere: an inflated headline, a new story instead of the existing one, unrelated to the lesson |
+    | Control 1 (Pezeshkian, Munir) |  | the same ties, and a quote rightly credited to the SNSC secretary rather than Rezaei | not worse |
+    | Control 2 (Peskov) | no relation | records the title, then the tie | not worse |
+
+  - **Two of the three faults no longer occur under the live prompt.** Both came from the imported dry run's sessions, read on an older reader prompt (no prompt revision recorded). The fault holds in production's own recent session. A case from an old session can teach a lesson the live prompt has already learned. The replay shows this, so the card reads "unchanged" rather than "fixed".
+  - **One pair of runs is a sample of one.** The judge called most differences noise: dates to the day or the month, claims split or joined. The Asuku case's "worse" was noise of this kind. Before approving, read the reasons, not only the tally.
+  - **Opus spend for the trial: $1.35** (teacher $0.29, judges $1.06), plus $0.17 of reader columns. The revision waits for the owner, marked as a trial.

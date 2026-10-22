@@ -25,7 +25,7 @@ const RunTheTeacher = () => {
       label="Run the teacher…"
       className={BUTTON}
       title="Run the teacher"
-      note="It reads the cases no teacher has read, proposes lessons as edits to the prompts, and replays each beside the live prompt. Nothing goes live until you approve it. A run costs about a dollar."
+      note="It reads the cases no teacher has read, proposes lessons as edits to the prompts, and replays each beside the live prompt. Nothing goes live until you approve it. A run costs about $1.50 a lesson, most of it the judge."
       action="Run"
       mode="operational"
       pending={teach.isPending}

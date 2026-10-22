@@ -194,13 +194,13 @@ const CaseLine = ({ row }: { row: CaseRow }) => {
           )}
         />
         <span className="min-w-0 flex-1">
-          <span className="text-rd-ink block text-[13px]">
-            <span className="font-medium">{actionWords(row.action)}</span>{" "}
+          <span className="text-rd-ink block text-[13px] font-medium">
             {row.subjectLabel ?? row.subjectId}
           </span>
           <span className="text-rd-ink-3 block text-[12px]">
-            {agentWords(row.agent)} · {faultNames[row.fault]} ·{" "}
-            {caseScopeNames[row.scope]} · <Ago at={row.at} />
+            {actionWords(row.action)} · {agentWords(row.agent)} ·{" "}
+            {faultNames[row.fault]} · {caseScopeNames[row.scope]} ·{" "}
+            <Ago at={row.at} />
             {row.status === "trial" && " · a trial"}
             {row.uses > 0 &&
               ` · shown ${row.uses === 1 ? "once" : `${row.uses} times`}`}

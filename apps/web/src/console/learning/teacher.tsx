@@ -8,6 +8,7 @@ import { starterOf } from "../playground/text";
 import { Meter, Nothing, ToneIcon } from "../ui";
 import type { Tone } from "../ui";
 import type { Learning } from "./data";
+import { Folded } from "./lessons";
 
 // The teacher's runs and the flags' precision (DESIGN.md §15.2): what each run read, proposed and
 // cost, with its notes for code; and how often each kind of flag was right.
@@ -87,11 +88,7 @@ const RunLine = ({ run }: { run: Run }) => {
           Why: {run.reason}
         </p>
       )}
-      {run.summary && (
-        <p className="text-rd-ink-2 text-[12px] whitespace-pre-line">
-          {run.summary}
-        </p>
-      )}
+      {run.summary && <Folded text={run.summary} />}
       {run.error && (
         <p className="text-rd-ink flex items-start gap-1.5 text-[12px]">
           <span className="mt-0.5">
