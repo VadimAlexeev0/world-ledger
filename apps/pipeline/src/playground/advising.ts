@@ -15,9 +15,8 @@ import {
   renderOutputs,
   renderTranscript,
 } from "@world-ledger/agent/advisor/view";
-import type { Model, Usage } from "@world-ledger/agent/model";
-import { advance, newSession } from "@world-ledger/agent/session";
-import type { AgentSpec, SessionState } from "@world-ledger/agent/session";
+import type { Model } from "@world-ledger/agent/model";
+import type { AgentSpec } from "@world-ledger/agent/session";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import {
@@ -49,11 +48,9 @@ import { searchLedger } from "@world-ledger/store/search";
 import type { WorkflowStep, WorkflowStepConfig } from "cloudflare:workers";
 import { and, asc, eq } from "drizzle-orm";
 
+import { drive } from "../drive";
 import { EUROPE } from "../placement";
 import { loadDocument, readerModel } from "../reader/context";
-import type { StepRunner } from "../reader/run";
-import { applySessionDelta, sessionDelta } from "../reader/session-delta";
-import type { SessionDelta } from "../reader/session-delta";
 import { bucketStore, spilling } from "../reader/spill";
 import { ADVISOR_WAKE } from "./advisor-wake";
 import { scratchD1 } from "./scratch-d1";
@@ -258,32 +255,6 @@ const historyOf = (rounds: AdvisorRound[], best: Best) => {
 };
 
 /** A session of the advisor's own: one step per turn, its figures to its run after each. */
-const drive = async <Ctx>(
-  step: StepRunner,
-  sessionId: string,
-  spec: AgentSpec<Ctx>,
-  ctx: Ctx,
-  model: Model,
-  record: (totals: Usage) => Promise<void>
-): Promise<SessionState> => {
-  let state = newSession(sessionId);
-  let turns = 0;
-  while (state.status === "running") {
-    turns += 1;
-    const base = state;
-    // oxlint-disable-next-line no-await-in-loop -- each turn continues the conversation
-    const delta = await step(`turn ${turns}`, "turn", async () => {
-      const next = await advance(spec, base, ctx, model);
-      if (next.turn) {
-        await record(next.state.usage);
-      }
-      return JSON.stringify(sessionDelta(base, next.state));
-    });
-    state = applySessionDelta(base, JSON.parse(delta) as SessionDelta);
-  }
-  return state;
-};
-
 type ColumnEnd = "done" | "failed" | "stopped" | "timed out";
 
 const emptyRound = (n: number): AdvisorRound => ({

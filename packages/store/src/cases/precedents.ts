@@ -35,7 +35,7 @@ export const MAX_PRECEDENTS = 3;
 const POOL = 6;
 
 // Actions that teach nothing about the agents' work.
-const NOT_PRECEDENTS = [
+export const NOT_PRECEDENTS = [
   "pause_source",
   "resume_source",
   "read_now",
