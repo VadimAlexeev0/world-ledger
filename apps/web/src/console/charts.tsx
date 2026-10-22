@@ -25,7 +25,7 @@ const DEFAULT_WIDTH = 640;
 // A day's label needs about this much room; narrower bands label every second or third day.
 const LABEL_WIDTH = 44;
 
-const useWidth = (ref: RefObject<HTMLElement | null>): number => {
+export const useWidth = (ref: RefObject<HTMLElement | null>): number => {
   const [width, setWidth] = useState(DEFAULT_WIDTH);
   useEffect(() => {
     const element = ref.current;

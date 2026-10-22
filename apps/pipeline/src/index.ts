@@ -23,7 +23,7 @@ import {
   settleStuckCapture,
   settleStuckProcessing,
 } from "./ingest/sweep";
-import { startTeacher } from "./learning/start";
+import { learningTick, startTeacher } from "./learning/start";
 import { runOwnerRequest } from "./owner-request";
 import { EUROPE } from "./placement";
 import { startReplay } from "./playground/replay";
@@ -333,7 +333,11 @@ export default {
       await runOwnerRequest(env);
     } finally {
       await syncPrompts(env);
-      await runIngest(env, controller.scheduledTime);
+      // The learning loop does not wait on capture: a failing source must not hold it back.
+      await Promise.all([
+        runIngest(env, controller.scheduledTime),
+        learningTick(env),
+      ]);
     }
   },
 

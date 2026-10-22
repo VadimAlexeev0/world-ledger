@@ -10,6 +10,7 @@ import {
   relation,
   story,
 } from "@world-ledger/db/schema/ledger";
+import { promptRevision } from "@world-ledger/db/schema/prompts";
 import {
   isLiveProcessing,
   liveSince,
@@ -83,6 +84,8 @@ export const consoleStatusSchema = z.object({
   // Captured documents no reader has taken up, and the auditor's proposals that wait.
   waiting: z.number(),
   proposals: z.number(),
+  // Prompt revisions proposed and waiting for the owner, for the Learning tab.
+  lessons: z.number(),
 });
 export type ConsoleStatus = z.infer<typeof consoleStatusSchema>;
 
@@ -104,29 +107,42 @@ export const loadConsoleStatus = async (
   now: number = Date.now()
 ): Promise<ConsoleStatus> => {
   const recent = new Date(now - RECENT_RUNS_MS);
-  const [on, since, followUntil, budget, last, runs, waiting, proposals] =
-    await Promise.all([
-      isLiveProcessing(db),
-      liveSince(db),
-      readNowUntil(db, new Date(now)),
-      budgetToday(db, pipeline?.cap ?? Number.POSITIVE_INFINITY, new Date(now)),
-      db.select({ at: max(ingestRun.finishedAt) }).from(ingestRun),
-      db
-        .select({
-          checked: countDistinct(ingestRun.sourceId),
-          failing: sql<number>`count(distinct case when ${ingestRun.error} is not null then ${ingestRun.sourceId} end)`,
-        })
-        .from(ingestRun)
-        .where(gte(ingestRun.finishedAt, recent)),
-      db
-        .select({ n: count() })
-        .from(document)
-        .where(eq(document.status, "fetched")),
-      db
-        .select({ n: count() })
-        .from(correction)
-        .where(eq(correction.status, "proposed")),
-    ]);
+  const [
+    on,
+    since,
+    followUntil,
+    budget,
+    last,
+    runs,
+    waiting,
+    proposals,
+    lessons,
+  ] = await Promise.all([
+    isLiveProcessing(db),
+    liveSince(db),
+    readNowUntil(db, new Date(now)),
+    budgetToday(db, pipeline?.cap ?? Number.POSITIVE_INFINITY, new Date(now)),
+    db.select({ at: max(ingestRun.finishedAt) }).from(ingestRun),
+    db
+      .select({
+        checked: countDistinct(ingestRun.sourceId),
+        failing: sql<number>`count(distinct case when ${ingestRun.error} is not null then ${ingestRun.sourceId} end)`,
+      })
+      .from(ingestRun)
+      .where(gte(ingestRun.finishedAt, recent)),
+    db
+      .select({ n: count() })
+      .from(document)
+      .where(eq(document.status, "fetched")),
+    db
+      .select({ n: count() })
+      .from(correction)
+      .where(eq(correction.status, "proposed")),
+    db
+      .select({ n: count() })
+      .from(promptRevision)
+      .where(eq(promptRevision.status, "proposed")),
+  ]);
   const run = one(runs);
   const credit = pipeline?.credit ?? null;
   return {
@@ -143,6 +159,7 @@ export const loadConsoleStatus = async (
     },
     waiting: countOf(waiting),
     proposals: countOf(proposals),
+    lessons: countOf(lessons),
   };
 };
 

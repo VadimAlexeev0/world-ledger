@@ -175,3 +175,19 @@ export const liveLessons = (db: Database, agent: PlaygroundAgent) =>
     )
     .orderBy(desc(promptRevision.n))
     .limit(8);
+
+/** A lesson made live: each case it rests on records the revision it went into. */
+export const foldCases = async (db: Database, revisionId: string) => {
+  const [revision] = await db
+    .select({ kind: promptRevision.kind, cases: promptRevision.cases })
+    .from(promptRevision)
+    .where(eq(promptRevision.id, revisionId));
+  if (revision?.kind !== "lesson" || revision.cases.length === 0) {
+    return 0;
+  }
+  await db
+    .update(ownerCase)
+    .set({ lessonRevision: revisionId })
+    .where(inArray(ownerCase.id, revision.cases));
+  return revision.cases.length;
+};

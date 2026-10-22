@@ -22,6 +22,7 @@ import {
 } from "@world-ledger/db/schema/playground";
 import { newId } from "@world-ledger/ledger/ids";
 import { caseScopeNames, faultNames } from "@world-ledger/ledger/vocabulary";
+import { tunedFlags } from "@world-ledger/store/learning/regulate";
 import {
   caseById,
   liveLessons,
@@ -313,7 +314,10 @@ export class TeacherRun extends WorkflowEntrypoint<Env, TeacherRunParams> {
     const { agent } = group;
     const opened = await step.do(`${agent} open`, QUICK, async () => {
       const live = await liveRevision(db, agent);
-      const lessons = await liveLessons(db, agent);
+      const [lessons, flags] = await Promise.all([
+        liveLessons(db, agent),
+        tunedFlags(db),
+      ]);
       const found = await Promise.all(
         group.caseIds.map((id) => caseById(db, id))
       );
@@ -330,6 +334,12 @@ export class TeacherRun extends WorkflowEntrypoint<Env, TeacherRunParams> {
               `- r${l.n}: ${l.title} (${l.status}${l.liveAt ? `, live from ${dateOf(new Date(l.liveAt))}` : ""})`
           )
           .join("\n"),
+        flags: flags
+          .map(
+            (f) =>
+              `- ${f.kind}: ${f.confirmed} confirmed, ${f.dismissed} dismissed`
+          )
+          .join("\n"),
       };
     });
     if (!opened.live) {
@@ -343,6 +353,7 @@ export class TeacherRun extends WorkflowEntrypoint<Env, TeacherRunParams> {
       parts: live.parts,
       cases: opened.lines,
       lessons: opened.lessons,
+      flags: opened.flags,
       caseIds: known,
       everywhere: new Set(opened.everywhere),
       readCase: async (id) => {

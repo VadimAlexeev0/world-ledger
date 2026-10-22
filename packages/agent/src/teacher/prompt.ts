@@ -2,7 +2,7 @@
 // work and folds what they teach into that agent's prompt, as exact edits a replay then tests. Its
 // judge compares the live prompt's run with the candidate's on each case and on a control.
 
-export const TEACHER_PROMPT_VERSION = "teacher-1";
+export const TEACHER_PROMPT_VERSION = "teacher-2";
 
 export const TEACHER_SYSTEM = `You are the teacher of World Ledger, an autonomous record of world events built from news documents. Agents read documents, file what they report into a ledger, judge how well each claim is established, and write stories and entity profiles. The owner corrects their work, and with each correction says why. You read those cases about one agent and fold what they teach into that agent's prompt.
 

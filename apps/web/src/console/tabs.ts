@@ -7,6 +7,7 @@ export const CONSOLE_TABS = [
   "activity",
   "quality",
   "playground",
+  "learning",
 ] as const;
 export type ConsoleTab = (typeof CONSOLE_TABS)[number];
 
@@ -17,6 +18,7 @@ export const TAB_NAMES: Record<ConsoleTab, string> = {
   activity: "Activity",
   quality: "Quality",
   playground: "Playground",
+  learning: "Learning",
 };
 
 export const isConsoleTab = (value: unknown): value is ConsoleTab =>

@@ -53,6 +53,8 @@ export const Route = createFileRoute("/_auth/console")({
         ),
       // The playground's runs and runs load in the browser: they are the owner's own work.
       playground: () => Promise.resolve(),
+      learning: () =>
+        queryClient.prefetchQuery(orpc.owner.learning.overview.queryOptions()),
     };
     return preload(
       Promise.all([

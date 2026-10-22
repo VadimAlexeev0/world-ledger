@@ -12,6 +12,7 @@ import { useVisit } from "@/reader/trail";
 import { ActivityTab } from "./activity";
 import { AnthropicChip } from "./anthropic";
 import { count, usd } from "./format";
+import { LearningTab } from "./learning/tab";
 import { OverviewTab } from "./overview";
 import { PlaygroundTab } from "./playground/tab";
 import { QualityTab } from "./quality";
@@ -151,6 +152,7 @@ const Tabs = ({
   const counts: Partial<Record<ConsoleTab, number>> = {
     queue: status?.waiting,
     quality: status?.proposals,
+    learning: status?.lessons,
   };
   const nav = useRef<HTMLElement>(null);
   // On a phone the row scrolls: the open tab is brought into view.
@@ -200,6 +202,7 @@ const TAB_BODY: Record<ConsoleTab, (run?: string) => ReactNode> = {
   activity: () => <ActivityTab />,
   quality: () => <QualityTab />,
   playground: (run) => <PlaygroundTab {...(run ? { run } : {})} />,
+  learning: () => <LearningTab />,
 };
 
 /** The console, for the owner; anyone else is refused by the server and told so. */

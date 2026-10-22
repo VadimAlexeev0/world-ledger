@@ -34,13 +34,13 @@
     {
       "path": "/console?tab=quality",
       "name": "console-flag-confirm",
-      "click": ["button::-p-text(Confirm…)"],
+      "click": ["button::-p-text(Confirm\u2026)"],
       "wait": 1200
     },
     {
       "path": "/console",
       "name": "console-live-ask",
-      "click": "button::-p-text(Turn on…)",
+      "click": "button::-p-text(Turn on\u2026)",
       "wait": 600
     },
     {
@@ -58,6 +58,12 @@
     {
       "path": "/console?tab=playground",
       "name": "console-playground",
+      "full": true,
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=learning",
+      "name": "console-learning",
       "full": true,
       "wait": 1500
     },
@@ -168,7 +174,7 @@
     {
       "path": "/stories/st_0mvicmc24c8f01eb6ca",
       "name": "owner-why",
-      "click": ["header details summary", "button::-p-text(Hide…)"],
+      "click": ["header details summary", "button::-p-text(Hide\u2026)"],
       "wait": 800
     },
     {
@@ -176,7 +182,7 @@
       "name": "owner-fix-sentence",
       "click": [
         "header details summary",
-        "button::-p-text(Fix a sentence…)",
+        "button::-p-text(Fix a sentence\u2026)",
         "fieldset button"
       ],
       "wait": 800
@@ -186,7 +192,7 @@
       "name": "owner-fix-claim",
       "click": [
         "#events li details summary",
-        "button::-p-text(Re-judge its standing…)"
+        "button::-p-text(Re-judge its standing\u2026)"
       ],
       "wait": 800
     },

@@ -115,5 +115,11 @@ export const starterOf = (startedBy: string): string => {
   if (startedBy === "session") {
     return "a development session";
   }
+  if (startedBy === "self") {
+    return "the learning loop";
+  }
+  if (startedBy.startsWith("tch_")) {
+    return "the teacher";
+  }
   return "you";
 };

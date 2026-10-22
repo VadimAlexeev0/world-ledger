@@ -1,5 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import { withCase } from "@world-ledger/store/cases/record";
+import { foldCases } from "@world-ledger/store/learning/teacher";
 import {
   makeLive,
   rejectRevision,
@@ -116,14 +117,18 @@ export const promptsRouter = {
           why: input.why,
           author: context.session.user.id,
         },
-        async () =>
-          decided(
+        async () => {
+          const outcome = decided(
             await makeLive(context.db, {
               id: input.id,
               by: context.session.user.id,
               why: input.why.reason,
             })
-          )
+          );
+          // A lesson's cases now point at the revision they went into.
+          await foldCases(context.db, input.id);
+          return outcome;
+        }
       )
     ),
 
