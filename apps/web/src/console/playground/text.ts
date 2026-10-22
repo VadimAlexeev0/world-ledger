@@ -49,7 +49,8 @@ export const configLine = (
       prompt = n === null ? "an older prompt" : `r${n}`;
     }
     const edited = Object.keys(a.prompts).length > 0 ? ", edited" : "";
-    return `${AGENT_LABELS[agent]}: ${model}, ${prompt}${edited}`;
+    const precedents = a.precedents ? "" : ", no precedents";
+    return `${AGENT_LABELS[agent]}: ${model}, ${prompt}${edited}${precedents}`;
   }).join(" · ");
 
 /** "scope" → "scope", "storyRules" → "story rules": a prompt part as the panel names it. */

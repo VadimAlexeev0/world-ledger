@@ -26,6 +26,7 @@ import type {
 import { and, eq, max } from "drizzle-orm";
 
 import { EUROPE } from "../placement";
+import { entityPrecedents, notePrecedents } from "../precedents";
 import { livePrompt } from "../prompts";
 import { readerModel } from "../reader/context";
 import { sessionIdOf, transcriptKey } from "../reader/read-document";
@@ -100,10 +101,15 @@ export class EditEntity extends WorkflowEntrypoint<Env, EditEntityParams> {
         edition: await profileRevision(db, entityId),
       })
     );
+    // The owner's past corrections of the editor's work, nearest first (LEARNING-PLAN.md §5).
+    const precedents = await step.do("precedents", QUICK, () =>
+      entityPrecedents(db, db, entityId)
+    );
     const ending = await runEntityEditor({
       spec: makeEntityEditorSpec({
         prompts: prompt.parts as Partial<EntityEditorPrompts>,
         notes: notes.map((n) => n.note),
+        precedents: precedents.cases,
       }),
       sessionId,
       entityId,
@@ -121,12 +127,20 @@ export class EditEntity extends WorkflowEntrypoint<Env, EditEntityParams> {
           ? { mode: "edit" as const, reason: "the owner asked, with a note" }
           : await materialChange(db, entityId),
       enrichment: () => freshItem(db, wikidata, entityId),
-      open: () =>
-        openEntitySession(db, {
+      open: async () => {
+        await openEntitySession(db, {
           id: sessionId,
           entityId,
           promptRevision: prompt.revision,
-        }),
+        });
+        await notePrecedents(
+          db,
+          sessionId,
+          "entity_editor",
+          entityId,
+          precedents
+        );
+      },
       profile: (write) => ledger.profile(write),
       record: (turn, totals) => recordTurn(db, sessionId, turn, totals),
     });

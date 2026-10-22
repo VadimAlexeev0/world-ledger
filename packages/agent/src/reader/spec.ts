@@ -11,6 +11,8 @@ import type { FileSubmission } from "@world-ledger/ledger/contracts/reader";
 import { zoneOf } from "@world-ledger/ledger/local-time";
 import { z } from "zod";
 
+import { precedentsBlock } from "../precedents";
+import type { PrecedentCase } from "../precedents";
 import type { AgentSpec, Phase } from "../session";
 import { readTool, submitTool } from "../tools";
 import {
@@ -54,6 +56,8 @@ export interface ReaderSpecOptions {
   check?: "patch" | "edit";
   // Prompt parts in place of the shipped ones, for trials and the playground.
   prompts?: Partial<ReaderPrompts>;
+  // The owner's past corrections of the reader's work, nearest first.
+  precedents?: readonly PrecedentCase[];
 }
 
 const noticesFor = (ctx: ReaderContext, read: ResolvedRead): string[] =>
@@ -142,6 +146,7 @@ export const makeReaderSpec = ({
   notices = true,
   check = "patch",
   prompts: replaced = {},
+  precedents = [],
 }: ReaderSpecOptions = {}): AgentSpec<ReaderContext> => {
   const prompts = { ...READER_PROMPTS, ...replaced };
   return {
@@ -152,7 +157,7 @@ export const makeReaderSpec = ({
       const m = readerMemory(memory);
       m.roster = roster;
       m.seen = roster.map((e) => e.id);
-      return renderOpening(ctx.doc, ctx.sentences, roster);
+      return `${renderOpening(ctx.doc, ctx.sentences, roster)}${precedentsBlock(precedents)}`;
     },
     maxTurns: MAX_TURNS,
     maxRejections: MAX_REJECTIONS,

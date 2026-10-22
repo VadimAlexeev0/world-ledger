@@ -101,6 +101,8 @@ interface AgentChoice {
   other: boolean;
   // A prompt revision's ID, or null for the live one.
   version: string | null;
+  // The owner's precedents, as production shows them.
+  precedents: boolean;
 }
 
 interface ColumnChoice {
@@ -113,6 +115,7 @@ const SHIPPED: AgentChoice = {
   model: null,
   other: false,
   version: null,
+  precedents: true,
 };
 
 const freshColumn = (n: number): ColumnChoice => ({
@@ -135,6 +138,7 @@ const configOf = (
       run: choice.run && AGENTS_OF[kind].includes(key),
       ...(choice.model ? { model: choice.model } : {}),
       ...(version ? { revision: version.id } : {}),
+      precedents: choice.precedents,
       phases: {},
       prompts: {},
     };
@@ -160,6 +164,9 @@ const summaryOf = (choice: AgentChoice, versions: readonly Version[]) => {
   const version = versions.find((v) => v.id === choice.version);
   if (version) {
     parts.push(`prompt r${version.n}`);
+  }
+  if (!choice.precedents) {
+    parts.push("no precedents");
   }
   return parts.length === 0 ? "As shipped" : parts.join(" · ");
 };
@@ -306,6 +313,16 @@ const AgentSettings = ({
           ))}
         </select>
       )}
+      <label className="text-rd-ink-2 flex items-center gap-2 text-[12px]">
+        <input
+          type="checkbox"
+          checked={choice.precedents}
+          onChange={(e) =>
+            onChange({ ...choice, precedents: e.target.checked })
+          }
+        />
+        The owner&rsquo;s precedents, as production shows them
+      </label>
     </div>
   );
 };

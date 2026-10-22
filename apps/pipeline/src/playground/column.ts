@@ -54,6 +54,12 @@ import { runEditor } from "../editor/run";
 import { gateWikidata } from "../entity-editor/edit-entity";
 import { runEntityEditor } from "../entity-editor/run";
 import { EUROPE } from "../placement";
+import {
+  entityPrecedents,
+  readerPrecedents,
+  storyPrecedents,
+} from "../precedents";
+import type { SessionPrecedents } from "../precedents";
 import { livePrompt } from "../prompts";
 import type { SessionPrompt } from "../prompts";
 import { readerContext, readerModel } from "../reader/context";
@@ -373,6 +379,12 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
       let filed: unknown = null;
       if (subject.kind === "document" && config.reader.run) {
         const sessionId = await open("reader", "document", subject.id);
+        // Production's precedents for this document, unless the column runs without them.
+        const shown = agents.reader.precedents
+          ? await step.do("reader precedents", QUICK, () =>
+              readerPrecedents(prod, subject.id)
+            )
+          : null;
         const ending = await runReader({
           sessionId,
           step: stepsOf(sessionId, "reader"),
@@ -380,7 +392,7 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
           model,
           file: (filing, options) => fileDocument(scratch, filing, options),
           record: recorder(sessionId),
-          spec: agents.reader.spec,
+          spec: agents.reader.with(shown?.cases),
           options: agents.reader.options,
         });
         ({ receipt } = ending);
@@ -418,6 +430,13 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
           }
           // oxlint-disable-next-line no-await-in-loop -- one editor at a time
           const sessionId = await open("story_editor", "story", storyId);
+          let shown: SessionPrecedents | null = null;
+          if (agents.storyEditor.precedents) {
+            // oxlint-disable-next-line no-await-in-loop -- one editor at a time
+            shown = await step.do(`story ${storyId} precedents`, QUICK, () =>
+              storyPrecedents(prod, scratch, storyId)
+            );
+          }
           // oxlint-disable-next-line no-await-in-loop -- one editor at a time
           const ending = await runEditor({
             sessionId,
@@ -428,7 +447,7 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
             model,
             edit: (edit) => editStory(scratch, edit),
             record: recorder(sessionId),
-            spec: agents.storyEditor.spec,
+            spec: agents.storyEditor.with(shown?.cases),
             options: agents.storyEditor.options,
           });
           // oxlint-disable-next-line no-await-in-loop -- one editor at a time
@@ -449,6 +468,11 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
           const sessionId = await step.do(`entity ${entityId} id`, QUICK, () =>
             Promise.resolve(newId("pgs"))
           );
+          const shown = agents.entityEditor.precedents
+            ? await step.do(`entity ${entityId} precedents`, QUICK, () =>
+                entityPrecedents(prod, scratch, entityId)
+              )
+            : null;
           let opened = false;
           const ending = await runEntityEditor({
             sessionId,
@@ -469,7 +493,7 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
             },
             profile: (write) => applyProfile(scratch, write),
             record: recorder(sessionId),
-            spec: agents.entityEditor.spec,
+            spec: agents.entityEditor.with(shown?.cases),
             options: agents.entityEditor.options,
           });
           // A replayed run skips the open step, but a session that ran has turns or a state.

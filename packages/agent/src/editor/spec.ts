@@ -11,6 +11,8 @@ import { describeSuspects } from "@world-ledger/ledger/contracts/suspects";
 import { z } from "zod";
 
 import { ownerNotesBlock } from "../owner-notes";
+import { precedentsBlock } from "../precedents";
+import type { PrecedentCase } from "../precedents";
 import type { ToolAnswer } from "../reader/ports";
 import type { AgentSpec, Phase } from "../session";
 import { readTool, submitTool } from "../tools";
@@ -214,18 +216,23 @@ export interface EditorSpecOptions {
   prompts?: Partial<EditorPrompts>;
   // The owner's notes for this run, from "Redo with my note".
   notes?: readonly string[];
+  // The owner's past corrections of the editor's work, nearest first.
+  precedents?: readonly PrecedentCase[];
 }
 
 export const makeStoryEditorSpec = ({
   prompts: replaced = {},
   notes = [],
+  precedents = [],
 }: EditorSpecOptions = {}): AgentSpec<StoryContext> => {
   const prompts = { ...EDITOR_PROMPTS, ...replaced };
   return {
     agent: "story_editor",
     system: prompts.system,
     opening: (ctx) =>
-      Promise.resolve(`${renderStory(ctx)}${ownerNotesBlock(notes)}`),
+      Promise.resolve(
+        `${renderStory(ctx)}${precedentsBlock(precedents)}${ownerNotesBlock(notes)}`
+      ),
     maxTurns: MAX_TURNS,
     maxRejections: MAX_REJECTIONS,
     phases: [judgePhase(prompts), writePhase(prompts), checkPhase(prompts)],

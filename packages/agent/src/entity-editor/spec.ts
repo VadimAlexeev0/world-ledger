@@ -8,6 +8,8 @@ import {
 import { z } from "zod";
 
 import { ownerNotesBlock } from "../owner-notes";
+import { precedentsBlock } from "../precedents";
+import type { PrecedentCase } from "../precedents";
 import { lookUp } from "../reader/memory";
 import type { AgentSpec } from "../session";
 import { readTool, submitTool } from "../tools";
@@ -86,11 +88,14 @@ export interface EntityEditorSpecOptions {
   prompts?: Partial<EntityEditorPrompts>;
   // The owner's notes for this run, from "Redo with my note".
   notes?: readonly string[];
+  // The owner's past corrections of the editor's work, nearest first.
+  precedents?: readonly PrecedentCase[];
 }
 
 export const makeEntityEditorSpec = ({
   prompts: replaced = {},
   notes = [],
+  precedents = [],
 }: EntityEditorSpecOptions = {}): AgentSpec<EntityEditorContext> => {
   const prompts = { ...ENTITY_EDITOR_PROMPTS, ...replaced };
   return {
@@ -102,7 +107,7 @@ export const makeEntityEditorSpec = ({
         throw new Error(`entity ${ctx.entityId} is no longer in the ledger`);
       }
       noteDossier(memory, dossier);
-      return `${renderOpening(dossier)}${ownerNotesBlock(notes)}`;
+      return `${renderOpening(dossier)}${precedentsBlock(precedents)}${ownerNotesBlock(notes)}`;
     },
     maxTurns: MAX_TURNS,
     maxRejections: MAX_REJECTIONS,

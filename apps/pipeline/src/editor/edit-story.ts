@@ -21,6 +21,7 @@ import type {
 import { eq } from "drizzle-orm";
 
 import { EUROPE } from "../placement";
+import { notePrecedents, storyPrecedents } from "../precedents";
 import { livePrompt } from "../prompts";
 import { readerModel } from "../reader/context";
 import { sessionIdOf, transcriptKey } from "../reader/read-document";
@@ -76,6 +77,10 @@ export class EditStory extends WorkflowEntrypoint<Env, EditStoryParams> {
       notes: await pendingNotes(db, "story", storyId),
       revision: await storyRevision(db, storyId),
     }));
+    // The owner's past corrections of the editor's work, nearest first (LEARNING-PLAN.md §5).
+    const precedents = await step.do("precedents", QUICK, () =>
+      storyPrecedents(db, db, storyId)
+    );
     await step.do("open", QUICK, async () => {
       await openEditorSession(db, {
         id: sessionId,
@@ -84,12 +89,14 @@ export class EditStory extends WorkflowEntrypoint<Env, EditStoryParams> {
         subjectId: storyId,
         promptRevision: prompt.revision,
       });
+      await notePrecedents(db, sessionId, "story_editor", storyId, precedents);
       return sessionId;
     });
     const ending = await runEditor({
       spec: makeStoryEditorSpec({
         prompts: prompt.parts as Partial<EditorPrompts>,
         notes: asked.notes.map((n) => n.note),
+        precedents: precedents.cases,
       }),
       sessionId,
       revision,

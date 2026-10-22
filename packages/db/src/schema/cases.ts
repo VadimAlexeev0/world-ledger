@@ -1,6 +1,12 @@
 import { caseScopes, faultKinds } from "@world-ledger/ledger/vocabulary";
 import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
 
 // The owner's cases (LEARNING-PLAN.md §3, §10): every owner action with its why, and what was
 // around it, captured without asking: the record before and after, the agent session that produced
@@ -95,8 +101,30 @@ export const ownerCase = sqliteTable(
   },
   (t) => [
     index("owner_case_created_idx").on(t.createdAt),
+    // Precedents by scope and kind, newest first.
+    index("owner_case_scope_idx").on(t.agent, t.scope, t.kindKey, t.createdAt),
+    index("owner_case_story_idx").on(t.storyId, t.createdAt),
     index("owner_case_agent_idx").on(t.agent, t.createdAt),
     index("owner_case_subject_idx").on(t.subjectKind, t.subjectId),
     index("owner_case_source_idx").on(t.sourceId, t.createdAt),
+  ]
+);
+
+/** A case shown to an agent's session as a precedent (LEARNING-PLAN.md §5). */
+export const caseUse = sqliteTable(
+  "case_use",
+  {
+    caseId: text("case_id").notNull(),
+    sessionId: text("session_id").notNull(),
+    agent: text("agent").notNull(),
+    // The story, entity or document the session was about.
+    subjectId: text("subject_id").notNull(),
+    createdAt: at("created_at")
+      .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+      .notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.caseId, t.sessionId] }),
+    index("case_use_session_idx").on(t.sessionId),
   ]
 );

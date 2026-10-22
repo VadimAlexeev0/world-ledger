@@ -8,6 +8,7 @@ import {
   ENTITY_EDITOR_PROMPTS,
 } from "@world-ledger/agent/entity-editor/prompt";
 import { makeEntityEditorSpec } from "@world-ledger/agent/entity-editor/spec";
+import type { PrecedentCase } from "@world-ledger/agent/precedents";
 import {
   READER_PROMPT_VERSION,
   READER_PROMPTS,
@@ -63,6 +64,8 @@ const agentSchema = (parts: readonly string[]) =>
     phases: z.record(z.string(), modelSchema.partial()).default({}),
     // A prompt revision to run (LEARNING-PLAN.md §6.1); the live one when absent.
     revision: z.string().max(64).optional(),
+    // The owner's precedents, as production shows them (§5); off to see a run without them.
+    precedents: z.boolean().default(true),
     // Prompt parts by name, over the revision's.
     prompts: z
       .record(z.string(), z.string().max(MAX_PART))
@@ -76,16 +79,19 @@ export const columnConfigSchema = z.object({
   label: z.string().min(1).max(80),
   reader: agentSchema(PROMPT_PARTS.reader).default({
     run: true,
+    precedents: true,
     phases: {},
     prompts: {},
   }),
   storyEditor: agentSchema(PROMPT_PARTS.storyEditor).default({
     run: true,
+    precedents: true,
     phases: {},
     prompts: {},
   }),
   entityEditor: agentSchema(PROMPT_PARTS.entityEditor).default({
     run: true,
+    precedents: true,
     phases: {},
     prompts: {},
   }),
@@ -122,24 +128,39 @@ export const compileColumn = (
   config: ColumnConfig,
   base: Partial<ColumnBase> = {}
 ) => {
-  const reader = makeReaderSpec({
-    prompts: { ...base.reader, ...config.reader.prompts },
-  });
-  const storyEditor = makeStoryEditorSpec({
-    prompts: { ...base.storyEditor, ...config.storyEditor.prompts },
-  });
+  const prompts = {
+    reader: { ...base.reader, ...config.reader.prompts },
+    storyEditor: { ...base.storyEditor, ...config.storyEditor.prompts },
+    entityEditor: { ...base.entityEditor, ...config.entityEditor.prompts },
+  };
+  const reader = makeReaderSpec({ prompts: prompts.reader });
+  const storyEditor = makeStoryEditorSpec({ prompts: prompts.storyEditor });
   const entityEditor = makeEntityEditorSpec({
-    prompts: { ...base.entityEditor, ...config.entityEditor.prompts },
+    prompts: prompts.entityEditor,
   });
+  // A session's own spec, with the precedents production would show it.
+  const none: readonly PrecedentCase[] = [];
   return {
-    reader: { spec: reader, options: optionsOf(reader, config.reader) },
+    reader: {
+      spec: reader,
+      options: optionsOf(reader, config.reader),
+      precedents: config.reader.precedents,
+      with: (precedents = none) =>
+        makeReaderSpec({ prompts: prompts.reader, precedents }),
+    },
     storyEditor: {
       spec: storyEditor,
       options: optionsOf(storyEditor, config.storyEditor),
+      precedents: config.storyEditor.precedents,
+      with: (precedents = none) =>
+        makeStoryEditorSpec({ prompts: prompts.storyEditor, precedents }),
     },
     entityEditor: {
       spec: entityEditor,
       options: optionsOf(entityEditor, config.entityEditor),
+      precedents: config.entityEditor.precedents,
+      with: (precedents = none) =>
+        makeEntityEditorSpec({ prompts: prompts.entityEditor, precedents }),
     },
   };
 };

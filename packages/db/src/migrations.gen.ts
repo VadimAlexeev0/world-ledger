@@ -156,5 +156,14 @@ export const MIGRATIONS: Migration[] = [
       "CREATE INDEX `owner_case_subject_idx` ON `owner_case` (`subject_kind`,`subject_id`);",
       "CREATE INDEX `owner_case_source_idx` ON `owner_case` (`source_id`,`created_at`);"
     ]
+  },
+  {
+    "name": "20261022014639_case_use",
+    "statements": [
+      "CREATE TABLE `case_use` (\n\t`case_id` text NOT NULL,\n\t`session_id` text NOT NULL,\n\t`agent` text NOT NULL,\n\t`subject_id` text NOT NULL,\n\t`created_at` integer DEFAULT (cast(unixepoch('subsecond') * 1000 as integer)) NOT NULL,\n\tCONSTRAINT `case_use_pk` PRIMARY KEY(`case_id`, `session_id`)\n);",
+      "CREATE INDEX `case_use_session_idx` ON `case_use` (`session_id`);",
+      "CREATE INDEX `owner_case_scope_idx` ON `owner_case` (`agent`,`scope`,`kind_key`,`created_at`);",
+      "CREATE INDEX `owner_case_story_idx` ON `owner_case` (`story_id`,`created_at`);"
+    ]
   }
 ];

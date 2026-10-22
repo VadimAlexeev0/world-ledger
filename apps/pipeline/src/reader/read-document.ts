@@ -16,6 +16,7 @@ import type {
 } from "cloudflare:workers";
 
 import { EUROPE } from "../placement";
+import { notePrecedents, readerPrecedents } from "../precedents";
 import { livePrompt } from "../prompts";
 import type { ReadDocumentParams } from "../rpc";
 import { readerContext, readerModel } from "./context";
@@ -73,6 +74,10 @@ export class ReadDocument extends WorkflowEntrypoint<Env, ReadDocumentParams> {
     const prompt = await step.do("prompt", QUICK, () =>
       livePrompt(db, "reader")
     );
+    // The owner's past corrections of the reader's work on this source (LEARNING-PLAN.md §5).
+    const precedents = await step.do("precedents", QUICK, () =>
+      readerPrecedents(db, documentId)
+    );
     await step.do("open", QUICK, async () => {
       await openSession(db, {
         id: sessionId,
@@ -80,10 +85,14 @@ export class ReadDocument extends WorkflowEntrypoint<Env, ReadDocumentParams> {
         documentId,
         promptRevision: prompt.revision,
       });
+      await notePrecedents(db, sessionId, "reader", documentId, precedents);
       return sessionId;
     });
     const ending = await runReader({
-      spec: makeReaderSpec({ prompts: prompt.parts as Partial<ReaderPrompts> }),
+      spec: makeReaderSpec({
+        prompts: prompt.parts as Partial<ReaderPrompts>,
+        precedents: precedents.cases,
+      }),
       sessionId,
       // A turn's output past the step limit is kept in R2 beside the transcript.
       step: spilling(
