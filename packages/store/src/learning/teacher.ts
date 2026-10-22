@@ -37,7 +37,7 @@ export type TeacherRunPatch = Partial<
 
 export const createTeacherRun = async (
   db: Database,
-  run: { startedBy: string; reason: string | null }
+  run: { startedBy: string; reason: string | null; trial?: boolean }
 ): Promise<string> => {
   const id = newId("tch");
   await db.insert(teacherRun).values({
@@ -45,8 +45,14 @@ export const createTeacherRun = async (
     status: "running",
     startedBy: run.startedBy,
     reason: run.reason,
+    trial: run.trial ?? false,
   });
   return id;
+};
+
+export const teacherRunById = async (db: Database, id: string) => {
+  const [row] = await db.select().from(teacherRun).where(eq(teacherRun.id, id));
+  return row ?? null;
 };
 
 export const updateTeacherRun = (
@@ -57,15 +63,19 @@ export const updateTeacherRun = (
 
 export type TeachableCase = typeof ownerCase.$inferSelect;
 
-/** The cases about one agent's work no teacher has read, newest first. */
-export const unreadCases = (db: Database, agent: PlaygroundAgent) =>
+/** The cases about one agent's work no teacher has read, newest first; a trial's, for a trial. */
+export const unreadCases = (
+  db: Database,
+  agent: PlaygroundAgent,
+  trial = false
+) =>
   db
     .select()
     .from(ownerCase)
     .where(
       and(
         eq(ownerCase.agent, CASE_AGENT[agent]),
-        eq(ownerCase.status, "done"),
+        eq(ownerCase.status, trial ? "trial" : "done"),
         isNull(ownerCase.seenBy),
         notInArray(ownerCase.action, [...NOT_PRECEDENTS])
       )
@@ -74,11 +84,11 @@ export const unreadCases = (db: Database, agent: PlaygroundAgent) =>
     .limit(MAX_TEACHER_CASES);
 
 /** How many cases wait for the teacher, per agent: the learning loop's trigger (§8). */
-export const unreadCounts = async (db: Database) => {
+export const unreadCounts = async (db: Database, trial = false) => {
   const counts: Partial<Record<PlaygroundAgent, number>> = {};
   for (const agent of Object.keys(CASE_AGENT) as PlaygroundAgent[]) {
     // oxlint-disable-next-line no-await-in-loop -- three small counts
-    const rows = await unreadCases(db, agent);
+    const rows = await unreadCases(db, agent, trial);
     counts[agent] = rows.length;
   }
   return counts;
@@ -144,3 +154,24 @@ export const withCode = (
   ...current,
   ...code.map((c) => ({ agent: CASE_AGENT[agent], ...c })),
 ];
+
+/** The lessons already live in an agent's prompt, newest first: what the teacher builds on. */
+export const liveLessons = (db: Database, agent: PlaygroundAgent) =>
+  db
+    .select({
+      id: promptRevision.id,
+      n: promptRevision.n,
+      title: promptRevision.title,
+      status: promptRevision.status,
+      liveAt: promptRevision.liveAt,
+    })
+    .from(promptRevision)
+    .where(
+      and(
+        eq(promptRevision.agent, agent),
+        eq(promptRevision.kind, "lesson"),
+        inArray(promptRevision.status, ["live", "retired"])
+      )
+    )
+    .orderBy(desc(promptRevision.n))
+    .limit(8);

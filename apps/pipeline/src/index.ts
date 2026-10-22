@@ -23,6 +23,7 @@ import {
   settleStuckCapture,
   settleStuckProcessing,
 } from "./ingest/sweep";
+import { startTeacher } from "./learning/start";
 import { runOwnerRequest } from "./owner-request";
 import { EUROPE } from "./placement";
 import { startReplay } from "./playground/replay";
@@ -42,6 +43,7 @@ export { EditEntity } from "./entity-editor/edit-entity";
 export { FeedHub } from "./feed-hub";
 export { Ledger } from "./ledger/ledger";
 export { AdvisorRun } from "./playground/advisor";
+export { TeacherRun } from "./learning/teacher";
 export { PlaygroundColumn } from "./playground/column";
 export { PlaygroundRun } from "./playground/run";
 export { ScratchLedger } from "./playground/scratch-ledger";
@@ -251,6 +253,15 @@ const INTERNAL: Record<
   "/internal/playground/start": async (request, env) => {
     const body: NewRun = await request.json();
     return json(await startPlayground(env, body));
+  },
+  // The teacher: lessons from the owner's new cases, replayed (LEARNING-PLAN.md §6.2).
+  "/internal/learning/teach": async (request, env) => {
+    const body: { startedBy: string; reason: string | null; trial?: boolean } =
+      await request.json();
+    const outcome = await startTeacher(env, body);
+    return "refused" in outcome
+      ? json({ error: outcome.refused }, CONFLICT)
+      : json(outcome);
   },
   // A candidate prompt revision replayed beside the live one (LEARNING-PLAN.md §7).
   "/internal/playground/replay": async (request, env) => {

@@ -145,3 +145,8 @@ export interface PlaygroundColumnParams {
 export interface AdvisorRunParams {
   advisorId: string;
 }
+
+/** The teacher's run (LEARNING-PLAN.md §6.2): its record is written before it starts. */
+export interface TeacherRunParams {
+  runId: string;
+}

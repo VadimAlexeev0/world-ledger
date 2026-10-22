@@ -15,6 +15,10 @@ import {
 // Outside the ledger: written by the API beside the action, never by the Ledger writer.
 
 export const caseActions = [
+  // A development session's note on an agent's work, for a trial of the learning loop.
+  "note",
+  // The owner asking the teacher to run.
+  "teach",
   // On data.
   "hide",
   "delete",
@@ -53,6 +57,9 @@ export const caseStatuses = [
   "pending",
   // The action went through.
   "done",
+  // Written by a development session to try the learning loop: no action stands behind it, no
+  // production session sees it as a precedent, and only a trial teacher run reads it.
+  "trial",
 ] as const;
 export type CaseStatus = (typeof caseStatuses)[number];
 
@@ -159,6 +166,8 @@ export const teacherRun = sqliteTable(
     startedBy: text("started_by").notNull(),
     // Why it ran: the owner's words, or what tripped it.
     reason: text("reason"),
+    // A trial run reads only trial cases (a development session's), never the owner's.
+    trial: integer("trial", { mode: "boolean" }).notNull().default(false),
     cases: text("cases", { mode: "json" })
       .$type<string[]>()
       .notNull()

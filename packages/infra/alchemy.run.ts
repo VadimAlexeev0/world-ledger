@@ -17,6 +17,7 @@ import type {
   PlaygroundRunParams,
   ReadDocumentParams,
   ScratchLedgerRpc,
+  TeacherRunParams,
   WikidataRpc,
 } from "../../apps/pipeline/src/rpc";
 
@@ -127,6 +128,10 @@ export const pipeline = Cloudflare.Worker(
         // The advisor tuning one agent's prompt, round by round, on tier 1 (PLAYGROUND-PLAN.md §3.4).
         ADVISOR_RUN: Cloudflare.Workflow<AdvisorRunParams>("AdvisorRun", {
           className: "AdvisorRun",
+        }),
+        // The teacher: lessons from the owner's cases, replayed and judged (LEARNING-PLAN.md §6.2).
+        TEACHER_RUN: Cloudflare.Workflow<TeacherRunParams>("TeacherRun", {
+          className: "TeacherRun",
         }),
         EMAIL: Cloudflare.Email.SendEmail("digest-email", {
           allowedSenderAddresses: [DIGEST_SENDER],

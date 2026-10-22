@@ -1,0 +1,1 @@
+ALTER TABLE `teacher_run` ADD `trial` integer DEFAULT false NOT NULL;

@@ -36,6 +36,7 @@ const POOL = 6;
 
 // Actions that teach nothing about the agents' work.
 export const NOT_PRECEDENTS = [
+  "teach",
   "pause_source",
   "resume_source",
   "read_now",

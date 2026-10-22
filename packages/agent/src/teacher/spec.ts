@@ -33,6 +33,8 @@ export interface TeacherContext {
   parts: Readonly<Record<string, string>>;
   // The cases, a few lines each, newest first.
   cases: string;
+  // The lessons already in the prompt, newest first, a line each; empty when none.
+  lessons: string;
   caseIds: ReadonlySet<string>;
   // Cases the owner marked "everywhere": one alone may carry a lesson.
   everywhere: ReadonlySet<string>;
@@ -228,6 +230,7 @@ export const teacherSpec: AgentSpec<TeacherContext> = {
 
 The owner's new cases about its work, newest first:
 ${ctx.cases}
+${ctx.lessons ? `\nLessons already folded into the prompt, newest first. A new case of the same fault means the lesson did not hold: sharpen it rather than add another.\n${ctx.lessons}\n` : ""}
 
 The live prompt's parts:
 ${renderParts(ctx.parts)}`),

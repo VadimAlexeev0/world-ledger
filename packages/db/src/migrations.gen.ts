@@ -174,5 +174,11 @@ export const MIGRATIONS: Migration[] = [
       "CREATE INDEX `owner_case_seen_idx` ON `owner_case` (`seen_by`,`agent`);",
       "CREATE INDEX `teacher_run_started_idx` ON `teacher_run` (`started_at`);"
     ]
+  },
+  {
+    "name": "20261022075609_teacher_trial",
+    "statements": [
+      "ALTER TABLE `teacher_run` ADD `trial` integer DEFAULT false NOT NULL;"
+    ]
   }
 ];
