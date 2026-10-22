@@ -26,8 +26,8 @@ import { ADVISOR_WAKE } from "./advisor-wake";
 // recorded, and its Workflow started. Called from the owner request now, and from the console later.
 
 /**
- * Why a subject cannot be run, or null. A document must be one production has not read: filing is
- * once per document, so the scratch ledger would hand back production's first reading.
+ * Why a subject cannot be run, or null. A document needs its body; one production has read is
+ * rewound on the column's copy first (LEARNING-PLAN.md §7), so its reader reads it afresh.
  */
 const refusal = async (
   db: Database,
@@ -41,8 +41,8 @@ const refusal = async (
     if (!row) {
       return "No such document";
     }
-    if (row.status !== "fetched" || !row.bodyKey) {
-      return `The document is ${row.status}: the playground reads documents production has not read`;
+    if (!row.bodyKey) {
+      return `The document is ${row.status} and has no body to read`;
     }
     return null;
   }

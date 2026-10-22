@@ -25,6 +25,8 @@ import {
 } from "./ingest/sweep";
 import { runOwnerRequest } from "./owner-request";
 import { EUROPE } from "./placement";
+import { startReplay } from "./playground/replay";
+import type { ReplayRequest } from "./playground/replay";
 import { startAdvisor, startPlayground, stopAdvisor } from "./playground/start";
 import type { NewAdvisor } from "./playground/start";
 import { alertBudgetSpent, readingGate } from "./reader/gate";
@@ -249,6 +251,14 @@ const INTERNAL: Record<
   "/internal/playground/start": async (request, env) => {
     const body: NewRun = await request.json();
     return json(await startPlayground(env, body));
+  },
+  // A candidate prompt revision replayed beside the live one (LEARNING-PLAN.md §7).
+  "/internal/playground/replay": async (request, env) => {
+    const body: ReplayRequest = await request.json();
+    const outcome = await startReplay(env, body);
+    return "refused" in outcome
+      ? json({ error: outcome.refused }, CONFLICT)
+      : json(outcome);
   },
   // The advisor tuning one agent's prompt from a finished column, and the owner's stop.
   "/internal/playground/advise": async (request, env) => {

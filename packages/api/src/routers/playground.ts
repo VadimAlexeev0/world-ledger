@@ -40,6 +40,20 @@ const startedSchema = z.union([
   z.object({ refused: z.string() }),
 ]);
 
+const MAX_REPLAY_CASES = 6;
+const MAX_CONTROLS = 3;
+
+const replayedSchema = z.object({
+  runs: z.array(
+    z.object({
+      runId: z.string(),
+      caseId: z.string().nullable(),
+      subject: z.object({ kind: z.string(), id: z.string() }),
+    })
+  ),
+  skipped: z.array(z.string()),
+});
+
 export const playgroundRouter = {
   runs: ownerProcedure
     .input(pageSchema)
@@ -115,6 +129,27 @@ export const playgroundRouter = {
         await context.pipeline("/internal/playground/advise", {
           ...input,
           startedBy: "owner",
+        })
+      )
+    ),
+
+  // A candidate revision replayed beside the live one on cases and a control set (LEARNING-PLAN.md
+  // §7): a run per subject, each with the live and the candidate column.
+  replay: ownerProcedure
+    .input(
+      z.object({
+        agent: z.enum(["reader", "storyEditor", "entityEditor"]),
+        revision: id,
+        caseIds: z.array(id).max(MAX_REPLAY_CASES),
+        controls: z.number().int().min(0).max(MAX_CONTROLS).default(2),
+      })
+    )
+    .output(replayedSchema)
+    .handler(async ({ context, input }) =>
+      replayedSchema.parse(
+        await context.pipeline("/internal/playground/replay", {
+          ...input,
+          startedBy: context.session.user.id,
         })
       )
     ),

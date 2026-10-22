@@ -11,6 +11,7 @@ import {
 } from "@world-ledger/db/schema/ledger";
 import { playgroundColumn } from "@world-ledger/db/schema/playground";
 import { newId } from "@world-ledger/ledger/ids";
+import { correct } from "@world-ledger/store/correct";
 import { editStory } from "@world-ledger/store/editing/edit";
 import { editorPorts } from "@world-ledger/store/editing/ports";
 import { loadStoryView } from "@world-ledger/store/editing/view";
@@ -28,6 +29,7 @@ import {
   recordPlaygroundTurn,
   startColumn,
 } from "@world-ledger/store/playground/records";
+import { rewindFiling } from "@world-ledger/store/playground/rewind";
 import { applyProfile } from "@world-ledger/store/profile/apply";
 import { freshItem, nextRevision } from "@world-ledger/store/profile/dossier";
 import { materialChange } from "@world-ledger/store/profile/material";
@@ -48,7 +50,7 @@ import type {
   WorkflowStep,
   WorkflowStepConfig,
 } from "cloudflare:workers";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { runEditor } from "../editor/run";
 import { gateWikidata } from "../entity-editor/edit-entity";
@@ -266,6 +268,33 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
         await startColumn(prod, columnId, report);
         return report.tables;
       });
+      // A document production read is read afresh: its filing rewound on this copy.
+      const rewound =
+        subject.kind === "document"
+          ? await step.do("rewind", SEED, () =>
+              rewindFiling(scratch, subject.id)
+            )
+          : null;
+      // The owner's correction undone on this copy, for an editor's replay.
+      const { revert } = config;
+      if (revert) {
+        await step.do("revert", QUICK, async () => {
+          const outcome = await correct(scratch, {
+            key: `revert:${columnId}`,
+            author: "playground",
+            subject: revert,
+            action: "undo",
+            reason: "Replaying the owner's case",
+          });
+          // A claim is judged afresh, as before the owner's label.
+          if (revert.kind === "claim") {
+            await scratch.run(
+              sql`update claim set judged_key = null where id = ${revert.id}`
+            );
+          }
+          return "invalid" in outcome ? outcome.invalid.join("; ") : "undone";
+        });
+      }
 
       /** A step runner of the session's own, so concurrent sessions never share a step name. */
       const stepsOf = (sessionId: string, label: string): StepRunner =>
@@ -518,6 +547,7 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
             revisions: Object.fromEntries(
               promptAgents.map((agent) => [agent, prompts[agent].revision])
             ),
+            rewound,
             receipt,
             filed,
             stories: config.storyEditor.run

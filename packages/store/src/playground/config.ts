@@ -18,6 +18,8 @@ import type { AgentSpec, RunOptions } from "@world-ledger/agent/session";
 import type { Tier } from "@world-ledger/agent/tiers";
 import { z } from "zod";
 
+import { correctableKinds } from "../correct";
+
 // A playground column's configuration (PLAYGROUND-PLAN.md §2): for each agent, whether it runs, a
 // model for all its phases or for one, and prompt parts in place of the shipped ones. Validated
 // wherever a column is made, and compiled here into the spec and run options the agents take.
@@ -77,6 +79,11 @@ const agentSchema = (parts: readonly string[]) =>
 
 export const columnConfigSchema = z.object({
   label: z.string().min(1).max(80),
+  // A record whose latest correction is undone on the column's copy before its agents run, so an
+  // editor meets what led to the owner's case (LEARNING-PLAN.md §7).
+  revert: z
+    .object({ kind: z.enum(correctableKinds), id: z.string().min(1).max(64) })
+    .optional(),
   reader: agentSchema(PROMPT_PARTS.reader).default({
     run: true,
     precedents: true,
