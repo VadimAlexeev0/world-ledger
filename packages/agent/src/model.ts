@@ -1,12 +1,13 @@
 import { ModelError } from "./model-error";
 import { RefusalError } from "./refusal-error";
+import type { TierProfile } from "./tiers";
 
 // One model turn on OpenRouter (through AI Gateway once deployed): the conversation so far and
 // the tools on offer go out; the model's message, its usage and who served it come back.
 
 export type Effort = "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
-export type Provider = "openrouter" | "anthropic";
+export type Provider = "openrouter" | "anthropic" | "commandcode";
 
 export interface ToolCall {
   id: string;
@@ -66,7 +67,10 @@ export interface ModelReply {
   latencyMs: number;
 }
 
-export type Model = (request: ModelRequest) => Promise<ModelReply>;
+export type Model = ((request: ModelRequest) => Promise<ModelReply>) & {
+  // The tiers this stage runs on other models (tiers.ts): sessions resolve each tier through it.
+  profile?: TierProfile;
+};
 
 interface CompletionBody {
   choices?: {
@@ -229,6 +233,12 @@ export const createModel = (options: ModelOptions): Model => {
     }
   };
 };
+
+/** A stage's model client with its tier profile, which every session's tiers resolve through. */
+export const withProfile = (model: Model, profile?: TierProfile): Model =>
+  profile
+    ? Object.assign((request: ModelRequest) => model(request), { profile })
+    : model;
 
 /** One model function over several providers: each request goes to its tier's provider. */
 export const routeModels =

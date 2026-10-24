@@ -8,12 +8,14 @@ import type { NewRun } from "@world-ledger/store/playground/records";
 import { syncPromptHistory } from "@world-ledger/store/prompts/history";
 import { eq, notInArray, sql } from "drizzle-orm";
 
+import { isPaced } from "./budget";
 import { editAgain } from "./editor/again";
 import { redo } from "./editor/redo";
 import { captureDocument, markScrapeFailed } from "./ingest/capture";
 import { discoverSource, pruneIngestRuns } from "./ingest/discover";
 import { MAX_FETCH_ATTEMPTS } from "./ingest/fetch-queue";
 import type { FetchMessage } from "./ingest/fetch-queue";
+import { mirrorDocuments } from "./ingest/mirror";
 import { pruneSketches } from "./ingest/near-duplicate";
 import { createRenderPage } from "./ingest/render-page";
 import { listingPages, sources } from "./ingest/sources";
@@ -119,8 +121,11 @@ const sweepReaders = async (env: Env, db: Database) => {
   const gate = await readingGate(env, db);
   await settleStuckProcessing(db, { canProcess: gate.open });
   if (gate.open) {
-    await startReaders(env, await findUnreadDocuments(db, gate.since));
-  } else if (gate.budget) {
+    await startReaders(
+      env,
+      await findUnreadDocuments(db, gate.since, { paced: isPaced(env) })
+    );
+  } else if (gate.budget && !gate.budget.paced) {
     await alertBudgetSpent(env, db, gate.budget);
   }
 };
@@ -136,6 +141,15 @@ const startReader = async (env: Env, db: Database, documentId: string) => {
 const runIngest = async (env: Env, scheduledTime?: number) => {
   await syncSources(env);
   const db = createDb(env);
+  // A stage that reads production's captured documents captures nothing itself.
+  if (env.MIRROR_OF) {
+    await mirrorDocuments(db, env.DOCUMENTS, {
+      db: createDb({ DB: env.MIRROR_DB }),
+      bodies: env.MIRROR_DOCUMENTS,
+    });
+    await sweepReaders(env, db);
+    return;
+  }
   const renderPage = createRenderPage(env.BROWSER);
   const pausedRows = await db
     .select({ id: source.id })

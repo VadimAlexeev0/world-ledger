@@ -4,13 +4,11 @@ import {
   liveSince,
   readNowUntil,
 } from "@world-ledger/db/settings";
-import {
-  budgetToday,
-  dailyCap,
-  firstAlertOfDay,
-  releaseAlert,
-} from "@world-ledger/store/budget";
+import { firstAlertOfDay, releaseAlert } from "@world-ledger/store/budget";
 import type { Budget } from "@world-ledger/store/budget";
+
+import { stageBudget } from "../budget";
+import { hasModelKey } from "./context";
 
 // Whether new reader sessions may start (ARCHITECTURE.md §4). They need a model key, the owner's
 // live-processing switch on, and the day's budget unspent. A closed gate leaves documents fetched:
@@ -29,13 +27,13 @@ export const readingGate = async (
   db: Database,
   now: Date = new Date()
 ): Promise<ReadingGate> => {
-  if (!env.OPENROUTER_API_KEY) {
+  if (!hasModelKey(env)) {
     return { open: false, reason: "no model key", budget: null };
   }
   if (!(await isLiveProcessing(db))) {
     return { open: false, reason: "live processing is off", budget: null };
   }
-  const budget = await budgetToday(db, dailyCap(env.DAILY_BUDGET_USD), now);
+  const budget = await stageBudget(env, db, now);
   if (budget.reached) {
     return { open: false, reason: "daily budget spent", budget };
   }
@@ -55,10 +53,10 @@ export const ownerReadGate = async (
   db: Database,
   now: Date = new Date()
 ): Promise<OwnerReadGate> => {
-  if (!env.OPENROUTER_API_KEY) {
+  if (!hasModelKey(env)) {
     return { open: false, reason: "no model key" };
   }
-  const budget = await budgetToday(db, dailyCap(env.DAILY_BUDGET_USD), now);
+  const budget = await stageBudget(env, db, now);
   return budget.reached
     ? { open: false, reason: "daily budget spent" }
     : { open: true };

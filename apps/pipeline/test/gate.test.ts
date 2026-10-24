@@ -40,7 +40,9 @@ const env = (budget = "1") =>
     },
   }) as unknown as Env;
 
-const spend = async (costUsd: number, at: Date) => {
+const FLASH = "deepseek/deepseek-v4.1-flash";
+
+const spend = async (costUsd: number, at: Date, model = "m") => {
   await local.db
     .insert(agentSession)
     .values({
@@ -55,7 +57,7 @@ const spend = async (costUsd: number, at: Date) => {
     sessionId: "ses_1",
     n,
     phase: "read",
-    model: "m",
+    model,
     inputTokens: 0,
     cachedTokens: 0,
     outputTokens: 0,
@@ -111,6 +113,33 @@ describe("the reading gate", () => {
     ).toMatchObject({ open: true });
   });
 
+  it("paces a Command Code stage over the day without telling the owner", async () => {
+    await setLiveProcessing(local.db, true);
+    const paced = {
+      ...env("5"),
+      OPENROUTER_API_KEY: "",
+      COMMANDCODE_API_KEY: "cc-key",
+      MODEL_PROFILE: "commandcode",
+      COMMANDCODE_DAILY_USD: "2.4",
+    } as unknown as Env;
+    // By 05:00 the pace allows a quarter of the day's $2.40.
+    const now = new Date("2026-10-20T05:00:00Z");
+    await spend(0.5, new Date("2026-10-20T04:00:00Z"), FLASH);
+    expect(await readingGate(paced, local.db, now)).toMatchObject({
+      open: true,
+    });
+    await spend(0.2, new Date("2026-10-20T04:30:00Z"), FLASH);
+    expect(await readingGate(paced, local.db, now)).toMatchObject({
+      open: false,
+      reason: "daily budget spent",
+      budget: { cap: 0.6, paced: true },
+    });
+    // The hours ahead open it again.
+    expect(
+      await readingGate(paced, local.db, new Date("2026-10-20T08:00:00Z"))
+    ).toMatchObject({ open: true });
+  });
+
   it("tells the owner once a day, and again if the first mail failed", async () => {
     const budget = { cap: 1, spent: 1.2, day: "2026-10-20", reached: true };
     failSend = true;
@@ -161,8 +190,19 @@ describe("the reader sweep", () => {
     await fetched("just-captured", "2026-10-20T11:55:00Z");
     const now = new Date("2026-10-20T12:00:00Z");
     expect(
-      await findUnreadDocuments(local.db, new Date("2026-10-20T00:00:00Z"), now)
+      await findUnreadDocuments(local.db, new Date("2026-10-20T00:00:00Z"), {
+        now,
+      })
     ).toEqual(["older", "waited"]);
+    // A paced stage takes the newest few, so what it reads is today's news.
+    await fetched("newer", "2026-10-20T10:00:00Z");
+    await fetched("newest", "2026-10-20T11:00:00Z");
+    expect(
+      await findUnreadDocuments(local.db, new Date("2026-10-20T00:00:00Z"), {
+        now,
+        paced: true,
+      })
+    ).toEqual(["newest", "newer", "waited"]);
   });
 });
 

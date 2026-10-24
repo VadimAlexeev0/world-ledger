@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
+import { withProfile } from "../src/model";
 import type { Message, Model, ModelReply, ModelRequest } from "../src/model";
 import { RefusalError } from "../src/refusal-error";
 import { runSession } from "../src/session";
 import type { AgentSpec, TurnRecord } from "../src/session";
+import { profiles } from "../src/tiers";
 import { readTool, submitTool } from "../src/tools";
 
 interface Ctx {
@@ -307,6 +309,33 @@ describe("runSession", () => {
       status: "failed",
       outcome: "refused: declined",
     });
+  });
+});
+
+describe("a stage's tier profile", () => {
+  it("moves the tiers it names to its models, and the turns record them", async () => {
+    const model = scripted([
+      call("submit_scope", { inScope: true, reason: "conflict" }),
+      call("submit_read", { claims: ["1,511 soldiers killed"] }),
+    ]);
+    const turns: TurnRecord[] = [];
+    await runSession(
+      spec,
+      { lookups: [] },
+      withProfile(model, { work: profiles.commandcode.work }),
+      (turn) => {
+        turns.push(turn);
+      }
+    );
+    // The quick tier is not in this profile, so the scope phase runs as before.
+    expect(model.requests.map((r) => [r.provider, r.model, r.effort])).toEqual([
+      ["openrouter", "meta/muse-spark-1.3-contributor", "low"],
+      ["commandcode", "deepseek/deepseek-v4.1-flash", "high"],
+    ]);
+    expect(turns.map((t) => t.model)).toEqual([
+      "meta/muse-spark-1.3-contributor",
+      "deepseek/deepseek-v4.1-flash",
+    ]);
   });
 });
 

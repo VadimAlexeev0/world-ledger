@@ -197,7 +197,8 @@ The editors are not built yet. Their hooks (`startEditStory`, `startEditEntity` 
 - at the cap, sessions already running finish, and new documents stay `fetched` and wait: the sweep starts them on the next UTC day, and the backlog's 24-hour expiry is suspended while the gate is shut;
 - the owner is emailed once a day when the cap is reached;
 - at the cap, editors run only for stories with high impact;
-- capture never pauses.
+- capture never pauses;
+- a stage on Command Code also keeps that provider's turns under `COMMANDCODE_DAILY_USD`, spread evenly over the day and an hour ahead (`pacedCap`), because its plan meters a month of credit. The sweep of such a stage starts the 3 newest waiting documents at a time, and reaching the pace shuts the gate without an email (`apps/pipeline/src/budget.ts`).
 
 ## 5. The harness (`packages/agent`)
 
@@ -255,6 +256,12 @@ The owner chose Muse for extraction on 20 Oct: on two rubrics it read as well as
 Each tier names its provider, and one model function routes each request to that provider's client (`routeModels`). The Anthropic client speaks the Messages API behind the same interface: thinking blocks travel as reasoning, the prefix is cached, and cost is computed from list prices because the API returns none.
 
 **Caching.** Muse is served by one provider (Meta), which caches prompts implicitly; a cached read costs 2% of fresh input. Every request carries the session's ID as `session_id`: in a probe (20 Oct) the cache hit 11 of 12 turns with it and 8 of 12 without.
+
+**A stage can run its own graph on other models** (owner, 24 Oct 2026). A profile in `tiers.ts` moves some tiers to another provider, `MODEL_PROFILE` names the stage's profile, and the model client carries it into every session. The `cc` stage has its own D1, bucket, workers and site (cc.worldledger.co.uk):
+
+- its `commandcode` profile reads, files and judges on DeepSeek V4.1 Flash through Command Code's provider API (`packages/agent/src/commandcode.ts`), and writes on Haiku and audits on Opus as production does;
+- Command Code is reached through the AI Gateway as the custom provider `custom-commandcode`, so its calls are logged with the rest; replies carry no cost, so code prices each turn from the list prices, double at DeepSeek's weekday peak hours;
+- it captures nothing: each cron copies the documents production fetched since the last copy, row and body, as `fetched` (`apps/pipeline/src/ingest/mirror.ts`); production's D1 and bucket are bound to it read-only by use, through alchemy refs, and nothing writes to them.
 
 ## 6. Agents
 

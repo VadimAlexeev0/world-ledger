@@ -13,7 +13,6 @@ import type {
   OwnerFixOutcome,
   OwnerFixRequest,
 } from "@world-ledger/store/audit/owner-fix";
-import { budgetToday, dailyCap } from "@world-ledger/store/budget";
 import {
   correct as applyCorrection,
   correctionKey,
@@ -39,8 +38,10 @@ import type {
 import { DurableObject } from "cloudflare:workers";
 import { eq } from "drizzle-orm";
 
+import { stageBudget } from "../budget";
 import { editEntityInstance } from "../entity-editor/edit-entity";
 import { EUROPE } from "../placement";
+import { hasModelKey } from "../reader/context";
 import { editorsFollow } from "../reader/gate";
 import type { LedgerRpc, ReadyRow, SchedulingState } from "../rpc";
 import {
@@ -470,11 +471,11 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
     const db = createDb(this.env);
     const [live, budget] = await Promise.all([
       editorsFollow(db),
-      budgetToday(db, dailyCap(this.env.DAILY_BUDGET_USD)),
+      stageBudget(this.env, db),
     ]);
     return editorMayStart(
       {
-        hasKey: Boolean(this.env.OPENROUTER_API_KEY),
+        hasKey: hasModelKey(this.env),
         live,
         budgetReached: budget.reached,
       },
@@ -634,11 +635,11 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
       const db = createDb(this.env);
       const [follow, budget] = await Promise.all([
         editorsFollow(db, new Date(now)),
-        budgetToday(db, dailyCap(this.env.DAILY_BUDGET_USD)),
+        stageBudget(this.env, db),
       ]);
       this.gate = {
         at: now,
-        open: Boolean(this.env.OPENROUTER_API_KEY) && follow && !budget.reached,
+        open: hasModelKey(this.env) && follow && !budget.reached,
       };
     }
     return this.gate.open;

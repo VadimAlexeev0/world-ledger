@@ -1,10 +1,16 @@
 import { createAnthropicModel } from "@world-ledger/agent/anthropic";
-import { createModel, routeModels } from "@world-ledger/agent/model";
-import type { Model } from "@world-ledger/agent/model";
+import { createCommandCodeModel } from "@world-ledger/agent/commandcode";
+import {
+  createModel,
+  routeModels,
+  withProfile,
+} from "@world-ledger/agent/model";
+import type { Model, Provider } from "@world-ledger/agent/model";
 import type {
   ReaderContext,
   ReaderDocument,
 } from "@world-ledger/agent/reader/ports";
+import { profileOf, tiers } from "@world-ledger/agent/tiers";
 import type { Wikidata } from "@world-ledger/agent/wikidata";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
@@ -89,16 +95,38 @@ export const readerContext = async (
     : null;
 };
 
-/** Each tier's provider, through the gateway (ARCHITECTURE.md §5). There is no fallback model. */
+/**
+ * Each tier's provider, through the gateway (ARCHITECTURE.md §5), with the stage's tier profile.
+ * There is no fallback model.
+ */
 export const readerModel = (env: Env): Model =>
-  routeModels({
-    openrouter: createModel({
-      apiKey: env.OPENROUTER_API_KEY,
-      baseURL: env.OPENROUTER_BASE_URL,
-      title: "World Ledger",
+  withProfile(
+    routeModels({
+      openrouter: createModel({
+        apiKey: env.OPENROUTER_API_KEY,
+        baseURL: env.OPENROUTER_BASE_URL,
+        title: "World Ledger",
+      }),
+      anthropic: createAnthropicModel({
+        apiKey: env.ANTHROPIC_API_KEY,
+        baseURL: env.ANTHROPIC_BASE_URL,
+      }),
+      commandcode: createCommandCodeModel({
+        apiKey: env.COMMANDCODE_API_KEY,
+        baseURL: env.COMMANDCODE_BASE_URL,
+      }),
     }),
-    anthropic: createAnthropicModel({
-      apiKey: env.ANTHROPIC_API_KEY,
-      baseURL: env.ANTHROPIC_BASE_URL,
-    }),
-  });
+    profileOf(env.MODEL_PROFILE)
+  );
+
+const KEYS: Record<Provider, (env: Env) => string> = {
+  openrouter: (env) => env.OPENROUTER_API_KEY,
+  anthropic: (env) => env.ANTHROPIC_API_KEY,
+  commandcode: (env) => env.COMMANDCODE_API_KEY,
+};
+
+/** Whether the stage has the key its reading runs on: without it no reader or editor starts. */
+export const hasModelKey = (env: Env): boolean => {
+  const work = profileOf(env.MODEL_PROFILE)?.work ?? tiers.work;
+  return Boolean(KEYS[work.provider](env));
+};

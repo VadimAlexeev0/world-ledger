@@ -569,7 +569,11 @@ export const advance = async <Ctx>(
     ctx,
     memory
   );
-  const tier: Tier = { ...tiers[phase.tier], ...options.tiers?.[phase.name] };
+  const tier: Tier = {
+    ...tiers[phase.tier],
+    ...model.profile?.[phase.tier],
+    ...options.tiers?.[phase.name],
+  };
   const structured = options.structured === true && !phase.read?.length;
   const reply = await callModel(model, {
     spec,

@@ -8,6 +8,7 @@ import {
   budgetToday,
   dailyCap,
   firstAlertOfDay,
+  pacedCap,
 } from "../src/budget";
 
 let local: LocalD1;
@@ -26,12 +27,12 @@ afterEach(async () => {
   await local.dispose();
 });
 
-const turn = (n: number, costUsd: number, at: string) =>
+const turn = (n: number, costUsd: number, at: string, model = "m") =>
   local.db.insert(agentTurn).values({
     sessionId: "ses_1",
     n,
     phase: "read",
-    model: "m",
+    model,
     inputTokens: 0,
     cachedTokens: 0,
     outputTokens: 0,
@@ -63,6 +64,22 @@ describe("the daily budget", () => {
       new Date("2026-10-21T00:01:00Z")
     );
     expect(tomorrow).toMatchObject({ spent: 0, reached: false });
+  });
+
+  it("counts only the models it is given", async () => {
+    await turn(1, 0.4, "2026-10-20T09:00:00Z", "deepseek/deepseek-v4.1-flash");
+    await turn(2, 0.1, "2026-10-20T10:00:00Z", "anthropic/claude-haiku-5.5");
+    const now = new Date("2026-10-20T11:00:00Z");
+    expect(
+      await budgetToday(local.db, 1, now, ["deepseek/deepseek-v4.1-flash"])
+    ).toMatchObject({ spent: 0.4 });
+    expect(await budgetToday(local.db, 1, now)).toMatchObject({ spent: 0.5 });
+  });
+
+  it("spreads a paced cap over the day, an hour ahead", () => {
+    expect(pacedCap(2.4, new Date("2026-10-20T00:00:00Z"))).toBeCloseTo(0.1);
+    expect(pacedCap(2.4, new Date("2026-10-20T11:00:00Z"))).toBeCloseTo(1.2);
+    expect(pacedCap(2.4, new Date("2026-10-20T23:30:00Z"))).toBe(2.4);
   });
 
   it("reads the cap from its setting, falling back to the default", () => {

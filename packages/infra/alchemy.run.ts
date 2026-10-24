@@ -32,13 +32,39 @@ interface StageDomains {
 
 // Deployed stages get their own hostnames under the root domain; dev runs on localhost.
 const deployedStages: Record<string, StageDomains> = {
-  // Canary was torn down on 21 Oct 2026 (owner): production is the only deployed stage.
+  // Canary was torn down on 21 Oct 2026 (owner).
   prod: { web: ROOT_DOMAIN, api: `api.${ROOT_DOMAIN}`, cookiePrefix: "wl" },
+  cc: {
+    web: `cc.${ROOT_DOMAIN}`,
+    api: `api-cc.${ROOT_DOMAIN}`,
+    cookiePrefix: "wl-cc",
+  },
 };
 
 const stageDomains = Effect.map(
   Alchemy.Stage,
   (stage: string): StageDomains | undefined => deployedStages[stage]
+);
+
+interface StageGraph {
+  // A tier profile in packages/agent/src/tiers.ts.
+  profile: string;
+  // The share of the daily budget the profile's Command Code models may spend, paced over the day.
+  commandCodeDailyUsd: string;
+  // The stage whose captured documents this one reads instead of capturing its own.
+  mirrorOf: string;
+}
+
+// Stages that build their own graph on other models from another stage's documents (owner,
+// 24 Oct 2026: DeepSeek on Command Code's GOAT plan, $70 of credit a month, read from production's
+// captures).
+const stageGraphs: Record<string, StageGraph> = {
+  cc: { profile: "commandcode", commandCodeDailyUsd: "2.30", mirrorOf: "prod" },
+};
+
+const stageGraph = Effect.map(
+  Alchemy.Stage,
+  (stage: string): StageGraph | undefined => stageGraphs[stage]
 );
 
 const optionalSecret = (name: string) =>
@@ -76,7 +102,21 @@ export const pipeline = Cloudflare.Worker(
   "pipeline",
   Effect.gen(function* pipeline() {
     const domains = yield* stageDomains;
+    const graph = yield* stageGraph;
     const aiGateway = yield* gateway;
+    // The stage whose captures this one reads: its database and bucket, bound by reference, are
+    // read and never managed from here. A stage that captures its own binds its own, unused.
+    const mirror = graph
+      ? {
+          MIRROR_OF: graph.mirrorOf,
+          MIRROR_DB: yield* Cloudflare.D1.Database.ref("db", {
+            stage: graph.mirrorOf,
+          }),
+          MIRROR_DOCUMENTS: yield* Cloudflare.R2.Bucket.ref("documents", {
+            stage: graph.mirrorOf,
+          }),
+        }
+      : { MIRROR_OF: "", MIRROR_DB: db, MIRROR_DOCUMENTS: documents };
     return {
       main: "../../apps/pipeline/src/index.ts",
       placement: EUROPE_PLACEMENT,
@@ -144,6 +184,14 @@ export const pipeline = Cloudflare.Worker(
         ANTHROPIC_API_KEY: optionalSecret("ANTHROPIC_API_KEY"),
         // Read-only use of Anthropic's Admin API: the organisation's cost, for the console's balance.
         ANTHROPIC_ADMIN_KEY: optionalSecret("ANTHROPIC_ADMIN_KEY"),
+        // Command Code's provider API, through the gateway as the account's custom provider
+        // "commandcode" (base URL https://api.commandcode.ai/provider), for a stage whose profile
+        // runs on it.
+        COMMANDCODE_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/custom-commandcode`,
+        COMMANDCODE_API_KEY: optionalSecret("COMMANDCODE_API_KEY"),
+        MODEL_PROFILE: graph?.profile ?? "",
+        COMMANDCODE_DAILY_USD: graph?.commandCodeDailyUsd ?? "",
+        ...mirror,
         OWNER_EMAIL: Config.String("OWNER_EMAIL"),
         DIGEST_SENDER,
         WEB_URL: domains
