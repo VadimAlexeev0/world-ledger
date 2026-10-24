@@ -111,6 +111,11 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
 - **Haiku 5.5 is priced by prompt length.** Past 100k prompt tokens (cache reads and writes included), the whole request costs five times as much. Phases that start fresh from the opening keep the reader under that.
 - **Strict structured output on Anthropic doesn't fit our schemas.** Its limits are 24 optional fields and 16 unions, and it has no minimum or maximum.
 - **`session_id` on Muse requests:** the cache hit 11 of 12 turns with it and 8 of 12 without (probe, 20 Oct).
+- **DeepSeek V4.1 Flash on Command Code caches low effort apart (probe, 24 Oct).** Each probe sent three to six calls on one ~7.5k-token prefix, 1.5 seconds apart:
+  - at one effort, every call after the first read 99% of its prompt from cache;
+  - a high call after a low one read none of it, in each of four runs, and a low call after a high one read none either; medium and high read each other's;
+  - in the cc stage's first read, the read turn after the low-effort scope read 0 of 15.6k tokens from cache, while every later turn of the session read 14.6k or more.
+  - The cc profile's scope now runs at medium, which saves about $0.002 a document at off-peak prices. Every other turn already caches: editors' first turns read the shared system prompt (10k of 16.6k), and only Haiku's first write turn misses, since it is another model.
 - **Rejected self-checks cost 15% of the seed-1 reading (21 Oct).** Across the 17 seed-1 sessions, 22 turns went on rejected checks:
   - **16 were empty fixes.** Muse sent `{"verdict": "fix", "reason": …}` with nothing to fix, then the corrections in the next turn. The schema listed the reason before the corrections, and models write fields in order. The schema now orders verdict, read, file, reason.
   - **9 were orphaned joins:** "o3.with: o1 must open a new story itself", after o1 had switched to attach in the freshness turn. The join meant "beside o1", so code now rewrites it to a new event in o1's story and tells the model (`tidyFile`'s rejoin).

@@ -58,9 +58,16 @@ const DEEPSEEK_FLASH = "deepseek/deepseek-v4.1-flash";
  */
 export const profiles = {
   // The Command Code graph (owner, 24 Oct): DeepSeek V4.1 Flash, on the GOAT plan's credit, reads,
-  // files and judges. Haiku still writes, on Anthropic, and the auditor stays on Opus.
+  // files and judges. Haiku still writes, on Anthropic, and the auditor stays on Opus. Low effort
+  // caches apart from medium and high, so the scope runs at medium and its prefix serves the read
+  // (FINDINGS.md §3).
   commandcode: {
-    quick: { ...tiers.quick, provider: "commandcode", model: DEEPSEEK_FLASH },
+    quick: {
+      ...tiers.quick,
+      provider: "commandcode",
+      model: DEEPSEEK_FLASH,
+      effort: "medium",
+    },
     work: { ...tiers.work, provider: "commandcode", model: DEEPSEEK_FLASH },
   },
 } as const satisfies Record<string, TierProfile>;
