@@ -13,6 +13,11 @@ import { RefusalError } from "./refusal-error";
 // (tiers.ts profiles). Open models answer in the OpenAI Chat Completions format; AI Gateway carries
 // the calls as a custom provider, so they are logged like the others. Replies carry no cost, so
 // code prices each turn from the published rates: the daily cap counts what it cannot see.
+//
+// One model is served from more than one upstream: in a probe (24 Oct) DeepSeek's reasoning came
+// back as DeepSeek's `reasoning_content` on one call and as OpenRouter's `reasoning_details` on the
+// next. Either form is kept and goes back in both, so whichever upstream takes the next turn finds
+// the reasoning of the exchange in progress, which DeepSeek requires between tool calls.
 
 export interface CommandCodeOptions {
   apiKey: string;
@@ -75,6 +80,8 @@ interface CompletionBody {
       refusal?: string | null;
       tool_calls?: ToolCall[];
       reasoning_content?: string | null;
+      reasoning?: string | null;
+      reasoning_details?: unknown[];
     };
     finish_reason?: string | null;
   }[];
@@ -89,16 +96,43 @@ interface CompletionBody {
   error?: { message?: string; type?: string; code?: string | number };
 }
 
-/** A message as the API takes it: the model's reasoning goes back as DeepSeek names it. */
+const textOf = (details: unknown[]): string =>
+  details
+    .map((d) =>
+      typeof d === "object" && d !== null && "text" in d
+        ? String((d as { text: unknown }).text ?? "")
+        : ""
+    )
+    .join("");
+
+/** A message as the API takes it: the model's reasoning goes back in both upstreams' forms. */
 const toWire = (m: Message) => {
   if (m.role !== "assistant") {
     return m;
   }
   const { reasoning_details: reasoning, ...rest } = m;
-  return typeof reasoning === "string"
-    ? { ...rest, reasoning_content: reasoning }
-    : rest;
+  if (typeof reasoning === "string") {
+    return { ...rest, reasoning_content: reasoning };
+  }
+  if (Array.isArray(reasoning)) {
+    return {
+      ...rest,
+      reasoning_details: reasoning,
+      reasoning_content: textOf(reasoning),
+    };
+  }
+  return rest;
 };
+
+/** The reply's reasoning as it came: OpenRouter's details, else DeepSeek's text. */
+const reasoningOf = (message: {
+  reasoning_content?: string | null;
+  reasoning?: string | null;
+  reasoning_details?: unknown[];
+}): unknown =>
+  message.reasoning_details?.length
+    ? message.reasoning_details
+    : message.reasoning_content || message.reasoning || undefined;
 
 const usageOf = (price: Price, body: CompletionBody): Usage => {
   const u = body.usage ?? {};
@@ -128,14 +162,13 @@ const replyOf = (
   if (message.refusal || choice?.finish_reason === "content_filter") {
     throw new RefusalError(message.refusal ?? "The output was filtered");
   }
+  const reasoning = reasoningOf(message);
   return {
     message: {
       role: "assistant",
       content: message.content ?? "",
       ...(message.tool_calls?.length ? { tool_calls: message.tool_calls } : {}),
-      ...(message.reasoning_content
-        ? { reasoning_details: message.reasoning_content }
-        : {}),
+      ...(reasoning ? { reasoning_details: reasoning } : {}),
     },
     finish: choice?.finish_reason ?? null,
     usage: usageOf(price, body),

@@ -122,6 +122,41 @@ describe("Command Code", () => {
     expect(reply.usage.costUsd).toBeCloseTo(0.0924);
   });
 
+  it("keeps reasoning that came in OpenRouter's form, and sends it back in both", async () => {
+    const details = [{ type: "reasoning.text", text: "Spain borders France." }];
+    const { model, sent } = client(
+      [
+        () =>
+          Response.json({
+            choices: [
+              {
+                message: {
+                  content: "",
+                  reasoning: "Spain borders France.",
+                  reasoning_details: details,
+                },
+                finish_reason: "stop",
+              },
+            ],
+            usage: USAGE,
+          }),
+        answer(USAGE),
+      ],
+      "2026-10-24T08:00:00Z"
+    );
+    const reply = await model(request());
+    expect(reply.message.reasoning_details).toEqual(details);
+    await model(request({ messages: [reply.message] }));
+    const [sentBack] = (sent[1]?.body.messages ?? []) as Record<
+      string,
+      unknown
+    >[];
+    expect(sentBack).toMatchObject({
+      reasoning_details: details,
+      reasoning_content: "Spain borders France.",
+    });
+  });
+
   it("charges double at a weekday's peak, and reads DeepSeek's cache count", async () => {
     const { model } = client(
       [
