@@ -9,6 +9,7 @@ import {
 } from "@world-ledger/db/settings";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { settleStuckProcessing } from "../src/ingest/sweep";
 import {
   alertBudgetSpent,
   editorsFollow,
@@ -78,6 +79,38 @@ beforeEach(async () => {
 afterEach(async () => {
   await local.dispose();
 });
+
+const HOUR_MS = 3_600_000;
+
+const capture = async (
+  id: string,
+  status: "fetched" | "processed",
+  discoveredAt = new Date()
+) => {
+  await local.db
+    .insert(source)
+    .values({
+      id: "s",
+      name: "s",
+      homepage: "https://s.example",
+      kind: "outlet",
+      originGroup: "s",
+      bloc: "west",
+      country: "GB",
+      language: "en",
+      feeds: [],
+    })
+    .onConflictDoNothing();
+  await local.db.insert(document).values({
+    id,
+    sourceId: "s",
+    url: `https://s.example/${id}`,
+    fingerprint: id,
+    status,
+    discoveredAt,
+    fetchedAt: discoveredAt,
+  });
+};
 
 describe("the reading gate", () => {
   it("stays shut without a model key or the owner's switch", async () => {
@@ -204,32 +237,25 @@ describe("the reader sweep", () => {
       })
     ).toEqual(["newest", "newer", "waited"]);
   });
-});
 
-const capture = async (id: string, status: "fetched" | "processed") => {
-  await local.db
-    .insert(source)
-    .values({
-      id: "s",
-      name: "s",
-      homepage: "https://s.example",
-      kind: "outlet",
-      originGroup: "s",
-      bloc: "west",
-      country: "GB",
-      language: "en",
-      feeds: [],
-    })
-    .onConflictDoNothing();
-  await local.db.insert(document).values({
-    id,
-    sourceId: "s",
-    url: `https://s.example/${id}`,
-    fingerprint: id,
-    status,
-    fetchedAt: new Date(),
+  it("expires a day-old backlog only when told to, so a paced stage keeps it for later", async () => {
+    await capture("day-old", "fetched", new Date(Date.now() - 25 * HOUR_MS));
+    await capture("fresh", "fetched");
+    await settleStuckProcessing(local.db, { expireBacklog: false });
+    const kept = await local.db
+      .select({ id: document.id, status: document.status })
+      .from(document);
+    expect(kept.every((d) => d.status === "fetched")).toBe(true);
+    await settleStuckProcessing(local.db, { expireBacklog: true });
+    const after = await local.db
+      .select({ id: document.id, status: document.status })
+      .from(document);
+    expect(after.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual([
+      { id: "day-old", status: "skipped" },
+      { id: "fresh", status: "fetched" },
+    ]);
   });
-};
+});
 
 describe("the owner's Read now", () => {
   const started: string[][] = [];

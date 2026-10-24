@@ -115,15 +115,18 @@ const isDue = (definition: SourceDefinition, scheduledTime?: number) =>
 /**
  * Documents no reader can finish settle, and readers start on documents that capture missed or
  * that waited for the gate (ARCHITECTURE.md §4, §8). The backlog expires only while readers can
- * run, so documents waiting out a spent budget are read the next day, not skipped.
+ * run, so documents waiting out a spent budget are read the next day, not skipped. A paced stage
+ * reads the newest and never expires the rest: they wait as fetched for a later batch (owner,
+ * 24 Oct).
  */
 const sweepReaders = async (env: Env, db: Database) => {
   const gate = await readingGate(env, db);
-  await settleStuckProcessing(db, { canProcess: gate.open });
+  const paced = isPaced(env);
+  await settleStuckProcessing(db, { expireBacklog: gate.open && !paced });
   if (gate.open) {
     await startReaders(
       env,
-      await findUnreadDocuments(db, gate.since, { paced: isPaced(env) })
+      await findUnreadDocuments(db, gate.since, { paced })
     );
   } else if (gate.budget && !gate.budget.paced) {
     await alertBudgetSpent(env, db, gate.budget);
