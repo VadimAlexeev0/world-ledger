@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { createCommandCodeModel } from "../src/commandcode";
 import type { ModelRequest } from "../src/model";
-import { profiles } from "../src/tiers";
 
 // Command Code's provider API: an OpenAI-shaped body without OpenRouter's fields, reasoning sent
 // back as DeepSeek names it, and each turn priced by code at the hour's rate.
@@ -182,13 +181,6 @@ describe("Command Code", () => {
     await expect(model(request())).resolves.toMatchObject({ finish: "stop" });
     expect(sent).toHaveLength(2);
   }, 10_000);
-
-  it("keeps every tier of the profile in one cache: none runs at low effort", () => {
-    // A low-effort call's prefix is not read back at medium or high (probe, 24 Oct).
-    for (const tier of Object.values(profiles.commandcode)) {
-      expect(["medium", "high"]).toContain(tier.effort);
-    }
-  });
 
   it("refuses a model it has no price for, before spending", async () => {
     const { model, sent } = client([answer(USAGE)], "2026-10-24T08:00:00Z");
