@@ -227,15 +227,28 @@ describe("the reader sweep", () => {
         now,
       })
     ).toEqual(["older", "waited"]);
-    // A paced stage takes the newest few, so what it reads is today's news.
+    // A paced stage takes the newest, one at a time, so what it reads is today's news.
     await fetched("newer", "2026-10-20T10:00:00Z");
     await fetched("newest", "2026-10-20T11:00:00Z");
-    expect(
-      await findUnreadDocuments(local.db, new Date("2026-10-20T00:00:00Z"), {
+    const pacedSweep = () =>
+      findUnreadDocuments(local.db, new Date("2026-10-20T00:00:00Z"), {
         now,
         paced: true,
-      })
-    ).toEqual(["newest", "newer", "waited"]);
+      });
+    expect(await pacedSweep()).toEqual(["newest"]);
+    // While a reader runs, the next waits; one running for over an hour is stuck and holds none back.
+    const reader = (id: string, startedAt: string) =>
+      local.db.insert(agentSession).values({
+        id,
+        agent: "reader",
+        subjectKind: "document",
+        subjectId: "reading",
+        startedAt: new Date(startedAt),
+      });
+    await reader("ses_stuck", "2026-10-20T10:30:00Z");
+    expect(await pacedSweep()).toEqual(["newest"]);
+    await reader("ses_reading", "2026-10-20T11:58:00Z");
+    expect(await pacedSweep()).toEqual([]);
   });
 
   it("expires a day-old backlog only when told to, so a paced stage keeps it for later", async () => {

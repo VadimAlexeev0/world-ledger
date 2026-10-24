@@ -1,6 +1,7 @@
 import type { Database } from "@world-ledger/db";
 import { document } from "@world-ledger/db/schema/ingest";
-import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { agentSession } from "@world-ledger/db/schema/ledger";
+import { and, count, desc, eq, gte, lt } from "drizzle-orm";
 
 import { EUROPE } from "../placement";
 
@@ -14,8 +15,27 @@ const UNREAD_AFTER_MS = 10 * 60 * 1000;
 // Enough for a day's waiting documents to start within a few sweeps of midnight, before the
 // backlog's 24-hour expiry reaches them.
 const SWEEP_LIMIT = 500;
-// A paced stage starts this many a sweep, so one sweep cannot run far past its pace.
-const PACED_SWEEP_LIMIT = 3;
+// A paced stage reads one document at a time (owner, 24 Oct): a reader starts only once the last
+// has finished, so the provider sees a steady trickle rather than bursts at each opening of the
+// pace, and each pick is the newest at that moment.
+const PACED_CONCURRENCY = 1;
+// A reader still running after this long is taken to be stuck and no longer holds the next back.
+const STUCK_READER_MS = 60 * 60 * 1000;
+
+/** Reader sessions running now, leaving out any that have run long enough to be stuck. */
+const runningReaders = async (db: Database, now: Date): Promise<number> => {
+  const [row] = await db
+    .select({ n: count() })
+    .from(agentSession)
+    .where(
+      and(
+        eq(agentSession.agent, "reader"),
+        eq(agentSession.status, "running"),
+        gte(agentSession.startedAt, new Date(now.getTime() - STUCK_READER_MS))
+      )
+    );
+  return row?.n ?? 0;
+};
 
 export const startReaders = async (
   env: Env,
@@ -35,7 +55,7 @@ export const startReaders = async (
 
 /**
  * Fetched documents no reader has taken up, oldest first. Only those captured since live processing
- * was turned on start by themselves. A paced stage reads a few at a time, newest first: it reads
+ * was turned on start by themselves. A paced stage reads one at a time, newest first: it reads
  * fewer than are captured, and the news is worth more fresh.
  */
 export const findUnreadDocuments = async (
@@ -43,6 +63,12 @@ export const findUnreadDocuments = async (
   since: Date | null,
   { now = new Date(), paced = false }: { now?: Date; paced?: boolean } = {}
 ): Promise<string[]> => {
+  const room = paced
+    ? PACED_CONCURRENCY - (await runningReaders(db, now))
+    : SWEEP_LIMIT;
+  if (room <= 0) {
+    return [];
+  }
   const rows = await db
     .select({ id: document.id })
     .from(document)
@@ -54,6 +80,6 @@ export const findUnreadDocuments = async (
       )
     )
     .orderBy(paced ? desc(document.fetchedAt) : document.fetchedAt)
-    .limit(paced ? PACED_SWEEP_LIMIT : SWEEP_LIMIT);
+    .limit(room);
   return rows.map((row) => row.id);
 };

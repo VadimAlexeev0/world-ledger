@@ -198,7 +198,7 @@ The editors are not built yet. Their hooks (`startEditStory`, `startEditEntity` 
 - the owner is emailed once a day when the cap is reached;
 - at the cap, editors run only for stories with high impact;
 - capture never pauses;
-- a stage on Command Code also keeps that provider's turns under `COMMANDCODE_DAILY_USD`, spread evenly over the day and an hour ahead (`pacedCap`), because its plan meters a month of credit. The sweep of such a stage starts the 3 newest waiting documents at a time, of those captured since the switch went on, and reaching the pace shuts the gate without an email (`apps/pipeline/src/budget.ts`). What it does not read is never expired: it waits as `fetched` for a later batch (owner, 24 Oct 2026).
+- a stage on Command Code also keeps that provider's turns under `COMMANDCODE_DAILY_USD`, spread evenly over the day and an hour ahead (`pacedCap`), because its plan meters a month of credit. The sweep of such a stage reads one document at a time, starting the newest waiting one, of those captured since the switch went on, only once the last reader has finished (a reader running over an hour counts as stuck), and reaching the pace shuts the gate without an email (`apps/pipeline/src/budget.ts`). What it does not read is never expired: it waits as `fetched` for a later batch (owner, 24 Oct 2026).
 
 ## 5. The harness (`packages/agent`)
 
