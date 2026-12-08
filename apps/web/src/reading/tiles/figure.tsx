@@ -69,7 +69,7 @@ export const FigureTile = ({
       <p
         className={
           compact
-            ? "rd-callout text-rd-ink-2 mt-2 line-clamp-2"
+            ? "rd-callout text-rd-ink-2 mt-2 line-clamp-3"
             : "rd-callout text-rd-ink-2 mt-3 line-clamp-3"
         }
       >

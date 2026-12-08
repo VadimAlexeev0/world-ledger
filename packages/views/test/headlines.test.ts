@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { dayWorkLine, sameHeadline } from "../src/format";
+import { roleWord } from "../src/vocabulary";
 
 describe("sameHeadline", () => {
   it("matches a first moment that repeats its story's title", () => {
@@ -71,5 +72,13 @@ describe("dayWorkLine", () => {
       })
     ).toBeNull();
     expect(dayWorkLine(null)).toBeNull();
+  });
+});
+
+describe("roleWord", () => {
+  it("says an entity's part in a story in plain words", () => {
+    expect(roleWord("target")).toBe("Targeted");
+    expect(roleWord("actor")).toBe("Acting");
+    expect(roleWord("new_role")).toBe("new role");
   });
 });

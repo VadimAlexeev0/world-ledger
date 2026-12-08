@@ -1,5 +1,5 @@
-import { typeName } from "@world-ledger/views/format";
 import type { TileOf } from "@world-ledger/views/views/blocks";
+import { roleWord } from "@world-ledger/views/vocabulary";
 
 import { Ago } from "../ago";
 import { RefLink } from "../peek/ref-link";
@@ -33,7 +33,7 @@ export const NewsTile = ({
             )}
           </div>
           <div className="rd-footnote text-rd-ink-3">
-            {typeName(s.role)} · <Ago at={s.updatedAt} />
+            {roleWord(s.role)} · <Ago at={s.updatedAt} />
           </div>
         </li>
       ))}

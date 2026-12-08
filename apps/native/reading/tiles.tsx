@@ -12,7 +12,7 @@ import { layoutMap } from "@world-ledger/views/geometry/map";
 import { isAlarm } from "@world-ledger/views/standing";
 import type { Standing } from "@world-ledger/views/standing";
 import type { Tile, TileContent } from "@world-ledger/views/views/blocks";
-import { blocName } from "@world-ledger/views/vocabulary";
+import { blocName, roleWord } from "@world-ledger/views/vocabulary";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import Svg, { Circle, G, Line, Path } from "react-native-svg";
@@ -436,7 +436,7 @@ export const TileFace = ({
                 {s.title}
               </Txt>
               <Txt t="footnote" color="rd-ink-3" numberOfLines={1}>
-                {s.role}
+                {roleWord(s.role)}
               </Txt>
             </View>
           ))}

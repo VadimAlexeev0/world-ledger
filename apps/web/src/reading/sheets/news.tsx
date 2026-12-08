@@ -1,5 +1,6 @@
-import { plural, typeName } from "@world-ledger/views/format";
+import { plural } from "@world-ledger/views/format";
 import type { BlockOf } from "@world-ledger/views/views/blocks";
+import { roleWord } from "@world-ledger/views/vocabulary";
 
 import { Ago } from "../ago";
 import { Row, Rows } from "../detail";
@@ -17,7 +18,7 @@ export const newsDetail = (block: BlockOf<"news">): Detail => ({
       {block.stories.map((s) => (
         <Row
           key={s.id}
-          lead={<Lead sub={<Ago at={s.updatedAt} />}>{typeName(s.role)}</Lead>}
+          lead={<Lead sub={<Ago at={s.updatedAt} />}>{roleWord(s.role)}</Lead>}
         >
           <RefLink
             target={{ type: "story", id: s.id }}

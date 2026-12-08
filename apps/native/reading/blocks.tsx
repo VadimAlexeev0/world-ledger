@@ -9,7 +9,7 @@ import {
 } from "@world-ledger/views/format";
 import { standings } from "@world-ledger/views/standing";
 import type { BlockView, Tile } from "@world-ledger/views/views/blocks";
-import { blocName } from "@world-ledger/views/vocabulary";
+import { blocName, roleWord } from "@world-ledger/views/vocabulary";
 import { router } from "expo-router";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -380,7 +380,7 @@ export const BlockFull = ({
             >
               <View className="gap-0.5 py-2.5">
                 <Txt t="label" color="rd-ink-3">
-                  {joinParts([s.role, formatDay(s.updatedAt)])}
+                  {joinParts([roleWord(s.role), formatDay(s.updatedAt)])}
                 </Txt>
                 <Txt t="callout">{s.title}</Txt>
               </View>
