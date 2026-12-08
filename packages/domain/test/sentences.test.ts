@@ -27,6 +27,17 @@ describe("splitSentences", () => {
     ]);
   });
 
+  it("does not break after a rank's bracketed status", () => {
+    expect(
+      texts(
+        "His seat passes to Col. (res.) Nir Hagbi, who backs the government. The vote is on Thursday."
+      )
+    ).toEqual([
+      "His seat passes to Col. (res.) Nir Hagbi, who backs the government.",
+      "The vote is on Thursday.",
+    ]);
+  });
+
   it("never joins across a line break", () => {
     expect(
       texts("Andrew Wasike\n20 October 2026\nTigray rebels claimed it.")

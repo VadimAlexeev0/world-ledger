@@ -2,7 +2,9 @@
 // numbers the sentences from 1, and keeps each one's offsets into the body, so a citation always
 // resolves to verbatim text. The version is stored with what cites it.
 
-export const SPLITTER_VERSION = "sentences-1";
+// sentences-2 (8 Dec 2026): a rank's bracketed status, as in "Col. (res.) Nir Hagbi", no longer
+// ends a sentence; the story editor's one-sentence fact was refused four times as two.
+export const SPLITTER_VERSION = "sentences-2";
 
 export interface DocumentSentence {
   // 1-based, in reading order.
@@ -28,6 +30,9 @@ const ABBREVIATIONS = new Set([
   "gen",
   "lt",
   "col",
+  // A rank's status in brackets: "Col. (res.)", "Gen. (ret.)".
+  "res",
+  "ret",
   "maj",
   "capt",
   "cmdr",
@@ -74,7 +79,8 @@ const ABBREVIATIONS = new Set([
 const DOTTED_INITIALS = /(?:^|[\s(“"'])(?:\p{L}\.){2,}$/u;
 // "J." in "John F. Kennedy": a single capital letter.
 const INITIAL = /(?:^|[\s(“"'])\p{Lu}\.$/u;
-const LAST_WORD = /(?:^|[\s(“"'])(?<word>\p{L}+)\.$/u;
+// The full stop may close a bracket: "(res.)".
+const LAST_WORD = /(?:^|[\s(“"'])(?<word>\p{L}+)\.\)?$/u;
 // A fragment this short ("1.", "a)") is a list marker, not a sentence.
 const MIN_SENTENCE_CHARS = 3;
 const LINE = /\r?\n/u;
