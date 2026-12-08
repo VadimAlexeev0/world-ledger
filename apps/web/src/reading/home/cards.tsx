@@ -126,7 +126,15 @@ export const DisputeCard = ({
         action="go"
         className={phone ? undefined : "min-h-56 flex-1"}
       >
-        <TileContentView tile={item.tile} size={phone ? "L" : "M"} />
+        {/* The section names what these are; a card's caption only repeated it or its question. */}
+        <TileContentView
+          tile={
+            item.tile.content.kind === "dispute"
+              ? { ...item.tile, content: { ...item.tile.content, caption: "" } }
+              : item.tile
+          }
+          size={phone ? "L" : "M"}
+        />
       </TileFrame>
       <div className="rd-callout text-rd-ink-2 mt-3 px-1 group-hover:underline">
         {item.storyTitle}
