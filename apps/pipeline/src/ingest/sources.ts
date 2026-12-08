@@ -845,7 +845,8 @@ export const sources: SourceDefinition[] = [
     country: "GB",
     language: "en",
     feeds: [
-      "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=prime-ministers-office-10-downing-street",
+      // GOV.UK renamed the office's slug; the old one matched nothing from 8 Dec 2026.
+      "https://www.gov.uk/search/news-and-communications.atom?organisations%5B%5D=prime-ministers-office-no-10",
     ],
   },
   {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { unwrapRenderedFeed } from "../src/ingest/discover";
 import { parseFeed, parseListing } from "../src/ingest/feed";
 
 describe("parseFeed", () => {
@@ -108,5 +109,20 @@ describe("parseListing", () => {
     ).toEqual([
       "https://www.example.eu/press-releases?dtl/41886/Ambassador_to_Yemen",
     ]);
+  });
+});
+
+describe("a feed the browser fetched", () => {
+  it("unwraps the XML Chrome prints as escaped text, and leaves other pages alone", () => {
+    const shown = `<html><head></head><body><pre style="word-wrap: break-word;">&lt;?xml version="1.0"?&gt;
+&lt;rss version="2.0"&gt;&lt;channel&gt;&lt;item&gt;&lt;title&gt;Talks &amp;amp; truce&lt;/title&gt;&lt;link&gt;https://www.dawn.com/news/1&lt;/link&gt;&lt;/item&gt;&lt;/channel&gt;&lt;/rss&gt;</pre></body></html>`;
+    const feed = unwrapRenderedFeed(shown);
+    expect(feed.startsWith('<?xml version="1.0"?>')).toBe(true);
+    expect(parseFeed(feed).map((i) => i.url)).toEqual([
+      "https://www.dawn.com/news/1",
+    ]);
+    expect(unwrapRenderedFeed("<html><pre>code</pre></html>")).toBe(
+      "<html><pre>code</pre></html>"
+    );
   });
 });

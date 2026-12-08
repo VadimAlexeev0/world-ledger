@@ -33,6 +33,45 @@ export const fetchFeed = async (url: string): Promise<string> => {
   return await response.text();
 };
 
+const PRE_BLOCK = /<pre[^>]*>(?<feed>[\s\S]*)<\/pre>/iu;
+const ESCAPED_FEED = /^\s*&lt;(?:\?xml|rss|feed)\b/u;
+
+/**
+ * A feed as the browser shows it: Chrome prints XML inside a <pre> as escaped text. Returns the
+ * feed itself, or the body unchanged when it is not such a page.
+ */
+export const unwrapRenderedFeed = (body: string): string => {
+  const inner = PRE_BLOCK.exec(body)?.groups?.feed;
+  if (!(inner && ESCAPED_FEED.test(inner))) {
+    return body;
+  }
+  return inner
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&amp;", "&");
+};
+
+/**
+ * A feed's body. A source read through the browser can refuse Cloudflare's servers its feed too
+ * (Dawn, 403 on 8 Dec 2026) while the browser still gets it; then the browser fetches it once.
+ */
+const feedBody = async (
+  src: SourceDefinition,
+  feedUrl: string,
+  renderPage: RenderPage | null
+): Promise<string> => {
+  try {
+    return await fetchFeed(feedUrl);
+  } catch (error) {
+    if (src.fetchMode !== "browser" || !renderPage) {
+      throw error;
+    }
+    return unwrapRenderedFeed(await renderPage(feedUrl));
+  }
+};
+
 const canonicalOrNull = (url: string): string | null => {
   try {
     return canonicalizeUrl(url);
@@ -108,7 +147,7 @@ const readFeed = async (
   const body =
     listing?.render && renderPage
       ? await renderPage(feedUrl)
-      : await fetchFeed(feedUrl);
+      : await feedBody(src, feedUrl, renderPage);
   const items = listing
     ? parseListing(body, feedUrl, listing)
     : parseFeed(body);
