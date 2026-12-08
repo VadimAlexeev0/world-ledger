@@ -5,7 +5,8 @@ import type { EntityType } from "./vocabulary";
 // phase). On the go-live trial (8 December 2026) the reader wrote every description one place off
 // from its name: Tim Walz [person] "US political party", the United States [state] "President of the
 // United States", ICE [organization] "Minnesota state senator". Words that name both a person and a
-// body ("broadcaster") are left out: across prod's 493 entities only true slips are caught.
+// body are left out: "broadcaster", and "head", since an office is "head of state". Across prod's
+// 493 entities only true slips are caught, and none of its 408 Wikidata descriptions.
 
 type Kind = "a person" | "a place" | "a body" | "an instrument";
 
@@ -28,7 +29,6 @@ const HEADS: Record<Kind, readonly string[]> = {
     "chairman",
     "chairwoman",
     "leader",
-    "head",
     "spokesman",
     "spokeswoman",
     "spokesperson",

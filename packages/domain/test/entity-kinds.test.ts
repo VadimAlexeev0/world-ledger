@@ -42,5 +42,11 @@ describe("misdescribed", () => {
     ).toBeNull();
     expect(misdescribed("state", "Country in North America")).toBeNull();
     expect(misdescribed("person", null)).toBeNull();
+    expect(
+      misdescribed(
+        "organization",
+        "head of state of Russia (office established in 1991)"
+      )
+    ).toBeNull();
   });
 });
