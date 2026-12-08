@@ -41,7 +41,7 @@ The failures are from the project's own trials in October 2026. Names such as dr
 - When the story rests on one party's account, the title names that party.
 - It never names an independent outlet, at its start or its end. Canary produced _"…, Anadolu Agency reports"_ (2c2bad9, 27e8ac8).
 - It names the development, not the coverage. A headline about a report gives way to the report's top new claim (714d2ec).
-- A war's loss counts are one running story, titled for the counting, never for one side's latest number. The go-live trial (8 December 2026) opened _"Ukraine's General Staff says Russia has lost 1.67 million troops"_ from one daily bulletin, so the record's headline was one belligerent's figure, and the next day's bulletin would have opened another. The owner's rule: each side's count updates the war's one record, beside any independent estimate, and a headline never states one side's number as the news (product.md §5.2).
+- A war's loss counts are one running story. The go-live trial (8 December 2026) opened _"Ukraine's General Staff says Russia has lost 1.67 million troops"_ from one daily bulletin, and the next day's bulletin would have opened another. Each side's count updates the war's one record, beside any independent estimate. Its title may carry the latest figure when it names the side that counts it, as that one does; the ⊘ mark carries the doubt (owner, 8 December 2026, product.md §5.2).
 
 **Standfirst**
 

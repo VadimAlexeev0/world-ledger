@@ -499,3 +499,15 @@ On the Kyiv round-up, the holdout no prompt was tuned on, with the same prompt a
 
 - **Yonhap re-issues a story as it develops.** Of 64 captures on 8 Dec, 13 were "(LEAD)" or "(Nth LD)" re-issues of 51 stories. They came 24 minutes to 10 hours after the first version, 2 hours at the median (24, 43, 52, 53, 63, 120, 120, 137, 138, 297, 358 and 594 minutes). Its address names the version, so readers now wait two hours on Yonhap and skip a superseded version still unread (sources.md §6). Its three daily editorial round-ups, opinion, are skipped too.
 - **A count of enemy losses filed as the record's own.** The trial's Ukraine story rested on "Russia has lost 1,674,637 troops in Ukraine since 24 February 2022", from Ukraine's General Staff. The editor judged it self-attested, uncontested, high in specificity and medium in plausibility, so it stood as "not yet corroborated" and could have become established once a second outlet carried the statement. Under rules-6 (product.md §5.2), such a count starts doubtful and is never self-attested.
+- **Lower thinking effort, measured in the playground (8 Dec, `pg_0mxf2x8wr572ba0a507`, one Times of Israel article on new Iran sanctions, three columns on prod's ledger).** A ran as shipped (high everywhere but writing); B set the reader's self-check, the story editor's judging and the entity editors to medium; C set reading and filing to medium as well.
+
+  | Column | Reader | Story editors | Entity editors | Total |
+  | --- | --- | --- | --- | --- |
+  | A, high as shipped | $0.032, 5 turns | $0.048 (1 story) | $0.110 (8) | $0.190 |
+  | B, medium on judging and checks | $0.048, 9 turns | $0.057 (2 stories) | $0.075 (8) | $0.179 |
+  | C, medium but writing | $0.034, 7 turns | $0.061 (2 stories) | $0.072 (8) | $0.167 |
+  - **The entity editors are where effort pays: a third cheaper at medium,** $0.110 against $0.075 and $0.072 for the same eight entities, with profiles of the same length and sourcing.
+  - **The reader saves nothing at medium.** DeepSeek's thinking per call fell by about a fifth, but rejected submissions and tools called in the wrong phase ("search_ledger is not for the read phase") added turns. B's reader, still high for reading, was rejected twice on relations and participants, so one read is mostly noise.
+  - **Judging at medium thought as much as at high on its first call** (19.4k tokens against 18.7k). B and C each edited a second, related story, so their story-editor totals don't compare one to one; per story they came to $0.028 and $0.030 against A's $0.048.
+  - **Quality held.** The three editions share the title, structure, attribution and verbatim quotes. B's analysis ends on a forecast ("makes escalation more likely than a negotiated end"), the only sentence of the three that a reviewer would question.
+  - **Validation retries cost as much as effort.** Across the run, 31 of 168 turns were rejected and 3 more called a tool in the wrong phase: a standfirst of three sentences, an analysis of five, a fix joining two standings, relations left without a claim. Each costs a full turn of input.

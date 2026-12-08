@@ -114,12 +114,15 @@ describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
     );
   });
 
-  it("editor-10 asks whether a fix leaves a sentence referring back to something else", () => {
-    expect(EDITOR_PROMPT_VERSION).toBe("editor-10");
+  it("editor-11 asks whether a fix leaves a sentence referring back to something else", () => {
+    expect(EDITOR_PROMPT_VERSION).toBe("editor-11");
     expect(EDITOR_REVIEW).toContain(
       "Does a fix leave a sentence that opens by referring back"
     );
-    expect(EDITOR_SYSTEM).toContain("never for one side's latest figure");
+    // editor-11 (owner, 8 Dec): a loss count's title may give the figure with the side that counts it.
+    expect(EDITOR_SYSTEM).toContain(
+      "its title may give the latest figure only with the side that counts it"
+    );
     // Trust rules 6: the judge marks a count of enemy losses, never self-attested.
     expect(EDITOR_SYSTEM).toContain("9. enemy_losses:");
     expect(JUDGE_SHAPE).toContain('"enemy_losses":false');

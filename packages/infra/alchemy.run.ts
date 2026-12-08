@@ -199,7 +199,11 @@ export const pipeline = Cloudflare.Worker(
         // "commandcode" (base URL https://api.commandcode.ai/provider).
         COMMANDCODE_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/custom-commandcode`,
         COMMANDCODE_API_KEY: optionalSecret("COMMANDCODE_API_KEY"),
-        COMMANDCODE_DAILY_USD: graph?.commandCodeDailyUsd ?? "",
+        // A mirror stage's pace is its graph's; production's is set in .env (owner, 8 Dec 2026:
+        // about Command Code's weekly cap a day).
+        COMMANDCODE_DAILY_USD:
+          graph?.commandCodeDailyUsd ??
+          Config.String("COMMANDCODE_DAILY_USD").pipe(Config.withDefault("")),
         ...mirror,
         OWNER_EMAIL: Config.String("OWNER_EMAIL"),
         DIGEST_SENDER,
