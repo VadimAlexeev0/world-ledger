@@ -12,15 +12,6 @@
         "EXPO_PUBLIC_WEB_URL": "http://localhost:3001"
       }
     },
-    "canary": {
-      "distribution": "internal",
-      "channel": "canary",
-      "env": {
-        "EXPO_PUBLIC_SERVER_URL": "https://api-canary.worldledger.co.uk",
-        "EXPO_PUBLIC_AUTH_COOKIE_PREFIX": "wl-canary",
-        "EXPO_PUBLIC_WEB_URL": "https://canary.worldledger.co.uk"
-      }
-    },
     "production": {
       "channel": "production",
       "autoIncrement": true,

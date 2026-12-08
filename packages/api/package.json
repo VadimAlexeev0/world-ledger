@@ -9,10 +9,7 @@
     "check-types": "tsc -b"
   },
   "dependencies": {
-    "@orpc/client": "catalog:",
-    "@orpc/openapi": "catalog:",
     "@orpc/server": "catalog:",
-    "@orpc/zod": "catalog:",
     "@world-ledger/auth": "workspace:*",
     "@world-ledger/db": "workspace:*",
     "@world-ledger/domain": "workspace:*",

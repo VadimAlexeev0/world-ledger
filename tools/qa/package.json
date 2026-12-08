@@ -10,7 +10,8 @@
     "corpus": "tsx src/corpus.ts",
     "seed": "tsx src/seed.ts",
     "bundle": "tsx src/bundle.ts",
-    "playground": "tsx src/playground.ts"
+    "playground": "tsx src/playground.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@world-ledger/db": "workspace:*",
