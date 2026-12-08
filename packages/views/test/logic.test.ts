@@ -12,7 +12,7 @@ import {
   quoted,
   storyLinkPhrase,
 } from "../src/format";
-import { fitGraph, layoutGraph } from "../src/geometry/graph";
+import { fitGraph, layoutGraph, namedFaces } from "../src/geometry/graph";
 import { hitsAny } from "../src/geometry/peek";
 import {
   activeAt,
@@ -370,5 +370,41 @@ describe("a web of actors", () => {
     });
     expect(tilesOf([actors([])])).toEqual([]);
     expect(tilesOf([actors([edge])])).toHaveLength(1);
+  });
+});
+
+describe("namedFaces", () => {
+  // design.md §7.3: a name that would cover another name or face is left off, most important first.
+  it("leaves off the lesser of two names that would overlap", () => {
+    const positions = new Map([
+      ["a", { x: 100, y: 100 }],
+      ["b", { x: 140, y: 104 }],
+      ["c", { x: 400, y: 100 }],
+    ]);
+    const named = namedFaces(
+      [
+        { id: "a", name: "Maxim Reshetnikov", face: 36 },
+        { id: "b", name: "Dinskaya oil depot", face: 36 },
+        { id: "c", name: "Brazil", face: 36 },
+      ],
+      positions
+    );
+    expect([...named]).toEqual(["a", "c"]);
+  });
+
+  it("leaves off a name that would cover another face", () => {
+    const positions = new Map([
+      ["a", { x: 100, y: 100 }],
+      ["b", { x: 100, y: 150 }],
+    ]);
+    const named = namedFaces(
+      [
+        { id: "b", name: "Kremlin", face: 36 },
+        { id: "a", name: "President of Russia", face: 36 },
+      ],
+      positions
+    );
+    expect(named.has("b")).toBe(true);
+    expect(named.has("a")).toBe(false);
   });
 });

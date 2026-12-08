@@ -154,12 +154,15 @@ export const NodeFace = ({
   avatar,
   center,
   dim = false,
+  named = true,
 }: {
   node: EntityChip;
   avatar: number;
   center: boolean;
   // Out of focus: the face fades and the name greys, but every name stays readable at 4.5:1.
   dim?: boolean;
+  // A name that would cover another is left off the picture, never from speech (design.md §7.3).
+  named?: boolean;
 }) => (
   <>
     <Avatar
@@ -178,7 +181,9 @@ export const NodeFace = ({
     />
     <span
       className={cn(
-        "rd-footnote mt-1 line-clamp-2 max-w-[8.5rem] text-center font-semibold",
+        named
+          ? "rd-footnote mt-1 line-clamp-2 max-w-[8.5rem] text-center font-semibold"
+          : "sr-only",
         dim ? "text-rd-ink-3 font-medium" : "text-rd-ink",
         LABEL_HALO
       )}

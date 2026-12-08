@@ -1,5 +1,9 @@
 import { cn } from "@world-ledger/ui/lib/utils";
-import { fitGraph, layoutGraph } from "@world-ledger/views/geometry/graph";
+import {
+  fitGraph,
+  layoutGraph,
+  namedFaces,
+} from "@world-ledger/views/geometry/graph";
 import type { GraphInsets, Point } from "@world-ledger/views/geometry/graph";
 import type { EntityChip, RelationView } from "@world-ledger/views/views/base";
 import { useMemo, useState } from "react";
@@ -81,6 +85,28 @@ export const Network = ({
     return set;
   }, [edges, focus, focusRelation]);
   const focused = focus !== null || focusRelation !== null;
+  // Names go down in order of importance, the centre's first, then the best connected; one that
+  // would cover another waits until its face or a neighbour is pointed at (design.md §7.3).
+  const named = useMemo(() => {
+    if (!positions) {
+      return new Set<string>();
+    }
+    const degree = new Map<string, number>();
+    for (const e of edges) {
+      degree.set(e.subject.id, (degree.get(e.subject.id) ?? 0) + 1);
+      degree.set(e.object.id, (degree.get(e.object.id) ?? 0) + 1);
+    }
+    const weight = (id: string) =>
+      id === center ? Number.POSITIVE_INFINITY : (degree.get(id) ?? 0);
+    const order = nodes
+      .map((n) => ({
+        id: n.id,
+        name: n.name,
+        face: faceSize(avatar, n.id === center),
+      }))
+      .toSorted((a, b) => weight(b.id) - weight(a.id));
+    return namedFaces(order, positions);
+  }, [nodes, edges, center, avatar, positions]);
 
   return (
     <div ref={ref} className={cn("absolute inset-0", className)}>
@@ -126,6 +152,11 @@ export const Network = ({
                 avatar={avatar}
                 center={isCenter}
                 dim={dim}
+                named={
+                  named.has(node.id) ||
+                  node.id === focus ||
+                  litNodes.has(node.id)
+                }
               />
             );
             const place =

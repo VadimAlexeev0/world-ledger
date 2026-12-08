@@ -169,3 +169,65 @@ export const edgeOpacity = (focused: boolean, lit: boolean): number => {
   }
   return focused ? STEPPED_BACK : RESTING;
 };
+
+// A face's name in the force layout (design.md §7.3): rd-footnote semibold, at most two lines of
+// 8.5rem, hanging 4px below its face.
+const NAME_WIDTH = 136;
+const NAME_CHAR = 7;
+const NAME_LINE = 17;
+const NAME_GAP = 4;
+const NAME_PAD = 2;
+
+interface Box {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+const clashes = (a: Box, b: Box) =>
+  a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+/**
+ * The faces whose names are drawn (design.md §7.3): placed in the order given, most important
+ * first, a name that would cover a name already placed or another face is left off.
+ */
+export const namedFaces = (
+  order: readonly { id: string; name: string; face: number }[],
+  positions: ReadonlyMap<string, Point>
+): Set<string> => {
+  const faces = new Map<string, Box>();
+  for (const n of order) {
+    const p = positions.get(n.id);
+    if (p) {
+      const r = n.face / 2;
+      faces.set(n.id, { x0: p.x - r, x1: p.x + r, y0: p.y - r, y1: p.y + r });
+    }
+  }
+  const placed: Box[] = [];
+  const named = new Set<string>();
+  for (const n of order) {
+    const p = positions.get(n.id);
+    if (!p) {
+      continue;
+    }
+    const text = n.name.length * NAME_CHAR;
+    const half = Math.min(NAME_WIDTH, text) / 2 + NAME_PAD;
+    const lines = text > NAME_WIDTH ? 2 : 1;
+    const top = p.y + n.face / 2 + NAME_GAP;
+    const box: Box = {
+      x0: p.x - half,
+      x1: p.x + half,
+      y0: top,
+      y1: top + lines * NAME_LINE,
+    };
+    const covers =
+      placed.some((b) => clashes(b, box)) ||
+      [...faces].some(([id, f]) => id !== n.id && clashes(f, box));
+    if (!covers) {
+      placed.push(box);
+      named.add(n.id);
+    }
+  }
+  return named;
+};
