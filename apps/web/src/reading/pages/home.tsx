@@ -43,7 +43,8 @@ const TodayHeader = ({ day }: { day: DayWork | null }) => {
           {work}{" "}
           <Link
             to="/method"
-            className="text-rd-accent rd-focus rounded whitespace-nowrap hover:underline"
+            // A link inside a sentence is underlined, not told apart by colour alone (axe).
+            className="text-rd-accent rd-focus rounded whitespace-nowrap underline decoration-1 underline-offset-2"
           >
             How it checks them
           </Link>
