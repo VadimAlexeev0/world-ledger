@@ -1,4 +1,4 @@
-// The fixture ledger as rows of the real ledger schema (AGENT-LOOP-PLAN.md §11.4): what the seed
+// The fixture ledger as rows of the real ledger schema (development.md §2): what the seed
 // writes to the local D1, and what the read-path test seeds its own database with.
 import { createHash } from "node:crypto";
 

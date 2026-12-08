@@ -9,7 +9,7 @@ import { authClient } from "@/lib/auth-client";
 import { notify } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
-// The owner's console and record tools (UI milestone 7, DESIGN.md §6 owner controls).
+// The owner's console and record tools (UI milestone 7, design.md §6 owner controls).
 
 /** Whether the signed-in reader is the owner, who sees the console and the "⋯" record menus. */
 export const useIsOwner = (): boolean => {
@@ -18,7 +18,7 @@ export const useIsOwner = (): boolean => {
 };
 
 // The header, the Overview and Activity's first page are live: they refetch every half minute while
-// the console is in view, and a refetch keeps the frame (DESIGN.md §13.2).
+// the console is in view, and a refetch keeps the frame (design.md §13.2).
 const LIVE_MS = 30_000;
 // A console query that fails is tried once more, not three times: each try holds the database.
 const RETRY = 1;
@@ -83,7 +83,7 @@ export const useQuality = (pages: QualityPages) =>
   });
 
 /**
- * What the owner's story or entity page keeps that readers no longer see (DESIGN.md §8); nothing
+ * What the owner's story or entity page keeps that readers no longer see (design.md §8); nothing
  * is asked for anyone else.
  */
 export const useHiddenOnPage = (kind: "story" | "entity", id: string) => {
@@ -115,7 +115,7 @@ export const useSetLive = () => {
   );
 };
 
-/** A top-up bought at Anthropic, which has no API for the balance (PLAYGROUND-PLAN.md §7). */
+/** A top-up bought at Anthropic, which has no API for the balance (playground.md §7). */
 export const useAddTopUp = () => {
   const refresh = useRefresh();
   return useMutation(

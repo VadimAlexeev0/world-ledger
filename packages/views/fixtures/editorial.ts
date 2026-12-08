@@ -1,8 +1,8 @@
 import type { Sentence } from "../src/contract";
 import type { FixtureEditorial } from "./legacy";
 
-// What the story and entity editors would write about the canary records, by hand for now: every
-// sentence cites real claims, and checks show the final review turn's result.
+// What the story and entity editors would write about the fixture's records, written by hand:
+// every sentence cites real claims, and checks show the final review turn's result.
 
 const E = {
   egypt: "ent_0mve8zcr4982e6d8831",

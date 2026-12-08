@@ -21,7 +21,7 @@ import { promptRevision } from "@world-ledger/db/schema/prompts";
 import type { FaultKind } from "@world-ledger/domain/vocabulary";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
-// What surrounds an owner action, captured without asking (LEARNING-PLAN.md §3): the agent whose
+// What surrounds an owner action, captured without asking (learning.md §3): the agent whose
 // work it is about and its session, the source, story and entities involved, the kind for a
 // "kind" scope, and the record as it stood. One subject, a few indexed reads.
 

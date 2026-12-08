@@ -35,7 +35,7 @@ import {
   renderStory,
 } from "./render";
 
-// The story editor (ARCHITECTURE.md §6): judge, write, check. Code checks every submission; the
+// The story editor (architecture.md §6): judge, write, check. Code checks every submission; the
 // check phase's result is what goes to the Ledger writer.
 
 export type { EditorResult } from "./checks";

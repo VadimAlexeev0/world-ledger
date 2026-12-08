@@ -20,7 +20,7 @@ import {
 } from "../views/prompts";
 import { whySchema } from "../why";
 
-// The prompt history (DESIGN.md §14.4, LEARNING-PLAN.md §6.1): read it, save a draft, and move the
+// The prompt history (design.md §14.4, learning.md §6.1): read it, save a draft, and move the
 // live revision, each move with the owner's why. Nothing here deploys: production reads the live
 // revision at each session's start.
 

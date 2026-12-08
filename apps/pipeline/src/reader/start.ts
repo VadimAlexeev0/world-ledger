@@ -6,7 +6,7 @@ import { and, count, desc, eq, gte, lt } from "drizzle-orm";
 import { EUROPE } from "../placement";
 
 // One ReadDocument Workflow per captured document, keyed by its ID, so starting one twice is a
-// no-op (ARCHITECTURE.md §8). Capture starts each as it fetches; the cron sweep starts any it missed
+// no-op (architecture.md §8). Capture starts each as it fetches; the cron sweep starts any it missed
 // or that waited for the gate to open.
 
 const BATCH_LIMIT = 100;

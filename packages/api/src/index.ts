@@ -20,7 +20,7 @@ const requireAuth = o.middleware(({ context, next }) => {
 
 const protectedProcedure = publicProcedure.use(requireAuth);
 
-// The owner signs in with the admin role (BASELINE §7.3).
+// The owner signs in with the admin role (architecture.md §6).
 export const isOwner = (session: Context["session"]): boolean =>
   session?.user.role === "admin";
 

@@ -33,7 +33,7 @@ import { z } from "zod";
 
 import { loadSessionRows, sessionRowSchema } from "./console-tables";
 
-// The console's header and its Overview tab (DESIGN.md §13.2–13.3): the system's state at a glance,
+// The console's header and its Overview tab (design.md §13.2–13.3): the system's state at a glance,
 // read every half minute while the console is open. Every query is bounded by time and served by an
 // index (§13.4); the header's reads stay small however long the ledger runs.
 
@@ -163,7 +163,7 @@ export const loadConsoleStatus = async (
   };
 };
 
-// What became of a captured document (DESIGN.md §13.3): read and filed, turned away by its reader,
+// What became of a captured document (design.md §13.3): read and filed, turned away by its reader,
 // failed, filtered at capture (a first listing's baseline, a digest, a relay or a paywall), or
 // still waiting for a reader.
 export const captureOutcomes = [

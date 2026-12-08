@@ -34,7 +34,7 @@ const PROCESSING_TIMEOUT_MS = 12 * HOUR_MS;
 const BACKLOG_AFTER_MS = 24 * HOUR_MS;
 const SETTLE_LIMIT = 100;
 
-/** Links whose fetch attempts ran out end `scrape_failed` (§6.8): capture, in the core. */
+/** Links whose fetch attempts ran out end `scrape_failed` (architecture.md §8): capture, in the core. */
 export const settleStuckCapture = async (db: Database) => {
   await db
     .update(document)
@@ -49,8 +49,8 @@ export const settleStuckCapture = async (db: Database) => {
 };
 
 /**
- * Gives every captured document a terminal status eventually (§6.8): nothing waits forever.
- * Each version settles its own processing. The backlog expires only when the caller says so: while
+ * Gives every captured document a terminal status eventually (architecture.md §8): nothing waits
+ * forever. The backlog expires only when the caller says so: while
  * processing is possible, so documents captured before a model key exists stay available as a
  * sample, and not on a stage that keeps what it did not read for a later batch.
  */

@@ -21,7 +21,7 @@ import { reopenForConflict, reopenForInvalid } from "./reopen";
 import { applySessionDelta, sessionDelta } from "./session-delta";
 import type { SessionDelta } from "./session-delta";
 
-// A reader session as durable steps (ARCHITECTURE.md §1.4, §6): one model turn per step, each
+// A reader session as durable steps (architecture.md §1.4, §6): one model turn per step, each
 // returning only what its turn changed, then the filing through the Ledger writer. When the writer
 // refuses a filing, the session gets one more turn: once for a freshness conflict, once for an
 // invalid filing. Runtime-free: the Workflow supplies real steps and bindings, a test functions.
@@ -62,7 +62,7 @@ export interface ReaderEnding {
 const ANY_CLOCK = Number.MAX_SAFE_INTEGER;
 // How many times a session is shown events filed while it worked before it files regardless.
 // Sessions filing at once can overtake each other more than once: in a trial of 17 documents six
-// at a time, two background events were filed twice past a single turn (FINDINGS.md §4). A turn
+// at a time, two background events were filed twice past a single turn (findings.md §4). A turn
 // costs a little; a duplicate costs an editor's merge, or stays.
 export const CONFLICT_TURNS = 3;
 // An invalid filing, each conflict, a last filing past the conflicts, and the one that lands.

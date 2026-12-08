@@ -1,10 +1,10 @@
 # How World Ledger looks and behaves
 
-The design system for every reader surface, on web and native: what it looks like, how it behaves, how it is built, and how it is checked. [WRITING.md](WRITING.md) governs the words; this file governs everything around them. [AGENT-LOOP-PLAN.md](AGENT-LOOP-PLAN.md) §3 says what each screen is for and §11 how the UI gets built.
+The design system for every reading surface, on web and native: what it looks like, how it behaves, how it is built, and how it is checked. [writing.md](writing.md) governs the words; this file governs everything around them. [product.md](product.md) §3 says what each screen is for, and [architecture.md](architecture.md) §7 how a page reaches the reader.
 
-Each rule carries its reason. Where the owner set a rule, the quote is given, because the quote is the test: a new element passes when it would not draw the same remark.
+Each rule carries its reason. Where the owner set a rule, the quote is given, because the quote is the test: a new element passes when it would not draw the same remark. "The owner" is the person who runs a World Ledger deployment and has the last word on how it reads; the quotes here are from the first one, with the day each was said in October 2026.
 
-The reader at `/` is the reference implementation; it replaced the `/next` preview, whose addresses now redirect. File paths name where each part lives today, under `apps/web/src/reader` unless they say otherwise.
+File paths name where each part lives, under `apps/web/src/reading` unless they say otherwise. Sections 13 to 15 cover the owner's console, which is a dashboard in a register of its own.
 
 ---
 
@@ -176,7 +176,7 @@ What the reader sees about how sure a statement is: the product's core promise, 
 
 **The self-check is visible.** A revised sentence's peek shows "Revised on review", with the reason and the earlier wording struck through. The story's "How this was checked" part lists every revision.
 
-**Corrections are visible** (BASELINE D4: history stays visible; plan step 7). A correction is a change after publication, by the auditor or the owner, and reads apart from the editor's own review:
+**Corrections are visible** (history stays visible: [product.md](product.md) §2). A correction is a change after publication, by the auditor or the owner, and reads apart from the editor's own review:
 
 - A corrected sentence's peek shows "Corrected" with the date, the reason and the earlier wording struck through, and "How this was checked" lists corrections first, under "Corrected since".
 - The feed gives a correction its own line in the story's moment, labelled "Correction" in ink: colour is kept for disputed and doubtful.
@@ -187,7 +187,7 @@ What the reader sees about how sure a statement is: the product's core promise, 
 
 - standing colour as a background or fill;
 - percentages or scores of "confidence";
-- verdict words in prose (see WRITING.md);
+- verdict words in prose (see [writing.md](writing.md) §2);
 - an exception mark without its sources one interaction away.
 
 ## 4. Interaction
@@ -308,7 +308,7 @@ A sheet is a block in full (`sheets/sheet.tsx`, with one module per block kind i
 | Reading parts | Label column + 42.5rem content (1 : 2.6), label sticky | Same | Label above content |
 | Home | Lead text (3 of 5 parts) beside its cover (2 parts, 22rem tall); four cards, 2 across, each with a 10rem cover; six more stories in 2 columns, six more at a time; latest (2 parts) beside coming up (1 part) | The same, the lead's cover 18rem; coming up below latest | One column; the lead's cover 14rem, cards' 10rem |
 
-Tiles come from blocks in `packages/reader/src/tiles.ts`; the packer (`packages/reader/src/pack.ts`) takes the column count, so the same tiles pack for 4 or 2 columns with no holes.
+Tiles come from blocks in `packages/views/src/tiles.ts`; the packer (`packages/views/src/pack.ts`) takes the column count, so the same tiles pack for 4 or 2 columns with no holes.
 
 ### 5.2 Screens
 
@@ -340,9 +340,9 @@ The full scope; status is tracked in the plan's §3.13.
   - each relation's name on the web peeks its claims.
 - **Search results** (`/search?q=`): stories, people and places, events and claims in groups, the best 25 of each with its total, in the same rows as sheets. The address follows the field as you type.
 - **Method** (`/method`): how verification works: the five standings, each with the ledger's count and a recent claim to peek or ask "why this label" of, then claims not yet judged, with their count; what the editor judges; the rules in their order; blocs, with the sources each has; and what a track record means. Reached from "How this was checked" and from every "why this label" sheet.
-- **Why this label** (a sheet, from any claim): a claim's standing is a button wherever its meta line shows (peeks, sheets, the graph panel). The sheet gives the standing and what it means, the claim, the rule that gave it (written for the label and what the editor found, `packages/reader/src/why.ts`), the editor's own words, each judged dimension in plain words, who gains, and when it was judged with the standings it had before. An unjudged claim says so. One sheet at a time, held outside the peek, so it outlives the peek that opened it.
+- **Why this label** (a sheet, from any claim): a claim's standing is a button wherever its meta line shows (peeks, sheets, the graph panel). The sheet gives the standing and what it means, the claim, the rule that gave it (written for the label and what the editor found, `packages/views/src/why.ts`), the editor's own words, each judged dimension in plain words, who gains, and when it was judged with the standings it had before. An unjudged claim says so. One sheet at a time, held outside the peek, so it outlives the peek that opened it.
 - **Owner console** (`/console`, the owner only): a dashboard, not a page to read (§13). A story's "⋯" also has "Edit again", which runs its editor now. Whatever spends (an audit, the switch, Read now, Edit again) or cannot be undone (an approved merge or move) asks once more and says so.
-- **Sign-in:** one centred column, using the same type and pill buttons ✔ (21 Oct): the wordmark, a title and a line beneath it when the screen needs one, filled fields with their labels above and what is wrong below, one ink pill for the action, and links to the other account screens (`components/auth-frame.tsx`; QA plan `plans/account.json`, shot signed out).
+- **Sign-in:** one centred column, using the same type and pill buttons: the wordmark, a title and a line beneath it when the screen needs one, filled fields with their labels above and what is wrong below, one ink pill for the action, and links to the other account screens (`components/auth-frame.tsx`; QA plan `plans/account.json`, shot signed out).
 - **Not found and error:** a one-line explanation and a way back.
 - **Who reads:** anyone, with no account (owner, 8 Dec). Every reading screen above opens for a visitor as it does for a signed-in reader; only the console asks for sign-in, and only the owner is shown record menus and hidden pages. A visitor holds no live connection, so no "new updates" pill: their next page loads fresh.
 - **The foot:** one quiet line under every reading screen but the graph, which fills the window, in `footnote` and `ink-3` above a hairline: "How verification works", "Source" (the repository), and at the far end "Sign in" or, signed in, "Sign out". Signing out stays on the page and draws it again as anyone sees it (`reading/shell/shell.tsx`; QA plan `plans/public.json`, shot signed out).
@@ -395,23 +395,20 @@ The shared parts. Build new screens from these; extend these instead of writing 
 
 Card covers use quieter variants. A dispute shows its question large with the sides as chips; a timeline shows three one-line steps.
 
-**Parts still to design, in this system:**
+**Owner controls** sit on the reading pages themselves, for the owner alone:
 
-- **Owner controls:**
-  - built: a "⋯" menu on a story's title, an event's headline and an entity's name, offering hide, delete (asked twice) and, on a story, "audit this" (asked twice, with its cost);
-  - built: a "⋯" menu on a topic's title that renames it in place (owner, 21 Oct): a field with the name, Cancel and Rename; the console lists the rename as "Renamed", Was and Now, with its undo. A story editor may rename a topic too, as its edition is written, and the console lists that the same way;
-  - built: an auditor proposal or edit shows as a diff in a tile: "Was" struck in grey, "Now" or "Reads" in ink; records moved or merged by name;
-  - built: hidden or deleted content stays on the owner's story and entity pages, dimmed and labelled with an undo (§8); lists (home, the feed, search) leave it out for the owner too, and the console lists it with the undo;
-  - built: a relation of a type an editor proposed shows a neutral "Flagged" chip in the entity page's relations and the graph panel, to everyone; the peek and the actors sheet say it in words ("A new kind of relation, flagged for review"). The console lists it under "Flagged for a look".
-- **Skeletons and empty states** (§8).
-- **The native tab bar.**
+- a "⋯" menu on a story's title, an event's headline and an entity's name, offering hide, delete (asked twice) and, on a story, "audit this" (asked twice, with its cost);
+- a "⋯" menu on a topic's title that renames it in place (owner, 21 Oct): a field with the name, Cancel and Rename; the console lists the rename as "Renamed", Was and Now, with its undo. A story editor may rename a topic too, as its edition is written, and the console lists that the same way;
+- an auditor proposal or edit shows as a diff in a tile: "Was" struck in grey, "Now" or "Reads" in ink; records moved or merged by name;
+- hidden or deleted content stays on the owner's story and entity pages, dimmed and labelled with an undo (§8); lists (home, the feed, search) leave it out for the owner too, and the console lists it with the undo;
+- a relation of a type an editor proposed shows a neutral "Flagged" chip in the entity page's relations and the graph panel, to everyone; the peek and the actors sheet say it in words ("A new kind of relation, flagged for review"). The console lists it under "Flagged for a look".
 
 ## 7. Data visualisation
 
 ### 7.1 Charts
 
 - **Choose the form by the job.** One number is a figure tile, not a chart. Change over time is a line. A comparison of a few values is a row of figures or bars.
-- **A number carries its unit.** Currency leads it and a percent follows it (£24.5bn, 3.5%), read from the words of the claim's measure (`figureText` in `packages/reader/src/format.ts`); the label names what is measured. In the second dry run inflation of 3.5% and borrowing of £24.5 billion showed as a bare "3.5" and "24.5B" (21 Oct 2026).
+- **A number carries its unit.** Currency leads it and a percent follows it (£24.5bn, 3.5%), read from the words of the claim's measure (`figureText` in `packages/views/src/format.ts`); the label names what is measured. In the second dry run inflation of 3.5% and borrowing of £24.5 billion showed as a bare "3.5" and "24.5B" (21 Oct 2026).
 - **One y-axis, from zero.** Never two y-axes; two measures make two charts.
 - **Marks:** 2px lines, 3px point markers with a ring of the surface colour, and hairline horizontal gridlines only. The axis shows only the first and last dates at tile size.
 - **Direct labels at the line ends.** A legend appears only for two or more series, and identity is never by colour alone.
@@ -501,7 +498,7 @@ A web is read before it is explored. In a story's, entity's or topic's tile and 
   - established sentences show their quiet dot when tapped;
   - press marks are always visible;
   - targets are at least 44pt.
-- **Native (Expo with Uniwind)** uses the same views from `packages/reader` and the same tokens. Token values move to one shared source, `packages/ui`, that both the CSS and the native theme read.
+- **Native (Expo with Uniwind)** uses the same views from `packages/views` and the same tokens. Token values move to one shared source, `packages/ui`, that both the CSS and the native theme read.
   - Native renderers mirror the web components one to one, named the same.
   - The native tab bar holds Today, Graph and Search.
 
@@ -532,16 +529,16 @@ The preview proved the direction. The production build keeps its parts and holds
 ### 11.1 Layers
 
 ```
-D1 records ──► packages/reader (assembler, pure) ──► views (typed, platform-neutral)
+D1 records ──► packages/views (assembler, pure) ──► views (typed, platform-neutral)
                                                         │
-                       apps/web/src/reader (React DOM) ◄┴► apps/native (React Native)
+                       apps/web/src/reading (React DOM) ◄┴► apps/native (React Native)
 ```
 
 - **The assembler computes; renderers draw.**
-  - Standings, packing, covers, feed grouping, upcoming items, coverage lines and graph neighbourhoods are all computed in `packages/reader`, pure and unit-tested.
+  - Standings, packing, covers, feed grouping, upcoming items, coverage lines and graph neighbourhoods are all computed in `packages/views`, pure and unit-tested.
   - A renderer never derives a standing or decides a layout size.
 - **Views are the API contract.** The server assembles views from D1 and serves them over oRPC: `home`, `story(id)`, `entity(id)`, `topic(id)`, `graph(center, depth, filters)`, `peek(ref)` and `search(q)`. The fixtures implement the same contract, so a screen can be built before its data is live.
-- **Geometry stays pure** (`packages/reader/src/geometry`). It can run on the server, which matters for large graphs, or on the client.
+- **Geometry stays pure** (`packages/views/src/geometry`). It can run on the server, which matters for large graphs, or on the client.
 
 ### 11.2 The widget module contract
 
@@ -549,15 +546,15 @@ Adding a tile kind means adding all of these:
 
 1. **The block schema** in `contract.ts` (with `size`), its view in `views/blocks.ts` and its assembly in `assemble/blocks.ts` (or the page's assembler).
 2. **Its tile entry** in `tiles.ts`: allowed sizes in order, how content changes the preferred size, and any splitting into several tiles.
-3. **A renderer per allowed size** in `apps/web/src/reader/tiles/<kind>.tsx`, plus its native twin.
-4. **Its sheet detail** in `apps/web/src/reader/sheets/<kind>.tsx`, built from rows.
+3. **A renderer per allowed size** in `apps/web/src/reading/tiles/<kind>.tsx`, plus its native twin.
+4. **Its sheet detail** in `apps/web/src/reading/sheets/<kind>.tsx`, built from rows.
 5. **Fixtures** that exercise every size, and packer tests on both grids.
 6. **QA plan entries** for each size, at rest, hovered and opened, in light and dark (§12).
 
 ### 11.3 Code rules
 
 - **Files** stay under about 250 lines, with one family of components per file. When a switch over kinds outgrows that, it becomes one module per kind.
-- **Types:** strict; no `any`; views typed from `packages/reader`; components take views, not records.
+- **Types:** strict; no `any`; views typed from `packages/views`; components take views, not records.
 - **Styling:**
   - tokens and `rd-*` utilities only;
   - arbitrary values only for the documented constants (tile row 15rem, sheet width, press-mark size);
@@ -587,11 +584,11 @@ A UI change is done when all of these hold. "Every element as polished as these"
 1. **Built from §6's parts**, with tokens and type utilities only, on the grid's edges and with spacing from the scale.
 2. **Pressable or not, at a glance** (§4.1). Hover, focus and press states exist and are quiet.
 3. **Colour follows §2.1 and §3**; nothing else is coloured.
-4. **Text fits its budget** (WRITING.md §7) at every size it can appear in, and clamps gracefully.
+4. **Text fits its budget** ([writing.md](writing.md) §7) at every size it can appear in, and clamps gracefully.
 5. **Light and dark, desktop and phone** have been looked at in screenshots, with hover and opened states.
 6. **Keyboard and screen reader** paths work, and reduced motion is honoured.
 7. **No console errors and no layout shift.** Lint, types and tests are clean.
-8. **The QA plan covers the new state.** Plans live in `packages/qa/plans/`; screenshots are reviewed before calling it done (`pnpm --filter @world-ledger/qa shot`).
+8. **The QA plan covers the new state.** Plans live in `tools/qa/plans/`; screenshots are reviewed before calling it done (`pnpm --filter @world-ledger/qa shot`).
    - Headless Chrome reports no hover, so the tool lifts `(hover: hover)` rules out of their media query to check hover states.
 9. **This file is updated** if the change adds a part, a token or a rule.
 
@@ -649,7 +646,7 @@ Tabs scroll sideways; stat tiles go two across; charts take the full width; tabl
 
 ## 14. The playground
 
-The owner, 21 Oct: "test and compare models in a rich way side by side collapsible so I can try agentic loops and how other models compare kind of like a playground within a mock pipeline run from picked source document and see what results it would generate visually". How it runs is in PLAYGROUND-PLAN.md; this is the screen. It is a console tab in the console's register (§13.1).
+The owner, 21 Oct: "test and compare models in a rich way side by side collapsible so I can try agentic loops and how other models compare kind of like a playground within a mock pipeline run from picked source document and see what results it would generate visually". How it runs is in [playground.md](playground.md); this is the screen. It is a console tab in the console's register (§13.1).
 
 ### 14.1 Where
 
@@ -691,7 +688,7 @@ The owner, 21 Oct: "test and compare models in a rich way side by side collapsib
 
 ### 14.4 Prompts and their history
 
-Every agent's prompt is under version control (LEARNING-PLAN.md §6.1, owner 22 Oct: "add a version control system for our prompting so we see this history"). The Prompts panel shows it.
+Every agent's prompt is under version control ([learning.md](learning.md) §6.1, owner 22 Oct: "add a version control system for our prompting so we see this history"). The Prompts panel shows it.
 
 - **An agent switch** (Reader, Story editor, Entity editor) above everything.
 - **The live revision** comes first, as a card:
@@ -717,7 +714,7 @@ Every agent's prompt is under version control (LEARNING-PLAN.md §6.1, owner 22 
 
 ### 14.5 The advisor
 
-The owner chose an advisor that "iterates on its own" (PLAYGROUND-PLAN.md §3.4). It sits on a run's page, between the header and the columns.
+The owner chose an advisor that "iterates on its own" ([playground.md](playground.md) §3.4). It sits on a run's page, between the header and the columns.
 
 - **Starting:** "Tune a prompt" opens a form with these fields:
   - the column to start from (finished columns only);
@@ -741,7 +738,7 @@ The owner chose an advisor that "iterates on its own" (PLAYGROUND-PLAN.md §3.4)
 
 ## 15. Learning from the owner
 
-The owner, 22 Oct: every admin action carries the reasoning behind it, which informs later runs, with "a visual overview of this in console for supervision". How it works is in LEARNING-PLAN.md; these are its screens, in the console's register (§13.1).
+The owner, 22 Oct: every admin action carries the reasoning behind it, which informs later runs, with "a visual overview of this in console for supervision". How it works is in [learning.md](learning.md); these are its screens, in the console's register (§13.1).
 
 ### 15.1 The "Why" sheet
 
@@ -749,7 +746,7 @@ The owner, 22 Oct: every admin action carries the reasoning behind it, which inf
 - **It is a small dialog, anchored to the action** (a popover on a phone a bottom sheet):
   - one line naming the action and its record ("Hide the claim 'Talks resumed…'");
   - **the reasoning:** a text area, required, focused, at least a few words, with "What was wrong, or why this call. Say it so the pipeline could learn it." as its label;
-  - **what kind of fault:** a row of chips, one choice (LEARNING-PLAN.md §3), required on corrections and flags, preset to "Operational" on operational actions;
+  - **what kind of fault:** a row of chips, one choice ([learning.md](learning.md) §3), required on corrections and flags, preset to "Operational" on operational actions;
   - **what it applies to:** "This record", "This source", "This kind", "Everywhere", preset to "This record";
   - **recent reasons:** up to three of the owner's last, a click to reuse;
   - the action's own button ("Hide", "Approve") and Cancel. Ctrl+Enter or Cmd+Enter submits.

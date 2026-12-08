@@ -1,7 +1,7 @@
-// A snapshot of production's ledger for the playground (PLAYGROUND-PLAN.md §3.2): the tables a run
+// A snapshot of production's ledger for the playground (playground.md §3.2): the tables a run
 // reads, copied from D1 to R2 once per comparison, so every column starts from the same ledger even
 // while production writes. Read in pages by rowid, so a reader's page never waits long behind it
-// (FINDINGS.md §4, 21 Oct). Accounts, invites, settings and capture runs are never copied.
+// (findings.md §4, 21 Oct). Accounts, invites, settings and capture runs are never copied.
 
 // Parents before children, as the foreign keys run: sources and documents, then the ledger, then
 // the search index, which the scratch ledger fills as it is (its FTS table has no foreign keys).

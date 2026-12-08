@@ -115,7 +115,7 @@ export const writeSetting = async (
     .onConflictDoUpdate({ target: setting.key, set: { value, updatedAt } });
 };
 
-// The auditor's marks (AGENT-LOOP-PLAN.md §6.4): the ledger clock its last "since" audit reached,
+// The auditor's marks (architecture.md §6): the ledger clock its last "since" audit reached,
 // its last sample's score, and every sample's claims added up by bloc, which the console shows.
 export const AUDIT_SINCE = "audit_since_clock";
 export const AUDIT_SAMPLE = "audit_last_sample";
@@ -123,7 +123,7 @@ export const AUDIT_SYMMETRY = "audit_symmetry";
 
 // What the owner has bought at Anthropic, entered in the console: Anthropic has no API for the
 // credit left, so the header shows these less the cost its Admin API reports since the first
-// (PLAYGROUND-PLAN.md §7).
+// (playground.md §7).
 const TOP_UPS = "anthropic_top_ups";
 // The newest this many are kept; each is one line in the console.
 const MAX_TOP_UPS = 100;

@@ -2,7 +2,7 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import { standingMeanings, standingNames } from "@world-ledger/views/standing";
 import type { Standing } from "@world-ledger/views/standing";
 
-// The verification language (DESIGN.md §3). Shapes work without colour: solid, ringed, half,
+// The verification language (design.md §3). Shapes work without colour: solid, ringed, half,
 // hollow, struck, and dotted for a claim not yet judged. Colour marks the exceptions; what is
 // established reads as plain ink.
 

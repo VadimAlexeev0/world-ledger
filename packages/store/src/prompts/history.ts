@@ -12,7 +12,7 @@ import { and, asc, desc, eq, gt, inArray, max } from "drizzle-orm";
 import { SHIPPED_PROMPTS, playgroundAgents } from "../playground/config";
 import type { PlaygroundAgent } from "../playground/config";
 
-// Every agent's prompt under version control (LEARNING-PLAN.md §6.1). A revision is the whole
+// Every agent's prompt under version control (learning.md §6.1). A revision is the whole
 // prompt; one per agent is live and production reads it at each session's start. Making a
 // revision live, rolling back and importing the code's prompts are the only ways the live prompt
 // changes, and each leaves a revision behind, so the history is a straight line.

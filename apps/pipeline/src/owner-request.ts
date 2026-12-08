@@ -35,11 +35,11 @@ const requestSchema = z.strictObject({
   read: z.array(z.string()).default([]),
   edit: z.array(z.string()).default([]),
   entities: z.array(z.string()).max(MAX_ENTITIES).default([]),
-  // The playground's scratch ledger, tried on production's data (PLAYGROUND-PLAN.md §6, step 1).
+  // The playground's scratch ledger, tried on production's data (playground.md §6).
   scratchCheck: z.boolean().default(false),
-  // The rewind measured on production's data: documents production read (LEARNING-PLAN.md §7).
+  // The rewind measured on production's data: documents production read (learning.md §7).
   rewindCheck: z.array(z.string()).max(20).default([]),
-  // A playground run started from a development session (PLAYGROUND-PLAN.md §5): its subject and
+  // A playground run started from a development session (playground.md §5): its subject and
   // its columns' configurations, which the store validates.
   playground: z
     .object({
@@ -51,7 +51,7 @@ const requestSchema = z.strictObject({
       note: z.string().max(500).optional(),
     })
     .optional(),
-  // The advisor started from a development session, from a finished column (PLAYGROUND-PLAN.md §3.4).
+  // The advisor started from a development session, from a finished column (playground.md §3.4).
   advise: z
     .object({
       baseColumnId: z.string().min(1).max(64),
@@ -60,7 +60,7 @@ const requestSchema = z.strictObject({
       maxRounds: z.number().int().min(1).default(DEFAULT_ADVISOR_ROUNDS),
     })
     .optional(),
-  // A development session's cases, to try the learning loop (LEARNING-PLAN.md §11, step 12).
+  // A development session's cases, to try the learning loop (learning.md §11).
   trialCases: z
     .array(
       z.object({

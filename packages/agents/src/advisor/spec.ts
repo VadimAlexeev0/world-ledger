@@ -4,7 +4,7 @@ import type { AgentSpec } from "../harness/session";
 import { readTool, submitTool } from "../harness/tools";
 import { ADVISOR_SYSTEM, JUDGE, PROPOSE } from "./prompt";
 
-// The advisor's two sessions each round (PLAYGROUND-PLAN.md §3.4): one proposes edits to an agent's
+// The advisor's two sessions each round (playground.md §3.4): one proposes edits to an agent's
 // prompt, which code applies and checks; one judges the edited prompt's run against the best so far.
 // Both run on tier 1, and read what they need through tools so their context stays small.
 

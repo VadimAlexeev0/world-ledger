@@ -16,7 +16,7 @@ import type {
   TrustLabel,
 } from "../vocabulary";
 
-// The story as its editor sees it (ARCHITECTURE.md §6): every live record of the story, the source
+// The story as its editor sees it (architecture.md §6): every live record of the story, the source
 // behind each assertion, the last edition, and what surrounds it. The store loads it once per
 // session and the session keeps it, so every check runs against what the model was shown. Code
 // gives each record a short key (ev3, cl12), so the model never copies a long ID.
@@ -176,7 +176,7 @@ export interface StoryLinkEntry {
 // (packages/views/src/contract.ts, storyEditionSchema), the story's ID living on the row.
 // As the reader's contract has it: a revised sentence always says why and what it said before.
 // confirmed and revised come from the editor's own review before publishing; corrected is a
-// change after publishing, by the auditor or the owner, dated (DESIGN.md §3).
+// change after publishing, by the auditor or the owner, dated (design.md §3).
 export type EditionCheck =
   | { status: "confirmed" }
   | { status: "revised"; reason: string; before: string }

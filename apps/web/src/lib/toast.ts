@@ -1,7 +1,7 @@
 import type { ExternalToast } from "sonner";
 
 // Toasts load their library (about 9KB gzipped) when the first one shows, not with every page:
-// they only report a failed refresh or the outcome of an owner's action (DESIGN.md §11.3).
+// they only report a failed refresh or the outcome of an owner's action (design.md §11.3).
 
 const show = async (
   kind: "success" | "error",

@@ -24,7 +24,7 @@ import { runReader } from "./run";
 import type { ReaderEnding, StepKind } from "./run";
 import { bucketStore, spilling } from "./spill";
 
-// The ReadDocument Workflow (ARCHITECTURE.md §6): one reader session per captured document, keyed
+// The ReadDocument Workflow (architecture.md §6): one reader session per captured document, keyed
 // by the document's ID. Each model turn is a step retried on its own; a crash resumes at the last
 // turn. The session's row, its turns and how its document ended are recorded as it goes, and its
 // transcript is archived to R2 when it ends.
@@ -74,7 +74,7 @@ export class ReadDocument extends WorkflowEntrypoint<Env, ReadDocumentParams> {
     const prompt = await step.do("prompt", QUICK, () =>
       livePrompt(db, "reader")
     );
-    // The owner's past corrections of the reader's work on this source (LEARNING-PLAN.md §5).
+    // The owner's past corrections of the reader's work on this source (learning.md §5).
     const precedents = await step.do("precedents", QUICK, () =>
       readerPrecedents(db, documentId)
     );

@@ -1,5 +1,5 @@
 // Fills the local D1 with the reader's fixture ledger, as rows of the real ledger schema, so the
-// local reader stack serves every view from D1 through the API (AGENT-LOOP-PLAN.md §11.4). No
+// local reader stack serves every view from D1 through the API (development.md §2). No
 // remote resource is touched. Auth tables are kept, so a local QA account survives a reseed.
 //
 // usage: pnpm --filter @world-ledger/qa seed [--as-captured]

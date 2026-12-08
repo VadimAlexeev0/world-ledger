@@ -12,7 +12,7 @@ import {
 
 // The tokens as the CSS the web reader imports (tokens.css): custom properties scoped to .reader,
 // redefined for dark mode, mapped into Tailwind's theme, and the rd-* type utilities. The file is
-// generated from the TypeScript, so web and native read the same values (DESIGN.md §9).
+// generated from the TypeScript, so web and native read the same values (design.md §9).
 
 const HEADER =
   "/* Generated from packages/ui/src/tokens by `pnpm --filter @world-ledger/ui tokens`.\n   Edit the TypeScript, not this file. */";

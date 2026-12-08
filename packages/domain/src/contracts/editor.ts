@@ -14,7 +14,7 @@ import {
   storyTemplates,
 } from "../vocabulary";
 
-// What the story editor submits (ARCHITECTURE.md §6): the judge phase's judgements, relinks and
+// What the story editor submits (architecture.md §6): the judge phase's judgements, relinks and
 // young merges; the write phase's edition; the self-check's confirmation or fixes. The model refers
 // to records by the keys code gave them (cl12, ev3, en4); code maps them to ledger IDs.
 

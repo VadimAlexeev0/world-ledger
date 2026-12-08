@@ -32,7 +32,7 @@ import {
 } from "../src/reader/prompt";
 import { makeReaderSpec, readerSpec } from "../src/reader/spec";
 
-// Prompt sets (PLAYGROUND-PLAN.md §3.3): production's specs say exactly what they said before, and
+// Prompt sets (playground.md §3.3): production's specs say exactly what they said before, and
 // a playground version changes only the parts it names.
 
 /** A phase's instructions where they need nothing from the session. */

@@ -12,7 +12,7 @@ import type {
 } from "@world-ledger/store/cases/precedents";
 import { asc, eq } from "drizzle-orm";
 
-// A session's precedents (LEARNING-PLAN.md §5), read in its own step so a replay shows the same,
+// A session's precedents (learning.md §5), read in its own step so a replay shows the same,
 // and recorded against the session once it is open. A failed read never holds a session up.
 
 export interface SessionPrecedents {

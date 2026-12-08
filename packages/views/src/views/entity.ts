@@ -41,7 +41,7 @@ export const graphViewSchema = z.object({
   nodes: z.array(graphNodeSchema),
   edges: z.array(relationViewSchema),
   // Where each entity settled, in the layout's own units, worked out on the server: too costly for
-  // a phone past a few dozen entities (DESIGN.md §11.3). The page fits them to its box.
+  // a phone past a few dozen entities (design.md §11.3). The page fits them to its box.
   positions: z.record(z.string(), z.object({ x: z.number(), y: z.number() })),
 });
 export type GraphView = z.infer<typeof graphViewSchema>;

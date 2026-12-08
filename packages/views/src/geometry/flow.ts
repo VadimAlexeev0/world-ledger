@@ -1,4 +1,4 @@
-// The flow (DESIGN.md §7.3): a web drawn so each relation reads as its sentence, its subject on the
+// The flow (design.md §7.3): a web drawn so each relation reads as its sentence, its subject on the
 // left and its object on the right, its name written on its line. Two steps, both pure: the layout
 // puts parties into columns and rows; placing turns those into pixels for a given width, or says
 // the width is too narrow, where the web gives sentence rows instead.

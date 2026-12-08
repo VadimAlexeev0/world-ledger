@@ -22,12 +22,12 @@ import { eq } from "drizzle-orm";
 
 import { ADVISOR_WAKE } from "./advisor-wake";
 
-// Starting a playground run (PLAYGROUND-PLAN.md §3): the subject checked, the run and its columns
+// Starting a playground run (playground.md §3): the subject checked, the run and its columns
 // recorded, and its Workflow started. Called from the owner request now, and from the console later.
 
 /**
  * Why a subject cannot be run, or null. A document needs its body; one production has read is
- * rewound on the column's copy first (LEARNING-PLAN.md §7), so its reader reads it afresh.
+ * rewound on the column's copy first (learning.md §7), so its reader reads it afresh.
  */
 const refusal = async (
   db: Database,

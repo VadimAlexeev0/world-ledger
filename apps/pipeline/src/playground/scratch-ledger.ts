@@ -8,7 +8,7 @@ import type { SqlValue, Statement, StatementResult } from "./scratch-d1";
 import { SNAPSHOT_TABLES, snapshotKey } from "./snapshot";
 import type { TableDump } from "./snapshot";
 
-// A playground column's own ledger (PLAYGROUND-PLAN.md §3.2): SQLite in a Durable Object, at the
+// A playground column's own ledger (playground.md §3.2): SQLite in a Durable Object, at the
 // newest schema, loaded from a snapshot of production's ledger. The store runs on it through the
 // D1-shaped binding in scratch-d1.ts; nothing here reaches production's D1.
 

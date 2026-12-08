@@ -4,7 +4,7 @@ import { advisorProposeSpec, applyEdits } from "../src/advisor/spec";
 import type { AdvisorContext } from "../src/advisor/spec";
 import { renderOutputs, renderTranscript } from "../src/advisor/view";
 
-// The advisor's edits are exact find-and-replace pairs that code applies (PLAYGROUND-PLAN.md §3.4):
+// The advisor's edits are exact find-and-replace pairs that code applies (playground.md §3.4):
 // each must find its text exactly once, and later edits see earlier ones.
 
 const PARTS = {

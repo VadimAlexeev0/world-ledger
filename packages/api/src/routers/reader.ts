@@ -34,7 +34,7 @@ import { loadStoryView } from "../views/story";
 import { loadTopicView } from "../views/topic";
 import { loadMethodView, loadWhy } from "../views/why";
 
-// The reader's views (ARCHITECTURE.md §7): one procedure per view, each answering with a view the
+// The reader's views (architecture.md §7): one procedure per view, each answering with a view the
 // reader's assembler drew from the D1 records it needs, checked against the view's schema.
 //
 // Reading needs no account: every procedure here answers anyone, with what is visible. Only the

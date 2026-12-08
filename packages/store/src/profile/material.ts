@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 
 import { isLive, loadEntity, WIKIDATA_KEPT_MS } from "./dossier";
 
-// Whether an entity the writer marked dirty needs its editor (AGENT-LOOP-PLAN.md §6.3: "on a material
+// Whether an entity the writer marked dirty needs its editor (architecture.md §6: "on a material
 // change"). Every filing touches a dozen entities, most in passing, and a session costs a model's
 // tokens, so code decides first, from counts:
 // - a first profile once enough is known about it: claims it asserts, central claims of events where

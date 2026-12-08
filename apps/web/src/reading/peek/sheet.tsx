@@ -12,7 +12,7 @@ const PILL =
   "rd-press rd-focus rd-callout inline-flex h-11 items-center justify-center rounded-full px-5 font-medium";
 
 /**
- * A peek opened by a tap (DESIGN.md §4.2): the same card as a sheet from the bottom, with a way on
+ * A peek opened by a tap (design.md §4.2): the same card as a sheet from the bottom, with a way on
  * to where the record lives. A second tap on the name that opened it goes there too; a tap
  * anywhere else outside closes it. A link inside it peeks in its place.
  */

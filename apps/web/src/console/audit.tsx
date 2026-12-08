@@ -9,7 +9,7 @@ import type { QualityData } from "@/reading/data/console";
 import { LINK, Nothing } from "./ui";
 import { WhyButton } from "./why";
 
-// The auditor in the console's Quality tab (DESIGN.md §13.3): what its edits changed and its
+// The auditor in the console's Quality tab (design.md §13.3): what its edits changed and its
 // proposals would change, drawn as diffs; the owner's approval or rejection of a proposal; and the
 // audits the owner starts, with the last sample's score.
 

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { flagPrecision, selfStartReason } from "../src/learning/regulate";
 
-// Self-regulation (LEARNING-PLAN.md §8): the teacher starts on five new cases about one agent, on a
+// Self-regulation (learning.md §8): the teacher starts on five new cases about one agent, on a
 // live lesson whose fault came back twice, or weekly while a case waits; never beside an open run,
 // nor within hours of its own last run. A kind of flag is tuned under one in two after ten.
 

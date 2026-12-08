@@ -5,7 +5,7 @@ import type { FileSubmission } from "../src/contracts/reader";
 import { tidyFile } from "../src/contracts/tidy-file";
 
 // In the seeded trial ledger, nine self-check turns were spent on "o3.with: o1 must open a new story
-// itself" after o1 switched to attach (FINDINGS.md §3). The join is rewritten to the story o1 is in.
+// itself" after o1 switched to attach (findings.md §3). The join is rewritten to the story o1 is in.
 
 const read = {
   entities: [],

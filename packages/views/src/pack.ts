@@ -2,7 +2,7 @@ import type { TileSize } from "./contract";
 import { extentOf } from "./tiles";
 import type { Tile } from "./views/blocks";
 
-// The packer: tiles in, placements out, with no cell left empty (AGENT-LOOP-PLAN.md §3.9).
+// The packer: tiles in, placements out, with no cell left empty (product.md §3.9).
 
 export interface Placement {
   tile: Tile;

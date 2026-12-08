@@ -16,7 +16,7 @@ import {
 import { transcriptSchema } from "../views/playground";
 import { whySchema } from "../why";
 
-// The Learning tab (DESIGN.md §15.2): what the owner's cases taught, the cases themselves, the
+// The Learning tab (design.md §15.2): what the owner's cases taught, the cases themselves, the
 // sessions behind them, and the teacher, which the owner can run with a why.
 
 const id = z.string().min(1).max(64);

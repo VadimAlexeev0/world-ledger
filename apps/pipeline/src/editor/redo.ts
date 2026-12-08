@@ -7,7 +7,7 @@ import { EUROPE } from "../placement";
 import { ownerReadGate } from "../reader/gate";
 import { editAgain } from "./again";
 
-// "Redo with my note" (LEARNING-PLAN.md §4): a story's or an entity's editor runs again now, and
+// "Redo with my note" (learning.md §4): a story's or an entity's editor runs again now, and
 // reads the owner's note from the redo's case as it opens (store/cases/redo.ts). Within the day's
 // budget, as "Edit again" is.
 

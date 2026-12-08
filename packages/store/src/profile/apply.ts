@@ -30,7 +30,7 @@ import type {
 
 // The runner: an entity editor's write becomes one D1 batch, which is one transaction, ending in its
 // change row. Writing the same entity and revision again returns the first receipt and writes
-// nothing (ARCHITECTURE.md §8).
+// nothing (architecture.md §8).
 
 export const profileKey = (entityId: string, revision: number): string =>
   `profile:${entityId}:${revision}`;

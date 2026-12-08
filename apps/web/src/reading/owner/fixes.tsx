@@ -25,8 +25,8 @@ import type { Option } from "./pickers";
 import { useOwnerStory } from "./story-context";
 import type { OwnerSentence } from "./story-context";
 
-// The owner's corrections on a record (LEARNING-PLAN.md §4), each one sheet: the choice it needs,
-// then the why (DESIGN.md §15.1). Hide and delete can be undone; a merge or a move cannot, and the
+// The owner's corrections on a record (learning.md §4), each one sheet: the choice it needs,
+// then the why (design.md §15.1). Hide and delete can be undone; a merge or a move cannot, and the
 // sheet says so before it goes through.
 
 export type CorrectableKind =
@@ -62,7 +62,7 @@ export interface FixTarget {
   speaker?: string;
 }
 
-// One story editor run, as the dry runs measured it (FINDINGS.md §5).
+// One story editor run, as the dry runs measured it (findings.md §5).
 const COST_PER_EDIT = "$0.02";
 
 const LABEL_WORDS: Record<TrustLabel, string> = {

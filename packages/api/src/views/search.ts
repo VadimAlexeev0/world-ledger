@@ -11,7 +11,7 @@ import { loadEntities } from "./load-entities";
 import { loadStories } from "./load-stories";
 import { readerOf, viewState } from "./state";
 
-// Server search over the FTS5 `search` table (ARCHITECTURE.md §3): words, each a prefix, all
+// Server search over the FTS5 `search` table (architecture.md §3): words, each a prefix, all
 // required, ranked by bm25 within each kind of record. A record can have several rows (an entity
 // has one per alias), so each counts once, at its best row. The best few of each kind are loaded
 // and drawn as result rows by the assembler; the counts are of every record that matched.

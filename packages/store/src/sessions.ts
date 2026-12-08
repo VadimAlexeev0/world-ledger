@@ -21,7 +21,7 @@ export interface SessionSubject {
   id: string;
   agent: Agent;
   documentId: string;
-  // The prompt revision it runs with (LEARNING-PLAN.md §6.1).
+  // The prompt revision it runs with (learning.md §6.1).
   promptRevision?: string | null;
 }
 
@@ -76,7 +76,7 @@ export const openEditorSession = async (
     .onConflictDoNothing();
 };
 
-/** A marker on an editor's subject when its session fails (ARCHITECTURE.md §8). */
+/** A marker on an editor's subject when its session fails (architecture.md §8). */
 export const markEditorFailure = async (
   db: Database,
   end: {
@@ -232,7 +232,7 @@ export interface DocumentEnd {
 
 /**
  * A document the reader skipped or could not file: it ends with its reason, and a failure leaves
- * a marker (ARCHITECTURE.md §8: no document is dropped silently). A processed one is left alone.
+ * a marker (architecture.md §8: no document is dropped silently). A processed one is left alone.
  */
 export const endDocument = async (
   db: Database,

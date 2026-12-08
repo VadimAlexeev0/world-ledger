@@ -13,7 +13,7 @@ import {
   syncPromptHistory,
 } from "../src/prompts/history";
 
-// Prompts under version control (LEARNING-PLAN.md §6.1): the code seeds r1; drafts go live by a
+// Prompts under version control (learning.md §6.1): the code seeds r1; drafts go live by a
 // decision; a rollback is a new revision; a new version from the code is imported on top, with the
 // changes made live since carried across, or waits with its conflicts.
 

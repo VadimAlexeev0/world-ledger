@@ -19,7 +19,7 @@ import { entitiesByKeys } from "./roster";
 import { inList } from "./statements";
 import { formatTime, ftsQuery } from "./text";
 
-// What the ledger holds that a document may belong to (ARCHITECTURE.md §6, the read phase's
+// What the ledger holds that a document may belong to (architecture.md §6, the read phase's
 // "code checks and does"): events per occurrence, their stories, relations among the document's
 // known entities, and ledger and Wikidata matches for the entities the roster lacked.
 

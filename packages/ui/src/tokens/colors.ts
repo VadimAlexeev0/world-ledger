@@ -1,4 +1,4 @@
-// The reader's colours (DESIGN.md §2.1), one source for the web's CSS and the native theme. Keys
+// The reader's colours (design.md §2.1), one source for the web's CSS and the native theme. Keys
 // are the CSS custom properties without their leading dashes. Every text colour reaches 4.5:1 on
 // every surface it sits on, hovered tiles included; the tokens test checks it.
 
@@ -21,7 +21,7 @@ export const lightColors = {
   "st-disputed": "#f56300",
   "st-disputed-text": "#b64400",
   "st-uncorroborated": "#8e8e93",
-  // Not yet judged shares the grey: its dotted shape tells it apart (DESIGN.md §3).
+  // Not yet judged shares the grey: its dotted shape tells it apart (design.md §3).
   "st-unjudged": "var(--st-uncorroborated)",
   "st-doubtful": "#e30000",
   "st-doubtful-text": "#d70015",

@@ -24,7 +24,7 @@ import {
 import type { Diff } from "./console-audit";
 import type { Page } from "./console-tables";
 
-// The console's Quality tab (DESIGN.md §13.3): the auditor's proposals and its last scores, what the
+// The console's Quality tab (design.md §13.3): the auditor's proposals and its last scores, what the
 // agents flagged for a second look, and the corrections made, a page at a time. The header, the
 // Overview and the other tables are in console-status.ts and console-tables.ts.
 

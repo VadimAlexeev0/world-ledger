@@ -6,7 +6,7 @@ const MIN_FOREGROUND = 3;
 
 /**
  * The latest steps of a story, padded with background events when little has happened yet
- * (DESIGN.md §7.4). Oldest first.
+ * (design.md §7.4). Oldest first.
  */
 export const latestSteps = (
   entries: readonly TimelineEntry[],

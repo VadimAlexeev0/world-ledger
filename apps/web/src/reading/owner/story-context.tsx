@@ -2,7 +2,7 @@ import type { SentenceView } from "@world-ledger/views/views/base";
 import type { BlockView } from "@world-ledger/views/views/blocks";
 import { createContext, use } from "react";
 
-// What the owner's corrections on a story page choose among (LEARNING-PLAN.md §4): its events and
+// What the owner's corrections on a story page choose among (learning.md §4): its events and
 // their claims, for a merge or a move, and its edition's sentences with their places, for a
 // rewrite. Readers never use it.
 

@@ -16,7 +16,7 @@ import type {
 } from "./story";
 
 // Code's half of the write phase: every citation, link, block reference and size is checked, the
-// WRITING.md §7 budgets are held, and the edition is built in the reader's contract with ledger IDs.
+// writing.md §7 budgets are held, and the edition is built in the reader's contract with ledger IDs.
 // What code can safely correct it corrects and says so; everything else goes back with the reason.
 
 export interface WriteContext {
@@ -534,7 +534,7 @@ class WriteChecker {
     }
   }
 
-  // DESIGN.md §5.2 and §1.6: a network is drawn only when relations join its faces, and its sheet
+  // design.md §5.2 and §1.6: a network is drawn only when relations join its faces, and its sheet
   // lists them. In the second dry run an actors block of four people no relation joined filled a
   // large tile with faces and nothing between them.
   actors(

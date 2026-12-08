@@ -13,7 +13,7 @@ import { BUTTON, Nothing, Panel, Search, Select, ToneIcon } from "./ui";
 import type { Tone } from "./ui";
 import { WhySheet } from "./why";
 
-// The Sources tab (DESIGN.md §13.3): every source in one sortable table, failing ones first.
+// The Sources tab (design.md §13.3): every source in one sortable table, failing ones first.
 
 const STATES = [
   { value: "", label: "Every state" },

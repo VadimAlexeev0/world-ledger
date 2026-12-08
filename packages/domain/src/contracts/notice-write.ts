@@ -5,7 +5,7 @@ import { proseSlots } from "./check-write";
 import type { WriteSubmission } from "./editor";
 import type { StoryAssertion, StoryKeys, StoryView } from "./story";
 
-// What code notices in an edition before the self-check (WRITING.md §5), only where it can be
+// What code notices in an edition before the self-check (writing.md §5), only where it can be
 // precise: a sentence joining claims of different standings, a party's claim told as fact, a verb
 // no cited claim uses, an outlet named for a party's words, wording that echoes a disputed claim it
 // does not cite, and central claims nothing uses. Each may be fine; the model decides.
@@ -180,7 +180,7 @@ class Noticer {
       }
       const backers = this.backers(id);
       // An outlet's own report is told plainly, unless a party disputes it: then it is the
-      // outlet's (WRITING.md §2; dry-4 told Premium Times' finding INEC denied as fact).
+      // outlet's (writing.md §2; dry-4 told Premium Times' finding INEC denied as fact).
       const ownUndisputed =
         this.standing(id) !== "disputed" &&
         backers.some((a) => this.ownReporting(a));
@@ -373,7 +373,7 @@ class Noticer {
 }
 
 /**
- * The standfirst and the first facts block lead with the newest development (WRITING.md; the
+ * The standfirst and the first facts block lead with the newest development (writing.md; the
  * editor's rules 26 and 27). The second trial opened "What happened" with Egypt's part in the 2015
  * coalition: a lead resting only on background events is noticed.
  */
@@ -470,7 +470,7 @@ const attributionOf = (text: string): string | null => {
 };
 
 /**
- * The same attribution three times in one section (WRITING.md §2): dry-4 opened six facts in a row
+ * The same attribution three times in one section (writing.md §2): dry-4 opened six facts in a row
  * with "The Saudi account says" and five with "Sources say".
  */
 const refrains = (draft: WriteSubmission): string[] => {
@@ -496,7 +496,7 @@ const refrains = (draft: WriteSubmission): string[] => {
   );
 };
 
-// What a report doesn't say, which tells the reader nothing (WRITING.md §2).
+// What a report doesn't say, which tells the reader nothing (writing.md §2).
 const NOT_SAID =
   /\b(?:no (?:further |more |other )?(?:details?|information) (?:on|about|of|was|were|is|are|has|have)|gave no (?:details?|information)|(?:did|does) not (?:give|provide|specify|disclose|say) (?:any )?(?:details?|how|what|when|where|why|who|whether)|(?:was|were|is|are) not (?:specified|disclosed))\b/iu;
 

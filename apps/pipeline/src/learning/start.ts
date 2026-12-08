@@ -9,7 +9,7 @@ import { inArray } from "drizzle-orm";
 
 import { readingGate } from "../reader/gate";
 
-// Starting the teacher (LEARNING-PLAN.md §6.2): by the owner from the Learning tab, or by the
+// Starting the teacher (learning.md §6.2): by the owner from the Learning tab, or by the
 // learning loop when enough cases wait (§8). One at a time: a run that has not ended refuses
 // another, so two never propose on the same live revision.
 
@@ -36,7 +36,7 @@ export const startTeacher = async (
 };
 
 /**
- * The learning loop's own start (LEARNING-PLAN.md §8), each cron tick: only while processing is
+ * The learning loop's own start (learning.md §8), each cron tick: only while processing is
  * on and the day's budget lasts, so with the switch off the teacher runs only when asked.
  */
 export const learningTick = async (env: Env) => {

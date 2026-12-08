@@ -9,7 +9,7 @@ import type { ViewState } from "./state";
 import { loadStoriesToDraw } from "./story";
 
 // Home ranks the stories that moved most recently, written up or still on their working titles.
-// Until the projections land (story_card, ARCHITECTURE.md §7), cards are assembled from the
+// Until the projections land (story_card, architecture.md §7), cards are assembled from the
 // stories' records on each read, so the number of stories considered is bounded.
 const HOME_STORIES = 40;
 // The feed reads three days back; the assembler groups and trims what comes.

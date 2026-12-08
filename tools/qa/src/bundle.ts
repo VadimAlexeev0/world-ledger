@@ -1,4 +1,4 @@
-// The performance budget per route (DESIGN.md §11.3: at most 200KB of gzipped JS a route). Reads
+// The performance budget per route (design.md §11.3: at most 200KB of gzipped JS a route). Reads
 // the web app's client build, follows each route chunk's static imports from the entry, and sums
 // the gzipped size of everything a first visit to that route loads. Dynamic imports (a map, a
 // sheet) load later and are listed apart.

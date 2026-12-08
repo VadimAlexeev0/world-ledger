@@ -24,7 +24,7 @@ import { SessionsView } from "./sessions";
 import { configLine, starterOf, tookOf } from "./text";
 import { WrittenView } from "./written";
 
-// A playground run (DESIGN.md §14.3): its header, then its columns side by side, each foldable to
+// A playground run (design.md §14.3): its header, then its columns side by side, each foldable to
 // its header, with "Written", "Filed" and "Sessions" folds aligned across columns.
 
 const TONE: Record<ColumnView["status"], Tone> = {

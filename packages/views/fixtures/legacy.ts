@@ -30,9 +30,10 @@ import type {
   UpdateRecord,
 } from "../src/records";
 
-// The fixtures were captured from canary before the lean-loop schema: updates without stories,
-// relations kept with the editorial, no story links. This reads them, checked, into the records
-// the ledger tables hold today, so the fixtures and a seeded local D1 show the same ledger.
+// The fixtures were captured from a test deployment before the ledger's present schema: updates
+// without stories, relations kept with the editorial, no story links. This reads them, checked,
+// into the records the ledger tables hold today, so the fixtures and a seeded local D1 show the
+// same ledger.
 
 const quantity = z.object({
   value: z.number(),
@@ -177,7 +178,7 @@ export interface FixtureEditorial {
 
 const TRUST_CHANGE = /^Now (?<change>corroborated|contested): /u;
 
-// Canary's update kinds, read as the feed's kinds of change.
+// The fixture's update kinds, read as the feed's kinds of change.
 const updateOf = (
   u: z.infer<typeof fixtureSchema>["updates"][number],
   storyId: string

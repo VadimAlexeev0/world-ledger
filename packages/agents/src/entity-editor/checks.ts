@@ -51,7 +51,7 @@ export interface EntityEditorResult {
   notes: string[];
 }
 
-// WRITING.md §7: a revision reason is shown in the peek's footer.
+// writing.md §7: a revision reason is shown in the peek's footer.
 const REASON_WORDS = 12;
 
 const accepted = (result: unknown, notes: string[]): Verdict => ({

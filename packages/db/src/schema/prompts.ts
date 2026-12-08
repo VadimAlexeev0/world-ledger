@@ -7,7 +7,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/sqlite-core";
 
-// Every agent's prompt under version control (LEARNING-PLAN.md §6.1): each revision is the whole
+// Every agent's prompt under version control (learning.md §6.1): each revision is the whole
 // prompt, with its parent, who made it and why, the cases it rests on and its test evidence. One
 // revision per agent is live, and production reads it at each session's start. Outside the ledger:
 // these are the pipeline's instructions, not the record.

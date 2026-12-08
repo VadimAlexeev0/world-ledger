@@ -4,9 +4,9 @@ import {
 } from "@world-ledger/domain/contracts/check-profile";
 import { relationTypes } from "@world-ledger/domain/vocabulary";
 
-// The entity editor's prompts (AGENT-LOOP-PLAN.md §6.3). The system prompt is stable across every
-// session, so it caches. The writing rules are WRITING.md's, drawn for profiles with their reasons
-// and failures kept, since a model applies a rule well when it knows why (WRITING.md §6). The
+// The entity editor's prompts (architecture.md §6). The system prompt is stable across every
+// session, so it caches. The writing rules are writing.md's, drawn for profiles with their reasons
+// and failures kept, since a model applies a rule well when it knows why (writing.md §6). The
 // examples are fictional and right in every detail: a model copies examples closely.
 
 export const ENTITY_EDITOR_PROMPT_VERSION = "entity-editor-3";
@@ -99,7 +99,7 @@ export const EMPTY_FIX =
 
 /**
  * Everything the entity editor is told, part by part: the shipped texts. A playground version
- * replaces some parts and keeps the rest (PLAYGROUND-PLAN.md §3.3); code's own fix messages stay.
+ * replaces some parts and keeps the rest (playground.md §3.3); code's own fix messages stay.
  */
 export interface EntityEditorPrompts {
   system: string;

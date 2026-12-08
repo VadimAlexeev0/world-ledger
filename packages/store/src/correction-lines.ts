@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 
 import type { Statement } from "./statements";
 
-// The feed's correction lines (DESIGN.md §3, "Corrections are visible"; WRITING.md, feed
+// The feed's correction lines (design.md §3, "Corrections are visible"; writing.md, feed
 // headlines): a correction a reader should know of gets its own line in the story's moment. Each
 // writer keeps the line's ID on its correction row, so an undo takes the line away with it: an
 // undone correction never stood.

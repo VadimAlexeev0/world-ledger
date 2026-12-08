@@ -129,7 +129,7 @@ export const feedOf = (
   };
 };
 
-// Home shows only stories an editor has written up (owner, 21 Oct; DESIGN.md §5.2): one without an
+// Home shows only stories an editor has written up (owner, 21 Oct; design.md §5.2): one without an
 // edition has only its filed title and unjudged claims, and it is reachable by link and search.
 // A feed page loads story records without their editions, so the record's own flag decides.
 const writtenUp = (ix: LedgerIndex) => (u: UpdateRecord) =>
@@ -222,7 +222,7 @@ const whatsNextOf = (ix: LedgerIndex): UpcomingItem[] =>
   );
 
 // Home's "Coming up" takes each story's soonest few, so one story's schedule never fills it
-// (DESIGN.md §5.2).
+// (design.md §5.2).
 const UPCOMING_PER_STORY = 2;
 
 /** Scheduled happenings from yesterday on, as the editors put them in each story's "what's next". */

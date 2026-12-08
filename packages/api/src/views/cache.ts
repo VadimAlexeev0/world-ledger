@@ -2,7 +2,7 @@ import type { Database } from "@world-ledger/db";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 
-// Views cached by the versions of the records they read (AGENT-LOOP-PLAN.md §11.2). Every ledger
+// Views cached by the versions of the records they read (architecture.md §7). Every ledger
 // write (filing, an edition, a profile, a correction, an audit) appends a row to `change` in the
 // same batch, so the newest change's number versions every record at once: a view drawn at that
 // number stays true until the next write, whichever records it read. One read of the clock replaces

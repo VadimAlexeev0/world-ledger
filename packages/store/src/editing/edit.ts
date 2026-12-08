@@ -30,7 +30,7 @@ import { editKey } from "./types";
 import type { EditOutcome, EditReceipt, StoryEdit } from "./types";
 
 // The runner: an editor's result becomes one D1 batch, which is one transaction, ending in its change
-// row (ARCHITECTURE.md §4). Editing the same story at the same revision again returns the first
+// row (architecture.md §4). Editing the same story at the same revision again returns the first
 // receipt and writes nothing.
 
 const run = (db: Database, query: ReturnType<typeof sql>): Statement =>

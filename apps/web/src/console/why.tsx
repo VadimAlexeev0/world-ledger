@@ -11,7 +11,7 @@ import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 
 import { BUTTON, CONTROL, PRIMARY } from "./ui";
 
-// The "Why" sheet (DESIGN.md §15.1, LEARNING-PLAN.md §3): every owner action asks for the reasoning
+// The "Why" sheet (design.md §15.1, learning.md §3): every owner action asks for the reasoning
 // behind it before it goes through, so the pipeline can learn from it. A native modal dialog, so
 // focus stays in it and Escape cancels; a failed action leaves it open with what was typed.
 

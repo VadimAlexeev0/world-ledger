@@ -31,7 +31,7 @@ import { renderRecord } from "./record";
 import { renderCandidates, renderOpening, renderReview } from "./render";
 import { prepareRead } from "./synonyms";
 
-// The reader agent (ARCHITECTURE.md §6): scope, read, file, check. Code checks every submission;
+// The reader agent (architecture.md §6): scope, read, file, check. Code checks every submission;
 // the check phase's result is what goes to the Ledger writer.
 
 export type { ReaderResult } from "./checks";

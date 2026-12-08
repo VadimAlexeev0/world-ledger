@@ -10,7 +10,7 @@ import type { Budget } from "@world-ledger/store/budget";
 import { stageBudget } from "../budget";
 import { hasModelKey } from "./context";
 
-// Whether new reader sessions may start (ARCHITECTURE.md §4). They need a model key, the owner's
+// Whether new reader sessions may start (architecture.md §4). They need a model key, the owner's
 // live-processing switch on, and the day's budget unspent. A closed gate leaves documents fetched:
 // they wait, and the sweep starts them once it opens, at the latest on the next UTC day.
 
@@ -64,7 +64,7 @@ export const ownerReadGate = async (
 
 /**
  * Whether editors may follow what was filed: with the switch on, or for a while after the owner's
- * "Read now", which would otherwise leave its stories unwritten (ARCHITECTURE.md §4).
+ * "Read now", which would otherwise leave its stories unwritten (architecture.md §4).
  */
 export const editorsFollow = async (
   db: Database,

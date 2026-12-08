@@ -1,7 +1,7 @@
 import { caseScopeNames, faultNames } from "@world-ledger/domain/vocabulary";
 import type { CaseScope, FaultKind } from "@world-ledger/domain/vocabulary";
 
-// Precedents (LEARNING-PLAN.md §5): the owner's corrections of earlier work like this session's,
+// Precedents (learning.md §5): the owner's corrections of earlier work like this session's,
 // set after its opening with the owner's words quoted. They inform; the rules above still govern.
 
 export interface PrecedentCase {

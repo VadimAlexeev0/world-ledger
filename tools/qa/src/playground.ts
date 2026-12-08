@@ -1,4 +1,4 @@
-// Prints a playground run for reading together (PLAYGROUND-PLAN.md §5): its columns and sessions
+// Prints a playground run for reading together (playground.md §5): its columns and sessions
 // with their figures, and with --full every session's transcript, turn by turn, and each column's
 // outputs. Given a column's ID, prints that column alone; given an advisor's, its rounds and, with
 // --full, its own sessions. --save <dir> also writes the raw transcripts and outputs there.

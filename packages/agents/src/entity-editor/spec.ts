@@ -28,7 +28,7 @@ import { ENTITY_EDITOR_PROMPTS } from "./prompt";
 import type { EntityEditorPrompts } from "./prompt";
 import { renderOpening, renderProfilePhase, renderReview } from "./render";
 
-// The entity editor (ARCHITECTURE.md §6, AGENT-LOOP-PLAN.md §6.3): upkeep of relations and identity,
+// The entity editor (architecture.md §6): upkeep of relations and identity,
 // a profile, and the self-check. Read tools are offered throughout and take lists. The check phase
 // starts fresh from the opening, with the profile and upkeep laid out beside their evidence.
 

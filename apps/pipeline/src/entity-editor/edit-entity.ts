@@ -39,7 +39,7 @@ import type { EditEntityParams } from "../rpc";
 import { runEntityEditor } from "./run";
 import type { EntityEditorEnding } from "./run";
 
-// The EditEntity Workflow (ARCHITECTURE.md §6): one entity editor run per entity revision, keyed by
+// The EditEntity Workflow (architecture.md §6): one entity editor run per entity revision, keyed by
 // both, started by the Ledger writer once the entity has been quiet for 15 minutes. Code decides
 // first whether it needs its editor; each model turn is a step retried on its own; the result goes to
 // the writer's profile call; the transcript is archived to R2 when it ends.
@@ -104,7 +104,7 @@ export class EditEntity extends WorkflowEntrypoint<Env, EditEntityParams> {
         edition: await profileRevision(db, entityId),
       })
     );
-    // The owner's past corrections of the editor's work, nearest first (LEARNING-PLAN.md §5).
+    // The owner's past corrections of the editor's work, nearest first (learning.md §5).
     const precedents = await step.do("precedents", QUICK, () =>
       entityPrecedents(db, db, entityId)
     );

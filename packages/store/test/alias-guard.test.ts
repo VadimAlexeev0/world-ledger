@@ -15,7 +15,7 @@ import {
 import type { Fixture } from "./helpers";
 
 // A reference by ID can be wrong, or a metonym: in the seeded trial ledger the United States
-// gained the alias "Sanaa" (FINDINGS.md §4), and the roster would then have offered it for every
+// gained the alias "Sanaa" (findings.md §4), and the roster would then have offered it for every
 // later mention of Yemen's capital. Wording joins an entity's aliases only when it shares a word
 // with a name the entity has.
 

@@ -96,7 +96,7 @@ describe("textNames", () => {
   });
 
   it("misses a claim about neither entity, but not one that names them in passing", () => {
-    // Production's two faulty ties (FINDINGS.md §9): only the first is about neither entity.
+    // Production's two faulty ties (findings.md §9): only the first is about neither entity.
     expect(
       textNames(
         "The operations involved fighter jets, drones, field artillery, rocket launchers and sniper units",

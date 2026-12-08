@@ -65,7 +65,7 @@ import { bucketStore, spilling } from "../reader/spill";
 import type { TeacherRunParams } from "../rpc";
 import { stoppedBy } from "../stopped";
 
-// The teacher's run (LEARNING-PLAN.md §6.2, §7): for each agent with cases no teacher has read, a
+// The teacher's run (learning.md §6.2, §7): for each agent with cases no teacher has read, a
 // tier-1 session proposes lessons as exact edits to the live prompt; each becomes a proposed
 // revision and is replayed beside the live one on its cases and a control set; once the replays
 // end, a tier-1 judge reads each pair of runs, and the verdicts are left on the revision for the

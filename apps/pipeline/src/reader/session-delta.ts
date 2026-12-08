@@ -1,7 +1,7 @@
 import type { Message } from "@world-ledger/agents/harness/model";
 import type { SessionState } from "@world-ledger/agents/harness/session";
 
-// A Workflow step returns only what its turn added (ARCHITECTURE.md §1.4): the messages appended,
+// A Workflow step returns only what its turn added (architecture.md §1.4): the messages appended,
 // the earlier ones a fresh phase set aside, the memory and results that changed, and the counters.
 // Replaying the cached deltas in order rebuilds the session, so no step output carries the whole
 // conversation and none nears the 1 MiB step limit.

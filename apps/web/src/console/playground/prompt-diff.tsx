@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { diffLines, foldUnchanged } from "./diff";
 import { partWords } from "./text";
 
-// A prompt's difference (DESIGN.md §14.4): removed lines struck through, added ones underlined,
+// A prompt's difference (design.md §14.4): removed lines struck through, added ones underlined,
 // long unchanged runs folded to a count so a one-line lesson in a long part reads at a glance.
 
 export const Difference = ({

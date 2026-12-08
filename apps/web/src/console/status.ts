@@ -2,7 +2,7 @@ import type { ConsoleStatus } from "@/reading/data/console";
 
 import type { Tone } from "./ui";
 
-// How the header's figures read as state (DESIGN.md §13.2): the budget turns amber past 80% of the
+// How the header's figures read as state (design.md §13.2): the budget turns amber past 80% of the
 // cap and red at it; credit amber under $2 and red under $0.50; capture red when no run has ended
 // in 15 minutes, amber when a source failed in the last two runs.
 

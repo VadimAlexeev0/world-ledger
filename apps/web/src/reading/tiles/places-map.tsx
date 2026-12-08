@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { standingFill } from "../marks";
 import { useSize } from "./use-size";
 
-// This module carries the world's country outlines, so it loads only with a map (DESIGN.md
+// This module carries the world's country outlines, so it loads only with a map (design.md
 // §11.3): map.tsx imports it lazily.
 
 const MARK_RADIUS = 4.5;

@@ -17,7 +17,7 @@ import { correctionLine } from "../correction-lines";
 import { runBatch } from "../statements";
 import type { Statement } from "../statements";
 
-// The auditor's write (ARCHITECTURE.md §4, `Ledger.audit`): one D1 batch per audited story. Safe
+// The auditor's write (architecture.md §4, `Ledger.audit`): one D1 batch per audited story. Safe
 // fixes are applied at once, each beside a correction row holding what it changed, so the owner can
 // undo it; every other finding becomes a proposed correction with its exact edit, for the owner to
 // approve or reject. Keyed by the session and story, so a replay writes nothing.
@@ -56,7 +56,7 @@ export type AppliedAuditEdit =
     }
   | { fix: "retype"; entityId: string; before: string; after: string }
   | { fix: "relink"; claimId: string; otherId: string; relation: string }
-  // The owner's own (LEARNING-PLAN.md §4): an assertion's speaker, and a claim's trust label.
+  // The owner's own (learning.md §4): an assertion's speaker, and a claim's trust label.
   | {
       fix: "attribution";
       assertionId: string;

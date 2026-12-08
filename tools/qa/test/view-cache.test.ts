@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { capturedAt, seedLedger } from "../src/seed-ledger.ts";
 
-// Views are shared until the ledger changes (AGENT-LOOP-PLAN.md §11.2): a write moves the change
+// Views are shared until the ledger changes (architecture.md §7): a write moves the change
 // clock, and the next request draws afresh.
 
 const STORY = "st_wainwright_fire";

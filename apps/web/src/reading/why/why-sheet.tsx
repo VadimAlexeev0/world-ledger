@@ -13,7 +13,7 @@ import { SheetFrame } from "../sheets/sheet";
 import { SkeletonLines } from "../states";
 import { closeWhy, useOpenWhy } from "./open";
 
-// "Why this label" (UI milestone 6, DESIGN.md §3): one tap from a claim's standing, the rule that
+// "Why this label" (UI milestone 6, design.md §3): one tap from a claim's standing, the rule that
 // gave it, what the editor judged and wrote, and what the claim stood at before.
 
 const Section = ({

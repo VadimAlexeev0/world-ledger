@@ -13,7 +13,7 @@ import {
   timePrecisions,
 } from "../vocabulary";
 
-// What the reader agent submits for one document (ARCHITECTURE.md §6). Keys like "e1", "o1" and
+// What the reader agent submits for one document (architecture.md §6). Keys like "e1", "o1" and
 // "c1" are the model's own handles within the submission; code maps them to ledger IDs.
 
 const key = (prefix: string) =>
@@ -350,7 +350,7 @@ export type FilePatch = z.infer<typeof filePatchSchema>;
 // One flat object, not a union: a tool's parameters must be an object at the top, and models
 // given a top-level union sent empty arguments.
 // The corrections come before the reason: models write fields in order, and a reason written first
-// was often sent alone, a fix with nothing in it that cost a turn (FINDINGS.md §3).
+// was often sent alone, a fix with nothing in it that cost a turn (findings.md §3).
 export const checkSchema = z.object({
   verdict: z.enum(["confirm", "fix"]),
   read: readPatchSchema

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// The pieces every sheet's detail is built from (DESIGN.md §4.3).
+// The pieces every sheet's detail is built from (design.md §4.3).
 
 /** What a block says in full: its title, a line of context, and the rows. */
 export interface Detail {

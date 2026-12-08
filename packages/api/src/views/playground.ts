@@ -13,7 +13,7 @@ import { z } from "zod";
 import { chunked } from "./console-audit";
 import type { Page } from "./console-tables";
 
-// The console's Playground tab (DESIGN.md §14, PLAYGROUND-PLAN.md): runs and their columns from the
+// The console's Playground tab (design.md §14, playground.md): runs and their columns from the
 // playground's index, each session's figures, and its transcript and outputs from R2. Every query
 // is bounded: a page of runs, or one run's columns and sessions.
 

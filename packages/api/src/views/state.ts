@@ -10,7 +10,7 @@ import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";
 
 // What one view has loaded so far. The load functions (load-*.ts) each load only what was not
 // asked for before, so a view loader can ask for what it needs without tracking what is there;
-// then the reader's assembler draws the view from exactly these records (AGENT-LOOP-PLAN.md §11.2).
+// then the reader's assembler draws the view from exactly these records (architecture.md §7).
 
 export type LoadKind =
   | "stories"
@@ -39,7 +39,7 @@ export interface ViewState {
   editorial: Editorial;
   seen: Map<LoadKind, Set<string>>;
   sourcesLoaded: boolean;
-  // The page's own record, when the owner opens it while it is hidden or deleted (DESIGN.md §8):
+  // The page's own record, when the owner opens it while it is hidden or deleted (design.md §8):
   // it loads for them as if visible. Nothing else hidden does; the owner's page lists the rest.
   ownerSees: readonly string[];
 }

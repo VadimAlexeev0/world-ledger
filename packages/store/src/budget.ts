@@ -3,7 +3,7 @@ import { setting } from "@world-ledger/db/schema/app";
 import { agentTurn } from "@world-ledger/db/schema/ledger";
 import { and, gte, inArray, sql } from "drizzle-orm";
 
-// The daily cap (ARCHITECTURE.md §4): what every model turn cost since midnight UTC, against
+// The daily cap (architecture.md §4): what every model turn cost since midnight UTC, against
 // DAILY_BUDGET_USD. At the cap, sessions already running finish and new documents wait for the
 // next UTC day; capture never pauses.
 

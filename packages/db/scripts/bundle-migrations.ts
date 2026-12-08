@@ -1,5 +1,5 @@
 // Writes every migration into src/migrations.gen.ts, so a Worker can migrate a database of its own
-// (the playground's scratch ledgers, PLAYGROUND-PLAN.md §3.2) without reading files. Run after
+// (the playground's scratch ledgers, playground.md §3.2) without reading files. Run after
 // `db:generate`; a test fails while the bundle lags the folders.
 //
 // usage: tsx scripts/bundle-migrations.ts

@@ -14,7 +14,7 @@ import type { Detail } from "./parts";
 
 /**
  * The track record in full: each count with the newest claims behind it, and what the counts do
- * and don't mean (AGENT-LOOP-PLAN.md §3.4).
+ * and don't mean (product.md §3.4).
  */
 export const recordDetail = (block: BlockOf<"record">): Detail => {
   const { record } = block;

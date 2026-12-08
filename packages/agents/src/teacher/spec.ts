@@ -10,7 +10,7 @@ import {
   TEACHER_SYSTEM,
 } from "./prompt";
 
-// The teacher's session and its replay judge (LEARNING-PLAN.md §6.2). Both run on tier 1 and read
+// The teacher's session and its replay judge (learning.md §6.2). Both run on tier 1 and read
 // what they need through tools. The teacher's lessons are checked by code before they are taken:
 // every edit applies to the live text, every case cited is one it was given, and each lesson rests
 // on two cases or on one the owner marked "everywhere".
@@ -89,7 +89,7 @@ const lessonsSchema = z.object({
     )
     .max(5)
     .describe(
-      "Changes that belong in code or in WRITING.md, for a development session"
+      "Changes that belong in code or in writing.md, for a development session"
     ),
   summary: z.string().min(1).max(800),
 });

@@ -1,4 +1,4 @@
-// Type, shape, space, motion and layout for the reader (DESIGN.md §2.2–2.6, §5.1). Sizes are
+// Type, shape, space, motion and layout for the reader (design.md §2.2–2.6, §5.1). Sizes are
 // in rem or px as CSS takes them; the native theme converts.
 
 export interface TypeStyle {

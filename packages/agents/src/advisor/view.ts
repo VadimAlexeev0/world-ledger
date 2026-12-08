@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { Message } from "../harness/model";
 
-// What the advisor reads (PLAYGROUND-PLAN.md §3.4): a column's outputs and an agent's transcript,
+// What the advisor reads (playground.md §3.4): a column's outputs and an agent's transcript,
 // as text a model reads easily. Editions become their sentences with what each cites and how its
 // check went; a filing stays JSON, which is how the reader wrote it. Long reads are cut, and say so.
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { layoutFlow, placeFlow, spreadRows } from "../src/geometry/flow";
 import type { FlowGroup, FlowMetrics } from "../src/geometry/flow";
 
-// The flow (DESIGN.md §7.3): subjects left, objects right, a party once, its rows beside its
+// The flow (design.md §7.3): subjects left, objects right, a party once, its rows beside its
 // neighbours, and each relation's name at the end of its line no other line shares.
 
 const edge = (id: string, source: string, target: string) => ({

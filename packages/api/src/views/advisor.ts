@@ -6,7 +6,7 @@ import { z } from "zod";
 import { transcriptSchema } from "./playground";
 import type { Transcript } from "./playground";
 
-// The advisor's runs on a playground run's page (DESIGN.md §14.5): each round's edit, its column and
+// The advisor's runs on a playground run's page (design.md §14.5): each round's edit, its column and
 // its judgement; the advisor's own cost beside its columns'; its sessions' transcripts from R2.
 
 const ADVISOR_PREFIX = "playground/advisor/";

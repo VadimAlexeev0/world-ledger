@@ -1,4 +1,4 @@
-// What text must fit (WRITING.md §7): the budgets come from the smallest place each text is drawn.
+// What text must fit (writing.md §7): the budgets come from the smallest place each text is drawn.
 // "At most" is a hard limit; "about" allows a tenth more. Code checks them the way it checks
 // citations, and text over budget goes back to the writer with the place it must fit.
 

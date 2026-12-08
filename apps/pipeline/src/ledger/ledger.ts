@@ -56,7 +56,7 @@ import {
 } from "./schedule";
 import type { DirtyKind, DirtyRow } from "./schedule";
 
-// The Ledger writer (ARCHITECTURE.md §4): one global object through which every ledger write goes,
+// The Ledger writer (architecture.md §4): one global object through which every ledger write goes,
 // so nothing races. Records live in D1; what the writer schedules lives in its own SQLite, private
 // and strongly consistent: which stories and entities are dirty and since when, which are quiet
 // enough for an editor, and which filings it has already marked.
@@ -171,7 +171,7 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
   }
 
   /**
-   * The auditor's findings (ARCHITECTURE.md §6). Pages refresh; a story whose evidence the audit
+   * The auditor's findings (architecture.md §6). Pages refresh; a story whose evidence the audit
    * changed (an added claim link, an entity's type) goes back to its editor to be judged again,
    * while prose fixes alone need no editor.
    */
@@ -196,7 +196,7 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
     });
   }
 
-  /** The owner's precise correction (LEARNING-PLAN.md §4): what it changed goes back to its editors. */
+  /** The owner's precise correction (learning.md §4): what it changed goes back to its editors. */
   fix(request: OwnerFixRequest): Promise<OwnerFixOutcome> {
     return this.serial(async () => {
       const outcome = await ownerFix(createDb(this.env), request);
@@ -336,7 +336,7 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
   }
 
   /**
-   * An entity editor's write (ARCHITECTURE.md §6). It ends the entity's edit; an entity merged
+   * An entity editor's write (architecture.md §6). It ends the entity's edit; an entity merged
    * into another because they share a Wikidata ID leaves the survivor dirty, for its own editor.
    */
   profile(write: ProfileWrite): Promise<ProfileOutcome> {
@@ -412,7 +412,7 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
   }
 
   /**
-   * The story editor's start (ARCHITECTURE.md §4): one EditStory instance per story revision, so
+   * The story editor's start (architecture.md §4): one EditStory instance per story revision, so
    * starting twice is a no-op. At most one editor per story: while one runs, the story waits in
    * `ready` and starts again when the editor ends. The gate holds it too: a model key, the owner's
    * switch, and at the daily cap only high-impact news. A story no longer in the ledger is dropped.

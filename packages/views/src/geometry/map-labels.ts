@@ -1,6 +1,6 @@
 import type { Point } from "./graph";
 
-// Place names on a map (DESIGN.md §7.2): placed in the editor's order of importance, to the right
+// Place names on a map (design.md §7.2): placed in the editor's order of importance, to the right
 // of a dot where they fit, else to its left; a label that would cover another label or another
 // place's dot is left off.
 

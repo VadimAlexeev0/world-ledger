@@ -19,7 +19,7 @@ import { count } from "./format";
 import { LINK, Nothing, Pager, Panel } from "./ui";
 import { WhySheet } from "./why";
 
-// The Quality tab (DESIGN.md §13.3): audits and their scores, the auditor's proposals to decide,
+// The Quality tab (design.md §13.3): audits and their scores, the auditor's proposals to decide,
 // what the agents flagged for a second look, and every correction with Undo where it stands.
 
 const PAGE_SIZE = 50;

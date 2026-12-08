@@ -72,7 +72,7 @@ const changedStories = (data: unknown): string[] | null => {
 /**
  * Holds one WebSocket to the server's /feed for a signed-in reader. A ping marks the reader's
  * views stale without refetching them, so nothing moves under the reader: an open page offers its
- * new updates in a pill (DESIGN.md §4.4), and the next page visited loads fresh.
+ * new updates in a pill (design.md §4.4), and the next page visited loads fresh.
  *
  * A reader with no account holds no socket, since the server opens one only for a session: their
  * pages are as fresh as when they were loaded, and the next page they visit loads fresh.

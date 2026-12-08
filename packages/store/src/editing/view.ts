@@ -33,7 +33,7 @@ import { ledgerClock } from "../clock";
 import { liveIds } from "../live";
 import { inList } from "../statements";
 
-// The story as its editor sees it (ARCHITECTURE.md §6), loaded once per session: every visible
+// The story as its editor sees it (architecture.md §6), loaded once per session: every visible
 // record of the story, the source behind each assertion, the current edition, the stories that share
 // its entities, and the ledger's topics. A story merged into another is followed to the one it is.
 

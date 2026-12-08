@@ -18,7 +18,7 @@ import { LINK, Nothing, PRIMARY, ToneIcon } from "../ui";
 import { WhyButton } from "../why";
 import type { Learning } from "./data";
 
-// Lessons (DESIGN.md §15.2): the revisions waiting for the owner, as cards with the teacher's
+// Lessons (design.md §15.2): the revisions waiting for the owner, as cards with the teacher's
 // reasoning, the change, the cases and the replay's verdicts, each approved or rejected with a
 // why; and the lessons made live, with their faults before and since.
 
@@ -78,7 +78,7 @@ const verdictWords = (v: Verdict): { word: string; tone: VerdictTone } => {
   };
 };
 
-// Changes near these rules get a second look (LEARNING-PLAN.md §6.2, guard rails).
+// Changes near these rules get a second look (learning.md §6.2, guard rails).
 const CORE =
   /attribut|quot|verbatim|literal|neutral|take sides|side|place name|west bank|judea|occupied|recognis/iu;
 

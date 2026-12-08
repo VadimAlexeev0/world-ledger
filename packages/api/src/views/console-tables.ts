@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { chunked, nameRefs, ref, refSchema } from "./console-audit";
 
-// The console's tables (DESIGN.md §13.3): agent sessions and the documents waiting for a reader,
+// The console's tables (design.md §13.3): agent sessions and the documents waiting for a reader,
 // a page at a time from the server, and every source with how it fares. Each query is bounded and
 // served by an index (§13.4).
 

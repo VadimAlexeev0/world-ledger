@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { precedentsFor, recordPrecedents } from "../src/cases/precedents";
 
-// Precedents (LEARNING-PLAN.md §5): nearest first, each reaching only as far as its scope, never an
+// Precedents (learning.md §5): nearest first, each reaching only as far as its scope, never an
 // operational action, three at most.
 
 let local: LocalD1;

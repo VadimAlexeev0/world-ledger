@@ -12,7 +12,7 @@ import { mergeSeries } from "./series";
 import { storyCard } from "./stories";
 import { joinedOnly, sourcesBlock } from "./visuals";
 
-// A topic is assembled by code from its stories (AGENT-LOOP-PLAN.md §3.5): their spans on one
+// A topic is assembled by code from its stories (product.md §3.5): their spans on one
 // arc, their figures merged by measure and party, the parties that recur across them, and who
 // reports them all.
 

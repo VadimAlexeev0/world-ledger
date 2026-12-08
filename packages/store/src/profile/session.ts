@@ -3,7 +3,7 @@ import { agentSession, marker } from "@world-ledger/db/schema/ledger";
 import { newId } from "@world-ledger/domain/ids";
 
 // An entity editor session's operational records beside the ledger: its row, and a marker when it
-// fails (ARCHITECTURE.md §8: nothing ends silently). Turns and the close are the reader's functions
+// fails (architecture.md §8: nothing ends silently). Turns and the close are the reader's functions
 // in sessions.ts, which take any session.
 
 export const openEntitySession = async (

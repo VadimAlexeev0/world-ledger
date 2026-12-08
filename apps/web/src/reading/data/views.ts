@@ -9,7 +9,7 @@ import { useCallback } from "react";
 
 import { orpc } from "@/utils/orpc";
 
-// One hook per view (DESIGN.md §11.3), over oRPC and TanStack Query. Views are assembled on the
+// One hook per view (design.md §11.3), over oRPC and TanStack Query. Views are assembled on the
 // server; the client caches each by its input, and a ledger ping marks them all stale without
 // refetching them, so the next visit loads fresh.
 
@@ -17,7 +17,7 @@ import { orpc } from "@/utils/orpc";
 const PEEK_STALE_MS = 5 * 60_000;
 
 // Pages that offer new updates in a pill redraw only when the reader asks, not on returning to the
-// window: nothing moves under the reader (DESIGN.md §4.4).
+// window: nothing moves under the reader (design.md §4.4).
 const ASKED_ONLY = { refetchOnWindowFocus: false } as const;
 
 export const useHomeView = () =>

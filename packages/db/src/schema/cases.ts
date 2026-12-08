@@ -9,7 +9,7 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 
-// The owner's cases (LEARNING-PLAN.md §3, §10): every owner action with its why, and what was
+// The owner's cases (learning.md §3, §10): every owner action with its why, and what was
 // around it, captured without asking: the record before and after, the agent session that produced
 // it, that session's model and prompt revision, and the source, story and entities involved.
 // Outside the ledger: written by the API beside the action, never by the Ledger writer.
@@ -121,7 +121,7 @@ export const ownerCase = sqliteTable(
   ]
 );
 
-/** A case shown to an agent's session as a precedent (LEARNING-PLAN.md §5). */
+/** A case shown to an agent's session as a precedent (learning.md §5). */
 export const caseUse = sqliteTable(
   "case_use",
   {
@@ -156,7 +156,7 @@ export interface CodeProposal {
   cases: string[];
 }
 
-/** The teacher (LEARNING-PLAN.md §6.2): one run reads the new cases and proposes lessons. */
+/** The teacher (learning.md §6.2): one run reads the new cases and proposes lessons. */
 export const teacherRun = sqliteTable(
   "teacher_run",
   {

@@ -50,7 +50,7 @@ const useSuggestions = (): SearchHit[] => {
 };
 
 /**
- * ⌘K search (DESIGN.md §4.4): one field, results with kind icons, arrow keys and Enter, and a way
+ * ⌘K search (design.md §4.4): one field, results with kind icons, arrow keys and Enter, and a way
  * to the full results. Opened from the keyboard many times a day, so it appears at once.
  */
 export const Palette = ({ onClose }: { onClose: () => void }) => {

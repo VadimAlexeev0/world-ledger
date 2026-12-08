@@ -12,7 +12,7 @@ import { READ_TOOLS } from "../editor/spec";
 import type { AgentSpec } from "../harness/session";
 import { submitTool } from "../harness/tools";
 
-// The auditor's random sample (ARCHITECTURE.md §6): a sample of a story's judged claims, judged
+// The auditor's random sample (architecture.md §6): a sample of a story's judged claims, judged
 // again blind by the editor's own rules (its system prompt, on the auditor's tier), with every
 // label, judgement and the edition taken out. Code settles the labels and scores the agreement.
 

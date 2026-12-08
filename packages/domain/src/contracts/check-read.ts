@@ -34,7 +34,7 @@ const OWN_VOICE =
   /^(?:the|this|our)\s+(?:author|reporter|writer|article|newspaper|paper|correspondent|outlet|piece|story)$/iu;
 
 // A time relative to the day a document was written: in a headline the page shows when, and "last
-// week" is wrong a week later (WRITING.md §3; dry-4 filed "MSCI repeats Türkiye status warning last
+// week" is wrong a week later (writing.md §3; dry-4 filed "MSCI repeats Türkiye status warning last
 // week").
 export const RELATIVE_TIME =
   /\b(?:yesterday|today|tonight|tomorrow|(?:last|this|next) (?:week|weekend|month|year)|earlier this (?:week|month|year)|recently)\b/iu;
@@ -373,7 +373,7 @@ class ReadChecker {
    * A relation backed by a claim that names neither of its entities: code can't tell whether a
    * claim states a tie, but one about neither entity can't. Production tied al-Nuzayli to the
    * Yemeni government forces on "The operations involved fighter jets, drones, field artillery,
-   * rocket launchers and sniper units" (FINDINGS.md §9, 22 Oct 2026).
+   * rocket launchers and sniper units" (findings.md §9, 22 Oct 2026).
    */
   citesUnnamed(r: Relation): boolean {
     const proposition = this.propositions.get(r.claim);

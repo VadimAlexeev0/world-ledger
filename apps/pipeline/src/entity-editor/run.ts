@@ -26,7 +26,7 @@ import { applySessionDelta, sessionDelta } from "../reader/session-delta";
 import type { SessionDelta } from "../reader/session-delta";
 import { stoppedBy } from "../stopped";
 
-// An entity editor run as durable steps (ARCHITECTURE.md §1.4, §6): code first decides whether the
+// An entity editor run as durable steps (architecture.md §1.4, §6): code first decides whether the
 // entity needs its editor, Wikidata enrichment only, or nothing; an editor session then runs one model
 // turn per step, each returning only what its turn changed, and its result goes to the Ledger
 // writer's profile call. Runtime-free: the Workflow supplies real steps and bindings, a trial or test

@@ -18,7 +18,7 @@ import { TileTitle } from "./frame";
 import type { TileProps } from "./frame";
 import { useSize } from "./use-size";
 
-// The flow (DESIGN.md §7.3): a web drawn so each relation reads as its sentence, subject on the
+// The flow (design.md §7.3): a web drawn so each relation reads as its sentence, subject on the
 // left, object on the right, its name on its line, from the first look. Where a tile is too narrow
 // for two names and a relation between them, the same relations become sentence rows.
 

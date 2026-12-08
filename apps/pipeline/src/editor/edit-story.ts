@@ -31,7 +31,7 @@ import type { EditStoryParams } from "../rpc";
 import { runEditor } from "./run";
 import type { EditorEnding } from "./run";
 
-// The EditStory Workflow (ARCHITECTURE.md §6): one story editor session per story revision, keyed
+// The EditStory Workflow (architecture.md §6): one story editor session per story revision, keyed
 // by both, started by the Ledger writer once the story has gone quiet. Each model turn is a step
 // retried on its own; the story is loaded once, in a step, so a resumed session checks against what
 // the model was shown. The edition goes through the writer, and the transcript to R2.
@@ -77,7 +77,7 @@ export class EditStory extends WorkflowEntrypoint<Env, EditStoryParams> {
       notes: await pendingNotes(db, "story", storyId),
       revision: await storyRevision(db, storyId),
     }));
-    // The owner's past corrections of the editor's work, nearest first (LEARNING-PLAN.md §5).
+    // The owner's past corrections of the editor's work, nearest first (learning.md §5).
     const precedents = await step.do("precedents", QUICK, () =>
       storyPrecedents(db, db, storyId)
     );

@@ -15,7 +15,7 @@ import { noticeWrite } from "./notice-write";
 import { kindOfKey } from "./story";
 import type { EditionSentence, StoryKeys, StoryView } from "./story";
 
-// The auditor (ARCHITECTURE.md §6; AGENT-LOOP-PLAN.md §6.4), started by the owner on tier 1. It
+// The auditor (architecture.md §6), started by the owner on tier 1. It
 // reads a whole story with its edition and reports what is wrong, each finding with the exact edit
 // that would fix it. Code resolves the keys, checks every edit as the editor's are checked, and
 // decides which edits are safe to apply at once: prose it can check, an entity's type, and claim
@@ -196,7 +196,7 @@ const placesOf = (view: StoryView) => {
 };
 
 // Notices precise enough to refuse a prose fix that brings them in: the auditor's prose is held
-// to the editor's rules (WRITING.md).
+// to the editor's rules (writing.md).
 const REFUSED = [
   / names .+ for its own report of /u,
   / joins claims of different standing /u,

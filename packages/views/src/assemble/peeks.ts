@@ -14,7 +14,7 @@ const claimsById = (ix: LedgerIndex, ids: readonly string[]): ClaimView[] =>
     return claim ? [claim] : [];
   });
 
-/** A small view of one record, for a preview in place (DESIGN.md §4.2). */
+/** A small view of one record, for a preview in place (design.md §4.2). */
 export const peekOf = (ix: LedgerIndex, target: PeekTarget): Peek | null => {
   if (target.type === "sentence") {
     return { type: "sentence", claims: claimsById(ix, target.claimIds) };

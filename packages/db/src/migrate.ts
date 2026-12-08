@@ -1,5 +1,5 @@
 // Bringing a database other than production's D1 up to the newest schema: the local stack's D1 and
-// the playground's scratch ledgers (PLAYGROUND-PLAN.md §3.2). Production's D1 keeps its own record
+// the playground's scratch ledgers (playground.md §3.2). Production's D1 keeps its own record
 // and is migrated on deploy. Runs anywhere a D1-shaped binding does, Workers included.
 
 export interface Migration {

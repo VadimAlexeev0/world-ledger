@@ -5,7 +5,7 @@ import { useRevisionText } from "./data";
 import type { Revision } from "./data";
 import { PartsDifference } from "./prompt-diff";
 
-// Two revisions side by side (DESIGN.md §14.4): what changed from one to the other, part by part.
+// Two revisions side by side (design.md §14.4): what changed from one to the other, part by part.
 
 const label = (r: Revision) => `r${r.n} · ${r.title}`;
 

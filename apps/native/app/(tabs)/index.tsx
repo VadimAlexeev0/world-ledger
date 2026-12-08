@@ -1,7 +1,7 @@
 import { Centered } from "@/components/screen";
 import { Body, Serif } from "@/components/type";
 
-// The native reader is rebuilt on the new views (AGENT-LOOP-PLAN.md §11.4, milestone 9).
+// The native reader is rebuilt on the new views (roadmap.md).
 const Today = () => (
   <Centered>
     <Serif className="text-foreground text-2xl">World Ledger</Serif>

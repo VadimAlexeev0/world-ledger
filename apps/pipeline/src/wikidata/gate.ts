@@ -10,7 +10,7 @@ import type { WikidataRpc } from "../rpc";
 // time, as Wikidata's robot policy asks however many sessions run at once, stays under its 200
 // requests a minute for a bot with a compliant User-Agent (counted by the contact it gives, not by
 // IP), honours a 429's Retry-After, and asks about a name once a month: names repeat across
-// documents (states, leaders, ministries), and a kept answer is free. FINDINGS.md §5.
+// documents (states, leaders, ministries), and a kept answer is free. findings.md §5.
 
 const USER_AGENT = "WorldLedgerBot/0.1 (https://worldledger.co.uk)";
 const KEPT_MS = 30 * 86_400_000;

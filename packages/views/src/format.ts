@@ -5,7 +5,7 @@ import type { ClaimView, SourceChip, StandingStrip, When } from "./views/base";
 import type { LedgerStatus } from "./views/status";
 
 // How figures, dates, relations and coverage read on screen, shared by web and native. Dates are
-// written as a news report would, in UTC, never finer than the record knows (WRITING.md §2).
+// written as a news report would, in UTC, never finer than the record knows (writing.md §2).
 //
 // Nothing here goes through Intl: a page drawn on the server must read the same in the browser,
 // and their ICU data differ (21 Oct 2026: the server wrote "$5.3bn", Chrome "$5.3B", and React

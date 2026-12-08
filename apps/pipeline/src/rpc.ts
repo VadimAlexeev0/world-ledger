@@ -50,7 +50,7 @@ export interface SchedulingState {
   alarm: number | null;
 }
 
-/** The single writer (ARCHITECTURE.md §4): every ledger write goes through it. */
+/** The single writer (architecture.md §4): every ledger write goes through it. */
 export interface LedgerRpc extends Rpc.DurableObjectBranded {
   file: (filing: Filing, options?: FileOptions) => Promise<FileOutcome>;
   correct: (request: CorrectionRequest) => Promise<CorrectionOutcome>;
@@ -81,13 +81,13 @@ export interface ReadDocumentParams {
   documentId: string;
 }
 
-/** One story editor session per story revision (ARCHITECTURE.md §6). */
+/** One story editor session per story revision (architecture.md §6). */
 export interface EditStoryParams {
   storyId: string;
   revision: number;
 }
 
-/** An audit the owner starts (ARCHITECTURE.md §6): one story, everything since the last, or a sample. */
+/** An audit the owner starts (architecture.md §6): one story, everything since the last, or a sample. */
 export interface AuditParams {
   mode: "story" | "since" | "sample";
   storyId?: string;
@@ -110,7 +110,7 @@ export interface WikidataRpc extends Rpc.DurableObjectBranded {
   item: (qid: string) => Promise<WikidataItem | null>;
 }
 
-/** What a scratch ledger's seeding loaded, and how long it took (PLAYGROUND-PLAN.md §3.2). */
+/** What a scratch ledger's seeding loaded, and how long it took (playground.md §3.2). */
 export interface SeedReport {
   tables: Record<string, number>;
   migrateMs: number;
@@ -124,7 +124,7 @@ export interface ScratchLedgerRpc extends ScratchSql, Rpc.DurableObjectBranded {
   wipe: () => Promise<void>;
 }
 
-/** A playground run: one snapshot of the ledger, then a Workflow for each column (PLAYGROUND-PLAN.md §3). */
+/** A playground run: one snapshot of the ledger, then a Workflow for each column (playground.md §3). */
 export interface PlaygroundRunParams {
   runId: string;
 }
@@ -141,12 +141,12 @@ export interface PlaygroundColumnParams {
   notify?: string;
 }
 
-/** The advisor tuning one agent's prompt toward a goal, round by round (PLAYGROUND-PLAN.md §3.4). */
+/** The advisor tuning one agent's prompt toward a goal, round by round (playground.md §3.4). */
 export interface AdvisorRunParams {
   advisorId: string;
 }
 
-/** The teacher's run (LEARNING-PLAN.md §6.2): its record is written before it starts. */
+/** The teacher's run (learning.md §6.2): its record is written before it starts. */
 export interface TeacherRunParams {
   runId: string;
 }

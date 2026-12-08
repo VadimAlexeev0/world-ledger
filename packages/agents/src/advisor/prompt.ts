@@ -1,4 +1,4 @@
-// The playground's advisor (PLAYGROUND-PLAN.md §3.4): on tier 1, it refines one agent's prompt
+// The playground's advisor (playground.md §3.4): on tier 1, it refines one agent's prompt
 // toward a goal the owner sets, round by round. Each round it reads what the agent produced and how,
 // proposes exact edits to the prompt, and after the edited prompt has run, judges the result against
 // the best so far.

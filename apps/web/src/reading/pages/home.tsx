@@ -14,7 +14,7 @@ import { useVisit } from "../trail";
 const TodayHeader = () => {
   const now = useNow();
   const status = useLedgerStatus();
-  // A paused ledger says so under the date (DESIGN.md §8): its newest story is not today's news.
+  // A paused ledger says so under the date (design.md §8): its newest story is not today's news.
   const paused = status.data ? pausedNote(status.data, now) : null;
   return (
     <header className="tablet:pt-10 pt-6 pb-6">
@@ -94,7 +94,7 @@ const HomeBody = ({ home }: { home: HomeView }) => {
   );
 };
 
-/** Today (AGENT-LOOP-PLAN.md §3.2): the lead, four cards, more stories, latest and coming up. */
+/** Today (product.md §3.2): the lead, four cards, more stories, latest and coming up. */
 export const HomePage = () => {
   useVisit("/", "Today");
   const query = useHomeView();

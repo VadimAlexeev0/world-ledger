@@ -18,7 +18,7 @@ import type { FileSubmission } from "@world-ledger/domain/contracts/reader";
 import type { FilingConflict } from "@world-ledger/store/filing/types";
 
 // When the Ledger writer cannot take a filing as it stands, the session gets one more turn in its
-// check phase, with the record the check accepted (ARCHITECTURE.md §4):
+// check phase, with the record the check accepted (architecture.md §4):
 // - a freshness conflict: events sharing an occurrence's entities and time were filed while it
 //   worked; they are shown beside what it filed, and join its candidates so its checks accept them;
 // - an invalid filing: a reference no longer holds; the writer's reasons are shown with the ledger's
@@ -83,7 +83,7 @@ export const renderConflict = <Ctx>(
       ];
     }
   );
-  // Two readers of one news, side by side, each open a story (FINDINGS.md §4): the later one is
+  // Two readers of one news, side by side, each open a story (findings.md §4): the later one is
   // told it may move into the other's, and the occurrences that join its new story follow it there.
   const opensStory = Object.keys(conflict.byOccurrence).some(
     (key) => decisions.get(key)?.decision === "new_story"

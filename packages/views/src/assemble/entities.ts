@@ -117,7 +117,7 @@ export const entityView = (ix: LedgerIndex, id: string): EntityView | null => {
     .toSorted((a, b) => b.when.at - a.when.at);
   const stories = storiesOf(ix, id);
   const trackRecord = trackRecordOf(ix, id);
-  // Relations, in the news, track record and timeline (AGENT-LOOP-PLAN.md §3.4).
+  // Relations, in the news, track record and timeline (product.md §3.4).
   const blocks: BlockView[] = [];
   if (relations.length > 0) {
     blocks.push({

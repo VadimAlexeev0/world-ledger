@@ -16,7 +16,7 @@ import { RefLink } from "../peek/ref-link";
 import { EmptyLine, ErrorState, SkeletonLines } from "../states";
 import { useVisit } from "../trail";
 
-// The full results page (DESIGN.md §5.2): stories, people and places, events and claims, each
+// The full results page (design.md §5.2): stories, people and places, events and claims, each
 // group with its best matches as rows, the same rows as sheets.
 
 const GROUP_NAMES: Record<SearchKind, string> = {

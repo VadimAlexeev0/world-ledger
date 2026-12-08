@@ -4,7 +4,7 @@ import type { CaseScope, FaultKind } from "@world-ledger/domain/vocabulary";
 import { and, desc, eq, inArray, notInArray } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
-// Precedents (LEARNING-PLAN.md §5): for one agent's session, up to three of the owner's cases about
+// Precedents (learning.md §5): for one agent's session, up to three of the owner's cases about
 // that agent's work, nearest first: the same story or entity, then the same source for the reader,
 // then the same kind, then everywhere. A case reaches only as far as its scope: "this record"
 // only its own story or entity, "this source" that source's documents. Each query is bounded.

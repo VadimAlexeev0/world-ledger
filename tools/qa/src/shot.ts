@@ -1,4 +1,5 @@
-// Screenshots signed-in pages for visual QA, and checks each one for accessibility with axe.
+// Screenshots pages for visual QA, signed in as the QA account unless the plan says otherwise, and
+// checks each one for accessibility with axe.
 //
 // usage:
 //   pnpm --filter @world-ledger/qa shot plans/pages.json --local [--dark] [--phone | --width 390] [--no-axe]
@@ -8,7 +9,6 @@
 // --local shoots the local stack: the web dev server (port 3001) talking straight to the local API
 // server (port 3000), signed in as the local QA account (`account local`). --relay <stage> shoots the
 // dev server too, but answers its API calls from that stage's API with the stage's QA account.
-// Canary is frozen until cut-over: don't relay to it or shoot it.
 //
 // A plan is { local?, relay?, stage?, shots: Shot[] }. Screenshots land in .local/shots/<name>.png and
 // axe results in .local/axe/<name>.json. Named shots get "-dark" with --dark and "-<width>" with
@@ -100,7 +100,7 @@ interface Target {
   devServer: boolean;
 }
 
-// Canary is frozen until cut-over: only an explicit --stage reaches a deployed stage.
+// The local stack is the default: only an explicit --stage reaches a deployed stage.
 const DEFAULT_STAGE = LOCAL_STAGE;
 const LOCAL = stageOf(LOCAL_STAGE);
 const PHONE_WIDTH = 390;

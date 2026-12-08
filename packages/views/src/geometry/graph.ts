@@ -162,7 +162,7 @@ const LIT = 1;
 const RESTING = 0.45;
 const STEPPED_BACK = 0.18;
 
-/** A lit edge is solid; while something is in focus, the rest step back (DESIGN.md §7.3). */
+/** A lit edge is solid; while something is in focus, the rest step back (design.md §7.3). */
 export const edgeOpacity = (focused: boolean, lit: boolean): number => {
   if (lit) {
     return LIT;

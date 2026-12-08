@@ -12,7 +12,7 @@ import { unreadCases } from "../src/learning/teacher";
 import { filingOf, loadFixture, receiptOf, seedDocument } from "./helpers";
 import type { Fixture } from "./helpers";
 
-// The owner's cases (LEARNING-PLAN.md §3): each action that goes through leaves one, with the
+// The owner's cases (learning.md §3): each action that goes through leaves one, with the
 // reader's session, model and prompt revision found from the record; a failed action leaves none.
 
 let local: LocalD1;

@@ -5,7 +5,7 @@ import {
 
 // The story editor's system prompt: stable across every session, so it caches. The judging rules are
 // the assessor's (assess-7, tuned on the classic pipeline) under rules-5; the writing rules are
-// WRITING.md's, with their reasons and the failures behind them, since a model applies a rule well
+// writing.md's, with their reasons and the failures behind them, since a model applies a rule well
 // when it knows why it exists. Examples are right in every detail: a model copies them closely.
 
 export const EDITOR_PROMPT_VERSION = "editor-9";
@@ -163,7 +163,7 @@ export const EMPTY_FIX =
 
 /**
  * Everything the story editor is told, part by part: the shipped texts. A playground version
- * replaces some parts and keeps the rest (PLAYGROUND-PLAN.md §3.3); code's own fix messages stay.
+ * replaces some parts and keeps the rest (playground.md §3.3); code's own fix messages stay.
  */
 export interface EditorPrompts {
   system: string;

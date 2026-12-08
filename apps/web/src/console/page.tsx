@@ -24,7 +24,7 @@ import type { ConsoleTab } from "./tabs";
 import { BUTTON, Chip, Meter } from "./ui";
 import { WhySheet } from "./why";
 
-// The owner's console (DESIGN.md §13): a header that keeps the system's state in view, tabs kept
+// The owner's console (design.md §13): a header that keeps the system's state in view, tabs kept
 // in the address, and one job to each tab.
 
 const CLOCK = new Intl.DateTimeFormat("en-GB", {

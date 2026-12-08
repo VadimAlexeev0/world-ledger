@@ -27,7 +27,7 @@ import {
 } from "./text";
 import type { AgentKey } from "./text";
 
-// The prompt history (DESIGN.md §14.4, LEARNING-PLAN.md §6.1): each agent's live revision first,
+// The prompt history (design.md §14.4, learning.md §6.1): each agent's live revision first,
 // then every revision newest first, each opening to why it was made, its difference from its
 // parent and its decision. Moving the live revision always asks why (§15.1).
 

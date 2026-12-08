@@ -8,7 +8,7 @@ import { SERIES_COLOURS } from "./series-colours";
 import { useSize } from "./use-size";
 
 // The chart itself, with its scales (d3-scale and its formats, about 15KB gzipped): it loads with
-// the first chart a reader meets, not with every page (DESIGN.md §11.3).
+// the first chart a reader meets, not with every page (design.md §11.3).
 
 type Content = TileOf<"figures_over_time">;
 

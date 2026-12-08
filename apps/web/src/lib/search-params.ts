@@ -1,6 +1,6 @@
 // Search parameters read without a schema library. Route definitions load with the entry bundle on
 // every page, and a schema library there cost 28KB of gzipped JS against a 200KB budget per route
-// (DESIGN.md §11.3). A value that doesn't fit is dropped rather than failing the page.
+// (design.md §11.3). A value that doesn't fit is dropped rather than failing the page.
 
 export const optionalInt = (
   value: unknown,

@@ -27,7 +27,7 @@ import {
 } from "../src/playground/snapshot";
 import type { TableDump } from "../src/playground/snapshot";
 
-// The scratch ledger's D1-shaped binding (PLAYGROUND-PLAN.md §3.2) on Node's SQLite, standing in
+// The scratch ledger's D1-shaped binding (playground.md §3.2) on Node's SQLite, standing in
 // for a Durable Object's: the store's own filing code must leave the same ledger through it as
 // through D1. Production's Durable Object is checked by the playground's first run.
 

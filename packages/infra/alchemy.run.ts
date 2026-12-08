@@ -32,7 +32,6 @@ interface StageDomains {
 
 // Deployed stages get their own hostnames under the root domain; dev runs on localhost.
 const deployedStages: Record<string, StageDomains> = {
-  // Canary was torn down on 21 Oct 2026 (owner).
   prod: { web: ROOT_DOMAIN, api: `api.${ROOT_DOMAIN}`, cookiePrefix: "wl" },
   cc: {
     web: `cc.${ROOT_DOMAIN}`,
@@ -76,7 +75,8 @@ const optionalSecret = (name: string) =>
 // they read and write stays in Western Europe all the same.
 const EUROPE_PLACEMENT = { region: "aws:eu-west-2" };
 
-// The lean-loop rebuild starts on a fresh database (owner, 20 Oct 2026); the classic one is gone.
+// One database for auth, capture and the ledger. Its location hint is set from the first deploy:
+// alchemy replaces a database whose hint changes.
 export const db = Cloudflare.D1.Database("db", {
   migrations: "../../packages/db/src/migrations",
   primaryLocationHint: "weur",
@@ -136,9 +136,9 @@ export const pipeline = Cloudflare.Worker(
           Config.withDefault("off")
         ),
         FEED_HUB: Cloudflare.DurableObject<FeedHubRpc>("FeedHub"),
-        // The single ledger writer (ARCHITECTURE.md §4), with its scheduling state in SQLite.
+        // The single ledger writer (architecture.md §4), with its scheduling state in SQLite.
         LEDGER: Cloudflare.DurableObject<LedgerRpc>("Ledger"),
-        // A playground column's own ledger, seeded from a snapshot of this one (PLAYGROUND-PLAN.md).
+        // A playground column's own ledger, seeded from a snapshot of this one (playground.md).
         SCRATCH_LEDGER:
           Cloudflare.DurableObject<ScratchLedgerRpc>("ScratchLedger"),
         // Every Wikidata request of every session, one at a time, each name kept for a month.
@@ -159,7 +159,7 @@ export const pipeline = Cloudflare.Worker(
         EDIT_ENTITY: Cloudflare.Workflow<EditEntityParams>("EditEntity", {
           className: "EditEntity",
         }),
-        // A playground run: the ledger snapshotted, then a column Workflow each (PLAYGROUND-PLAN.md).
+        // A playground run: the ledger snapshotted, then a column Workflow each (playground.md).
         PLAYGROUND_RUN: Cloudflare.Workflow<PlaygroundRunParams>(
           "PlaygroundRun",
           {
@@ -170,18 +170,18 @@ export const pipeline = Cloudflare.Worker(
           "PlaygroundColumn",
           { className: "PlaygroundColumn" }
         ),
-        // The advisor tuning one agent's prompt, round by round, on tier 1 (PLAYGROUND-PLAN.md §3.4).
+        // The advisor tuning one agent's prompt, round by round, on tier 1 (playground.md §3.4).
         ADVISOR_RUN: Cloudflare.Workflow<AdvisorRunParams>("AdvisorRun", {
           className: "AdvisorRun",
         }),
-        // The teacher: lessons from the owner's cases, replayed and judged (LEARNING-PLAN.md §6.2).
+        // The teacher: lessons from the owner's cases, replayed and judged (learning.md §6.2).
         TEACHER_RUN: Cloudflare.Workflow<TeacherRunParams>("TeacherRun", {
           className: "TeacherRun",
         }),
         EMAIL: Cloudflare.Email.SendEmail("digest-email", {
           allowedSenderAddresses: [DIGEST_SENDER],
         }),
-        // Every model call goes to OpenRouter through the gateway (ARCHITECTURE.md §5).
+        // Every model call goes to OpenRouter through the gateway (architecture.md §5).
         OPENROUTER_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/openrouter`,
         OPENROUTER_API_KEY: optionalSecret("OPENROUTER_API_KEY"),
         // The tier that runs on Anthropic (the auditor), direct through the same gateway.
@@ -280,7 +280,7 @@ export default Alchemy.Stack(
       deadLetterQueue: taskDeadLetterResource.queueName,
       settings: queueSettings,
     });
-    // Dead-lettered work becomes a marker (ARCHITECTURE.md §8).
+    // Dead-lettered work becomes a marker (architecture.md §8).
     for (const [name, queue] of [
       ["fetch-dlq-consumer", fetchDeadLetterResource],
       ["tasks-dlq-consumer", taskDeadLetterResource],

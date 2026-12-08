@@ -10,7 +10,7 @@ import { EUROPE } from "../placement";
 import { scratchD1 } from "./scratch-d1";
 import { snapshotLedger } from "./snapshot";
 
-// The scratch ledger's first test on production (PLAYGROUND-PLAN.md §6, step 1), run through the
+// The scratch ledger's first test on production (playground.md §6), run through the
 // owner request: snapshot production's ledger, seed a scratch ledger from it, and check that the
 // store reads the same from both, how fast, that full-text search works in a Durable Object, and
 // that a write lands in the scratch ledger and not in production's. The scratch ledger is emptied
@@ -114,7 +114,7 @@ export const checkScratchLedger = async (env: Env) => {
   }
 };
 
-// The rewind's measure on production's data (LEARNING-PLAN.md §7): on a scratch copy, each
+// The rewind's measure on production's data (learning.md §7): on a scratch copy, each
 // document's filing rewound in turn, with the ledger's references checked whole after each and
 // the rows outside the filing counted before and after. Every count a dangling reference finds
 // should be zero; the rows outside should not move.

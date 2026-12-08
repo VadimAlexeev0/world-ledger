@@ -19,7 +19,7 @@ import {
   REVIEW_INSTRUCTIONS,
 } from "./prompt";
 
-// The auditor's story session (ARCHITECTURE.md §6): it reads the story as its editor saw it, with
+// The auditor's story session (architecture.md §6): it reads the story as its editor saw it, with
 // the current edition, reports findings with exact edits, and checks them once before they stand.
 // The check phase's result goes to the Ledger writer's audit call.
 

@@ -4,7 +4,7 @@ import { ColumnChart, Legend, useWidth } from "../charts";
 import type { Series } from "../charts";
 import type { Learning } from "./data";
 
-// The Learning tab's charts (DESIGN.md §15.2): cases by kind of fault week by week, stacked in five
+// The Learning tab's charts (design.md §15.2): cases by kind of fault week by week, stacked in five
 // stable families so a colour always means the same family; and faults per 100 outputs by agent,
 // one 2px line each, marked where a lesson of that agent went live. Each has its numbers as a table.
 

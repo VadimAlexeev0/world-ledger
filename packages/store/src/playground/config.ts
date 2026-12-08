@@ -23,7 +23,7 @@ import { z } from "zod";
 
 import { correctableKinds } from "../correct";
 
-// A playground column's configuration (PLAYGROUND-PLAN.md §2): for each agent, whether it runs, a
+// A playground column's configuration (playground.md §2): for each agent, whether it runs, a
 // model for all its phases or for one, and prompt parts in place of the shipped ones. Validated
 // wherever a column is made, and compiled here into the spec and run options the agents take.
 
@@ -67,7 +67,7 @@ const agentSchema = (parts: readonly string[]) =>
     model: modelSchema.optional(),
     // A model for one phase by its name, over the agent's model.
     phases: z.record(z.string(), modelSchema.partial()).default({}),
-    // A prompt revision to run (LEARNING-PLAN.md §6.1); the live one when absent.
+    // A prompt revision to run (learning.md §6.1); the live one when absent.
     revision: z.string().max(64).optional(),
     // The owner's precedents, as production shows them (§5); off to see a run without them.
     precedents: z.boolean().default(true),
@@ -83,7 +83,7 @@ const agentSchema = (parts: readonly string[]) =>
 export const columnConfigSchema = z.object({
   label: z.string().min(1).max(80),
   // A record whose latest correction is undone on the column's copy before its agents run, so an
-  // editor meets what led to the owner's case (LEARNING-PLAN.md §7).
+  // editor meets what led to the owner's case (learning.md §7).
   revert: z
     .object({ kind: z.enum(correctableKinds), id: z.string().min(1).max(64) })
     .optional(),

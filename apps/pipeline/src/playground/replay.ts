@@ -14,7 +14,7 @@ import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 
 import { startPlayground } from "./start";
 
-// Replay (LEARNING-PLAN.md §6.2, §7): a candidate prompt revision run beside the live one, on its
+// Replay (learning.md §6.2, §7): a candidate prompt revision run beside the live one, on its
 // cases and on a control set of recent work nobody corrected. Each subject is a playground run of
 // two columns that run only the agent under test: a reader's document rewound on the copy, an
 // editor's record with the owner's correction undone first.

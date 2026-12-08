@@ -10,7 +10,7 @@ import { labelOf } from "./audit";
 import { BUTTON, LINK } from "./ui";
 import { WhySheet } from "./why";
 
-// A flag's two verdicts (LEARNING-PLAN.md §4): confirmed, with the correction it calls for if
+// A flag's two verdicts (learning.md §4): confirmed, with the correction it calls for if
 // any, or dismissed as not a problem. Each asks why, and the case keeps the flag beside the record.
 
 type Flag = QualityData["markers"]["rows"][number];

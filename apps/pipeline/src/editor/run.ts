@@ -26,7 +26,7 @@ import { applySessionDelta, sessionDelta } from "../reader/session-delta";
 import type { SessionDelta } from "../reader/session-delta";
 import { stoppedBy } from "../stopped";
 
-// A story editor session as durable steps (ARCHITECTURE.md §1.4, §6): the story loaded once, so
+// A story editor session as durable steps (architecture.md §1.4, §6): the story loaded once, so
 // every replay checks against what the model was shown; one model turn per step, each returning
 // only what its turn changed; then the edition through the Ledger writer. Runtime-free: the
 // Workflow supplies real steps and bindings, a trial or test plain functions.

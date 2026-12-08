@@ -9,7 +9,7 @@ import type { Tier, TierName } from "./tiers";
 import { describeIssues, toolSpec } from "./tools";
 import type { ReadTool, SubmitTool, Verdict } from "./tools";
 
-// A session is one conversation (ARCHITECTURE.md §5). It runs as phases; each ends when its submit
+// A session is one conversation (architecture.md §5). It runs as phases; each ends when its submit
 // tool accepts a submission. The state is plain JSON and moves one model turn at a time, so a
 // Workflow step can run one turn and a trial script can run them all.
 

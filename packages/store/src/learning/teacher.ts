@@ -8,7 +8,7 @@ import { and, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import { NOT_PRECEDENTS } from "../cases/precedents";
 import type { PlaygroundAgent } from "../playground/config";
 
-// The teacher's records (LEARNING-PLAN.md §6.2): its runs, the cases it has not read yet, and the
+// The teacher's records (learning.md §6.2): its runs, the cases it has not read yet, and the
 // evidence its replays leave on the revisions it proposed.
 
 // The most cases one run reads for one agent, newest first.

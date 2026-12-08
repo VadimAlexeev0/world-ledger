@@ -5,7 +5,7 @@ import type { RelationView } from "../views/base";
 import { claimStanding, entityChip } from "./claims";
 import type { LedgerIndex } from "./ledger-index";
 
-// Relations take their standing from their claims by rule (ARCHITECTURE.md §6): a relation a cited
+// Relations take their standing from their claims by rule (architecture.md §6): a relation a cited
 // claim disputes is disputed; otherwise its best backing claim decides.
 
 export const relationStanding = (

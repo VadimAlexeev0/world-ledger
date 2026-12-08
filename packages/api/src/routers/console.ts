@@ -203,7 +203,7 @@ export const consoleRouter = {
     .output(qualitySchema)
     .handler(({ context, input }) => loadQuality(context.db, input)),
 
-  // What the owner bought at Anthropic, which has no API for the balance (PLAYGROUND-PLAN.md §7).
+  // What the owner bought at Anthropic, which has no API for the balance (playground.md §7).
   addTopUp: ownerProcedure
     .input(
       z.object({
@@ -359,7 +359,7 @@ export const consoleRouter = {
       );
     }),
 
-  // "Redo with my note" (LEARNING-PLAN.md §4): the editor runs again now, and the why is its
+  // "Redo with my note" (learning.md §4): the editor runs again now, and the why is its
   // instruction; the run writes what came of it on the case.
   redo: ownerProcedure
     .input(
@@ -391,7 +391,7 @@ export const consoleRouter = {
       )
     ),
 
-  // A precise correction (LEARNING-PLAN.md §4): the auditor's checked fixes and the owner's own,
+  // A precise correction (learning.md §4): the auditor's checked fixes and the owner's own,
   // written by the Ledger writer, each with its why.
   fix: ownerProcedure
     .input(z.object({ fix: ownerFixSchema, why: whySchema }))
@@ -420,7 +420,7 @@ export const consoleRouter = {
     }),
 
   // The owner's verdict on an open flag: confirmed, with the correction it calls for if any, or
-  // dismissed as not a problem (LEARNING-PLAN.md §4).
+  // dismissed as not a problem (learning.md §4).
   flag: ownerProcedure
     .input(
       z.object({

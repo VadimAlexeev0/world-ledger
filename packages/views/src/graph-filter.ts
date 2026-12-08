@@ -5,7 +5,7 @@ import type { RelationView } from "./views/base";
 import type { GraphView } from "./views/entity";
 
 // What the graph explorer's filters keep: standings, relation types, and the relations in force on
-// one date (AGENT-LOOP-PLAN.md §3.7). Pure, so the explorer filters as the reader drags, with no
+// one date (product.md §3.7). Pure, so the explorer filters as the reader drags, with no
 // round trip.
 
 /**

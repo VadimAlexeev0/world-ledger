@@ -12,7 +12,7 @@ import { Nothing, Pager, Select } from "../ui";
 import { useCase, useCases, useSessionTranscript } from "./data";
 import type { CaseFilter, CaseRow } from "./data";
 
-// The owner's cases (DESIGN.md §15.2): every correction, flag verdict and decision with its why,
+// The owner's cases (design.md §15.2): every correction, flag verdict and decision with its why,
 // newest first, filtered by agent and kind of fault. A row opens to what the record was before and
 // after, the session that made it, and where it has been shown since as a precedent.
 

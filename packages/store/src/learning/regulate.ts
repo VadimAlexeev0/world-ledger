@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { PlaygroundAgent } from "../playground/config";
 import { CASE_AGENT, unreadCounts } from "./teacher";
 
-// Self-regulation (LEARNING-PLAN.md §8): when the learning loop starts the teacher on its own, and
+// Self-regulation (learning.md §8): when the learning loop starts the teacher on its own, and
 // how often each kind of flag turns out right. The teacher starts on five new cases about one
 // agent, on a live lesson whose fault came back twice, or once a week while any case waits.
 

@@ -3,7 +3,7 @@ import type { Database } from "@world-ledger/db";
 import { budgetToday, dailyCap, pacedCap } from "@world-ledger/store/budget";
 import type { Budget } from "@world-ledger/store/budget";
 
-// The stage's budget (ARCHITECTURE.md §4): every model turn of the UTC day against
+// The stage's budget (architecture.md §4): every model turn of the UTC day against
 // DAILY_BUDGET_USD. A stage whose graph runs on Command Code also keeps that provider's turns
 // under COMMANDCODE_DAILY_USD, spread over the day: its plan meters a month of credit, so a day
 // that spent it all by noon would leave the rest of the day unread (owner, 24 Oct).

@@ -131,7 +131,7 @@ const TopicSkeleton = () => (
   </div>
 );
 
-/** A topic (AGENT-LOOP-PLAN.md §3.5): a long arc assembled from its stories. */
+/** A topic (product.md §3.5): a long arc assembled from its stories. */
 export const TopicPage = ({
   id,
   open,

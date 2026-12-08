@@ -8,7 +8,7 @@ import {
 import { notify } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
-// The Playground tab's data (DESIGN.md §14): runs, a run with its columns and sessions (live while
+// The Playground tab's data (design.md §14): runs, a run with its columns and sessions (live while
 // one runs), each column's outputs and each session's transcript when opened, and the prompt history.
 
 // A running column moves turn by turn; the run refetches this often while one runs.

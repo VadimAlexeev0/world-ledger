@@ -2,7 +2,7 @@ import { impacts } from "@world-ledger/domain/vocabulary";
 import type { Impact } from "@world-ledger/domain/vocabulary";
 import type { FilingReceipt } from "@world-ledger/store/filing/types";
 
-// When an editor should look at what a write touched (ARCHITECTURE.md §4): a story gets its editor
+// When an editor should look at what a write touched (architecture.md §4): a story gets its editor
 // once it has been quiet for three minutes, or thirty seconds when the news is high impact; an
 // entity follows the same pattern on a slower clock. Pure, so the Durable Object only stores rows.
 
@@ -83,7 +83,7 @@ export interface EditorGate {
 }
 
 /**
- * Whether a story's editor may start (ARCHITECTURE.md §4): a model key and the owner's switch, and
+ * Whether a story's editor may start (architecture.md §4): a model key and the owner's switch, and
  * at the daily cap only for high-impact news.
  */
 export const editorMayStart = (gate: EditorGate, impact: Impact): boolean =>

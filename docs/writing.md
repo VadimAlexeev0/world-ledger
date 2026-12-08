@@ -4,6 +4,8 @@ The house style for everything an agent writes for readers: story titles and sta
 
 Each rule carries its reason and, where it came from a failure, the failure. A model applies a rule well when it knows why the rule exists, so prompts should keep the reasons.
 
+The failures are from the project's own trials in October 2026. Names such as dry-1 to dry-4, narrate-8 and extract-3 are trial runs, "canary" was the test deployment, and seven-character codes such as 05d1f8a are commits in this repository. "The owner" is the person who runs a World Ledger deployment and has the last word on its editorial rules; the quotes are from the first one.
+
 ## 1. The bargain with the reader
 
 - **Prose is the narrative layer over the record.** The record (claims, who asserts them, how far they hold) is code's job. Prose tells the reader what happened and what it means, in as few words as that takes.
@@ -16,7 +18,7 @@ Each rule carries its reason and, where it came from a failure, the failure. A m
 - **Keep the sources' own terms. Never neutralise.** A source's loaded or disputed term is never swapped for a softer one. The owner rejected neutral rewording as "artificial white washing" (18 Oct 2026, extract-2 → extract-3). Sanitising hides who framed what.
 - **A party's label stays theirs.** Put it in quotation marks beside the party's name: _Houthi media say 'Saudi enemy' strikes killed 12 in Yemen_. Never use it in the ledger's own voice.
 - **Titles and topic names are the ledger's own voice.** They carry no party's label and no evaluation. dry-3 titled a story from an Israel Hayom report _Extremist Israelis repeat nationalist violence in Judea and Samaria_ and filed it under _Settler violence in Judea and Samaria_: the outlet's verdict and its name for the place, as the ledger's. Write _Israeli army chief convenes security chiefs over settler attacks in the West Bank_, and the topic _Settler violence in the West Bank_ (21 Oct 2026). The report's own words stay in its claims and quotes, attributed.
-- **Places take their internationally recognised names** in the ledger's own voice: _the West Bank_, _the occupied Palestinian territories_, _the Gulf of Mexico_. Never a party's own designation: the owner, 21 Oct 2026: "Judea and Samaria is a term used to remove Palestinian links to their land so it can be occupied." A party's term stays inside its quotes and claims, verbatim. Code files such a place under the recognised one and keeps the party's term as its alias (`packages/ledger/src/places.ts` lists the cases; a new one follows the same principle and goes to the owner).
+- **Places take their internationally recognised names** in the ledger's own voice: _the West Bank_, _the occupied Palestinian territories_, _the Gulf of Mexico_. Never a party's own designation: the owner, 21 Oct 2026: "Judea and Samaria is a term used to remove Palestinian links to their land so it can be occupied." A party's term stays inside its quotes and claims, verbatim. Code files such a place under the recognised one and keeps the party's term as its alias (`packages/domain/src/places.ts` lists the cases; a new one follows the same principle and goes to the owner).
 - **Quotations are verbatim.** A translation is marked as one, and the original is one tap away.
 - **Attribute every evaluation, intention, threat, prediction and allegation** to whoever made it.
 - **State established claims plainly, as what happened**: _Israel votes on 27 October_, never _three outlets report that Israel votes on 27 October_ (narrate-8). Anything not established is told as what its asserters say: _Kyiv says…_, _the Houthi-run health ministry says…_. Naming the party is information, not hedging.
@@ -129,7 +131,7 @@ Questions for the turn:
 
 ## 6. Writing for small models
 
-These apply when the writer is a smaller model, such as Muse at low effort:
+These apply when the writer is a smaller model, such as Muse Spark, the model the reader and editors ran on in these trials, at low effort:
 
 - Give each rule with its reason and one good and one bad example. Small models copy examples closely, so the examples must be right in every detail.
 - Prefer a positive instruction (_lead with what happened_) over a ban, and keep bans for the few words in the banned list.
@@ -139,7 +141,7 @@ These apply when the writer is a smaller model, such as Muse at low effort:
 
 ## 7. Fit
 
-Text is drawn in fixed spaces: tiles have fixed heights, cards clamp, and peeks are 360px wide (DESIGN.md §5). A line that overflows is cut with an ellipsis, so the reader loses its end, which is usually where the point is. **Write to fit the smallest place the text appears.** Don't count on the clamp.
+Text is drawn in fixed spaces: tiles have fixed heights, cards clamp, and peeks are 360px wide ([design.md](design.md) §5). A line that overflows is cut with an ellipsis, so the reader loses its end, which is usually where the point is. **Write to fit the smallest place the text appears.** Don't count on the clamp.
 
 The budgets come from the desktop tile widths at Inter's average character width:
 

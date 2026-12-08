@@ -3,9 +3,9 @@ import { document, documentSketch } from "@world-ledger/db/schema/ingest";
 import { and, eq, gte, lt, ne } from "drizzle-orm";
 
 // A republication from the same outlet (a re-slugged URL, a section copy, a site-wide re-post)
-// says nothing new and would pay for every stage again. On canary bodies, 8-character
-// shingles separate copies (Jaccard >= 0.85) from real updates such as LEAD rewrites and
-// rolling live pages (<= 0.82). Cross-source wire copies are kept: the speaker clamp already
+// says nothing new and would pay for every stage again. On bodies captured in October 2026,
+// 8-character shingles separate copies (Jaccard >= 0.85) from real updates such as LEAD rewrites
+// and rolling live pages (<= 0.82). Cross-source wire copies are kept: the speaker clamp already
 // counts them as one voice, and their framing is the outlet's own.
 const SHINGLE = 8;
 const HASHES = 64;

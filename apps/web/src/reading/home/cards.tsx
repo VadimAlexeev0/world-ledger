@@ -108,7 +108,7 @@ const MoreStory = ({ card }: { card: StoryCard }) => (
   </li>
 );
 
-// Home is a front page, not an index (DESIGN.md §5.2): six further stories, then six at a time.
+// Home is a front page, not an index (design.md §5.2): six further stories, then six at a time.
 const MORE_SHOWN = 6;
 
 /** Further stories, by headline: two columns from tablet width, six at a time. */

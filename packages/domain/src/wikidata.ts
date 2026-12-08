@@ -1,6 +1,6 @@
 // What the ledger keeps of an entity's Wikidata item: its label, description and English aliases,
 // and the facts a profile may cite. A fact is one property with its values, cited as `Q…/P…`
-// (AGENT-LOOP-PLAN.md §2), so code can check a citation and a reader can open what it rests on.
+// (product.md §2), so code can check a citation and a reader can open what it rests on.
 
 export interface WikidataFactValue {
   // As a reader would read it: an item's English label, a date, a number, a name.

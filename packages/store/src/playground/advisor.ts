@@ -12,7 +12,7 @@ import { columnConfigSchema } from "./config";
 import type { ColumnConfig, PlaygroundAgent } from "./config";
 import type { PlaygroundSubject } from "./records";
 
-// The advisor's records (PLAYGROUND-PLAN.md §3.4): its run, the prompt versions it saves, and the
+// The advisor's records (playground.md §3.4): its run, the prompt versions it saves, and the
 // columns its rounds add to a playground run of its own.
 
 export const MAX_ADVISOR_ROUNDS = 8;

@@ -1,4 +1,4 @@
-// The server on this machine, for local development and visual QA (ARCHITECTURE.md §9): the same
+// The server on this machine, for local development and visual QA (architecture.md §9): the same
 // oRPC router and auth as the Worker, over the local D1 the seed fills. Node only, never deployed;
 // it touches no remote resource.
 //

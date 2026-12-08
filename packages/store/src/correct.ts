@@ -15,10 +15,10 @@ import type { Statement } from "./statements";
 import { isRenamed, renameTopic, undoRename } from "./topic-names";
 import type { Renamed } from "./topic-names";
 
-// Owner and auditor corrections (ARCHITECTURE.md §3; the plan's §3.12 and §5): hide or delete a
-// record, rename a topic, or undo the latest correction of one. One D1 batch sets the record's visibility and
-// appends the correction and its change row, keyed so a replay writes nothing. A hidden record still
-// counts toward standings; a deleted one counts nowhere.
+// Owner and auditor corrections (architecture.md §3; product.md §3.12): hide or delete a record,
+// rename a topic, or undo the latest correction of one. One D1 batch sets the record's visibility
+// and appends the correction and its change row, keyed so a replay writes nothing. A hidden record
+// still counts toward standings; a deleted one counts nowhere.
 
 export const correctableKinds = [
   "story",
@@ -218,7 +218,7 @@ const planHide = async (
   if (current === target || current === "deleted") {
     return { invalid: [`${kind} ${id} is already ${current}`] };
   }
-  // An event a reader saw leaves with a line in its story's feed (DESIGN.md §3). A claim's effect
+  // An event a reader saw leaves with a line in its story's feed (design.md §3). A claim's effect
   // shows in the story's next edition; a story taken down has no page to carry the line.
   const withdrawn =
     kind === "event" && current === "visible"

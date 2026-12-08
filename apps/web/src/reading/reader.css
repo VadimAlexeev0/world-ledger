@@ -1,5 +1,5 @@
 /* The reader's component styles. Its tokens (colours, type, shape, layout) are generated from
-   packages/ui/src/tokens into tokens.css, imported before this file; DESIGN.md §2 gives the
+   packages/ui/src/tokens into tokens.css, imported before this file; design.md §2 gives the
    reasons and the contrast checks. Scoped to .reader. */
 .reader {
   background: var(--rd-bg);
@@ -24,7 +24,7 @@
 }
 
 /* The glance grid: square cells on a phone's two columns, fixed rows from tablet up, so every
-   tile size lands whole and nothing shifts when content arrives (DESIGN.md §5.1, §8). */
+   tile size lands whole and nothing shifts when content arrives (design.md §5.1, §8). */
 .rd-glance-frame {
   container-type: inline-size;
 }
@@ -115,7 +115,7 @@
 .rd-sentence:has(.rd-mark:focus-visible) {
   background-color: var(--rd-hair);
 }
-/* On touch, a tapped sentence shows its mark (DESIGN.md §9). */
+/* On touch, a tapped sentence shows its mark (design.md §9). */
 .rd-sentence[data-tapped] .rd-mark {
   opacity: 1;
 }
@@ -314,7 +314,7 @@ a:focus-visible .rd-notch {
   }
 }
 
-/* The console's dashboard (DESIGN.md §13): the agents' and the captures' series, in the reference
+/* The console's dashboard (design.md §13): the agents' and the captures' series, in the reference
    categorical order and validated in both modes, and the status colours, which are the same in
    both. Status colour always sits beside an icon and a word. */
 .reader {

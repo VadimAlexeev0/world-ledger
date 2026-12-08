@@ -2,7 +2,7 @@ import type { Database } from "@world-ledger/db";
 import { ownerCase } from "@world-ledger/db/schema/cases";
 import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 
-// "Redo with my note" (LEARNING-PLAN.md §4): the owner's reason on a redo case is the editor's
+// "Redo with my note" (learning.md §4): the owner's reason on a redo case is the editor's
 // instruction. The editor's session reads the notes still waiting for its subject and, once it
 // ends, writes on each case what came of it, so the case shows the run beside the note.
 

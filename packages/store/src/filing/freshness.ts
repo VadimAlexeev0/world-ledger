@@ -14,7 +14,7 @@ import type { FilingConflict } from "./types";
 // Two documents about one happening, read side by side, would each open an event. So before
 // writing, the writer looks at the events created after the session read its candidates: any that
 // shares an entity with an occurrence the filing opens, inside its time window, goes back to the
-// session for one more turn, so the two converge without a lock (ARCHITECTURE.md §4).
+// session for one more turn, so the two converge without a lock (architecture.md §4).
 
 /** Events the change log touched after `since`, up to `clock`. */
 const filedSince = async (

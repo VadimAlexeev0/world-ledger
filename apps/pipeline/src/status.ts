@@ -2,7 +2,7 @@ import { createDb } from "@world-ledger/db";
 import { readTopUps } from "@world-ledger/db/settings";
 import { dailyCap } from "@world-ledger/store/budget";
 
-// What the console's header needs that only the pipeline holds (DESIGN.md §13.2): the daily cap,
+// What the console's header needs that only the pipeline holds (design.md §13.2): the daily cap,
 // and what is left at each model provider, which the owner otherwise learns only when it runs out.
 // Not model calls, so they go to the providers directly rather than through the gateway.
 
@@ -19,7 +19,7 @@ export interface Credit {
 
 /**
  * Anthropic's balance: the top-ups the owner entered less the cost its Admin API reports since the
- * first, or what is missing to know it (PLAYGROUND-PLAN.md §7).
+ * first, or what is missing to know it (playground.md §7).
  */
 export type AnthropicBalance =
   | { left: number; topUps: number; spent: number; since: number }

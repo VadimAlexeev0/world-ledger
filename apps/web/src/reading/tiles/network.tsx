@@ -12,7 +12,7 @@ import { useSize } from "./use-size";
 const FACE_GAP = 6;
 
 /**
- * The graph explorer's web (DESIGN.md §7.3): entities as faces, relations as lines, where it is
+ * The graph explorer's web (design.md §7.3): entities as faces, relations as lines, where it is
  * explored by recentring; tiles and sheets draw the flow instead (flow.tsx). Pointing at an entity brings its
  * relations forward and names them; everything else steps back. A focused relation (from the graph
  * explorer) is lit the same way.

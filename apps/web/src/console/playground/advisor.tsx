@@ -27,7 +27,7 @@ import { Messages } from "./sessions";
 import { AGENT_LABELS, AGENTS } from "./text";
 import type { AgentKey } from "./text";
 
-// The advisor on a run's page (DESIGN.md §14.5): a form to start it from a finished column, then
+// The advisor on a run's page (design.md §14.5): a form to start it from a finished column, then
 // each advisor run with its rounds, what each tried, how it was judged and its sessions.
 
 const DEFAULT_ROUNDS = 4;
@@ -172,7 +172,7 @@ const StartForm = ({ run, onDone }: { run: RunView; onDone: () => void }) => {
   );
 };
 
-// Longer prose folds to its first lines (DESIGN.md §14.5).
+// Longer prose folds to its first lines (design.md §14.5).
 const FOLD_AT = 320;
 
 const Folded = ({ label, text }: { label: string; text: string }) => {

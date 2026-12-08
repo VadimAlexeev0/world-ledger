@@ -144,7 +144,7 @@ const Explorer = ({
   );
 };
 
-/** The graph explorer (AGENT-LOOP-PLAN.md §3.7): the web around one entity, filtered at will. */
+/** The graph explorer (product.md §3.7): the web around one entity, filtered at will. */
 export const GraphPage = ({ route }: { route: GraphRoute }) => {
   const query = useGraphView(route.center, route.depth);
   if (query.data) {

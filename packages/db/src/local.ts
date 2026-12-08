@@ -7,7 +7,7 @@ import { createDb } from "./index";
 import { migrate, statementsOf } from "./migrate";
 import type { Migration } from "./migrate";
 
-// A local D1 with the real migrations applied, for tests and trials (ARCHITECTURE.md §9). Node only:
+// A local D1 with the real migrations applied, for tests and trials (architecture.md §9). Node only:
 // never imported by a Worker.
 
 const MIGRATIONS = path.join(import.meta.dirname, "migrations");

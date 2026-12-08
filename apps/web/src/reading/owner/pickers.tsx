@@ -5,7 +5,7 @@ import { CONTROL } from "@/console/ui";
 
 import { useSearchView } from "../data/views";
 
-// Choosing the other record of a correction (LEARNING-PLAN.md §4): from a short list the page
+// Choosing the other record of a correction (learning.md §4): from a short list the page
 // already holds, filtered as the owner types, or from the ledger's search.
 
 export interface Option {

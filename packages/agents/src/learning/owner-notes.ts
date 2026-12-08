@@ -1,4 +1,4 @@
-// The owner's notes to an editor (LEARNING-PLAN.md §4, "Redo with my note"): what the owner said
+// The owner's notes to an editor (learning.md §4, "Redo with my note"): what the owner said
 // when asking for the run again, set after the opening as an instruction for this run only.
 
 /** The notes as a block after the opening; nothing when there are none. */

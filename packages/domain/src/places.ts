@@ -2,7 +2,7 @@ import { splitName } from "./entity-names";
 import { identityKey } from "./keys";
 
 // In the ledger's own voice a place takes its internationally recognised name (owner, 21 Oct 2026;
-// WRITING.md §2): "We use internationally recognised terms like occupied Palestinian territories
+// writing.md §2): "We use internationally recognised terms like occupied Palestinian territories
 // and the West Bank. Judea and Samaria is a term used to remove Palestinian links to their land so
 // it can be occupied." A party's own designation is kept where it belongs, in that party's claims
 // and quotes, verbatim; as an entity it resolves to the recognised place and becomes its alias, so

@@ -18,7 +18,7 @@ import { createPortal } from "react-dom";
 
 import { PeekSheet } from "./sheet";
 
-// A peek is a preview in place (DESIGN.md §4.2): it opens after a short rest on a name, a mark or
+// A peek is a preview in place (design.md §4.2): it opens after a short rest on a name, a mark or
 // a row, at once when warm, and closes soon after the pointer leaves both trigger and card. A tap
 // opens it as a sheet from the bottom instead, which stays until it is closed.
 

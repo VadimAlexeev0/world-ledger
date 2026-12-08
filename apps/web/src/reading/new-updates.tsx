@@ -10,7 +10,7 @@ const PILL =
   "rd-press rd-focus rd-callout bg-rd-ink text-rd-bg pointer-events-auto inline-flex h-10 items-center gap-1.5 rounded-full px-4 font-medium shadow-[var(--rd-shadow)]";
 
 /**
- * New material for an open page (DESIGN.md §4.4): a pill below the bar, "3 new updates", that
+ * New material for an open page (design.md §4.4): a pill below the bar, "3 new updates", that
  * redraws the page when pressed. It takes no room in the page, so nothing shifts when it appears,
  * and it is announced politely.
  */

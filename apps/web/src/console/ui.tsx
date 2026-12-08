@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 
 import { count } from "./format";
 
-// The console's building blocks (DESIGN.md §13.1): panels on the tile surface, chips for state,
+// The console's building blocks (design.md §13.1): panels on the tile surface, chips for state,
 // meters, stat tiles, filters and a pager. Dense: 14px text, 12px labels, 36px rows.
 
 export const Panel = ({

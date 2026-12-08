@@ -1,7 +1,7 @@
 import type { ColumnConfig } from "./data";
 
 // Words for the Playground tab: an edition's text as a reader reads it, and a column's
-// configuration on one line (DESIGN.md §14.3).
+// configuration on one line (design.md §14.3).
 
 // An entity link in an edition's text: [Name](ent_…).
 const LINK = /\[(?<name>[^\]]+)\]\((?<id>[a-z]+_[a-z0-9]+)\)/gu;
@@ -59,7 +59,7 @@ export const partWords = (key: string) =>
     .replaceAll(/(?<lower>[a-z])(?<upper>[A-Z])/gu, "$<lower> $<upper>")
     .toLowerCase();
 
-// A prompt revision in words (DESIGN.md §14.4).
+// A prompt revision in words (design.md §14.4).
 export const KIND_WORDS = {
   shipped: "from the code",
   lesson: "a lesson",

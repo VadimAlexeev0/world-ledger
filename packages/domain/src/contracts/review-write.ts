@@ -8,7 +8,7 @@ import type { EditionCheck, EditionSentence } from "./story";
 
 // The self-check's fixes, applied to the draft by sentence number: a sentence is rewritten, split
 // or dropped, and each new sentence records the reason and the wording it replaced, which readers
-// can see (DESIGN.md §3). The revised draft then passes every check the write phase did.
+// can see (design.md §3). The revised draft then passes every check the write phase did.
 
 export type Revision = EditionCheck | null;
 

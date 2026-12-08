@@ -77,7 +77,7 @@ import { ADVISOR_WAKE } from "./advisor-wake";
 import { scratchD1 } from "./scratch-d1";
 import { filedSnapshotId, snapshotLedger } from "./snapshot";
 
-// A playground column (PLAYGROUND-PLAN.md §3.1): production's own agents, with the column's models
+// A playground column (playground.md §3.1): production's own agents, with the column's models
 // and prompts, on the column's scratch ledger. From a document the reader reads and files, the
 // story editors edit what it touched and the entity editors look at the entities it touched; from a
 // story or an entity, its editor alone runs. Every session's figures go to the playground's index
@@ -244,7 +244,7 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
         return JSON.stringify(row?.config ?? null);
       });
       const config = columnConfigSchema.parse(JSON.parse(raw));
-      // Each agent's prompt: the revision the column names, or the live one (LEARNING-PLAN.md §6.1).
+      // Each agent's prompt: the revision the column names, or the live one (learning.md §6.1).
       const prompts = JSON.parse(
         await step.do("prompts", QUICK, async () => {
           const resolved: Record<string, SessionPrompt & { n: number | null }> =
@@ -431,7 +431,7 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
         filed = ending.state.results.check ?? null;
         await end(sessionId, "reader", subject.id, ending, { receipt, filed });
         // The ledger as the reader left it, so the advisor's rounds can start the editors from
-        // this filing rather than a new reading (PLAYGROUND-PLAN.md §3.4).
+        // this filing rather than a new reading (playground.md §3.4).
         if (receipt) {
           await step.do("keep filing", SEED, async () => {
             const manifest = await snapshotLedger(

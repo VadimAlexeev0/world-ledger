@@ -2,7 +2,7 @@ import { dateLeaf } from "@world-ledger/views/format";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
-// The console's charts (DESIGN.md §13.4, after the dataviz rules): stacked columns at most 24px
+// The console's charts (design.md §13.4, after the dataviz rules): stacked columns at most 24px
 // wide with a 4px rounded top and a 2px gap between segments, hairline gridlines, compact ticks, a
 // legend, a tooltip on each column (on keyboard focus too) listing every series and the total, and
 // the same numbers as a table on request. Drawn in SVG to the panel's measured width.

@@ -25,7 +25,7 @@ import {
   transcriptSchema,
 } from "../views/playground";
 
-// The console's Playground tab (DESIGN.md §14): runs read from the playground's index, transcripts
+// The console's Playground tab (design.md §14): runs read from the playground's index, transcripts
 // and outputs from R2, and a run started in the pipeline, which records it and runs its Workflows.
 
 const id = z.string().min(1).max(64);
@@ -108,7 +108,7 @@ export const playgroundRouter = {
       )
     ),
 
-  // The advisor (PLAYGROUND-PLAN.md §3.4): started from a finished column, run in the pipeline.
+  // The advisor (playground.md §3.4): started from a finished column, run in the pipeline.
   advisors: ownerProcedure
     .input(z.object({ runId: id }))
     .output(z.array(advisorSchema))
@@ -133,7 +133,7 @@ export const playgroundRouter = {
       )
     ),
 
-  // A candidate revision replayed beside the live one on cases and a control set (LEARNING-PLAN.md
+  // A candidate revision replayed beside the live one on cases and a control set (learning.md
   // §7): a run per subject, each with the live and the candidate column.
   replay: ownerProcedure
     .input(

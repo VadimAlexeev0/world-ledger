@@ -6,7 +6,7 @@ import type { StoryKeys, StoryView } from "./story";
 
 // Code's half of the judge phase: every judgement names a claim of the story, every relink, move
 // and merge joins records the model was shown, and only young records are merged or moved
-// (ARCHITECTURE.md §6: the editor merges only minutes-old duplicates; merging mature records is
+// (architecture.md §6: the editor merges only minutes-old duplicates; merging mature records is
 // the auditor's job). The phase ends when every claim whose evidence changed has a judgement.
 
 // A record is young when no edition has shown it yet and it was filed within this long.

@@ -4,7 +4,7 @@ import type { BlockOf, SeriesPoint } from "../views/blocks";
 import type { LedgerIndex } from "./ledger-index";
 
 // Figures over time: one series per party and measure, so rival figures sit side by side. A chart
-// holds at most three series (DESIGN.md §7.1); a fourth goes to a chart of its own.
+// holds at most three series (design.md §7.1); a fourth goes to a chart of its own.
 
 const MAX_SERIES = 3;
 

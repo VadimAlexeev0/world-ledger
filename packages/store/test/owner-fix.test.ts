@@ -10,7 +10,7 @@ import { fileDocument } from "../src/filing/file";
 import type { FilingReceipt } from "../src/filing/types";
 import { filingOf, loadFixture, receiptOf, seedDocument } from "./helpers";
 
-// The owner's precise corrections (LEARNING-PLAN.md §4): applied at once, beside a correction the
+// The owner's precise corrections (learning.md §4): applied at once, beside a correction the
 // owner's undo reverses, and a replay writes nothing.
 
 let local: LocalD1;

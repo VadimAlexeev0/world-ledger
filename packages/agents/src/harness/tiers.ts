@@ -1,6 +1,6 @@
 import type { Effort, Provider } from "./model";
 
-// Which model does what (ARCHITECTURE.md §5). One place, so a model change is one edit.
+// Which model does what (architecture.md §5). One place, so a model change is one edit.
 
 export interface Tier {
   provider: Provider;
@@ -53,14 +53,14 @@ export type TierProfile = Partial<Record<TierName, Tier>>;
 const DEEPSEEK_FLASH = "deepseek/deepseek-v4.1-flash";
 
 /**
- * Stages that run their own graph on other models (ARCHITECTURE.md §5), chosen by the stage's
+ * Stages that run their own graph on other models (architecture.md §5), chosen by the stage's
  * MODEL_PROFILE. A profile names only the tiers it moves; the rest run as above.
  */
 export const profiles = {
   // The Command Code graph (owner, 24 Oct): DeepSeek V4.1 Flash, on the GOAT plan's credit, reads,
   // files and judges. Haiku still writes, on Anthropic, and the auditor stays on Opus. The scope
   // stays at low effort though low caches apart from high: medium saved $0.0004 a read and once
-  // reasoned 19k tokens over a scope (FINDINGS.md §3).
+  // reasoned 19k tokens over a scope (findings.md §3).
   commandcode: {
     quick: { ...tiers.quick, provider: "commandcode", model: DEEPSEEK_FLASH },
     work: { ...tiers.work, provider: "commandcode", model: DEEPSEEK_FLASH },

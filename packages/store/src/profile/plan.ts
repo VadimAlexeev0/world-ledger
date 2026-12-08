@@ -31,7 +31,7 @@ import type { ProfileView, ProfileWrite, RelationState } from "./types";
 // The planner: an entity editor's write and the ledger as it is now become the rows of one batch.
 // Pure, so it is tested without a database. References follow merged records to what they now are;
 // a claim or entity that has left is skipped with a note, never written. An entity given the
-// Wikidata ID another entity holds is merged into that entity in code (ARCHITECTURE.md §6), and the
+// Wikidata ID another entity holds is merged into that entity in code (architecture.md §6), and the
 // rest of the write waits for that entity's own editor.
 
 export interface RelationChange {

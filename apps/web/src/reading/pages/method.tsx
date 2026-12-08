@@ -14,7 +14,7 @@ import { SkeletonLines, ViewState } from "../states";
 import { useVisit } from "../trail";
 import { openWhy } from "../why/open";
 
-// How verification works (UI milestone 6, DESIGN.md §6 Method): the standings with the ledger's
+// How verification works (UI milestone 6, design.md §6 Method): the standings with the ledger's
 // own numbers and a recent claim of each, what the editor judges, the rules that turn its answers
 // into a standing, blocs, and what a track record means.
 

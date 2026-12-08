@@ -96,7 +96,7 @@ export const readerContext = async (
 };
 
 /**
- * Each tier's provider, through the gateway (ARCHITECTURE.md §5), with the stage's tier profile.
+ * Each tier's provider, through the gateway (architecture.md §5), with the stage's tier profile.
  * There is no fallback model.
  */
 export const readerModel = (env: Env): Model =>

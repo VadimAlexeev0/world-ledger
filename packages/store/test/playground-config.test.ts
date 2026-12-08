@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { roundConfig } from "../src/playground/advisor";
 import { columnConfigSchema, compileColumn } from "../src/playground/config";
 
-// A playground column's configuration (PLAYGROUND-PLAN.md §2): defaults run every agent as shipped;
+// A playground column's configuration (playground.md §2): defaults run every agent as shipped;
 // a model reaches every phase of its agent, a phase's own model wins, and prompt parts are checked.
 
 const HAIKU = {

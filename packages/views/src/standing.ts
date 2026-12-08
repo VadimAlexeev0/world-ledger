@@ -5,7 +5,7 @@ import {
 import type { TrustLabel } from "@world-ledger/domain/vocabulary";
 
 // What a reader sees of a trust label: five standings, each with a mark shape as well as a colour,
-// so the standing never rests on colour alone (DESIGN.md §3). A claim no editor has judged yet is
+// so the standing never rests on colour alone (design.md §3). A claim no editor has judged yet is
 // "unjudged", not one of the five: it has no verdict to show (owner, 21 Oct).
 export const standings = [...verdicts, "unjudged"] as const;
 export type Standing = (typeof standings)[number];

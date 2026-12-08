@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ownerNotesBlock } from "../src/learning/owner-notes";
 
-// "Redo with my note" (LEARNING-PLAN.md §4): the owner's words reach the editor after its opening,
+// "Redo with my note" (learning.md §4): the owner's words reach the editor after its opening,
 // quoted, with the rules still above them; no notes, no block.
 
 describe("the owner's notes", () => {

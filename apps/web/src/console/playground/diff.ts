@@ -1,4 +1,4 @@
-// A line-by-line difference between a shipped prompt part and an edited one (DESIGN.md §14.4), by
+// A line-by-line difference between a shipped prompt part and an edited one (design.md §14.4), by
 // the longest common run of lines. Prompt parts are at most a few hundred lines, so the table stays
 // small.
 

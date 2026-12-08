@@ -380,7 +380,7 @@ const StorySkeleton = () => (
   </div>
 );
 
-/** A story (AGENT-LOOP-PLAN.md §3.3): header, glance, statements, event by event, checks. */
+/** A story (product.md §3.3): header, glance, statements, event by event, checks. */
 export const StoryPage = ({
   id,
   open,

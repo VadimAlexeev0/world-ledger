@@ -1,4 +1,4 @@
-// Where a peek card lands (DESIGN.md §4.2): aligned so its text lines up with the trigger's, below
+// Where a peek card lands (design.md §4.2): aligned so its text lines up with the trigger's, below
 // the trigger by preference, else above, on whichever side has room. A card taller than its side
 // is cut to the room it has (and fades out at its foot) rather than covering what it describes.
 

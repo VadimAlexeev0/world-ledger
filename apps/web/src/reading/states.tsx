@@ -5,7 +5,7 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import { RotateCwIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-// Loading, empty, error and not-found, as DESIGN.md §8 has them: the layout drawn at once with flat
+// Loading, empty, error and not-found, as design.md §8 has them: the layout drawn at once with flat
 // blocks where content will land, one plain sentence for what is missing or what failed, a retry
 // pill, and always a way back. Nothing shimmers or spins.
 

@@ -11,7 +11,7 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-// The console's tables (DESIGN.md §13.4), on TanStack Table: one feature set for all of them,
+// The console's tables (design.md §13.4), on TanStack Table: one feature set for all of them,
 // sortable heads where a column sorts in the browser (a button in the head, aria-sort on the cell),
 // a sticky head, row hover, and the first column held in place when a table scrolls sideways on a
 // phone. Tables that page on the server sort there and turn sorting off on their columns.

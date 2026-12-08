@@ -3,7 +3,7 @@ import { timePrecisions, visibilities } from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 
-// What the owner's page keeps that readers no longer see (DESIGN.md §8): the page's own record when
+// What the owner's page keeps that readers no longer see (design.md §8): the page's own record when
 // it is hidden or deleted, and the events, claims and relations on it that are, each to stand
 // dimmed in its place with an undo. Readers' views never carry them; this is the owner's alone.
 

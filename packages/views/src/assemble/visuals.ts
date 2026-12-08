@@ -118,7 +118,7 @@ export const mapBlock = (
 
 /**
  * The faces a web of actors keeps: those a line touches. A face with nothing between it and the
- * others says nothing (DESIGN.md §7), so it is left to the stories and the claims.
+ * others says nothing (design.md §7), so it is left to the stories and the claims.
  */
 export const joinedOnly = (
   ids: readonly string[],

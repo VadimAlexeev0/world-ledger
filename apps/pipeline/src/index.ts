@@ -122,7 +122,7 @@ const isDue = (definition: SourceDefinition, scheduledTime?: number) =>
 
 /**
  * Documents no reader can finish settle, and readers start on documents that capture missed or
- * that waited for the gate (ARCHITECTURE.md §4, §8). The backlog expires only while readers can
+ * that waited for the gate (architecture.md §4, §8). The backlog expires only while readers can
  * run, so documents waiting out a spent budget are read the next day, not skipped. A paced stage
  * reads the newest and never expires the rest: they wait as fetched for a later batch (owner,
  * 24 Oct).
@@ -274,12 +274,12 @@ const INTERNAL: Record<
       ? json({ error: outcome.refused }, CONFLICT)
       : json(outcome);
   },
-  // A playground run the owner starts from the console (PLAYGROUND-PLAN.md): recorded, then run.
+  // A playground run the owner starts from the console (playground.md): recorded, then run.
   "/internal/playground/start": async (request, env) => {
     const body: NewRun = await request.json();
     return json(await startPlayground(env, body));
   },
-  // The teacher: lessons from the owner's new cases, replayed (LEARNING-PLAN.md §6.2).
+  // The teacher: lessons from the owner's new cases, replayed (learning.md §6.2).
   "/internal/learning/teach": async (request, env) => {
     const body: { startedBy: string; reason: string | null; trial?: boolean } =
       await request.json();
@@ -288,7 +288,7 @@ const INTERNAL: Record<
       ? json({ error: outcome.refused }, CONFLICT)
       : json(outcome);
   },
-  // A candidate prompt revision replayed beside the live one (LEARNING-PLAN.md §7).
+  // A candidate prompt revision replayed beside the live one (learning.md §7).
   "/internal/playground/replay": async (request, env) => {
     const body: ReplayRequest = await request.json();
     const outcome = await startReplay(env, body);
@@ -314,7 +314,7 @@ const INTERNAL: Record<
 };
 
 /**
- * The prompt history brought up to the code (LEARNING-PLAN.md §6.1): seeded once, and a new prompt
+ * The prompt history brought up to the code (learning.md §6.1): seeded once, and a new prompt
  * version from a deploy imported. A failure waits for the next tick; sessions fall back to the
  * live revision they find, or the code's prompts.
  */

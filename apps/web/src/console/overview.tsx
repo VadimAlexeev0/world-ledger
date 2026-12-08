@@ -23,7 +23,7 @@ import type { ConsoleTab } from "./tabs";
 import { LINK, Meter, Nothing, Panel, Stat, ToneIcon } from "./ui";
 import type { Tone } from "./ui";
 
-// The Overview tab (DESIGN.md §13.3): the state in six figures, two weeks in two charts, what waits
+// The Overview tab (design.md §13.3): the state in six figures, two weeks in two charts, what waits
 // for the owner, the ledger's size and the latest sessions.
 
 const AGENT_SERIES: Series[] = AGENT_KEYS.map((a) => ({

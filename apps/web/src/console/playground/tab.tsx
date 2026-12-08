@@ -16,7 +16,7 @@ import { PromptsPanel } from "./prompts";
 import { RunPage } from "./run";
 import { starterOf } from "./text";
 
-// The Playground tab (DESIGN.md §14): the runs, newest first, a new run above them, and a run of
+// The Playground tab (design.md §14): the runs, newest first, a new run above them, and a run of
 // its own when the address names one.
 
 const PAGE_SIZE = 25;

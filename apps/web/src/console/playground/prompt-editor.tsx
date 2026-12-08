@@ -10,7 +10,7 @@ import { Difference } from "./prompt-diff";
 import { AGENT_LABELS, partWords } from "./text";
 import type { AgentKey } from "./text";
 
-// The prompt editor (DESIGN.md §14.4): starts from the live revision or any other, each part beside
+// The prompt editor (design.md §14.4): starts from the live revision or any other, each part beside
 // its starting text with the difference marked, saved as a draft with a title and a why. A draft
 // never goes live by itself.
 

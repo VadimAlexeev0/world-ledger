@@ -27,7 +27,7 @@ import { z } from "zod";
 
 import { transcriptSchema } from "./playground";
 
-// The Learning tab (DESIGN.md §15.2, LEARNING-PLAN.md §8–9): what the owner's cases taught. The
+// The Learning tab (design.md §15.2, learning.md §8–9): what the owner's cases taught. The
 // fault rate is cases per 100 finished agent sessions, week by week; a recurrence is a later case
 // of a live lesson's agent and kind; flag precision is confirmed against dismissed. Every read is
 // bounded: twelve weeks of cases, a page of the table, the last runs.

@@ -2,7 +2,7 @@ import type { Database } from "@world-ledger/db";
 import { marker } from "@world-ledger/db/schema/ledger";
 import { and, eq } from "drizzle-orm";
 
-// The owner's verdict on a flag (LEARNING-PLAN.md §4): confirmed, it is resolved, with the
+// The owner's verdict on a flag (learning.md §4): confirmed, it is resolved, with the
 // correction it called for made beside it; dismissed, it records why it was not a problem.
 
 export interface OpenFlag {

@@ -18,13 +18,13 @@ import { count, usd } from "./format";
 import { LINK, Nothing, Pager, Panel, PRIMARY, Search, Select } from "./ui";
 import { WhySheet } from "./why";
 
-// The Read now tab (DESIGN.md §13.3): documents waiting for a reader, 50 a page from the server,
+// The Read now tab (design.md §13.3): documents waiting for a reader, 50 a page from the server,
 // searched and filtered there. Up to 20 can be picked across pages; a bar fixed to the bottom says
 // how many and what they will cost, and reads them after asking once more.
 
 const PAGE_SIZE = 50;
 // At most this many in one go, as the server holds; and what one costs with its editors, as the
-// dry runs measured it (FINDINGS.md §5).
+// dry runs measured it (findings.md §5).
 const MAX_PICKED = 20;
 const COST_PER_DOCUMENT = 0.04;
 

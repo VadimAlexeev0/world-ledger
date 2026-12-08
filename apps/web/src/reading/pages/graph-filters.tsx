@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 
 import { StandingGlyph } from "../marks";
 
-// The explorer's controls (AGENT-LOOP-PLAN.md §3.7): reach, standing, relation type and a time
+// The explorer's controls (product.md §3.7): reach, standing, relation type and a time
 // scrubber. Chips toggle; the segmented control and the slider choose.
 
 const STEPS = [1, 2, 3] as const;

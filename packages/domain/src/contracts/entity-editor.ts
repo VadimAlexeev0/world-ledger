@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { relationStances } from "../vocabulary";
 
-// What the entity editor submits (ARCHITECTURE.md §6, AGENT-LOOP-PLAN.md §6.3): upkeep of its
+// What the entity editor submits (architecture.md §6): upkeep of its
 // relations and identity, then a profile of sentences citing claims and Wikidata facts, then a
 // self-check. Code checks every reference, date and size (check-upkeep.ts, check-profile.ts).
 

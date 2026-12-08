@@ -3,7 +3,7 @@ import { SHIPPED_PROMPTS } from "@world-ledger/store/playground/config";
 import type { PlaygroundAgent } from "@world-ledger/store/playground/config";
 import { liveRevision } from "@world-ledger/store/prompts/history";
 
-// The prompt an agent runs with (LEARNING-PLAN.md §6.1): its live revision, read at each session's
+// The prompt an agent runs with (learning.md §6.1): its live revision, read at each session's
 // start inside a step, so a replayed session runs the same text. Before the history is seeded, the
 // code's prompts, with no revision.
 

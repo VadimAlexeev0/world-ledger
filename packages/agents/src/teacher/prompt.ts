@@ -1,4 +1,4 @@
-// The teacher (LEARNING-PLAN.md §6.2): on tier 1, it reads the owner's new cases about one agent's
+// The teacher (learning.md §6.2): on tier 1, it reads the owner's new cases about one agent's
 // work and folds what they teach into that agent's prompt, as exact edits a replay then tests. Its
 // judge compares the live prompt's run with the candidate's on each case and on a control.
 
@@ -17,7 +17,7 @@ Rules for lessons:
 - Keep the prompt's voice, its sections, its numbering and its tags, and keep its length: the prompt is long already. Say so in the lesson's why if a part grows by more than a tenth.
 - Never weaken a rule about attribution, citation, neutrality, the record's literalness or place names to fit a case. The ledger records what sources say, with who says it; it never takes a side.
 - An edit is a find and replace on one prompt part: "find" occurs exactly once in that part, copied exactly; "replace" is what takes its place. To add, find a nearby sentence and replace it with itself plus the new text.
-- Where the fix belongs in code (a check, a threshold, a scope rule) rather than in the prompt, propose it for a development session instead. A lesson about prose also belongs in WRITING.md: propose that too.`;
+- Where the fix belongs in code (a check, a threshold, a scope rule) rather than in the prompt, propose it for a development session instead. A lesson about prose also belongs in writing.md: propose that too.`;
 
 export const TEACH = `Read what you need with the tools, then call submit_lessons once: what each case's premise came to, your lessons, and any proposals for code. Propose no lesson when the cases do not support one.`;
 

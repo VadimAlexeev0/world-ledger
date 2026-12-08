@@ -16,7 +16,7 @@ import {
 } from "./helpers";
 import type { Fixture } from "./helpers";
 
-// Two ways the seeded trial ledger came to hold duplicates (FINDINGS.md §4). An event known only to
+// Two ways the seeded trial ledger came to hold duplicates (findings.md §4). An event known only to
 // its month starts on the month's first day, and a later report that gives the day two weeks in
 // was not offered it. An entity spelled another way shares only some words of its name, and the
 // search for every word offered nothing.

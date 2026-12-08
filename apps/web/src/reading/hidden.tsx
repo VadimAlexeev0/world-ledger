@@ -11,7 +11,7 @@ import type { HiddenOnPage } from "./data/console";
 import { useNow } from "./data/now";
 import { Chip, joinParts } from "./detail";
 
-// What the owner still sees of records readers no longer do (DESIGN.md §8): each stands in its
+// What the owner still sees of records readers no longer do (design.md §8): each stands in its
 // place dimmed to half, with a chip saying hidden or deleted and an undo at full strength. Nothing
 // here reaches a reader: the records come only to the owner.
 

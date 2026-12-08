@@ -10,7 +10,7 @@ import type {
   ProfileSubmission,
 } from "./entity-editor";
 
-// Code's half of the profile (WRITING.md §2, §4, §7): every citation and link is checked against
+// Code's half of the profile (writing.md §2, §4, §7): every citation and link is checked against
 // what the editor was shown, the budgets are counted, and a sentence that joins claims of different
 // standings or uses a banned word goes back with the reason. The model writes; code keeps it
 // grounded and in its space.
@@ -40,7 +40,7 @@ export type ProfileCheck =
   | { ok: true; profile: CheckedProfile; notes: string[] }
   | { ok: false; errors: string[] };
 
-// WRITING.md §7: 2–3 sentences, at most about 70 words; the peek shows two lines of it.
+// writing.md §7: 2–3 sentences, at most about 70 words; the peek shows two lines of it.
 export const PROFILE_MAX_SENTENCES = 3;
 export const PROFILE_WORDS = 70;
 // "About" 70: a few words over pass, more go back.
@@ -58,7 +58,7 @@ const BROKEN_LINK = /\]\s+\(|\[[^\]]*$|\]\((?![a-z]+_)/u;
 const TERMINAL = /[.!?…]["'”’)]*$/u;
 const WORD = /\S+/gu;
 
-// WRITING.md §2: the marks carry verification, so prose never hedges or talks about the ledger.
+// writing.md §2: the marks carry verification, so prose never hedges or talks about the ledger.
 const BANNED: { pattern: RegExp; why: string }[] = [
   {
     pattern:
@@ -281,7 +281,7 @@ const sameSentence = (a: ProfileSentence, b: ProfileSentence): boolean =>
 
 /**
  * The edition after a self-check that revised it: a sentence it kept is confirmed; one it changed
- * records the reason and the wording it replaced, which readers can see (WRITING.md §5).
+ * records the reason and the wording it replaced, which readers can see (writing.md §5).
  */
 export const revisedEdition = (
   before: ProfileSentence[],

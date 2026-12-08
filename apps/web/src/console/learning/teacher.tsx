@@ -10,7 +10,7 @@ import type { Tone } from "../ui";
 import type { Learning } from "./data";
 import { Folded } from "./lessons";
 
-// The teacher's runs and the flags' precision (DESIGN.md §15.2): what each run read, proposed and
+// The teacher's runs and the flags' precision (design.md §15.2): what each run read, proposed and
 // cost, with its notes for code; and how often each kind of flag was right.
 
 type Run = Learning["runs"][number];

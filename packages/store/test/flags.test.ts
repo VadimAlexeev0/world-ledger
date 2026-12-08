@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { openFlag, settleFlag } from "../src/flags";
 
-// A flag's verdict (LEARNING-PLAN.md §4): settled once, dismissed with its reason.
+// A flag's verdict (learning.md §4): settled once, dismissed with its reason.
 
 let local: LocalD1;
 

@@ -1,6 +1,6 @@
 import { NotFoundState } from "@/reading/states";
 
-// Shown for an address the app has no page for (DESIGN.md §8), in the reader's own style: the same
+// Shown for an address the app has no page for (design.md §8), in the reader's own style: the same
 // title, sentence and way back as a story or entity that is not there.
 const NotFound = () => (
   <div className="reader bg-rd-bg text-rd-ink min-h-svh">

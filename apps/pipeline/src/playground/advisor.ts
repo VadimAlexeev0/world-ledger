@@ -18,7 +18,7 @@ import { stoppedBy } from "../stopped";
 import { Advising, loadBase, stoppedByOwner } from "./advising";
 import type { Base } from "./advising";
 
-// The AdvisorRun Workflow (PLAYGROUND-PLAN.md §3.4): what it starts from loaded, a playground run of
+// The AdvisorRun Workflow (playground.md §3.4): what it starts from loaded, a playground run of
 // its own opened for its rounds' columns, then its rounds (advising.ts) until one ends it.
 
 const QUICK: WorkflowStepConfig = {

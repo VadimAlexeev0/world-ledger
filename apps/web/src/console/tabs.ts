@@ -1,4 +1,4 @@
-// The console's tabs (DESIGN.md §13.2), one job each, kept in the address as `?tab=`.
+// The console's tabs (design.md §13.2), one job each, kept in the address as `?tab=`.
 
 export const CONSOLE_TABS = [
   "overview",

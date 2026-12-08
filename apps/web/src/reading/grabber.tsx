@@ -5,7 +5,7 @@ import type { PointerEvent } from "react";
 const DISMISS_PX = 64;
 
 /**
- * The bar at the top of a sheet on a phone (DESIGN.md §9): it says the sheet can be pulled away,
+ * The bar at the top of a sheet on a phone (design.md §9): it says the sheet can be pulled away,
  * and a downward swipe on it closes the sheet. Pointer only; × and Escape close it from the
  * keyboard, so the bar itself is hidden from assistive technology.
  */

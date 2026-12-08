@@ -6,12 +6,13 @@ import type { JudgeResult } from "./check-judge";
 import { settleJudgements } from "./settle-judge";
 import type { StoryView } from "./story";
 
-// The auditor's random sample (ARCHITECTURE.md §6): it judges a sample of a story's claims blind,
+// The auditor's random sample (architecture.md §6): it judges a sample of a story's claims blind,
 // by the editor's own rules, and code compares the labels its judgements settle to with the
 // editor's. Agreement on labels, and on each judged dimension, is the score the owner watches.
 //
-// Symmetry (BASELINE.md §8): the sample's claims are grouped by the bloc of the outlets that back
-// them, and for each bloc code counts how far the editor's labels sit from the blind auditor's.
+// Symmetry (product.md §4, guardrail 3): the sample's claims are grouped by the bloc of the outlets
+// that back them, and for each bloc code counts how far the editor's labels sit from the blind
+// auditor's.
 // Samples add up; when the editor is harsher on one bloc's claims than on another's, against the
 // same blind judge, the spread between the blocs shows it. 0 is symmetric.
 

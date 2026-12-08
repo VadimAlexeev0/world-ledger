@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Outputs } from "./data";
 import { plainText } from "./text";
 
-// What a column wrote (DESIGN.md §14.3): each story's edition as the story page reads it, and each
+// What a column wrote (design.md §14.3): each story's edition as the story page reads it, and each
 // entity's profile. A sentence its agent revised in the check is marked, its earlier text a click
 // away.
 

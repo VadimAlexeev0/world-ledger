@@ -38,7 +38,7 @@ export const BackLink = ({ className }: { className?: string }) => {
   );
 };
 
-/** Light or dark, as the reader chooses; both are designed (DESIGN.md §2.1). */
+/** Light or dark, as the reader chooses; both are designed (design.md §2.1). */
 const ThemeToggle = () => {
   const [dark, setDark] = useDark();
   return (
@@ -123,7 +123,7 @@ export const ReaderShell = ({
 }) => {
   const [searching, setSearching] = useState(false);
   const { owner } = viewer;
-  // The console runs wider than the reading column (DESIGN.md §13.1); the bar follows it.
+  // The console runs wider than the reading column (design.md §13.1); the bar follows it.
   const wide = useRouterState({
     select: (state) => state.location.pathname.startsWith("/console"),
   });

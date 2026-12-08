@@ -9,7 +9,7 @@ import { usd } from "./format";
 import { anthropicTone } from "./status";
 import { BUTTON, CONTROL, PRIMARY, ToneIcon } from "./ui";
 
-// Anthropic's balance in the header (PLAYGROUND-PLAN.md §7): Anthropic has no API for the credit
+// Anthropic's balance in the header (playground.md §7): Anthropic has no API for the credit
 // left, so it is the top-ups the owner enters here less the cost its Admin API reports since the
 // first. The chip opens a short form to add a top-up, and says what the figure rests on.
 

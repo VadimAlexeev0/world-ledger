@@ -8,7 +8,7 @@ import { renderConflict } from "../src/reader/reopen";
 
 // In the seeded trial ledger, a reader that opened a story beside another reader's story on the
 // same news was shown that story's events but told only how to attach to them, and kept its own
-// story (FINDINGS.md §4).
+// story (findings.md §4).
 
 const spec = {
   phases: [{ name: "check", submit: { name: "submit_check" } }],

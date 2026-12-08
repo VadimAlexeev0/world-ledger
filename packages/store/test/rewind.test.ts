@@ -15,7 +15,7 @@ import {
   seedDocument,
 } from "./helpers";
 
-// Rewinding a filing on a scratch ledger (LEARNING-PLAN.md §7), measured before use: the ledger
+// Rewinding a filing on a scratch ledger (learning.md §7), measured before use: the ledger
 // is as it was before the filing, the same reader output files again to the same rows, and what
 // a later filing rests on stays.
 

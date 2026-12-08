@@ -1,6 +1,6 @@
 import { compactNumber, plainNumber } from "@world-ledger/views/format";
 
-// The console's numbers (DESIGN.md §13.1): money to the cent, a fraction of a cent where a single
+// The console's numbers (design.md §13.1): money to the cent, a fraction of a cent where a single
 // call costs less, counts with thousands separators, and durations as a person says them.
 
 const CENT = 0.01;
@@ -58,7 +58,7 @@ export type AgentKey = keyof typeof AGENT_NAMES;
 
 export const AGENT_KEYS = Object.keys(AGENT_NAMES) as AgentKey[];
 
-// The agents' series colours, in the reference categorical order (DESIGN.md §13.4).
+// The agents' series colours, in the reference categorical order (design.md §13.4).
 export const AGENT_COLORS: Record<AgentKey, string> = {
   reader: "var(--cs-reader)",
   story_editor: "var(--cs-story)",

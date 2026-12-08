@@ -9,7 +9,7 @@ import type { SessionView, Transcript } from "./data";
 import { Fold } from "./folds";
 import { SESSION_AGENTS, tookOf } from "./text";
 
-// A column's agent sessions (DESIGN.md §14.3): one fold each, aligned with the same agent's session
+// A column's agent sessions (design.md §14.3): one fold each, aligned with the same agent's session
 // on the same subject in the other columns. Opened, a session shows its turns and then every
 // message in order, long ones folded to their first lines.
 

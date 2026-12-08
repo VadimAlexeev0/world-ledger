@@ -21,7 +21,7 @@ import { rivalsDetail } from "./rivals";
 import { seriesDetail } from "./series";
 import { timelineDetail } from "./timeline";
 
-// A sheet is a block in full (DESIGN.md §4.3): a native modal dialog, so focus is trapped and
+// A sheet is a block in full (design.md §4.3): a native modal dialog, so focus is trapped and
 // Escape works; up to 56rem wide and 88% of the viewport tall, scrolling inside.
 
 /** What a block says in full; prose blocks belong to the reading column and have none. */

@@ -8,7 +8,7 @@ import { and, eq } from "drizzle-orm";
 import { caseContext } from "./context";
 import type { CaseContext, CaseSubject } from "./context";
 
-// Every owner action leaves a case (LEARNING-PLAN.md §3): written pending before the action, with
+// Every owner action leaves a case (learning.md §3): written pending before the action, with
 // its why and its context, finished with what the action returned, and dropped if the action
 // fails, so a case exists for each action that went through and for nothing else.
 
@@ -77,8 +77,8 @@ export const openCase = async (
 };
 
 /**
- * A development session's case, to try the learning loop on production's data (LEARNING-PLAN.md
- * §11, step 12): captured as an owner's would be, with no action behind it, and marked "trial" so
+ * A development session's case, to try the learning loop on production's data (learning.md
+ * §11): captured as an owner's would be, with no action behind it, and marked "trial" so
  * no production session sees it as a precedent and only a trial run of the teacher reads it.
  */
 export const trialCase = async (

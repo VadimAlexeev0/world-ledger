@@ -12,7 +12,7 @@ import type { Learning } from "./data";
 import { LiveLessons, Waiting } from "./lessons";
 import { FlagPrecision, TeacherRuns } from "./teacher";
 
-// The Learning tab (DESIGN.md §15.2, LEARNING-PLAN.md §9): what the owner's cases taught. The
+// The Learning tab (design.md §15.2, learning.md §9): what the owner's cases taught. The
 // figures first, then what waits for the owner, the charts, the cases, the lessons made live, the
 // flags and the teacher.
 

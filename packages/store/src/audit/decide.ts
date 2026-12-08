@@ -17,7 +17,7 @@ import { planEntityMerge } from "../profile/plan";
 import { runBatch } from "../statements";
 import type { Statement } from "../statements";
 
-// The owner's decision on an auditor's proposal (AGENT-LOOP-PLAN.md §6.4): approved, its exact edit
+// The owner's decision on an auditor's proposal (architecture.md §6): approved, its exact edit
 // is written with the same statements the editors' merges use, in one batch; rejected, it is only
 // marked. A hide approved becomes an applied hide that `correct` can undo; a merge or move cannot
 // be undone, which is why it waited for the owner. Keyed, so a replay writes nothing.
@@ -96,7 +96,7 @@ const recordMerge = (db: Database, fix: FixOf<"merge">): Statement[] => {
   return storyMergeStatements(db, fix.fromId, fix.intoId);
 };
 
-// Readers see duplicates combined (DESIGN.md §3): an event by the headline it keeps, a story by
+// Readers see duplicates combined (design.md §3): an event by the headline it keeps, a story by
 // one plain line. Claims merged show only in the story's next edition, so they get no line.
 const duplicateLine = async (
   db: Database,

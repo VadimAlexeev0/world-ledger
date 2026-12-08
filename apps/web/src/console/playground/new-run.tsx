@@ -19,7 +19,7 @@ import type { ColumnConfig, Revision } from "./data";
 import { AGENT_LABELS, AGENTS } from "./text";
 import type { AgentKey } from "./text";
 
-// A new playground run (DESIGN.md §14.2), one step at a time: what it runs on, then one to four
+// A new playground run (design.md §14.2), one step at a time: what it runs on, then one to four
 // columns, then Start. Each column shows a line per agent the subject runs, and an agent's model
 // and prompts open only when asked for. "Add a column" copies the last, so a comparison changes
 // one thing at a time.

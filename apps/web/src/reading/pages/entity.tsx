@@ -262,7 +262,7 @@ const EntitySkeleton = () => (
   </div>
 );
 
-/** An entity (AGENT-LOOP-PLAN.md §3.4): profile, relations, in the news, track record, timeline. */
+/** An entity (product.md §3.4): profile, relations, in the news, track record, timeline. */
 export const EntityPage = ({
   id,
   open,

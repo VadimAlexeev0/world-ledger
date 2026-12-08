@@ -2,7 +2,7 @@ import { entityTypes } from "@world-ledger/domain/vocabulary";
 
 import { METHOD, WRITING_RULES } from "../editor/prompt";
 
-// The auditor's system prompt (AGENT-LOOP-PLAN.md §6.4): stable across sessions, so it caches. It
+// The auditor's system prompt (architecture.md §6): stable across sessions, so it caches. It
 // holds the story editor's writing rules verbatim, since the auditor judges prose by them.
 
 export const AUDITOR_PROMPT_VERSION = "auditor-2";

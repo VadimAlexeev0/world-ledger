@@ -6,7 +6,7 @@ import { filingKey } from "../filing/file";
 import { runBatch } from "../statements";
 import type { Statement } from "../statements";
 
-// Rewinding a document's filing on a scratch ledger (LEARNING-PLAN.md §7), so its reader can read
+// Rewinding a document's filing on a scratch ledger (learning.md §7), so its reader can read
 // it again as if for the first time. A filing is one batch ending in its change row; the rows it
 // created are among those it touched and were written at that row's moment. The rewind deletes
 // the document's assertions, then each claim, event, relation, entity and story the filing

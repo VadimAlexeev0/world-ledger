@@ -1,7 +1,7 @@
 import type { Outputs } from "./data";
 import { plainText } from "./text";
 
-// What a column's reader filed (DESIGN.md §14.3): claims grouped by occurrence, each with its
+// What a column's reader filed (design.md §14.3): claims grouped by occurrence, each with its
 // modality and every assertion's party and stance; then the entities, new or matched, and the
 // relations between them.
 

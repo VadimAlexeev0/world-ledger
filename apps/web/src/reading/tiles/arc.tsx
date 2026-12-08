@@ -12,7 +12,7 @@ const SHOWN = { S: 2, M: 2, L: 6, W: 3, XL: 7 } as const;
 const COMPACT_SHOWN = 2;
 
 /**
- * A topic's stories on one time axis (AGENT-LOOP-PLAN.md §3.5): each story's span from its first
+ * A topic's stories on one time axis (product.md §3.5): each story's span from its first
  * reported happening to its latest; one still developing ends in the accent dot.
  */
 export const ArcTile = ({

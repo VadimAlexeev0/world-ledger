@@ -3,7 +3,7 @@ import { ChevronRightIcon } from "lucide-react";
 import { createContext, use, useCallback, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-// Folds that stay aligned across a run's columns (DESIGN.md §14.3): opening "Filed" in one column
+// Folds that stay aligned across a run's columns (design.md §14.3): opening "Filed" in one column
 // opens it in all of them, and so with a session of the same agent on the same subject, so the same
 // part of each column sits side by side.
 

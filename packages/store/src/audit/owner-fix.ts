@@ -26,7 +26,7 @@ import type { AppliedAuditEdit } from "./apply";
 import { approval, live } from "./decide";
 import type { Approval, DecisionReceipt } from "./decide";
 
-// The owner's precise corrections (LEARNING-PLAN.md §4): the auditor's checked fixes, written with
+// The owner's precise corrections (learning.md §4): the auditor's checked fixes, written with
 // the same statements, and two of the owner's own, an assertion's speaker and a claim's trust
 // label. Each is applied at once beside an applied correction row, which `correct` can undo where
 // the edit allows (a merge and a move cannot be). Keyed, so a replay writes nothing.

@@ -3,9 +3,9 @@ import { relationTypes } from "@world-ledger/domain/vocabulary";
 
 // The reader's system prompt: stable across every session, so it caches. Rules carry their
 // reasons, and the examples are right in every detail, since a model copies them closely
-// (WRITING.md §6). Lens-free by design (BASELINE §4, guardrail 1): it records what a document says
-// and who says it, never whether it is true. The rules for occurrences, claims and attribution
-// come from twenty rounds of trials on the classic extractor (extract-1 to extract-20).
+// (writing.md §6). Lens-free by design (product.md §4, guardrail 1): it records what a document
+// says and who says it, never whether it is true. The rules for occurrences, claims and
+// attribution come from twenty rounds of trials on an earlier extractor.
 
 export const READER_PROMPT_VERSION = "reader-11";
 
@@ -171,7 +171,7 @@ export const EMPTY_FIX =
 
 /**
  * Everything the reader is told, part by part: the shipped texts. A playground version replaces
- * some parts and keeps the rest (PLAYGROUND-PLAN.md §3.3); code's own fix messages stay as they are.
+ * some parts and keeps the rest (playground.md §3.3); code's own fix messages stay as they are.
  */
 export interface ReaderPrompts {
   system: string;

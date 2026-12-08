@@ -12,7 +12,7 @@ import { AGENT_COLORS, AGENT_KEYS, AGENT_NAMES, duration, usd } from "./format";
 import { Nothing, Pager, Panel, Select, ToneIcon } from "./ui";
 import type { Tone } from "./ui";
 
-// The Activity tab (DESIGN.md §13.3): every agent session, newest first, 50 a page from the server,
+// The Activity tab (design.md §13.3): every agent session, newest first, 50 a page from the server,
 // filtered by agent and by status. The Overview shows the first eight in the same table.
 
 const PAGE_SIZE = 50;

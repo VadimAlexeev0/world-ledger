@@ -31,7 +31,7 @@ import { applySessionDelta, sessionDelta } from "../reader/session-delta";
 import type { SessionDelta } from "../reader/session-delta";
 import { stoppedBy } from "../stopped";
 
-// The auditor's sessions as durable steps (ARCHITECTURE.md §6), runtime-free like the editors':
+// The auditor's sessions as durable steps (architecture.md §6), runtime-free like the editors':
 // the story loaded once in a step, one model turn per step, then the findings through the Ledger
 // writer's audit call, or the sample's score. The Workflow supplies real steps, a trial plain ones.
 

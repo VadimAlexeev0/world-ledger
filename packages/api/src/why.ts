@@ -1,7 +1,7 @@
 import { caseScopes, faultKinds } from "@world-ledger/domain/vocabulary";
 import { z } from "zod";
 
-// The owner's why (LEARNING-PLAN.md §3): required on every action, so no path skips it.
+// The owner's why (learning.md §3): required on every action, so no path skips it.
 
 const MIN_REASON = 3;
 const MAX_REASON = 4000;

@@ -248,7 +248,7 @@ export const sessionStatuses = [
 ] as const;
 export type SessionStatus = (typeof sessionStatuses)[number];
 
-// Learning from the owner (LEARNING-PLAN.md §3): what kind of fault an action answers, and how far
+// Learning from the owner (learning.md §3): what kind of fault an action answers, and how far
 // the owner's reasoning reaches. Shared by the "Why" sheet, the cases and the teacher.
 export const faultKinds = [
   "out_of_scope",

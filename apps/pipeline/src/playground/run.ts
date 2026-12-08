@@ -20,7 +20,7 @@ import type { PlaygroundRunParams } from "../rpc";
 import { stoppedBy } from "../stopped";
 import { snapshotLedger } from "./snapshot";
 
-// A playground run (PLAYGROUND-PLAN.md §3): production's ledger snapshotted once, so every column
+// A playground run (playground.md §3): production's ledger snapshotted once, so every column
 // starts from the same ledger, then a PlaygroundColumn Workflow for each column, all at once.
 
 const QUICK: WorkflowStepConfig = {

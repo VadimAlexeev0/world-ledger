@@ -33,7 +33,7 @@ import type { AuditParams } from "../rpc";
 import { runAudit, runSample } from "./run";
 import type { AuditEnding, SampleEnding } from "./run";
 
-// The Audit Workflow (ARCHITECTURE.md §6), started by the owner on tier 1. Modes: one story; every
+// The Audit Workflow (architecture.md §6), started by the owner on tier 1. Modes: one story; every
 // story edited since the last "since" audit, newest first and capped; or a blind sample of judged
 // claims, whose score the console shows. Each story is its own session, its model turns steps; the
 // findings go through the Ledger writer's audit call.

@@ -9,7 +9,7 @@ import { useCorrect, useIsOwner } from "./data/console";
 import { FixFlow, ITEM_WORDS, fixesOf } from "./owner/fixes";
 import type { FixKey, FixTarget } from "./owner/fixes";
 
-// The owner's "⋯" on a record (DESIGN.md §6, owner controls): the corrections that record allows
+// The owner's "⋯" on a record (design.md §6, owner controls): the corrections that record allows
 // (owner/fixes.tsx), each asking why first (§15.1). Readers never see it.
 
 const ITEM =
@@ -63,7 +63,7 @@ const Menu = ({ className, ...target }: FixTarget & { className?: string }) => {
 export const OwnerMenu = (props: FixTarget & { className?: string }) =>
   useIsOwner() ? <Menu {...props} /> : null;
 
-// A topic's name is the ledger's own voice (WRITING.md §2); the owner can rename one in place.
+// A topic's name is the ledger's own voice (writing.md §2); the owner can rename one in place.
 const TOPIC_NAME_MAX = 80;
 
 const TopicMenuBody = ({ id, name }: { id: string; name: string }) => {

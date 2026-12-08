@@ -7,7 +7,7 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 
-// The playground (PLAYGROUND-PLAN.md §4.1): comparisons of models and prompts, each column run on
+// The playground (playground.md §4.1): comparisons of models and prompts, each column run on
 // its own scratch ledger. Only the index lives here: what was run, how it went, and where its
 // transcripts and outputs are in R2. Nothing here is part of the ledger, and none of its spend
 // counts against the pipeline's daily budget.
@@ -156,7 +156,7 @@ export interface AdvisorRound {
 }
 
 /**
- * The advisor tuning one agent's prompt toward a goal (PLAYGROUND-PLAN.md §3.4), from a column of a
+ * The advisor tuning one agent's prompt toward a goal (playground.md §3.4), from a column of a
  * finished run. Each round's column runs in a playground run of the advisor's own, from the same
  * snapshot; the best version is saved as a prompt version like any other, and never goes live.
  */

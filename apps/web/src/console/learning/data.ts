@@ -8,7 +8,7 @@ import {
 import { notify } from "@/lib/toast";
 import { orpc } from "@/utils/orpc";
 
-// The Learning tab's data (DESIGN.md §15.2): its figures, the cases a page at a time, a case and
+// The Learning tab's data (design.md §15.2): its figures, the cases a page at a time, a case and
 // the session behind it when opened, and the teacher, run on request.
 
 const RETRY = 1;

@@ -56,7 +56,7 @@ import { ADVISOR_WAKE } from "./advisor-wake";
 import { scratchD1 } from "./scratch-d1";
 import { filedSnapshotId, manifestKey } from "./snapshot";
 
-// The advisor's rounds (PLAYGROUND-PLAN.md §3.4): on tier 1, it tunes one agent's prompt toward the owner's
+// The advisor's rounds (playground.md §3.4): on tier 1, it tunes one agent's prompt toward the owner's
 // goal, starting from a finished column. Each round it proposes exact edits, which are saved as a
 // prompt version; a column runs the edited agent, and only what it needs, on the same snapshot; then
 // it judges the column against the best so far. It stops at its last round, when the goal is met,

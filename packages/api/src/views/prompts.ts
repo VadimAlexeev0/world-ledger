@@ -12,7 +12,7 @@ import type { PlaygroundAgent } from "@world-ledger/store/playground/config";
 import { desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
-// The prompt history (DESIGN.md §14.4, LEARNING-PLAN.md §6.1): each agent's revisions, newest
+// The prompt history (design.md §14.4, learning.md §6.1): each agent's revisions, newest
 // first, without their text; one revision whole beside its parent, for the difference.
 
 const HISTORY = 100;

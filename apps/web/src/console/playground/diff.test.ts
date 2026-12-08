@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { diffLines, foldUnchanged } from "./diff";
 
-// The prompt editor's difference (DESIGN.md §14.4): unchanged lines kept, removed and added ones
+// The prompt editor's difference (design.md §14.4): unchanged lines kept, removed and added ones
 // marked, in order.
 
 describe("a prompt part's difference", () => {

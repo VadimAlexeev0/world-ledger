@@ -1,41 +1,56 @@
 # QA tools
 
-Local tools for checking the web app by eye and for accessibility. Credentials, session cookies, screenshots and axe results live in `.local/` (gitignored). Chrome comes from Puppeteer's cache: if it is missing, run `pnpm --filter @world-ledger/qa exec puppeteer browsers install chrome`.
-
-Canary is frozen until cut-over. Don't shoot it, relay to it or create accounts on it: even a sign-in writes a session row there. Use the local stack.
+Tools for running the reading app locally, checking it by eye and for accessibility, and looking at a deployed stage's data. Credentials, session cookies, screenshots and axe results live in `tools/qa/.local/`, which git ignores.
 
 ## The local stack
 
-The reader runs on this machine against a local D1 in the repository's `.local/d1`. Nothing in it touches a remote resource.
+The reading app runs on this machine against a local D1 in the repository's `.local/d1`. Nothing in it touches a remote resource.
 
-1. `pnpm --filter @world-ledger/qa seed` fills the local D1.
-2. `pnpm --filter server dev:local` serves the API on port 3000.
-3. `VITE_SERVER_URL=http://localhost:3000 pnpm --filter web dev:bare` serves the app on port 3001.
-4. `pnpm --filter @world-ledger/qa account local` creates the QA reader account in the local D1. Run it once, and again after a fresh seed: it keeps the saved credentials and puts the account back if the database lost it.
-5. `pnpm --filter @world-ledger/qa shot plans/pages.json --local [--dark] [--phone]` signs in and shoots.
-6. For the owner's console and record menus, `account local --owner` makes a second account with the owner's role, and `plans/console.json` (marked `"owner": true`, or any plan with `--owner`) signs in as it. Both are local only.
+`pnpm demo` at the repository root does all of it. The pieces:
 
-### On a ledger the real reader filled
+1. `pnpm --filter @world-ledger/qa seed` fills the local D1 from the fixture ledger. Record times move forward so it reads as current; `--as-captured` keeps them.
+2. `pnpm dev:server` serves the API on port 3000.
+3. `VITE_SERVER_URL=http://localhost:3000 pnpm dev:web` serves the app on port 3001.
+4. `pnpm --filter @world-ledger/qa account local` creates the QA reader's account in the local D1, and `account local --owner` a second one with the owner's role. Run them again after a fresh database: each keeps its saved credentials and puts the account back.
 
-`apps/pipeline/scripts/seed-ledger.ts` fills a local ledger from corpus documents with the real reader (`apps/pipeline/.local/seed-1/`). Copy its `d1` folder rather than pointing at it, since the server and the account tool write to the database they open, then point the whole stack at the copy with `LOCAL_D1_DIR`:
+`LOCAL_D1_DIR` points the whole stack at another database, such as a copy of a deployed stage's ledger. A ledger kept on disk takes any migration it lacks when it is opened.
 
-1. `cp -a apps/pipeline/.local/seed-1/d1 .local/seed-1/`
-2. `LOCAL_D1_DIR=$PWD/.local/seed-1/d1 pnpm --filter @world-ledger/qa account local`
-3. `LOCAL_D1_DIR=$PWD/.local/seed-1/d1 pnpm --filter server dev:local`, with the web app as above.
-4. `pnpm --filter @world-ledger/qa shot plans/seed-1.json [--dark] [--phone]`. Its paths name records in seed-1, so it needs that ledger. `plans/dry-1.json` does the same for the dry run's ledger (`apps/pipeline/.local/dry-1/`), which has editions from both editors; `plans/why.json` shoots the method page and "why this label" on it, by mouse and by touch.
+## Screenshots and accessibility
 
-A ledger kept on disk takes any migration it lacks when it is opened.
+```sh
+pnpm --filter @world-ledger/qa exec puppeteer browsers install chrome   # once
+pnpm --filter @world-ledger/qa shot plans/pages.json [--dark] [--phone | --width 1440] [--full] [--no-axe]
+pnpm --filter @world-ledger/qa shot / /graph                            # paths, without a plan
+```
 
-## Tools
+- **`shot`** signs in as the QA account and screenshots pages into `.local/shots/`. A plan file scripts hovers, clicks, taps, typing, scrolls and element shots; the fields are at the top of `src/shot.ts`.
+- **Every shot is checked with axe-core** against WCAG 2.1 A and AA, after its interactions. Each violation prints as one line, full results go to `.local/axe/<shot>.json`, and any violation makes the exit code 1.
+- **`--dark`** shoots dark mode and **`--phone`** shoots at 390 pixels. Named shots get a `-dark` or `-<width>` suffix, so each run keeps its own files.
+- **The local stack is the default.** `--stage <stage>` shoots a deployed stage, and `--relay <stage>` shoots the local app while answering its API calls from that stage.
 
-- `pnpm --filter @world-ledger/qa account [stage]`: creates a verified reader account (sign-up is invite-only and sends mail, so a bot can't use it). On `local` it writes to the local D1; on a deployed stage it goes through wrangler.
-- `pnpm --filter @world-ledger/qa shot [--local] [--dark] [--full] [--phone | --width 1440] [--no-axe] / /graph`: signs in as that account and screenshots pages into `.local/shots/`. A JSON plan file can script hovers, clicks, scrolls and element shots; see the header of `src/shot.ts`.
-  - The local stack is the default (`--local` says so outright): the app on port 3001 talks to the API on port 3000 directly. Only `--stage <stage>` shoots a deployed stage.
-  - `--relay <stage>` shoots the dev server but answers its API calls from that stage's API. It is off by default.
-  - `--dark` shoots dark mode. `--width 390` shoots at that width, and `--phone` is short for it. Named shots get a `-dark` or `-<width>` suffix, so each run keeps its own files.
-- Every shot is also checked with axe-core against WCAG 2.1 A and AA, after its scrolls, clicks and hovers. Each violation prints as one line, full results go to `.local/axe/<shot>.json`, and a summary by rule ends the run. Any violation makes the exit code 1. `--no-axe` skips the check. The dev server's devtools are left out.
-- Plans in `plans/` are the committed QA set. Each covers one surface (pages, peeks, sheets, press mark, the live views, touch), and flags apply on top of a plan. A shot that taps runs on an emulated touch screen. A shot with `post` (local stack only) first POSTs that path to the local server: `/dev/update/<story>` files a copy of the story's newest update as new, and the server, which watches the write log, pings open pages as production does (`plans/fresh.json`). Reseed afterwards to drop the copies. Headless Chrome reports no hover, so the tool lifts `(hover: hover)` rules out of their media query before shooting. DESIGN.md §12 says when a change needs a plan entry.
-- `pnpm --filter @world-ledger/qa bundle`: after `npx vite build` in `apps/web`, sums the gzipped JS a first visit to each route loads (the entry, the signed-in layout and the route's chunks, with their static imports) against DESIGN.md §11.3's 200KB budget, and lists what loads later (the map, the chart, toasts). Exits 1 when a route is over.
-- `pnpm --filter @world-ledger/qa d1 "<sql>" [stage]`: runs a query against a deployed stage's D1. `prod` is production, whose data the owner opened to development on 20 Oct 2026; its live processing stays off until the owner turns it on.
+**Plans** in `plans/` are the committed set, one per surface:
 
-Wrangler uses the Alchemy profile's token; an auth error means run `pnpm exec alchemy profile refresh` in `packages/infra`.
+| Plan | Covers | Signs in as |
+| --- | --- | --- |
+| `pages.json` | Home, a story, an entity and the graph | The reader |
+| `public.json` | Home, a story and the graph as a visitor, and the footer | Nobody |
+| `peeks.json`, `sheets.json`, `press-mark.json` | Previews, sheets and the press mark | The reader |
+| `touch.json` | Taps on an emulated touch screen | The reader |
+| `live.json` | Topic and entity pages, the graph's filters, search, and not-found pages | The reader |
+| `fresh.json` | The "new updates" pill and feed paging | The reader |
+| `account.json` | Sign-in, sign-up and password reset | Nobody |
+| `console.json` | The console's tabs and the owner's menus on a record | The owner |
+| `console-populated.json` | The console's tables, the playground and the prompt history with data in them. It needs a ledger with sessions, flags and playground runs, and names runs on the hosted stage, so it runs only against a copy of that ledger (`LOCAL_D1_DIR`) | The owner |
+| `readme.json` | The README's screenshots, kept in `docs/images/` | Nobody |
+
+A shot with `post` first POSTs that path to the local server, such as `/dev/update/<story>` to file a test update, so the live views can be shot without a pipeline.
+
+## Other tools
+
+- **`pnpm --filter @world-ledger/qa bundle`**, after `pnpm --filter web build`, sums the gzipped JavaScript a first visit to each route loads against the 200 KB budget of [docs/design.md](../../docs/design.md) §11.3, and lists what loads later.
+- **`pnpm --filter @world-ledger/qa d1 "<sql>" [stage]`** runs a query against a deployed stage's D1.
+- **`pnpm --filter @world-ledger/qa playground <id> [--full]`** prints a playground run: its columns, sessions and figures, and with `--full` every transcript ([docs/playground.md](../../docs/playground.md) §5).
+- **`pnpm --filter @world-ledger/qa corpus <name>`** exports captured documents from a stage for the reader benchmark in `tools/bench`.
+- **`pnpm --filter @world-ledger/qa test`** runs the API's tests on a local D1: the read path, the view cache, the console's queries, and the walk that proves every owner procedure refuses a visitor.
+
+The tools that reach a deployed stage read its names from `src/stage.ts` and authenticate with the Alchemy profile's token. An authentication error means the token expired: run `pnpm exec alchemy profile refresh` in `packages/infra`.

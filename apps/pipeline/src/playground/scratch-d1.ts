@@ -1,4 +1,4 @@
-// A D1-shaped binding over a scratch ledger's SQLite (PLAYGROUND-PLAN.md §3.2), so `createDb` and
+// A D1-shaped binding over a scratch ledger's SQLite (playground.md §3.2), so `createDb` and
 // every store function run on it unchanged. Statements are plain data, so they cross the Durable
 // Object's RPC boundary as they are; inside the object they run on its own storage. Only what
 // drizzle's D1 driver and the migrator call is here: prepare, bind, all, raw, first, run, batch.

@@ -11,7 +11,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { columnConfigSchema } from "./config";
 import type { ColumnConfig, ColumnConfigInput } from "./config";
 
-// The playground's index in production's D1 (PLAYGROUND-PLAN.md §4.1): runs, their columns and
+// The playground's index in production's D1 (playground.md §4.1): runs, their columns and
 // each column's agent sessions, with their figures as they go. Transcripts and outputs are in R2.
 
 export type PlaygroundSubject =
