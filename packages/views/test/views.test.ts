@@ -345,3 +345,13 @@ describe("connected stories", () => {
     ]);
   });
 });
+
+describe("home's coming up", () => {
+  // design.md §5.2: the next four weeks, eight items at most.
+  it("keeps to the next four weeks and eight items", () => {
+    const { now, upcoming } = fixtureReader.home();
+    const horizon = now + 28 * 86_400_000;
+    expect(upcoming.length).toBeLessThanOrEqual(8);
+    expect(upcoming.every((u) => Date.parse(u.at) <= horizon)).toBe(true);
+  });
+});

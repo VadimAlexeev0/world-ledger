@@ -224,18 +224,26 @@ const whatsNextOf = (ix: LedgerIndex): UpcomingItem[] =>
 // Home's "Coming up" takes each story's soonest few, so one story's schedule never fills it
 // (design.md §5.2).
 const UPCOMING_PER_STORY = 2;
+// Home's "Coming up" is the next four weeks, eight items at most (design.md §5.2): a front page's
+// calendar, not every date the record holds.
+const UPCOMING_WINDOW_MS = 28 * DAY_MS;
+const UPCOMING_SHOWN = 8;
 
 /** Scheduled happenings from yesterday on, as the editors put them in each story's "what's next". */
 export const upcomingOf = (ix: LedgerIndex): UpcomingItem[] => {
   const perStory = new Map<string, number>();
   return whatsNextOf(ix)
-    .filter((item) => Date.parse(item.at) >= ix.now - DAY_MS)
+    .filter((item) => {
+      const at = Date.parse(item.at);
+      return at >= ix.now - DAY_MS && at <= ix.now + UPCOMING_WINDOW_MS;
+    })
     .toSorted((a, b) => a.at.localeCompare(b.at))
     .filter((item) => {
       const n = perStory.get(item.storyId) ?? 0;
       perStory.set(item.storyId, n + 1);
       return n < UPCOMING_PER_STORY;
-    });
+    })
+    .slice(0, UPCOMING_SHOWN);
 };
 
 /** The stories an editor has written up, as cards, heaviest first. */
