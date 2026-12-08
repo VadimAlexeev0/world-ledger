@@ -88,9 +88,12 @@ const blockTiles = (block: BlockView, index: number): Omit<Tile, "block">[] => {
       return whole(id, preferring(["W", "L"], block.size), block);
     }
     case "whats_next": {
-      const sizes: TileSize[] =
-        block.items.length > 1 ? ["M", "S"] : ["S", "M"];
-      return whole(id, preferring(sizes, block.size), block);
+      // One date is the small layout's whole content: drawn wider, it is an empty card, so the
+      // packer widens it only to close a row.
+      if (block.items.length === 1) {
+        return whole(id, ["S", "M"], block);
+      }
+      return whole(id, preferring(["M", "S"], block.size), block);
     }
     case "rival_accounts": {
       return block.disputes.map((dispute, i) => ({
@@ -160,8 +163,16 @@ const COVER_KINDS: readonly TileKind[] = [
   "whats_next",
 ];
 
-/** The tile that stands for a story on its card. */
-export const coverOf = (tiles: readonly Tile[]): Tile | null => {
+// A figure is a story's own news only when its standfirst states it (design.md §6).
+const standsFor = (tile: Tile, lead: ReadonlySet<string>): boolean =>
+  tile.content.kind !== "figure" || lead.has(tile.content.claim.id);
+
+/** The tile that stands for a story on its card; `lead` holds the claims its standfirst cites. */
+export const coverOf = (
+  all: readonly Tile[],
+  lead: ReadonlySet<string>
+): Tile | null => {
+  const tiles = all.filter((t) => standsFor(t, lead));
   for (const kind of COVER_KINDS) {
     const found = tiles.find((t) => t.content.kind === kind);
     if (found) {
@@ -175,8 +186,14 @@ export const coverOf = (tiles: readonly Tile[]): Tile | null => {
 const CROWDED_SMALL: ReadonlySet<TileKind> = new Set<TileKind>(["actors"]);
 
 /** The tile a card shows small (design.md §5.1, 10rem): the cover, unless it needs room. */
-export const smallCoverOf = (tiles: readonly Tile[]): Tile | null =>
-  coverOf(tiles.filter((t) => !CROWDED_SMALL.has(t.content.kind)));
+export const smallCoverOf = (
+  tiles: readonly Tile[],
+  lead: ReadonlySet<string>
+): Tile | null =>
+  coverOf(
+    tiles.filter((t) => !CROWDED_SMALL.has(t.content.kind)),
+    lead
+  );
 
 /** A tile's name, for the button that opens it and the sheet it opens. */
 export const tileLabel = (tile: Tile): string => {

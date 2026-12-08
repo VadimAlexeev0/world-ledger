@@ -18,6 +18,8 @@ import { joinedOnly, sourcesBlock } from "./visuals";
 
 const KEY_ACTORS = 8;
 const MIN_ACTORS = 2;
+// Fewer ties than this make a sentence, not a web.
+const MIN_TIES = 2;
 const SERIES_TILES = 2;
 // Parties, not places or instruments, make up a topic's cast.
 const PARTY_TYPES = new Set(["state", "organization", "armed_group", "person"]);
@@ -82,13 +84,16 @@ export const keyActorsOf = (
     .slice(0, KEY_ACTORS)
     .map(([id]) => id);
   const cast = new Set(ranked);
+  // The topic's own ties, as its reporting states them: a tie from reference data ("the Israel
+  // Defense Forces in Israel") tells a reader of the topic nothing (design.md §5.2).
   const edges = relationViews(
     ix,
-    (r) => cast.has(r.subjectId) && cast.has(r.objectId)
+    (r) => !r.reference && cast.has(r.subjectId) && cast.has(r.objectId)
   );
-  // A web needs lines: parties no relation joins are left to the stories.
+  // A web needs lines: parties no relation joins are left to the stories, and one line is a
+  // sentence, not a web.
   const joined = joinedOnly(ranked, edges);
-  if (joined.length < MIN_ACTORS) {
+  if (joined.length < MIN_ACTORS || edges.length < MIN_TIES) {
     return null;
   }
   return {

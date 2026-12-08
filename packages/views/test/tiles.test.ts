@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { fixtureReader } from "../fixtures/reader";
+import { fixtureEditorial, fixtureReader } from "../fixtures/reader";
 import type { TileSize } from "../src/contract";
 import { holesIn, packTiles } from "../src/pack";
-import { extentOf } from "../src/tiles";
+import { coverOf, extentOf } from "../src/tiles";
 import type { Tile } from "../src/tiles";
 
 const tile = (id: string, ...sizes: TileSize[]): Tile => ({
@@ -101,4 +101,52 @@ describe("glance of every fixture story", () => {
       });
     }
   }
+});
+
+// design.md §6: a figure stands for a story only when its standfirst states it.
+const standfirstOf = (id: string) =>
+  new Set(
+    fixtureEditorial.stories
+      .find((s) => s.id === id)
+      ?.standfirst.flatMap((s) => s.cites)
+  );
+
+describe("a card's cover", () => {
+  it("is a figure only when the standfirst states it", () => {
+    for (const id of fixtureReader.storyIds()) {
+      const cover = fixtureReader.story(id)?.cover?.content;
+      if (cover?.kind === "figure") {
+        expect(standfirstOf(id).has(cover.claim.id)).toBe(true);
+      }
+    }
+  });
+
+  it("passes over a figure the standfirst leaves out", () => {
+    const egypt = fixtureReader.story("st_egypt_saudi");
+    const figures = (egypt?.glance ?? []).flatMap((t) =>
+      t.content.kind === "figure" ? [t] : []
+    );
+    expect(figures.length).toBeGreaterThan(0);
+    const unstated = figures.filter(
+      (t) =>
+        t.content.kind === "figure" &&
+        !standfirstOf("st_egypt_saudi").has(t.content.claim.id)
+    );
+    expect(coverOf(unstated, standfirstOf("st_egypt_saudi"))).toBeNull();
+  });
+});
+
+describe("a topic's key actors", () => {
+  // design.md §5.2: a web of at least two ties the topic's reporting states.
+  it("draw only reported ties, and at least two of them", () => {
+    for (const id of fixtureReader.topicIds()) {
+      const actors = fixtureReader
+        .topic(id)
+        ?.blocks.find((b) => b.kind === "actors");
+      if (actors?.kind === "actors") {
+        expect(actors.edges.length).toBeGreaterThanOrEqual(2);
+        expect(actors.edges.every((e) => e.basis === "claims")).toBe(true);
+      }
+    }
+  });
 });

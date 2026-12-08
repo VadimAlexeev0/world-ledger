@@ -1,6 +1,8 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { cn } from "@world-ledger/ui/lib/utils";
 import { withOlderPages } from "@world-ledger/views/assemble/home";
+import { sameHeadline } from "@world-ledger/views/format";
 import type {
   FeedCursor,
   FeedGroup,
@@ -57,8 +59,13 @@ const SHOWN_PER_MOMENT = 2;
 
 /** One moment in a story: its updates together, corroborations as a count. */
 const FeedMoment = ({ group }: { group: FeedGroup }) => {
-  const shown = group.items.slice(0, SHOWN_PER_MOMENT);
-  const rest = group.items.slice(SHOWN_PER_MOMENT);
+  // A story's first moment often repeats the title it was named from: the title says it once,
+  // as the line itself (design.md §1: nothing is shown twice at the same level).
+  const items = group.items.filter(
+    (i) => !sameHeadline(i.headline, group.storyTitle)
+  );
+  const shown = items.slice(0, SHOWN_PER_MOMENT);
+  const rest = items.slice(SHOWN_PER_MOMENT);
   return (
     <li className="border-rd-hair tablet:grid-cols-[4.5rem_1fr] tablet:gap-4 grid grid-cols-[4rem_1fr] gap-3 border-t py-5">
       <Ago at={group.at} className="rd-footnote text-rd-ink-3 rd-num pt-0.5" />
@@ -66,15 +73,22 @@ const FeedMoment = ({ group }: { group: FeedGroup }) => {
         <Link
           to="/stories/$id"
           params={{ id: group.storyId }}
-          className="rd-label text-rd-ink-2 rd-focus rounded hover:underline"
+          className={cn(
+            "rd-focus rounded hover:underline",
+            items.length === 0
+              ? "rd-callout text-rd-ink"
+              : "rd-label text-rd-ink-2"
+          )}
         >
           {group.storyTitle}
         </Link>
-        <ul className="mt-1.5 space-y-2">
-          {shown.map((item) => (
-            <FeedLine key={item.id} item={item} />
-          ))}
-        </ul>
+        {shown.length > 0 && (
+          <ul className="mt-1.5 space-y-2">
+            {shown.map((item) => (
+              <FeedLine key={item.id} item={item} />
+            ))}
+          </ul>
+        )}
         {rest.length > 0 && (
           <Fold label={`${rest.length} more`} className="mt-2">
             <ul className="mt-2 space-y-2">

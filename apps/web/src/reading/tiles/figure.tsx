@@ -1,3 +1,4 @@
+import { cn } from "@world-ledger/ui/lib/utils";
 import { figureText } from "@world-ledger/views/format";
 import { isAlarm } from "@world-ledger/views/standing";
 import type { TileOf } from "@world-ledger/views/views/blocks";
@@ -13,6 +14,7 @@ const whoGives = (claim: TileOf<"figure">["claim"]) =>
 export const FigureTile = ({
   content,
   size,
+  still,
   compact,
 }: TileProps<TileOf<"figure">>) => {
   const { claim } = content;
@@ -26,9 +28,16 @@ export const FigureTile = ({
     </span>
   );
   if (size === "M" && !compact) {
+    // On a card the claim is the card's own text beside it, so the cover shows the number and
+    // what it counts, centred in whatever height the card gives it (design.md §6).
     return (
       <TileBody footer={footer}>
-        <div className="grid h-full grid-cols-[auto_1fr] items-start gap-8">
+        <div
+          className={cn(
+            "grid h-full grid-cols-[auto_1fr] gap-8",
+            still ? "items-center" : "items-start"
+          )}
+        >
           <div className="rd-figure text-rd-ink text-figure-xl">
             {figureText(claim)}
           </div>
@@ -36,9 +45,11 @@ export const FigureTile = ({
             <p className="rd-headline text-rd-ink line-clamp-2">
               {content.label}
             </p>
-            <p className="rd-footnote text-rd-ink-2 mt-2 line-clamp-4">
-              {claim.proposition}
-            </p>
+            {!still && (
+              <p className="rd-footnote text-rd-ink-2 mt-2 line-clamp-4">
+                {claim.proposition}
+              </p>
+            )}
           </div>
         </div>
       </TileBody>

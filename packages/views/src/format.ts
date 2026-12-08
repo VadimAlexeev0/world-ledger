@@ -444,3 +444,31 @@ export const pastNote = (
     ? `last stated ${formatPartialDate(r.lastStated)}`
     : "past";
 };
+
+// Short words carry no meaning of their own for telling two headlines apart.
+const MEANINGFUL = 3;
+// Share of the shorter headline's words the longer must hold to say the same thing.
+const SAME_SHARE = 0.75;
+
+const wordsOf = (text: string): Set<string> =>
+  new Set(
+    text
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((w) => w.length >= MEANINGFUL)
+  );
+
+/**
+ * Whether two headlines say the same thing: a story's first moment often repeats the title it was
+ * named from ("…for eight new French nuclear reactors" and "…for eight new nuclear reactors").
+ */
+export const sameHeadline = (a: string, b: string): boolean => {
+  const [x, y] = [wordsOf(a), wordsOf(b)];
+  const shorter = x.size <= y.size ? x : y;
+  const longer = shorter === x ? y : x;
+  if (shorter.size === 0) {
+    return false;
+  }
+  const shared = [...shorter].filter((w) => longer.has(w)).length;
+  return shared / shorter.size >= SAME_SHARE;
+};

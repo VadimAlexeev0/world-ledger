@@ -122,6 +122,10 @@ const chosenBlocks = (ix: LedgerIndex, id: string): BlockView[] => {
   return story ? blockViews(ix, story) : [];
 };
 
+/** The claims a story's standfirst cites: what its card may put up as the news. */
+const leadClaims = (ix: LedgerIndex, id: string): ReadonlySet<string> =>
+  new Set((ix.stories.get(id)?.standfirst ?? []).flatMap((s) => s.cites));
+
 /**
  * A story on a card, its picture drawn from what the editor chose. A story without an edition has
  * no picture: its card is its working title, its latest development and its coverage line.
@@ -132,11 +136,12 @@ export const storyCard = (ix: LedgerIndex, id: string): StoryCard | null => {
     return null;
   }
   const tiles = tilesOf(chosenBlocks(ix, id));
+  const lead = leadClaims(ix, id);
   return {
     ...gist,
     template: ix.stories.get(id)?.template ?? null,
-    cover: coverOf(tiles),
-    smallCover: smallCoverOf(tiles),
+    cover: coverOf(tiles, lead),
+    smallCover: smallCoverOf(tiles, lead),
     weight: storyWeight(ix, id),
   };
 };
@@ -236,7 +241,7 @@ export const storyView = (ix: LedgerIndex, id: string): StoryView | null => {
   return {
     ...card,
     now: ix.now,
-    cover: coverOf(glance),
+    cover: coverOf(glance, leadClaims(ix, id)),
     standfirst: (story?.standfirst ?? []).map((s) => sentenceView(ix, s)),
     blocks,
     glance,

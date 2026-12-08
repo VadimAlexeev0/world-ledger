@@ -27,7 +27,8 @@ export const RecordTile = ({
       <div className="flex items-baseline gap-2">
         <span className="rd-figure text-figure-m">{record.total}</span>
         <span className="rd-callout text-rd-ink-2 line-clamp-1">
-          {compact ? "claims" : `claims made by ${content.name}`}
+          {record.total === 1 ? "claim" : "claims"}
+          {compact ? "" : ` made by ${content.name}`}
         </span>
       </div>
       <div

@@ -329,7 +329,7 @@ The full scope; status is tracked in the plan's §3.13.
   - parts: profile, relations as sentences, appearances.
 - **Topic:**
   - title, arc summary and status (developing while any story is; else settled);
-  - tiles: the arc (the topic's stories on one time axis, drawn from two stories up), topic figures over time (merged by measure and party, at most three series a chart), key actors' network (only when relations join them), who's reporting;
+  - tiles: the arc (the topic's stories on one time axis, drawn from two stories up), topic figures over time (merged by measure and party, at most three series a chart), key actors' network (only when at least two ties the topic's reporting states join them; a tie from reference data, "the Israel Defense Forces in Israel", tells a reader of the topic nothing: 8 Dec), who's reporting;
   - parts: stories (cards, developing first, settled ones folded), recent moments.
 - **Graph:**
   - full-bleed web; a glass side panel with the centre's face and line;
@@ -393,7 +393,7 @@ The shared parts. Build new screens from these; extend these instead of writing 
 | In the news (entity) | — | Three stories, each with role and time | Up to six | Three, wide |
 | Track record (entity) | — | Count, standing bar and the standings spelled out | — | The same, with what the count means |
 
-Card covers use quieter variants. A dispute shows its question large with the sides as chips; a timeline shows three one-line steps.
+Card covers use quieter variants. A dispute shows its question large with the sides as chips; a timeline shows three one-line steps; a figure shows its number and what it counts, centred, without the claim the card's own text gives. A cover shows the story's own news, so a figure stands for a story only when its standfirst states it (8 Dec: "47 votes for Eisenkot's government" and a plan's "~75 armed American personnel" led home cards for stories about neither); otherwise the next kind serves.
 
 **Owner controls** sit on the reading pages themselves, for the owner alone:
 
