@@ -148,13 +148,20 @@ describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
   });
 
   it("entity-editor-4 keeps a relation's only backing and marks it, as code requires", () => {
-    expect(ENTITY_EDITOR_PROMPT_VERSION).toBe("entity-editor-4");
     // Code refuses a relation left with no backing (check-upkeep.ts, architecture.md §6).
     expect(ENTITY_EDITOR_SYSTEM).toContain(
       "A relation always keeps one backing claim"
     );
     expect(ENTITY_EDITOR_SYSTEM).toContain(
       "a relation of yours whose only backing does not state the tie"
+    );
+  });
+
+  it("entity-editor-5 tells an outlet's own reporting plainly beside its attribution rule", () => {
+    // writing.md §3: the editors weighed rule 10 against rule 11 76 times in 69 sessions.
+    expect(ENTITY_EDITOR_PROMPT_VERSION).toBe("entity-editor-5");
+    expect(ENTITY_EDITOR_SYSTEM).toContain(
+      "What an outlet reports in its own voice is told plainly, though one outlet carrying it leaves it not yet corroborated: the mark shows that (rule 11)."
     );
   });
 });
