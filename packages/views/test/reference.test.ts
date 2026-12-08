@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { indexLedger } from "../src/assemble/ledger-index";
 import { referenceEnds, withReferenceTies } from "../src/assemble/reference";
-import { isPast } from "../src/assemble/relations";
+import { isPast, relationsOf } from "../src/assemble/relations";
 import { pastNote, relationSpan } from "../src/format";
 import { emptyRecords } from "../src/records";
 import type { EntityRecord, LedgerRecords } from "../src/records";
@@ -120,5 +121,25 @@ describe("pastNote", () => {
     expect(pastNote({ ...tie, validTo: "2009-09" })).toBe("until Sept 2009");
     expect(pastNote({ ...tie, lastStated: "2008" })).toBe("last stated 2008");
     expect(pastNote({ ...tie, past: false, validTo: "2027" })).toBeNull();
+  });
+});
+
+describe("relationsOf", () => {
+  // design.md §7.3: a reference tie of where something is sits on the page of what is located.
+  const israel = entity("israel", "state", "Q801");
+  const likud = entity("likud", "organization", "Q2", [
+    { property: "P159", values: [{ qid: "Q801", start: null, end: null }] },
+  ]);
+  const ix = indexLedger(records({ entities: [israel, likud] }), {
+    stories: [],
+    entities: [],
+    topics: [],
+  });
+
+  it("keeps a reference tie of place on the located's page, not the place's", () => {
+    expect(relationsOf(ix, "likud").map((r) => r.object.id)).toEqual([
+      "israel",
+    ]);
+    expect(relationsOf(ix, "israel")).toEqual([]);
   });
 });

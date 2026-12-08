@@ -124,12 +124,17 @@ export const relationViews = (
     return view ? [view] : [];
   });
 
+// A reference tie of where something is belongs to the page of what is located: on a state's page
+// it would list every party, paper and office in it (design.md §7.3).
+const ownTie = (r: RelationRecord, entityId: string): boolean =>
+  !(r.reference && r.type === "located_in" && r.objectId === entityId);
+
 /** An entity's own relations. */
 export const relationsOf = (
   ix: LedgerIndex,
   entityId: string
 ): RelationView[] =>
   (ix.relationsByEntity.get(entityId) ?? []).flatMap((r) => {
-    const view = relationView(ix, r);
+    const view = ownTie(r, entityId) ? relationView(ix, r) : null;
     return view ? [view] : [];
   });

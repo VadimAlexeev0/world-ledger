@@ -31,6 +31,27 @@ import { useVisit } from "../trail";
 
 const APPEARANCES = 12;
 
+type Appearance = EntityView["timeline"][number];
+
+/**
+ * Appearances in runs by story, newest first: a story's title is said once over its run, not over
+ * every event in it (design.md §1; 8 Dec: one title twelve times on Eisenkot's page).
+ */
+const storyRuns = (
+  entries: readonly Appearance[]
+): [Appearance, ...Appearance[]][] => {
+  const runs: [Appearance, ...Appearance[]][] = [];
+  for (const entry of entries) {
+    const last = runs.at(-1);
+    if (last && last[0].storyId === entry.storyId) {
+      last.push(entry);
+    } else {
+      runs.push([entry]);
+    }
+  }
+  return runs;
+};
+
 // A relation as a sentence, the other party linked: "Iran offers mediation to Saudi Arabia". The
 // type opens the claims behind it.
 const RelationLine = ({
@@ -212,23 +233,39 @@ const EntityBody = ({
         )}
         <Part label="Appearances" note="Newest first">
           {entity.timeline.length > 0 ? (
-            <ol className="space-y-6">
-              {entity.timeline.slice(0, APPEARANCES).map((entry) => (
-                <li key={entry.eventId}>
-                  <div className="rd-footnote text-rd-ink-3">
-                    {formatWhen(entry.when, now)} · {entry.storyTitle}
-                  </div>
-                  <RefLink
-                    target={{
-                      type: "event",
-                      id: entry.eventId,
-                      storyId: entry.storyId,
-                    }}
-                    plain
-                    className="rd-headline mt-0.5 block hover:underline"
+            <ol className="space-y-8">
+              {storyRuns(entity.timeline.slice(0, APPEARANCES)).map((run) => (
+                <li key={run[0].eventId}>
+                  <Link
+                    to="/stories/$id"
+                    params={{ id: run[0].storyId }}
+                    className="rd-label text-rd-ink-2 rd-focus rounded hover:underline"
                   >
-                    {entry.headline}
-                  </RefLink>
+                    {run[0].storyTitle}
+                  </Link>
+                  <ol className="mt-2 space-y-2.5">
+                    {run.map((entry) => (
+                      <li
+                        key={entry.eventId}
+                        className="grid grid-cols-[4.5rem_1fr] gap-3"
+                      >
+                        <span className="rd-footnote text-rd-ink-3 rd-num pt-0.5">
+                          {formatWhen(entry.when, now)}
+                        </span>
+                        <RefLink
+                          target={{
+                            type: "event",
+                            id: entry.eventId,
+                            storyId: entry.storyId,
+                          }}
+                          plain
+                          className="rd-callout text-rd-ink font-medium hover:underline"
+                        >
+                          {entry.headline}
+                        </RefLink>
+                      </li>
+                    ))}
+                  </ol>
                 </li>
               ))}
             </ol>
