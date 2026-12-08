@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { referenceEnds, withReferenceTies } from "../src/assemble/reference";
 import { isPast } from "../src/assemble/relations";
-import { relationSpan } from "../src/format";
+import { pastNote, relationSpan } from "../src/format";
 import { emptyRecords } from "../src/records";
 import type { EntityRecord, LedgerRecords } from "../src/records";
 
@@ -111,5 +111,14 @@ describe("referenceEnds", () => {
       objectId: "ent_b2",
     });
     expect(referenceEnds("rel_0mxf1")).toBeNull();
+  });
+});
+
+describe("pastNote", () => {
+  it("says on a past tie's line when it ended or was last stated", () => {
+    const tie = { validTo: null, lastStated: null, past: true };
+    expect(pastNote({ ...tie, validTo: "2009-09" })).toBe("until Sept 2009");
+    expect(pastNote({ ...tie, lastStated: "2008" })).toBe("last stated 2008");
+    expect(pastNote({ ...tie, past: false, validTo: "2027" })).toBeNull();
   });
 });

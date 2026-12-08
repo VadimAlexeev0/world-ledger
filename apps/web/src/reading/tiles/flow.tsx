@@ -1,5 +1,5 @@
 import { cn } from "@world-ledger/ui/lib/utils";
-import { relationName } from "@world-ledger/views/format";
+import { pastNote, relationName } from "@world-ledger/views/format";
 import { layoutFlow, placeFlow } from "@world-ledger/views/geometry/flow";
 import type {
   FlowGroup,
@@ -106,7 +106,7 @@ const standingWord = (r: RelationView) => {
 const labelText = (relations: readonly RelationView[]) =>
   relations
     .map((r) => {
-      const word = standingWord(r);
+      const word = standingWord(r) ?? pastNote(r);
       return word ? `${relationName(r.type)} · ${word}` : relationName(r.type);
     })
     .join(" · ");

@@ -1,5 +1,5 @@
 import { cn } from "@world-ledger/ui/lib/utils";
-import { relationName } from "@world-ledger/views/format";
+import { pastNote, relationName } from "@world-ledger/views/format";
 import { edgeOpacity, trimEdge } from "@world-ledger/views/geometry/graph";
 import type { Point } from "@world-ledger/views/geometry/graph";
 import type { EntityChip, RelationView } from "@world-ledger/views/views/base";
@@ -116,6 +116,9 @@ export const EdgeLabel = ({
       {relationName(edge.type)}
       {edge.standing === "disputed" && (
         <span className="text-st-disputed-text"> · disputed</span>
+      )}
+      {pastNote(edge) && (
+        <span className="text-rd-ink-3"> · {pastNote(edge)}</span>
       )}
     </>
   );

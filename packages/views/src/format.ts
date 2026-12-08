@@ -426,3 +426,21 @@ export const factUrl = (factId: string): string => {
   const [qid, property] = factId.split("/");
   return `https://www.wikidata.org/wiki/${qid}${property ? `#${property}` : ""}`;
 };
+
+/**
+ * What a past tie's line adds to its name, so nothing old reads as current (design.md §7.3):
+ * "until Sept 2009", "last stated 2008"; null for a current tie.
+ */
+export const pastNote = (
+  r: Pick<RelationView, "validTo" | "lastStated" | "past">
+): string | null => {
+  if (!r.past) {
+    return null;
+  }
+  if (r.validTo) {
+    return `until ${formatPartialDate(r.validTo)}`;
+  }
+  return r.lastStated
+    ? `last stated ${formatPartialDate(r.lastStated)}`
+    : "past";
+};

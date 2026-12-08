@@ -30,8 +30,11 @@ export const loadReferenceNeighbours = async (
       )
     ),
   ];
-  // Checked before it goes into a pattern, though a stored QID always has this form.
-  const own = held.flatMap((e) => (e.qid && QID.test(e.qid) ? [e.qid] : []));
+  // Checked before it goes into a pattern, though a stored QID always has this form. A state is
+  // never looked for in others' facts: everything seated in it names it.
+  const own = held.flatMap((e) =>
+    e.type !== "state" && e.qid && QID.test(e.qid) ? [e.qid] : []
+  );
   await loadSources(state);
   const sourceNames = new Set(
     state.records.sources.map((s) => s.name.trim().toLowerCase())

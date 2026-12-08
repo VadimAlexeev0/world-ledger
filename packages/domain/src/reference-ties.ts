@@ -113,10 +113,14 @@ export const TIE_RULES: Readonly<Record<string, Rule>> = {
     subjects: BODY,
     objects: ["organization", "state", "armed_group"],
   },
+  // A place's location is left out: "Brooklyn in New York City" says nothing a reader of the
+  // relations needs, it made every state a hub (49 ties to the United States two steps from the
+  // State Department), and Wikidata's country of a contested place is not our wording
+  // (writing.md §2). An organization or armed group keeps its seat and country.
   P131: {
     type: "located_in",
     reversed: false,
-    subjects: ["place", ...BODY],
+    subjects: BODY,
     objects: ["place", "state"],
   },
   P159: {
@@ -125,18 +129,12 @@ export const TIE_RULES: Readonly<Record<string, Rule>> = {
     subjects: BODY,
     objects: ["place", "state"],
   },
-  P36: {
-    type: "located_in",
-    reversed: true,
-    subjects: ["place"],
-    objects: ["state"],
-  },
-  // A country makes every state a hub of everything in it: kept for places and armed groups, and
-  // for an organization only when nothing else ties it (below).
+  // A country is kept for armed groups, and for an organization only when nothing else ties it
+  // (below).
   P17: {
     type: "located_in",
     reversed: false,
-    subjects: ["place", "armed_group"],
+    subjects: ["armed_group"],
     objects: ["state"],
   },
   P127: {
