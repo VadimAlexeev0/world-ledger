@@ -8,6 +8,7 @@ import {
   ENTITY_EDITOR_PROMPTS,
 } from "@world-ledger/agents/entity-editor/prompt";
 import { makeEntityEditorSpec } from "@world-ledger/agents/entity-editor/spec";
+import { isProviderId } from "@world-ledger/agents/harness/providers";
 import type {
   AgentSpec,
   RunOptions,
@@ -33,7 +34,9 @@ const MAX_PART = 60_000;
 export const MAX_COLUMNS = 4;
 
 export const modelSchema = z.object({
-  provider: z.enum(["openrouter", "anthropic"]),
+  // Any provider in the registry (architecture.md §5); one with no key in the stage is refused
+  // when the column runs.
+  provider: z.string().refine(isProviderId, { message: "Unknown provider" }),
   model: z.string().min(1).max(200),
   effort: z.enum(efforts).optional(),
   maxTokens: z.number().int().min(1000).max(256_000).optional(),

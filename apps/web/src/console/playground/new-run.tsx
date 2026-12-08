@@ -27,11 +27,18 @@ import type { AgentKey } from "./text";
 const MAX_COLUMNS = 4;
 const EFFORTS = ["minimal", "low", "medium", "high", "xhigh", "max"] as const;
 type Effort = (typeof EFFORTS)[number];
-type Provider = "anthropic" | "openrouter";
+type Provider = "commandcode" | "openrouter" | "anthropic";
 type SubjectKind = "document" | "story" | "entity";
 
-// The models we use, picked by name; any other ID can be typed under "Another model…".
+// The models we use, picked by name; any other ID can be typed under "Another model…". Command Code
+// first: every job runs on it by default, and Claude is reached on Anthropic only (owner, 8 Dec 2026).
 const MODELS = [
+  {
+    id: "deepseek/deepseek-v4.1-flash",
+    provider: "commandcode",
+    name: "DeepSeek V4.1 Flash",
+  },
+  { id: "z-ai/glm-5.3-flash", provider: "commandcode", name: "GLM-5.3 Flash" },
   { id: "claude-haiku-5-5", provider: "anthropic", name: "Claude Haiku 5.5" },
   { id: "claude-sonnet-5-5", provider: "anthropic", name: "Claude Sonnet 5.5" },
   { id: "claude-opus-5-5", provider: "anthropic", name: "Claude Opus 5.5" },
@@ -188,7 +195,7 @@ const chooseModel = (choice: AgentChoice, value: string): AgentChoice => {
     return {
       ...choice,
       other: true,
-      model: { provider: "openrouter", model: "", effort },
+      model: { provider: "commandcode", model: "", effort },
     };
   }
   const known = MODELS.find((m) => m.id === value);
@@ -270,6 +277,7 @@ const AgentSettings = ({
             }
             className={cn(CONTROL, "bg-rd-tile")}
           >
+            <option value="commandcode">Command Code</option>
             <option value="openrouter">OpenRouter</option>
             <option value="anthropic">Anthropic</option>
           </select>
