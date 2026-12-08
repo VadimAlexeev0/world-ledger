@@ -1,6 +1,11 @@
 import { ORPCError } from "@orpc/server";
 import type { CaseAction } from "@world-ledger/db/schema/cases";
-import { addTopUp, setLiveProcessing } from "@world-ledger/db/settings";
+import {
+  addTopUp,
+  modelChoices,
+  saveModelChoices,
+  setLiveProcessing,
+} from "@world-ledger/db/settings";
 import { relinkKinds } from "@world-ledger/domain/contracts/editor";
 import { entityTypes, trustLabels } from "@world-ledger/domain/vocabulary";
 import type { DecisionRequest } from "@world-ledger/store/audit/decide";
@@ -32,8 +37,15 @@ import {
   queuePageSchema,
   sessionFilterSchema,
   sessionPageSchema,
+  pipelineSourcesSchema,
   sourceTableRowSchema,
 } from "../views/console-tables";
+import { ledgersPageSchema } from "../views/ledgers";
+import {
+  loadModelsPage,
+  modelsPageSchema,
+  pipelineModelsSchema,
+} from "../views/models";
 import { whySchema } from "../why";
 
 // The owner's console and record tools (UI milestone 7). Reads go straight to D1; a correction is
@@ -44,6 +56,8 @@ const MAX_NAME = 200;
 // At most this many documents for one "Read now", as the pipeline also holds.
 const MAX_READ_NOW = 20;
 const MAX_EDIT_AGAIN = 30;
+// Every source in the registry can be paused or resumed in one go.
+const MAX_BULK_SOURCES = 200;
 const MIN_SAMPLE = 5;
 const MAX_SAMPLE = 50;
 
@@ -183,9 +197,17 @@ export const consoleRouter = {
     .output(queuePageSchema)
     .handler(({ context, input }) => loadReadQueue(context.db, input)),
 
+  // Every source and whether it is being ingested; the table still draws when the pipeline does
+  // not answer, without the browser state.
   sources: ownerProcedure
     .output(z.array(sourceTableRowSchema))
-    .handler(({ context }) => loadSourceTable(context.db)),
+    .handler(async ({ context }) => {
+      const capture = await context
+        .pipeline("/internal/sources")
+        .then((body) => pipelineSourcesSchema.parse(body))
+        .catch(() => null);
+      return loadSourceTable(context.db, capture);
+    }),
 
   // Agent sessions, a page at a time, filtered by agent and status.
   activity: ownerProcedure
@@ -294,6 +316,143 @@ export const consoleRouter = {
         (result, subject) => ({
           outcome: { started: result.started.includes(subject.id) },
         })
+      )
+    ),
+
+  // The saved ledgers, the current one's size and the last ledger action (design.md §13.7).
+  ledgers: ownerProcedure
+    .output(ledgersPageSchema)
+    .handler(async ({ context }) =>
+      ledgersPageSchema.parse(await context.pipeline("/internal/ledgers"))
+    ),
+
+  // Save the ledger, start fresh (saving first) or restore a saved one (saving the current first).
+  ledgerAction: ownerProcedure
+    .input(
+      z.object({
+        kind: z.enum(["save", "fresh", "restore"]),
+        name: z.string().trim().min(1).max(MAX_NAME),
+        restoreId: z.string().min(1).max(MAX_NAME).optional(),
+        why: whySchema,
+      })
+    )
+    .output(z.object({ jobId: z.string() }))
+    .handler(({ context, input }) =>
+      withCase(
+        context.db,
+        {
+          action: `ledger_${input.kind}`,
+          subject: { kind: "ledger", id: input.restoreId ?? input.name },
+          why: input.why,
+          author: context.session.user.id,
+        },
+        // A refusal (a job running, processing on) reaches the owner as a conflict with its reason.
+        async () =>
+          z.object({ jobId: z.string() }).parse(
+            await context.pipeline("/internal/ledgers/start", {
+              kind: input.kind,
+              name: input.name,
+              restoreId: input.restoreId,
+            })
+          )
+      )
+    ),
+
+  // Every job and the model it runs on, with its last week (owner, 8 Dec 2026).
+  models: ownerProcedure
+    .output(modelsPageSchema)
+    .handler(async ({ context }) => {
+      const pipeline = pipelineModelsSchema.parse(
+        await context.pipeline("/internal/models")
+      );
+      return loadModelsPage(context.db, pipeline);
+    }),
+
+  // Moves a job to another model, or back to its tier's default when no choice is given. The
+  // pipeline checks the model against its catalogue and this stage's keys before it is saved.
+  chooseModel: ownerProcedure
+    .input(
+      z.object({
+        job: z.string().min(1),
+        choice: z
+          .object({
+            provider: z.string().min(1),
+            model: z.string().min(1),
+            effort: z.enum([
+              "minimal",
+              "low",
+              "medium",
+              "high",
+              "xhigh",
+              "max",
+            ]),
+            maxTokens: z.number().int().positive(),
+          })
+          .nullable(),
+        why: whySchema,
+      })
+    )
+    .handler(async ({ context, input }) => {
+      if (input.choice) {
+        const { problem } = z.object({ problem: z.string().nullable() }).parse(
+          await context.pipeline("/internal/models/check", {
+            key: input.job,
+            choice: input.choice,
+          })
+        );
+        if (problem) {
+          throw new ORPCError("BAD_REQUEST", { message: problem });
+        }
+      }
+      return withCase(
+        context.db,
+        {
+          action: "choose_model",
+          subject: { kind: "job", id: input.job },
+          why: input.why,
+          author: context.session.user.id,
+        },
+        async () => {
+          const saved = await modelChoices(context.db);
+          const others = Object.entries(
+            typeof saved === "object" && saved !== null ? saved : {}
+          ).filter(([job]) => job !== input.job);
+          await saveModelChoices(
+            context.db,
+            Object.fromEntries(
+              input.choice ? [...others, [input.job, input.choice]] : others
+            )
+          );
+          return { job: input.job, choice: input.choice };
+        }
+      );
+    }),
+
+  // Pauses or resumes several sources at once, one case each with the same reason.
+  pauseSources: ownerProcedure
+    .input(
+      z.object({
+        ids: z.array(id).min(1).max(MAX_BULK_SOURCES),
+        paused: z.boolean(),
+        why: whySchema,
+      })
+    )
+    .handler(({ context, input }) =>
+      withCases(
+        context.db,
+        {
+          action: input.paused ? "pause_source" : "resume_source",
+          why: input.why,
+          author: context.session.user.id,
+        },
+        input.ids.map((sourceId) => ({ kind: "source", id: sourceId })),
+        async () => {
+          for (const sourceId of input.ids) {
+            // oxlint-disable-next-line no-await-in-loop -- a few updates, in turn as D1 serves them
+            await setSourcePaused(context.db, sourceId, input.paused);
+          }
+          return { ids: input.ids, paused: input.paused };
+        }
       )
     ),
 

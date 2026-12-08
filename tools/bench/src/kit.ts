@@ -10,9 +10,15 @@ import {
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { createAnthropicModel } from "@world-ledger/agents/harness/anthropic";
-import { createModel, routeModels } from "@world-ledger/agents/harness/model";
 import type { Model } from "@world-ledger/agents/harness/model";
+import {
+  createProviders,
+  providerIds,
+} from "@world-ledger/agents/harness/providers";
+import type {
+  ProviderAccess,
+  ProviderId,
+} from "@world-ledger/agents/harness/providers";
 import type {
   ReaderDocument,
   ReaderPorts,
@@ -57,36 +63,44 @@ export const envValue = (name: string): string => {
 };
 
 // Each provider's own address, for a run without a gateway.
-const DIRECT = {
+const DIRECT: Record<ProviderId, string> = {
+  commandcode: "https://api.commandcode.ai/provider",
   openrouter: "https://openrouter.ai/api",
   anthropic: "https://api.anthropic.com",
-} as const;
+};
+
+// The gateway's name for a provider: Command Code is a custom provider there (architecture.md §5).
+const GATEWAY_PATH: Record<ProviderId, string> = {
+  commandcode: "custom-commandcode",
+  openrouter: "openrouter",
+  anthropic: "anthropic",
+};
 
 /**
  * Where a provider's requests go: through the AI Gateway named by AI_GATEWAY_URL, so every call is
  * logged there, or straight to the provider when none is set.
  */
-export const providerUrl = (provider: keyof typeof DIRECT): string => {
+export const providerUrl = (provider: ProviderId): string => {
   const gateway = optionalEnvValue("AI_GATEWAY_URL");
   return gateway
-    ? `${gateway.replace(/\/$/u, "")}/${provider}`
+    ? `${gateway.replace(/\/$/u, "")}/${GATEWAY_PATH[provider]}`
     : DIRECT[provider];
 };
 
-/** Every provider's client; `extra` goes into OpenRouter requests. */
-export const trialModel = (extra?: Record<string, unknown>): Model =>
-  routeModels({
-    openrouter: createModel({
-      apiKey: envValue("OPENROUTER_API_KEY"),
-      baseURL: providerUrl("openrouter"),
-      title: "World Ledger benchmark",
-      ...(extra ? { extra } : {}),
-    }),
-    anthropic: createAnthropicModel({
-      apiKey: envValue("ANTHROPIC_API_KEY"),
-      baseURL: providerUrl("anthropic"),
-    }),
+/** Every provider with a key in the environment; `extra` goes into chat requests. */
+export const trialModel = (extra?: Record<string, unknown>): Model => {
+  const access: Partial<Record<ProviderId, ProviderAccess>> = {};
+  for (const id of providerIds) {
+    const apiKey = optionalEnvValue(`${id.toUpperCase()}_API_KEY`);
+    if (apiKey) {
+      access[id] = { apiKey, baseURL: providerUrl(id) };
+    }
+  }
+  return createProviders(access, {
+    title: "World Ledger benchmark",
+    ...(extra ? { extra } : {}),
   });
+};
 
 interface CorpusDoc {
   id: string;

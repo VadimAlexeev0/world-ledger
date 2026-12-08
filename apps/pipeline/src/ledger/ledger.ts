@@ -469,13 +469,14 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
 
   private async editorGateOpen(impact: Impact): Promise<boolean> {
     const db = createDb(this.env);
-    const [live, budget] = await Promise.all([
+    const [live, budget, hasKey] = await Promise.all([
       editorsFollow(db),
       stageBudget(this.env, db),
+      hasModelKey(this.env, db),
     ]);
     return editorMayStart(
       {
-        hasKey: hasModelKey(this.env),
+        hasKey,
         live,
         budgetReached: budget.reached,
       },
@@ -633,13 +634,14 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
   private async editorsMayStart(now: number): Promise<boolean> {
     if (!this.gate || now - this.gate.at > GATE_KEPT_MS) {
       const db = createDb(this.env);
-      const [follow, budget] = await Promise.all([
+      const [follow, budget, hasKey] = await Promise.all([
         editorsFollow(db, new Date(now)),
         stageBudget(this.env, db),
+        hasModelKey(this.env, db),
       ]);
       this.gate = {
         at: now,
-        open: hasModelKey(this.env) && follow && !budget.reached,
+        open: hasKey && follow && !budget.reached,
       };
     }
     return this.gate.open;

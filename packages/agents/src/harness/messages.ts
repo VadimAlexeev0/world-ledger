@@ -1,3 +1,4 @@
+import { catalogueModel, costOf } from "./catalogue";
 import type {
   Effort,
   Message,
@@ -9,45 +10,26 @@ import type {
 } from "./model";
 import { ModelError } from "./model-error";
 import { RefusalError } from "./refusal-error";
+import { sendWithRetry } from "./retry";
 
-// The Messages API behind the same Model interface, for the tier that runs on Anthropic (the
-// auditor), through AI Gateway. Thinking blocks travel as reasoning_details, so a tool loop sends
-// them back as the API requires; the conversation prefix is cached automatically.
+// Anthropic's Messages API behind the Model interface, for every provider that speaks it:
+// Anthropic itself, and Command Code for Claude. Thinking blocks travel as reasoning_details, so a
+// tool loop sends them back as the API requires; the conversation prefix is cached automatically.
+// Replies carry no cost, so turns are priced from the catalogue.
 
-export interface AnthropicOptions {
+/** How the provider takes the key: Anthropic's header, or a bearer token. */
+export type MessagesAuth = "x-api-key" | "bearer";
+
+export interface MessagesOptions {
+  provider: string;
+  auth: MessagesAuth;
   apiKey: string;
-  // The gateway's Anthropic endpoint, or https://api.anthropic.com.
+  // The provider's endpoint, through the gateway or direct, without /v1.
   baseURL: string;
   fetch?: typeof fetch;
   timeoutMs?: number;
+  now?: () => Date;
 }
-
-interface Price {
-  input: number;
-  output: number;
-  cacheRead: number;
-  cacheWrite: number;
-}
-
-// US dollars per million tokens, list prices (20 Oct 2026); the API reports no cost. A cache write
-// costs 1.25 times input; a cache read a tenth (a twentieth on Opus 5.5).
-const PRICES: Record<string, { base: Price; long?: Price }> = {
-  "claude-opus-5-5": {
-    base: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
-  },
-  "claude-sonnet-5-5": {
-    base: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
-  },
-  // Haiku 5.5 is priced by prompt length: past 100k tokens (cache reads and writes included),
-  // the whole request costs five times as much.
-  "claude-haiku-5-5": {
-    base: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 },
-    long: { input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 },
-  },
-};
-const LONG_PROMPT = 100_000;
-const FREE: Price = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
-const PER_MILLION = 1_000_000;
 
 const EFFORT: Record<Effort, string> = {
   minimal: "low",
@@ -150,28 +132,24 @@ interface MessagesBody {
   error?: { type?: string; message?: string };
 }
 
-const usageOf = (model: string, body: MessagesBody): Usage => {
+const usageOf = (
+  provider: string,
+  model: string,
+  body: MessagesBody,
+  at: Date
+): Usage => {
   const u = body.usage ?? {};
   const input = u.input_tokens ?? 0;
   const cached = u.cache_read_input_tokens ?? 0;
   const written = u.cache_creation_input_tokens ?? 0;
   const output = u.output_tokens ?? 0;
-  const prices = PRICES[model];
-  const price =
-    (input + cached + written > LONG_PROMPT ? prices?.long : undefined) ??
-    prices?.base ??
-    FREE;
+  const rule = catalogueModel(provider, model)?.price;
   return {
     inputTokens: input + written,
     cachedTokens: cached,
     outputTokens: output,
     reasoningTokens: u.output_tokens_details?.thinking_tokens ?? 0,
-    costUsd:
-      (input * price.input +
-        cached * price.cacheRead +
-        written * price.cacheWrite +
-        output * price.output) /
-      PER_MILLION,
+    costUsd: rule ? costOf(rule, { input, cached, written, output }, at) : 0,
   };
 };
 
@@ -183,8 +161,10 @@ const FINISH: Record<string, string> = {
 };
 
 const replyOf = (
+  options: MessagesOptions,
   model: string,
   body: MessagesBody,
+  at: Date,
   latencyMs: number
 ): ModelReply => {
   if (body.stop_reason === "refusal") {
@@ -219,30 +199,14 @@ const replyOf = (
         : {}),
     },
     finish: FINISH[body.stop_reason ?? ""] ?? body.stop_reason ?? null,
-    usage: usageOf(model, body),
-    provider: "anthropic",
+    usage: usageOf(options.provider, model, body, at),
+    provider: options.provider,
     latencyMs,
   };
 };
 
-const RETRIES = 3;
-const BASE_DELAY_MS = 2000;
-const DEFAULT_TIMEOUT_MS = 600_000;
-const RATE_LIMITED = 429;
-const OVERLOADED = 529;
-const SERVER_ERROR = 500;
-
-const retryable = (status: number) =>
-  status === RATE_LIMITED || status === OVERLOADED || status >= SERVER_ERROR;
-
-const sleep = (ms: number) =>
-  // oxlint-disable-next-line promise/avoid-new -- timers have no promise form in a Worker
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-
-export const createAnthropicModel = (options: AnthropicOptions): Model => {
-  const send = options.fetch ?? fetch;
+export const createMessagesModel = (options: MessagesOptions): Model => {
+  const now = options.now ?? (() => new Date());
   return async (request) => {
     const { system, turns } = toTurns(request.messages);
     const body = JSON.stringify({
@@ -268,32 +232,30 @@ export const createAnthropicModel = (options: AnthropicOptions): Model => {
         ? { tools: toolsOf(request.tools), tool_choice: { type: "auto" } }
         : {}),
     });
-    for (let attempt = 0; ; attempt += 1) {
-      const started = Date.now();
-      // oxlint-disable-next-line no-await-in-loop -- retries wait for the previous answer
-      const response = await send(`${options.baseURL}/v1/messages`, {
+    const at = now();
+    const { answer, latencyMs } = await sendWithRetry<MessagesBody>({
+      send: options.fetch ?? fetch,
+      url: `${options.baseURL}/v1/messages`,
+      init: {
         method: "POST",
         headers: {
-          "x-api-key": options.apiKey,
+          ...(options.auth === "bearer"
+            ? { authorization: `Bearer ${options.apiKey}` }
+            : { "x-api-key": options.apiKey }),
           "anthropic-version": "2023-06-01",
           "content-type": "application/json",
         },
         body,
-        signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-      });
-      // oxlint-disable-next-line no-await-in-loop -- the body decides whether to retry
-      const answer = (await response.json().catch(() => ({}))) as MessagesBody;
-      if (response.ok && !answer.error) {
-        return replyOf(request.model, answer, Date.now() - started);
-      }
-      if (!retryable(response.status) || attempt >= RETRIES) {
-        throw new ModelError(
-          `Anthropic ${response.status}: ${answer.error?.message ?? response.statusText}`,
-          response.status
-        );
-      }
-      // oxlint-disable-next-line no-await-in-loop -- backoff between attempts
-      await sleep(BASE_DELAY_MS * 2 ** attempt);
-    }
+      },
+      timeoutMs: options.timeoutMs,
+      failed: (response, reply) =>
+        response.ok && !reply.error
+          ? null
+          : new ModelError(
+              `${options.provider} ${response.status}: ${reply.error?.message ?? response.statusText}`,
+              response.status
+            ),
+    });
+    return replyOf(options, request.model, answer, at, latencyMs);
   };
 };

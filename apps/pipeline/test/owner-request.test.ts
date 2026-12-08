@@ -21,7 +21,8 @@ const reprofiled: string[][] = [];
 const env = () =>
   ({
     DB: local.d1,
-    OPENROUTER_API_KEY: "key",
+    COMMANDCODE_API_KEY: "key",
+    COMMANDCODE_BASE_URL: "https://gateway.example/custom-commandcode",
     DAILY_BUDGET_USD: "5",
     READ_DOCUMENT: {
       createBatch: ({ instances }: { instances: { id: string }[] }) => {

@@ -611,7 +611,7 @@ The owner, 21 Oct: "Make the console like an actual dashboard and not like a app
   - budget: spent of the daily cap, with a meter that turns amber past 80% and red at the cap;
   - credit: what is left at the model provider, amber under $2 and red under $0.50;
   - capture: when the last run ended and how many sources failed in it, red when no run has ended in 15 minutes.
-- **Tabs** under it, one job each, kept in the address (`/console?tab=sources`) so a view can be linked and reloaded: Overview, Read now, Sources, Activity, Quality. A tab shows a count where something waits for the owner (documents to read, proposals to decide).
+- **Tabs** under it, one job each, kept in the address (`/console?tab=sources`) so a view can be linked and reloaded: Overview, Read now, Sources, Models, Activity, Quality, Playground, Learning, Ledger. A tab shows a count where something waits for the owner (documents to read, proposals to decide).
 - **Live.** The header, Overview and Activity refetch every 30 seconds while the tab is visible. A refetch keeps the frame: the previous data stays, at full opacity, until the new data replaces it, with no skeleton and no jump.
 
 ### 13.3 Tabs
@@ -623,7 +623,7 @@ The owner, 21 Oct: "Make the console like an actual dashboard and not like a app
   - The ledger's size: stories, events, claims, entities and relations.
   - Recent activity: the last eight agent sessions.
 - **Read now.** A table of captured documents waiting for a reader, newest first, 50 a page from the server, with a search on the title and filters by source and bloc. Each row has a checkbox, the title (opening the article in a new tab), the source, its bloc, its language and when it was published. Up to 20 can be picked across pages; a bar fixed to the bottom of the panel says how many are picked and what they will cost, and reads them after asking once more.
-- **Sources.** One sortable table of every source: name, bloc, country, documents found in 24 hours and in 7 days, read in 7 days, the share read, when it was last checked, the last run's error and its state (active, paused, retired), with Pause or Resume on each row. It filters by bloc and by state and sorts on any column; failing sources sort first by default.
+- **Sources.** One sortable table of every source: name, bloc, country, documents found today, in 24 hours and in 7 days, read in 7 days, the share read, when it was last checked, the last run's error and its state, with Pause or Resume on each row. The state says plainly whether the source is being ingested: "Ingesting", "Paused", "Failing", "Needs the browser" (the source renders its pages and browser rendering is off) or "Retired". A summary above the table counts each state ("26 ingesting · 52 paused"). Rows have checkboxes, so several can be paused or resumed at once with one reason (owner, 8 Dec 2026: "make sure I can easily disable sources and see which ones are being ingested"). It filters by bloc and by state and sorts on any column; failing sources sort first by default.
 - **Activity.** Every agent session, newest first, 50 a page from the server, filtered by agent and by status: when, agent, subject (a link to the story or entity, or the document's title), how it ended, turns, cost, duration and model. A session still running with no turn after 30 minutes reads "Stalled", in amber: its Workflow is no longer running it (six entity editors stalled on 21 Oct while the first console held the database). A failed session whose agent has since run on the same subject and finished says so under its status, "Ran again since and finished", with a grey mark instead of a red one.
 - **Quality.**
   - Audits: start one (since the last, or a sample), the last sample's agreement and the symmetry by bloc.
@@ -643,6 +643,14 @@ The owner, 21 Oct: "Make the console like an actual dashboard and not like a app
 ### 13.5 Phone
 
 Tabs scroll sideways; stat tiles go two across; charts take the full width; tables scroll sideways inside their panel with the first column fixed; the Read now bar stays at the bottom of the screen.
+
+### 13.6 Models
+
+The owner, 8 Dec 2026: "abstract model selection and make sure we can tweak and improve as we go and choose right model for each". A **Models** tab after Sources lists every job, one row each: the agent and phase ("Reader · read"), the model it runs on and its provider, the effort, whether it is the default or the owner's choice, and its last 7 days (turns, sessions, cost, and the models its turns ran on). "Change" on a row opens a sheet: a provider select listing only the providers this stage holds a key for, a model select of that provider's catalogue models, effort, the token guard, and the reason (§15). "Use default" puts the job back on its tier. A panel above the table lists the providers, each with "Key set" or "No key".
+
+### 13.7 Ledgers
+
+The owner, 8 Dec 2026: a fresh knowledge graph, "but make sure we have backups and they are within application so I can switch freely and later can change again". A **Ledger** tab, last, holds the snapshots: a table of every saved ledger (its name, when it was saved, its stories, claims, entities and documents, and its size), with the current ledger's counts in a panel above. Three actions, each asking once more and saying what it does: "Save snapshot" (a name), "Start fresh" (saves a snapshot first, then empties the ledger and its documents) and, on a row, "Restore" (saves the current ledger first, then replaces it with the snapshot). While one runs, the panel shows its progress and the other actions wait.
 
 ## 14. The playground
 

@@ -1,4 +1,4 @@
-import { profileOf } from "@world-ledger/agents/harness/tiers";
+import { MODELS } from "@world-ledger/agents/harness/catalogue";
 import type { Database } from "@world-ledger/db";
 import { budgetToday, dailyCap, pacedCap } from "@world-ledger/store/budget";
 import type { Budget } from "@world-ledger/store/budget";
@@ -8,18 +8,16 @@ import type { Budget } from "@world-ledger/store/budget";
 // under COMMANDCODE_DAILY_USD, spread over the day: its plan meters a month of credit, so a day
 // that spent it all by noon would leave the rest of the day unread (owner, 24 Oct).
 
-/** The Command Code models the stage's profile runs on. */
-const commandCodeModels = (env: Env): string[] => [
+// Every model the stage may run on Command Code, whichever jobs the owner put there.
+const COMMAND_CODE_MODELS = [
   ...new Set(
-    Object.values(profileOf(env.MODEL_PROFILE) ?? {})
-      .filter((tier) => tier.provider === "commandcode")
-      .map((tier) => tier.model)
+    MODELS.filter((m) => m.provider === "commandcode").map((m) => m.model)
   ),
 ];
 
 /** Whether the stage paces its spend over the day: it reads newest first, a few at a time. */
 export const isPaced = (env: Env): boolean =>
-  Number(env.COMMANDCODE_DAILY_USD) > 0 && commandCodeModels(env).length > 0;
+  Number(env.COMMANDCODE_DAILY_USD) > 0;
 
 /** The budget that binds now: the paced one once it is reached, else the day's. */
 export const stageBudget = async (
@@ -35,7 +33,7 @@ export const stageBudget = async (
     db,
     pacedCap(Number(env.COMMANDCODE_DAILY_USD), now),
     now,
-    commandCodeModels(env)
+    COMMAND_CODE_MODELS
   );
   return paced.reached ? { ...paced, paced: true } : day;
 };

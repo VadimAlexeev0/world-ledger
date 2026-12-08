@@ -18,6 +18,7 @@ import type {
   ReadDocumentParams,
   ScratchLedgerRpc,
   TeacherRunParams,
+  LedgerJobParams,
   WikidataRpc,
 } from "../../apps/pipeline/src/rpc";
 
@@ -46,9 +47,7 @@ const stageDomains = Effect.map(
 );
 
 interface StageGraph {
-  // A tier profile in packages/agents/src/harness/tiers.ts.
-  profile: string;
-  // The share of the daily budget the profile's Command Code models may spend, paced over the day.
+  // The share of the daily budget Command Code's models may spend, paced over the day.
   commandCodeDailyUsd: string;
   // The stage whose captured documents this one reads instead of capturing its own.
   mirrorOf: string;
@@ -58,7 +57,7 @@ interface StageGraph {
 // 24 Oct 2026: DeepSeek on Command Code's GOAT plan, $70 of credit a month, read from production's
 // captures).
 const stageGraphs: Record<string, StageGraph> = {
-  cc: { profile: "commandcode", commandCodeDailyUsd: "2.30", mirrorOf: "prod" },
+  cc: { commandCodeDailyUsd: "2.30", mirrorOf: "prod" },
 };
 
 const stageGraph = Effect.map(
@@ -122,7 +121,9 @@ export const pipeline = Cloudflare.Worker(
       placement: EUROPE_PLACEMENT,
       // Reached only through the server's service binding once deployed.
       workersDev: !domains,
-      crons: ["*/5 * * * *"],
+      // Every quarter hour (owner, 8 Dec 2026): the reads, not the schedule, set how fast stories
+      // appear, and listings built in the browser are still read only twice an hour.
+      crons: ["*/15 * * * *"],
       env: {
         DB: db,
         DOCUMENTS: documents,
@@ -178,23 +179,26 @@ export const pipeline = Cloudflare.Worker(
         TEACHER_RUN: Cloudflare.Workflow<TeacherRunParams>("TeacherRun", {
           className: "TeacherRun",
         }),
+        // The owner's ledger actions: save, start fresh, restore (design.md §13.7).
+        LEDGER_JOB: Cloudflare.Workflow<LedgerJobParams>("LedgerJob", {
+          className: "LedgerJob",
+        }),
         EMAIL: Cloudflare.Email.SendEmail("digest-email", {
           allowedSenderAddresses: [DIGEST_SENDER],
         }),
-        // Every model call goes to OpenRouter through the gateway (architecture.md §5).
+        // Each model provider through the gateway, as <PROVIDER>_BASE_URL and <PROVIDER>_API_KEY
+        // (packages/agents/src/harness/providers.ts); a provider without a key is not offered.
+        // Every job runs on Command Code unless the owner moves it (owner, 8 Dec 2026).
         OPENROUTER_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/openrouter`,
         OPENROUTER_API_KEY: optionalSecret("OPENROUTER_API_KEY"),
-        // The tier that runs on Anthropic (the auditor), direct through the same gateway.
         ANTHROPIC_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/anthropic`,
         ANTHROPIC_API_KEY: optionalSecret("ANTHROPIC_API_KEY"),
         // Read-only use of Anthropic's Admin API: the organisation's cost, for the console's balance.
         ANTHROPIC_ADMIN_KEY: optionalSecret("ANTHROPIC_ADMIN_KEY"),
         // Command Code's provider API, through the gateway as the account's custom provider
-        // "commandcode" (base URL https://api.commandcode.ai/provider), for a stage whose profile
-        // runs on it.
+        // "commandcode" (base URL https://api.commandcode.ai/provider).
         COMMANDCODE_BASE_URL: Output.interpolate`https://gateway.ai.cloudflare.com/v1/${aiGateway.accountId}/${aiGateway.gatewayId}/custom-commandcode`,
         COMMANDCODE_API_KEY: optionalSecret("COMMANDCODE_API_KEY"),
-        MODEL_PROFILE: graph?.profile ?? "",
         COMMANDCODE_DAILY_USD: graph?.commandCodeDailyUsd ?? "",
         ...mirror,
         OWNER_EMAIL: Config.String("OWNER_EMAIL"),

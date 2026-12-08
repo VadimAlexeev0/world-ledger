@@ -23,7 +23,7 @@ import { eq } from "drizzle-orm";
 import { EUROPE } from "../placement";
 import { notePrecedents, storyPrecedents } from "../precedents";
 import { livePrompt } from "../prompts";
-import { readerModel } from "../reader/context";
+import { loadChoices, readerModel } from "../reader/context";
 import { sessionIdOf, transcriptKey } from "../reader/read-document";
 import type { StepKind } from "../reader/run";
 import { bucketStore, spilling } from "../reader/spill";
@@ -108,7 +108,7 @@ export class EditStory extends WorkflowEntrypoint<Env, EditStoryParams> {
       ),
       load: () => loadStoryView(db, storyId),
       ports: editorPorts(db),
-      model: readerModel(this.env),
+      model: readerModel(this.env, await loadChoices(db)),
       edit: (edit) => ledger.edit(edit),
       record: (turn, totals) => recordTurn(db, sessionId, turn, totals),
     });

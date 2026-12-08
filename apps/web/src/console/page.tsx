@@ -13,6 +13,8 @@ import { ActivityTab } from "./activity";
 import { AnthropicChip } from "./anthropic";
 import { count, usd } from "./format";
 import { LearningTab } from "./learning/tab";
+import { LedgerTab } from "./ledger";
+import { ModelsTab } from "./models";
 import { OverviewTab } from "./overview";
 import { PlaygroundTab } from "./playground/tab";
 import { QualityTab } from "./quality";
@@ -199,10 +201,12 @@ const TAB_BODY: Record<ConsoleTab, (run?: string) => ReactNode> = {
   overview: () => <OverviewTab />,
   queue: () => <QueueTab />,
   sources: () => <SourcesTab />,
+  models: () => <ModelsTab />,
   activity: () => <ActivityTab />,
   quality: () => <QualityTab />,
   playground: (run) => <PlaygroundTab {...(run ? { run } : {})} />,
   learning: () => <LearningTab />,
+  ledger: () => <LedgerTab />,
 };
 
 /** The console, for the owner; anyone else is refused by the server and told so. */

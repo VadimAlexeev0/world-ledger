@@ -3,6 +3,7 @@ import type { z } from "zod";
 
 import { parseLooseJson } from "./loose-json";
 import type { Message, Model, ModelReply, ToolCall, Usage } from "./model";
+import { protocolOf } from "./providers";
 import { RefusalError } from "./refusal-error";
 import { tiers } from "./tiers";
 import type { Tier, TierName } from "./tiers";
@@ -483,7 +484,8 @@ const callModel = <Ctx>(
   // Anthropic's models keep their thinking across the conversation and must get it back unchanged;
   // Muse's reasoning is resent only within the exchange in progress (it runs to hundreds of KB).
   const reasoning =
-    turn.reasoning ?? (tier.provider === "anthropic" ? "all" : "exchange");
+    turn.reasoning ??
+    (protocolOf(tier.provider, tier.model) === "messages" ? "all" : "exchange");
   return model({
     provider: tier.provider,
     model: tier.model,
@@ -571,7 +573,8 @@ export const advance = async <Ctx>(
   );
   const tier: Tier = {
     ...tiers[phase.tier],
-    ...model.profile?.[phase.tier],
+    // The owner's model for this job (jobs.ts), keyed as jobKey keys it.
+    ...model.choices?.[`${spec.agent}.${phase.name}`],
     ...options.tiers?.[phase.name],
   };
   const structured = options.structured === true && !phase.read?.length;

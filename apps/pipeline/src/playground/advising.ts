@@ -15,7 +15,7 @@ import {
   renderOutputs,
   renderTranscript,
 } from "@world-ledger/agents/advisor/view";
-import type { Model } from "@world-ledger/agents/harness/model";
+import type { Choices, Model } from "@world-ledger/agents/harness/model";
 import type { AgentSpec } from "@world-ledger/agents/harness/session";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
@@ -296,7 +296,9 @@ export class Advising {
     step: WorkflowStep,
     advisorId: string,
     base: Base,
-    runId: string
+    runId: string,
+    // The owner's model for each job, loaded before the run starts.
+    choices: Choices
   ) {
     this.env = env;
     this.step = step;
@@ -305,7 +307,7 @@ export class Advising {
     this.runId = runId;
     this.db = createDb(env);
     this.bucket = env.DOCUMENTS;
-    this.model = readerModel(env);
+    this.model = readerModel(env, choices);
     this.prefix = advisorPrefix(advisorId);
     this.ledger = createDb({
       DB: scratchD1(env.SCRATCH_LEDGER.getByName(advisorId, EUROPE)),

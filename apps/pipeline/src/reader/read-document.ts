@@ -19,7 +19,7 @@ import { EUROPE } from "../placement";
 import { notePrecedents, readerPrecedents } from "../precedents";
 import { livePrompt } from "../prompts";
 import type { ReadDocumentParams } from "../rpc";
-import { readerContext, readerModel } from "./context";
+import { readerContext, loadChoices, readerModel } from "./context";
 import { runReader } from "./run";
 import type { ReaderEnding, StepKind } from "./run";
 import { bucketStore, spilling } from "./spill";
@@ -101,7 +101,7 @@ export class ReadDocument extends WorkflowEntrypoint<Env, ReadDocumentParams> {
         `sessions/${sessionId}/steps`
       ),
       context,
-      model: readerModel(this.env),
+      model: readerModel(this.env, await loadChoices(db)),
       file: (filing, options) =>
         this.env.LEDGER.getByName("global", EUROPE).file(filing, options),
       record: (turn, totals) => recordTurn(db, sessionId, turn, totals),

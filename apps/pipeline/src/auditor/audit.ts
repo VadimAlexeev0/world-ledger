@@ -25,7 +25,7 @@ import type {
 import { sql } from "drizzle-orm";
 
 import { EUROPE } from "../placement";
-import { readerModel } from "../reader/context";
+import { loadChoices, readerModel } from "../reader/context";
 import { sessionIdOf, transcriptKey } from "../reader/read-document";
 import type { StepKind } from "../reader/run";
 import { bucketStore, spilling } from "../reader/spill";
@@ -131,6 +131,7 @@ export class Audit extends WorkflowEntrypoint<Env, AuditParams> {
     const params = event.payload;
     const db = createDb(this.env);
     const ledger = this.env.LEDGER.getByName("global", EUROPE);
+    const model = readerModel(this.env, await loadChoices(db));
     const picked = JSON.parse(
       await step.do("pick", QUICK, async () =>
         JSON.stringify(await pick(db, params))
@@ -160,7 +161,7 @@ export class Audit extends WorkflowEntrypoint<Env, AuditParams> {
         ),
         load: () => loadStoryView(db, storyId),
         ports: editorPorts(db),
-        model: readerModel(this.env),
+        model,
         record: (
           turn: Parameters<typeof recordTurn>[2],
           totals: Parameters<typeof recordTurn>[3]

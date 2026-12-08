@@ -1,3 +1,4 @@
+import type { Choice } from "@world-ledger/agents/jobs";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import { source } from "@world-ledger/db/schema/ingest";
@@ -19,7 +20,12 @@ import type { FetchMessage } from "./ingest/fetch-queue";
 import { mirrorDocuments } from "./ingest/mirror";
 import { pruneSketches } from "./ingest/near-duplicate";
 import { createRenderPage } from "./ingest/render-page";
-import { isActive, listingPages, sources } from "./ingest/sources";
+import {
+  isActive,
+  listingPages,
+  needsBrowser,
+  sources,
+} from "./ingest/sources";
 import type { SourceDefinition } from "./ingest/sources";
 import {
   findStrandedDocuments,
@@ -27,6 +33,8 @@ import {
   settleStuckProcessing,
 } from "./ingest/sweep";
 import { learningTick, startTeacher } from "./learning/start";
+import { ledgersView, startLedgerJob } from "./ledgers/view";
+import { checkChoice, modelsView } from "./models";
 import { runOwnerRequest } from "./owner-request";
 import { EUROPE } from "./placement";
 import { startReplay } from "./playground/replay";
@@ -36,7 +44,7 @@ import type { NewAdvisor } from "./playground/start";
 import { alertBudgetSpent, readingGate } from "./reader/gate";
 import { readNow } from "./reader/read-now";
 import { findUnreadDocuments, startReaders } from "./reader/start";
-import type { AuditParams } from "./rpc";
+import type { AuditParams, LedgerJobParams } from "./rpc";
 import { pipelineStatus } from "./status";
 import { stoppedBy } from "./stopped";
 
@@ -45,6 +53,7 @@ export { EditStory } from "./editor/edit-story";
 export { EditEntity } from "./entity-editor/edit-entity";
 export { FeedHub } from "./feed-hub";
 export { Ledger } from "./ledger/ledger";
+export { LedgerJob } from "./ledgers/job";
 export { AdvisorRun } from "./playground/advisor";
 export { TeacherRun } from "./learning/teacher";
 export { PlaygroundColumn } from "./playground/column";
@@ -110,8 +119,8 @@ const enqueueFetch = async (env: Env, documentIds: string[]) => {
 };
 
 // A listing built in the browser costs a render each read, so the cron reads it twice an hour
-// rather than every five minutes; a manual run reads every source.
-const INGEST_MINUTES = 5;
+// rather than every quarter hour; a manual run reads every source.
+const INGEST_MINUTES = 15;
 const RENDERED_LISTING_MINUTES = 30;
 
 const isDue = (definition: SourceDefinition, scheduledTime?: number) =>
@@ -247,6 +256,31 @@ const INTERNAL: Record<
     return "invalid" in outcome
       ? json({ error: outcome.invalid.join("; ") }, BAD_REQUEST)
       : json(outcome.receipt);
+  },
+  // The console's Ledger tab: the saved ledgers, the current one's size, and the last job.
+  "/internal/ledgers": async (_request, env) => json(await ledgersView(env)),
+  // Save, start fresh or restore; refused while a job runs or processing is on.
+  "/internal/ledgers/start": async (request, env) => {
+    const body: Omit<LedgerJobParams, "jobId"> = await request.json();
+    const outcome = await startLedgerJob(env, body);
+    return "refused" in outcome
+      ? json({ error: outcome.refused }, CONFLICT)
+      : json(outcome);
+  },
+  // The console's Sources tab: which sources render their pages, and whether rendering is on.
+  "/internal/sources": (_request, env) =>
+    Promise.resolve(
+      json({
+        browserRendering: env.BROWSER_RENDERING === "on",
+        needsBrowser: sources.filter(needsBrowser).map((d) => d.id),
+      })
+    ),
+  // The console's Models page: every job and the model it runs on (models.ts).
+  "/internal/models": async (_request, env) => json(await modelsView(env)),
+  // A model the owner wants for a job, checked against the catalogue and this stage's keys.
+  "/internal/models/check": async (request, env) => {
+    const body: { key: string; choice: Choice } = await request.json();
+    return json({ problem: checkChoice(env, body.key, body.choice) });
   },
   // The console's header: the daily cap and the model providers' balances.
   "/internal/status": async (_request, env) => json(await pipelineStatus(env)),

@@ -161,3 +161,35 @@ export const addTopUp = async (db: Database, topUp: TopUp): Promise<void> => {
     .slice(-MAX_TOP_UPS);
   await writeSetting(db, TOP_UPS, JSON.stringify(kept));
 };
+
+// The owner's model for each job (packages/agents/src/jobs.ts), as JSON by job key, chosen in the
+// console (owner, 8 Dec 2026). The console records every change as a case with its reason.
+const MODEL_CHOICES = "model_choices";
+
+/** The saved choices, parsed but not checked: the pipeline drops any that no longer fit. */
+export const modelChoices = async (db: Database): Promise<unknown> => {
+  const value = await settingValue(db, MODEL_CHOICES);
+  if (!value) {
+    return {};
+  }
+  try {
+    return JSON.parse(value) as unknown;
+  } catch {
+    return {};
+  }
+};
+
+export const saveModelChoices = async (
+  db: Database,
+  choices: Record<string, unknown>,
+  now: Date = new Date()
+) => {
+  const value = JSON.stringify(choices);
+  await db
+    .insert(setting)
+    .values({ key: MODEL_CHOICES, value, updatedAt: now })
+    .onConflictDoUpdate({
+      target: setting.key,
+      set: { value, updatedAt: now },
+    });
+};

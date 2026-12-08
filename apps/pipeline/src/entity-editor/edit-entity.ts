@@ -31,7 +31,7 @@ import { and, eq, max } from "drizzle-orm";
 import { EUROPE } from "../placement";
 import { entityPrecedents, notePrecedents } from "../precedents";
 import { livePrompt } from "../prompts";
-import { readerModel } from "../reader/context";
+import { loadChoices, readerModel } from "../reader/context";
 import { sessionIdOf, transcriptKey } from "../reader/read-document";
 import type { StepKind } from "../reader/run";
 import { bucketStore, spilling } from "../reader/spill";
@@ -124,7 +124,7 @@ export class EditEntity extends WorkflowEntrypoint<Env, EditEntityParams> {
         `sessions/${sessionId}/steps`
       ),
       ports: () => entityEditorPorts(db, wikidata),
-      model: readerModel(this.env),
+      model: readerModel(this.env, await loadChoices(db)),
       materiality: async () =>
         notes.length > 0
           ? { mode: "edit" as const, reason: "the owner asked, with a note" }

@@ -1,12 +1,14 @@
-import { createAnthropicModel } from "@world-ledger/agents/harness/anthropic";
-import { createCommandCodeModel } from "@world-ledger/agents/harness/commandcode";
+import { withChoices } from "@world-ledger/agents/harness/model";
+import type { Choices, Model } from "@world-ledger/agents/harness/model";
 import {
-  createModel,
-  routeModels,
-  withProfile,
-} from "@world-ledger/agents/harness/model";
-import type { Model, Provider } from "@world-ledger/agents/harness/model";
-import { profileOf, tiers } from "@world-ledger/agents/harness/tiers";
+  createProviders,
+  providerIds,
+} from "@world-ledger/agents/harness/providers";
+import type {
+  ProviderAccess,
+  ProviderId,
+} from "@world-ledger/agents/harness/providers";
+import { liveChoices, resolveJob } from "@world-ledger/agents/jobs";
 import type {
   ReaderContext,
   ReaderDocument,
@@ -15,6 +17,7 @@ import type { Wikidata } from "@world-ledger/agents/wikidata/search";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import { document, source } from "@world-ledger/db/schema/ingest";
+import { modelChoices } from "@world-ledger/db/settings";
 import { splitSentences } from "@world-ledger/domain/sentences";
 import { readerPorts } from "@world-ledger/store/ports";
 import { eq } from "drizzle-orm";
@@ -96,37 +99,38 @@ export const readerContext = async (
 };
 
 /**
- * Each tier's provider, through the gateway (architecture.md §5), with the stage's tier profile.
- * There is no fallback model.
+ * Where each provider is reached in this stage: `<PROVIDER>_API_KEY` and `<PROVIDER>_BASE_URL`, the
+ * base URL through the gateway (architecture.md §5). A provider without a key is not offered.
  */
-export const readerModel = (env: Env): Model =>
-  withProfile(
-    routeModels({
-      openrouter: createModel({
-        apiKey: env.OPENROUTER_API_KEY,
-        baseURL: env.OPENROUTER_BASE_URL,
-        title: "World Ledger",
-      }),
-      anthropic: createAnthropicModel({
-        apiKey: env.ANTHROPIC_API_KEY,
-        baseURL: env.ANTHROPIC_BASE_URL,
-      }),
-      commandcode: createCommandCodeModel({
-        apiKey: env.COMMANDCODE_API_KEY,
-        baseURL: env.COMMANDCODE_BASE_URL,
-      }),
-    }),
-    profileOf(env.MODEL_PROFILE)
-  );
-
-const KEYS: Record<Provider, (env: Env) => string> = {
-  openrouter: (env) => env.OPENROUTER_API_KEY,
-  anthropic: (env) => env.ANTHROPIC_API_KEY,
-  commandcode: (env) => env.COMMANDCODE_API_KEY,
+export const providerAccess = (
+  env: Env
+): Partial<Record<ProviderId, ProviderAccess>> => {
+  const vars = env as unknown as Record<string, unknown>;
+  const access: Partial<Record<ProviderId, ProviderAccess>> = {};
+  for (const id of providerIds) {
+    const name = id.toUpperCase();
+    const apiKey = vars[`${name}_API_KEY`];
+    const baseURL = vars[`${name}_BASE_URL`];
+    if (typeof apiKey === "string" && apiKey && typeof baseURL === "string") {
+      access[id] = { apiKey, baseURL };
+    }
+  }
+  return access;
 };
 
-/** Whether the stage has the key its reading runs on: without it no reader or editor starts. */
-export const hasModelKey = (env: Env): boolean => {
-  const work = profileOf(env.MODEL_PROFILE)?.work ?? tiers.work;
-  return Boolean(KEYS[work.provider](env));
+/** The owner's model for each job, as saved in the console; jobs it no longer fits fall back. */
+export const loadChoices = async (db: Database): Promise<Choices> =>
+  liveChoices(await modelChoices(db));
+
+/** Every provider the stage has a key for, with the owner's choices over the tiers. No fallback. */
+export const readerModel = (env: Env, choices?: Choices): Model =>
+  withChoices(
+    createProviders(providerAccess(env), { title: "World Ledger" }),
+    choices
+  );
+
+/** Whether the stage has a key for the provider reading runs on: without it nothing starts. */
+export const hasModelKey = async (env: Env, db: Database): Promise<boolean> => {
+  const read = resolveJob("reader.read", await loadChoices(db));
+  return Boolean(providerAccess(env)[read.provider]);
 };

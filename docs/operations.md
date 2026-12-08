@@ -20,9 +20,10 @@ Nothing spends on models until the owner says so.
 | **Audit** | A story's "⋯", or Quality | Starts the auditor, on the most capable model: one story, the stories edited since the last audit, or a sample. |
 | **Daily budget** | `DAILY_BUDGET_USD` (default 20) | At the cap, running sessions finish and new documents wait for the next UTC day. The owner is emailed once. |
 | **A source's pause** | Console → Sources | A paused source is not captured. |
-| **Browser rendering** | `BROWSER_RENDERING` (default off) | On: sources that need a rendered page are read through Cloudflare Browser Run, which bills for browser time. Off: they stay listed and are not read ([sources.md](sources.md)). |
+| **Browser rendering** | `BROWSER_RENDERING` (default off) | On: sources that need a rendered page are read through Cloudflare Browser Run, which bills for browser time, and a page any source fails to serve directly is tried once in the browser. Off: they stay listed and are not read ([sources.md](sources.md)). A paused source is never rendered. |
+| **A job's model** | Console → Models | Which model and provider each job runs on. Every job starts on Command Code. |
 
-Capture itself calls no model. It costs Workers requests, queue messages and Workflow steps, and storage for what it keeps. To stop that too, pause every source; to stop even the five-minute schedule, remove the pipeline Worker's cron trigger (a deploy puts it back).
+Capture itself calls no model. It costs Workers requests, queue messages and Workflow steps, and storage for what it keeps. To stop that too, pause every source; to stop even the quarter-hourly schedule, remove the pipeline Worker's cron trigger (a deploy puts it back).
 
 Playground runs and the teacher are not held by the daily budget. Each shows its cost as it goes ([playground.md](playground.md) §1).
 
@@ -32,11 +33,13 @@ Playground runs and the teacher are not held by the daily budget. Each shows its
 | --- | --- |
 | Overview | The system's state at a glance: what was captured, read and written, what failed, what it cost |
 | Read now | Captured documents waiting, to pick and have read |
-| Sources | Every source with its health, and Pause or Resume |
+| Sources | Every source, whether it is being ingested, and Pause or Resume, one or several at once |
+| Models | Every job and the model it runs on; move a job to another model or provider, or back to its default |
 | Activity | Every agent session, with its transcript |
 | Quality | Flags to confirm or dismiss, the auditor's proposals, corrections with their undo, audits |
 | Playground | Models and prompts compared on real documents; the prompts' history |
 | Learning | What your corrections taught |
+| Ledger | Saved ledgers: save the ledger, start fresh, or restore a saved one (processing must be off) |
 
 ## Every action asks why
 

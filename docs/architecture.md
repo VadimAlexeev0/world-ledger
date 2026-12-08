@@ -195,20 +195,22 @@ The last content phase is always followed by the **self-check**. Code lays out t
 - **Dates follow the publisher's calendar.** Everything is stored in UTC; a document's "today" and "on Tuesday" are read on its source country's local calendar, which the opening states with the weekday.
 - **The harness is runtime-free.** A session's state is plain JSON that moves one turn at a time (`advance`), so the same session runs as Workflow steps, in the playground and in the benchmark.
 
-**Tiers** are configured in one place (`tiers.ts`), so a model change is one edit:
+**Tiers** give every phase its default model, in one place (`tiers.ts`):
 
-| Tier | Model as shipped | Used for |
+| Tier | Default model | Used for |
 | --- | --- | --- |
-| `quick` | Muse Spark 1.3 on OpenRouter, low effort | The reader's scope check |
+| `quick` | DeepSeek V4.1 Flash on Command Code, low effort | The reader's scope check |
 | `work` | The same, high effort | Reading, filing and judging; the entity editor |
-| `write` | Claude Haiku 5.5 on Anthropic, medium effort | The story editor's writing and its self-check |
-| `audit` | Claude Opus 5.5 on Anthropic, medium effort | The auditor, the teacher, the playground's advisor, the benchmark's judge |
+| `write` | Claude Haiku 5.5 on Command Code, medium effort | The story editor's writing and its self-check |
+| `audit` | Claude Opus 5.5 on Command Code, medium effort | The auditor, the teacher, the playground's advisor |
 
-On two rubrics the small model read as well as larger ones at the lowest cost ([findings.md](findings.md) §2). The owner chose Haiku to write; a writing benchmark put Sonnet 6 to 8 points ahead at about ten times the cost (§5). An edition's judgements and its words therefore come from different model families, and the auditor is a stronger model than either.
+Until December the reading tiers ran on Muse Spark 1.3 through OpenRouter and the writing and audit tiers on Anthropic directly. On 8 December the owner moved everything to Command Code, a plan they already pay for, "and can switch to another provider later if needed". DeepSeek read and filed on the `cc` stage in October at about $0.019 a document ([findings.md](findings.md) §3). The owner chose Haiku to write after a writing benchmark; it put Sonnet 6 to 8 points ahead at about ten times the cost (§5).
 
-Each tier names its provider, and one function routes each request to that provider's client. The Anthropic client speaks the Messages API behind the same interface, and prices each turn from list prices because the API returns no cost.
+**Providers are interchangeable** (`providers.ts`). A provider is an entry in a registry: its name, the protocols it speaks (OpenAI's Chat Completions, Anthropic's Messages, or both) and whether its replies carry their cost. Command Code speaks both: open models by Chat Completions, Claude by Messages. A stage reaches a provider through `<PROVIDER>_BASE_URL` (the AI Gateway) and `<PROVIDER>_API_KEY`; a provider without a key is not offered. The models live in a catalogue (`catalogue.ts`) with their protocol and, where the provider reports no cost, their price, so the daily cap counts every turn: a model without a price cannot be chosen on such a provider. Adding a provider is a registry entry, its key and its models; adding a model is a catalogue entry.
 
-**A stage can run its own graph on other models.** A profile in `tiers.ts` moves some tiers to another provider, and `MODEL_PROFILE` names the stage's profile. The `cc` stage in `alchemy.run.ts` is the example: it reads, files and judges on DeepSeek through Command Code's provider API, capped by a paced daily amount of its own, and captures nothing itself. Each schedule tick copies the documents the main stage fetched since the last copy (`apps/pipeline/src/ingest/mirror.ts`), so two graphs read the same news.
+**Every job can run on its own model.** A job is one agent's phase, keyed `reader.read` or `story_editor.write` (`packages/agents/src/jobs.ts`). It runs on its tier's default unless the owner chose another model for it on the console's Models tab (design.md §13.6). The choices are saved as the `model_choices` setting, each change recorded as a case with its reason, and the pipeline checks a choice against the catalogue and the stage's keys before it is saved. A choice that no longer fits (a model removed from the catalogue) falls back to the default. Every turn records the provider and model it ran on, so the Models tab shows each job's last week by model.
+
+**A stage can read another stage's documents.** The `cc` stage in `alchemy.run.ts` captured nothing itself: each schedule tick copied the documents production had fetched since the last copy (`apps/pipeline/src/ingest/mirror.ts`), so two graphs read the same news. A stage with `COMMANDCODE_DAILY_USD` set spreads that much Command Code spend over the day and reads the newest documents one at a time.
 
 ## 6. Agents
 
@@ -284,3 +286,13 @@ D1 ──► api: load the records one view needs ──► views: assembler ─
 - **Trials of models and prompts run in the playground,** on a deployed stage's own data and a scratch copy of its ledger ([playground.md](playground.md)).
 - **The reader benchmark** (`tools/bench`) scores reader variants against rubrics of facts a record must get right.
 - **Whatever a trial settles goes into [findings.md](findings.md).**
+
+## 10. Saved ledgers
+
+The owner, 8 December: a fresh knowledge graph, "but make sure we have backups and they are within application so I can switch freely and later can change again". The console's Ledger tab (design.md §13.7) saves the whole ledger to R2 under a name, starts fresh, or restores a saved ledger. Each runs as a `LedgerJob` Workflow (`apps/pipeline/src/ledgers/`):
+
+- **Save** copies every ledger table, documents included, to `ledgers/<id>/<table>/<part>.json` in parts of 2,500 rows, a step per table, then writes a manifest with each table's rows and parts.
+- **Start fresh** saves first, then empties the tables children first, in slices of 2,000 rows.
+- **Restore** saves the current ledger first, empties it, and writes the saved one back parents first, a step per part.
+
+No action loses the ledger it replaces. The source registry is not part of a ledger: it holds the owner's pause choices and is synced from code. Accounts, settings, prompts, the owner's cases and the playground stay as they are. Documents' bodies stay in R2 under their keys, which saved ledgers point to. A job refuses to start while another runs or while processing is on, so nothing writes to the ledger while it changes.

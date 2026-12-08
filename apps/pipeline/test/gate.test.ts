@@ -24,9 +24,11 @@ let local: LocalD1;
 let sent: { to: string; subject: string }[];
 let failSend = false;
 
+// Reading runs on Command Code by default (packages/agents/src/harness/tiers.ts).
 const env = (budget = "1") =>
   ({
-    OPENROUTER_API_KEY: "key",
+    COMMANDCODE_API_KEY: "key",
+    COMMANDCODE_BASE_URL: "https://gateway.example/custom-commandcode",
     DAILY_BUDGET_USD: budget,
     OWNER_EMAIL: "owner@example.org",
     DIGEST_SENDER: "digest@example.org",
@@ -114,7 +116,7 @@ const capture = async (
 
 describe("the reading gate", () => {
   it("stays shut without a model key or the owner's switch", async () => {
-    const keyless = { ...env(), OPENROUTER_API_KEY: "" } as unknown as Env;
+    const keyless = { ...env(), COMMANDCODE_API_KEY: "" } as unknown as Env;
     expect(await readingGate(keyless, local.db)).toMatchObject({
       open: false,
       reason: "no model key",
@@ -150,9 +152,6 @@ describe("the reading gate", () => {
     await setLiveProcessing(local.db, true);
     const paced = {
       ...env("5"),
-      OPENROUTER_API_KEY: "",
-      COMMANDCODE_API_KEY: "cc-key",
-      MODEL_PROFILE: "commandcode",
       COMMANDCODE_DAILY_USD: "2.4",
     } as unknown as Env;
     // By 05:00 the pace allows a quarter of the day's $2.40.

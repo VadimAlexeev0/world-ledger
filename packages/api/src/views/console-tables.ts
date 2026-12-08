@@ -260,7 +260,9 @@ export const sourceTableRowSchema = z.object({
   country: z.string(),
   active: z.boolean(),
   paused: z.boolean(),
-  // Documents found in the last day and the last week, and what became of the week's.
+  // Documents found since midnight UTC, in the last day and the last week, and what became of the
+  // week's.
+  foundToday: z.number(),
   found24: z.number(),
   found7: z.number(),
   read7: z.number(),
@@ -269,6 +271,10 @@ export const sourceTableRowSchema = z.object({
   failed7: z.number(),
   lastRun: z.number().nullable(),
   lastError: z.string().nullable(),
+  // The source renders its pages in the browser (pipeline's registry), and whether the stage has
+  // browser rendering on; null when the pipeline did not answer.
+  needsBrowser: z.boolean().nullable(),
+  browserOn: z.boolean().nullable(),
 });
 export type SourceTableRow = z.infer<typeof sourceTableRowSchema>;
 
@@ -276,17 +282,38 @@ const countWhen = (condition: SQL) =>
   sql<number>`sum(case when ${condition} then 1 else 0 end)`;
 
 /** Every source with its last week, its last run and that run's error. */
+/** What the pipeline knows of capture: which sources need the browser, and whether it is on. */
+export const pipelineSourcesSchema = z.object({
+  browserRendering: z.boolean(),
+  needsBrowser: z.array(z.string()),
+});
+export type PipelineSources = z.infer<typeof pipelineSourcesSchema>;
+
+/** Whether a source renders its pages and whether rendering is on; null without the pipeline. */
+const browserState = (
+  capture: PipelineSources | null,
+  needed: Set<string>,
+  id: string
+) =>
+  capture
+    ? { needsBrowser: needed.has(id), browserOn: capture.browserRendering }
+    : { needsBrowser: null, browserOn: null };
+
 export const loadSourceTable = async (
   db: Database,
+  capture: PipelineSources | null,
   now: number = Date.now()
 ): Promise<SourceTableRow[]> => {
   const weekAgo = new Date(now - 7 * DAY_MS);
   const dayAgo = new Date(now - DAY_MS);
+  const midnight = Math.floor(now / DAY_MS) * DAY_MS;
+  const browserNeeded = new Set(capture?.needsBrowser);
   const [rows, week, runs] = await Promise.all([
     db.select().from(source).orderBy(source.name),
     db
       .select({
         id: document.sourceId,
+        foundToday: countWhen(sql`${document.discoveredAt} >= ${midnight}`),
         found24: countWhen(
           sql`${document.discoveredAt} >= ${dayAgo.getTime()}`
         ),
@@ -330,6 +357,7 @@ export const loadSourceTable = async (
       country: s.country,
       active: s.active,
       paused: s.paused,
+      foundToday: Number(w?.foundToday ?? 0),
       found24: Number(w?.found24 ?? 0),
       found7: w?.found7 ?? 0,
       read7: Number(w?.read7 ?? 0),
@@ -338,6 +366,7 @@ export const loadSourceTable = async (
       failed7: Number(w?.failed7 ?? 0),
       lastRun: run?.last?.getTime() ?? null,
       lastError: run?.error ?? null,
+      ...browserState(capture, browserNeeded, s.id),
     };
   });
 };

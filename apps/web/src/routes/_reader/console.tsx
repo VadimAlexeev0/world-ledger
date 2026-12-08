@@ -48,6 +48,7 @@ export const Route = createFileRoute("/_reader/console")({
           api.queue.queryOptions({ input: FIRST_PAGE })
         ),
       sources: () => queryClient.prefetchQuery(api.sources.queryOptions()),
+      models: () => queryClient.prefetchQuery(api.models.queryOptions()),
       activity: () =>
         queryClient.prefetchQuery(
           api.activity.queryOptions({ input: FIRST_PAGE })
@@ -62,6 +63,7 @@ export const Route = createFileRoute("/_reader/console")({
       playground: () => Promise.resolve(),
       learning: () =>
         queryClient.prefetchQuery(orpc.owner.learning.overview.queryOptions()),
+      ledger: () => queryClient.prefetchQuery(api.ledgers.queryOptions()),
     };
     return preload(
       Promise.all([

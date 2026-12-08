@@ -138,6 +138,77 @@ export const usePauseSource = () => {
   );
 };
 
+/** Pauses or resumes several sources at once, with one reason (design.md §13.3). */
+export const usePauseSources = () => {
+  const refresh = useRefresh();
+  return useMutation(
+    orpc.owner.console.pauseSources.mutationOptions({
+      onSuccess: ({ ids, paused }) => {
+        const n = ids.length === 1 ? "1 source" : `${ids.length} sources`;
+        notify.success(`${paused ? "Paused" : "Resumed"} ${n}.`);
+        refresh();
+      },
+    })
+  );
+};
+
+/** Every job and the model it runs on, with its last week (design.md §13.6). */
+export const useModels = () =>
+  useQuery({ ...orpc.owner.console.models.queryOptions(), retry: RETRY });
+
+/** Moves a job to another model, or back to its default; the pipeline checks it first. */
+export const useChooseModel = () => {
+  const refresh = useRefresh();
+  return useMutation(
+    orpc.owner.console.chooseModel.mutationOptions({
+      onSuccess: (_, input) => {
+        notify.success(
+          input.choice
+            ? "Saved. The job's next session runs on it."
+            : "Back on the default. The job's next session runs on it."
+        );
+        refresh();
+      },
+    })
+  );
+};
+
+// While a ledger action runs, its progress is read every five seconds (design.md §13.7).
+const LEDGER_JOB_MS = 5000;
+const RUNNING_STAGES = new Set(["saving", "emptying", "restoring"]);
+
+/** The saved ledgers, the current one's counts and the last ledger action. */
+export const useLedgers = () =>
+  useQuery({
+    ...orpc.owner.console.ledgers.queryOptions(),
+    refetchInterval: (query) => {
+      const stage = query.state.data?.job?.stage;
+      return stage && RUNNING_STAGES.has(stage) ? LEDGER_JOB_MS : LIVE_MS;
+    },
+    retry: RETRY,
+  });
+
+const LEDGER_STARTED: Record<"save" | "fresh" | "restore", string> = {
+  save: "Saving a snapshot. Its progress shows on this tab.",
+  fresh:
+    "Saving a snapshot, then emptying the ledger. Its progress shows on this tab.",
+  restore:
+    "Saving the current ledger, then restoring. Its progress shows on this tab.",
+};
+
+/** Saves the ledger, starts fresh or restores a snapshot; the pipeline runs it as a job. */
+export const useLedgerAction = () => {
+  const refresh = useRefresh();
+  return useMutation(
+    orpc.owner.console.ledgerAction.mutationOptions({
+      onSuccess: (_, input) => {
+        notify.success(LEDGER_STARTED[input.kind]);
+        refresh();
+      },
+    })
+  );
+};
+
 /** The owner's "Read now": readers start at once; their stories arrive as the editors finish. */
 export const useReadNow = () => {
   const refresh = useRefresh();
@@ -303,6 +374,9 @@ export type QueuePage = NonNullable<ReturnType<typeof useReadQueue>["data"]>;
 export type SourceRow = NonNullable<
   ReturnType<typeof useSourceTable>["data"]
 >[number];
+export type ModelsPage = NonNullable<ReturnType<typeof useModels>["data"]>;
+export type JobRow = ModelsPage["jobs"][number];
+export type LedgersPage = NonNullable<ReturnType<typeof useLedgers>["data"]>;
 export type ActivityPage = NonNullable<ReturnType<typeof useActivity>["data"]>;
 export type SessionRow = ActivityPage["rows"][number];
 export type QualityData = NonNullable<ReturnType<typeof useQuality>["data"]>;

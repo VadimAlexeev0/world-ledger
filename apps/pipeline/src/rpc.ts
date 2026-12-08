@@ -150,3 +150,15 @@ export interface AdvisorRunParams {
 export interface TeacherRunParams {
   runId: string;
 }
+
+/** The owner's ledger action (design.md §13.7): save, start fresh, or restore a saved ledger. */
+export type LedgerJobKind = "save" | "fresh" | "restore";
+
+export interface LedgerJobParams {
+  jobId: string;
+  kind: LedgerJobKind;
+  // The name to save the current ledger under.
+  name: string;
+  // The saved ledger to restore.
+  restoreId?: string;
+}

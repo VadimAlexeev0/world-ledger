@@ -44,6 +44,12 @@ export const caseActions = [
   "audit",
   "processing_on",
   "processing_off",
+  // A job moved to another model, or back to its default (owner, 8 Dec 2026).
+  "choose_model",
+  // The ledger saved, emptied after saving, or replaced by a saved one (design.md §13.7).
+  "ledger_save",
+  "ledger_fresh",
+  "ledger_restore",
   // On the prompts.
   "prompt_live",
   "prompt_reject",

@@ -1,9 +1,11 @@
-import type { Effort, Provider } from "./model";
+import type { Effort } from "./model";
+import type { ProviderId } from "./providers";
 
-// Which model does what (architecture.md §5). One place, so a model change is one edit.
+// Which model does what by default (architecture.md §5). Every phase names a tier; the owner can
+// move any one job to another model or provider from the console (jobs.ts), over these.
 
 export interface Tier {
-  provider: Provider;
+  provider: ProviderId;
   model: string;
   effort: Effort;
   // A guard against a runaway answer, not a budget: only tokens produced are paid for, and
@@ -11,35 +13,39 @@ export interface Tier {
   maxTokens: number;
 }
 
-const MUSE = "meta/muse-spark-1.3-contributor";
+// Everything on Command Code, the plan the owner already pays for (owner, 8 Dec 2026: "use command
+// code models first and can switch to another provider later"). DeepSeek V4.1 Flash read and filed
+// on the cc stage in October at about $0.019 a document (findings.md §3).
+const DEEPSEEK_FLASH = "deepseek/deepseek-v4.1-flash";
 
 export const tiers = {
-  // Scope checks and other quick calls.
+  // Scope checks and other quick calls. Low effort: medium saved $0.0004 a read and once reasoned
+  // 19k tokens over a scope (findings.md §3).
   quick: {
-    provider: "openrouter",
-    model: MUSE,
+    provider: "commandcode",
+    model: DEEPSEEK_FLASH,
     effort: "low",
     maxTokens: 32_000,
   },
-  // Reading, filing, judging and writing.
+  // Reading, filing, judging.
   work: {
-    provider: "openrouter",
-    model: MUSE,
+    provider: "commandcode",
+    model: DEEPSEEK_FLASH,
     effort: "high",
     maxTokens: 128_000,
   },
-  // The story editor's writing and its self-check (owner, 21 Oct: Haiku, on Anthropic through the
-  // gateway, at the medium effort the writing benchmark measured). Its judging stays on work.
+  // The story editor's writing and its self-check (owner, 21 Oct: Haiku, at the medium effort the
+  // writing benchmark measured), now through Command Code.
   write: {
-    provider: "anthropic",
+    provider: "commandcode",
     model: "claude-haiku-5-5",
     effort: "medium",
     maxTokens: 64_000,
   },
-  // The auditor (owner, 20 Oct: Anthropic, direct through the gateway): a different family from
-  // the agents it checks.
+  // The auditor, the advisor and the teacher (owner, 20 Oct): a different family from the agents
+  // they check. They run only when the owner starts them.
   audit: {
-    provider: "anthropic",
+    provider: "commandcode",
     model: "claude-opus-5-5",
     effort: "medium",
     maxTokens: 32_000,
@@ -47,30 +53,3 @@ export const tiers = {
 } as const satisfies Record<string, Tier>;
 
 export type TierName = keyof typeof tiers;
-
-export type TierProfile = Partial<Record<TierName, Tier>>;
-
-const DEEPSEEK_FLASH = "deepseek/deepseek-v4.1-flash";
-
-/**
- * Stages that run their own graph on other models (architecture.md §5), chosen by the stage's
- * MODEL_PROFILE. A profile names only the tiers it moves; the rest run as above.
- */
-export const profiles = {
-  // The Command Code graph (owner, 24 Oct): DeepSeek V4.1 Flash, on the GOAT plan's credit, reads,
-  // files and judges. Haiku still writes, on Anthropic, and the auditor stays on Opus. The scope
-  // stays at low effort though low caches apart from high: medium saved $0.0004 a read and once
-  // reasoned 19k tokens over a scope (findings.md §3).
-  commandcode: {
-    quick: { ...tiers.quick, provider: "commandcode", model: DEEPSEEK_FLASH },
-    work: { ...tiers.work, provider: "commandcode", model: DEEPSEEK_FLASH },
-  },
-} as const satisfies Record<string, TierProfile>;
-
-export type ProfileName = keyof typeof profiles;
-
-/** The profile a stage names, if it names one this code knows. */
-export const profileOf = (name?: string): TierProfile | undefined =>
-  name && Object.hasOwn(profiles, name)
-    ? profiles[name as ProfileName]
-    : undefined;

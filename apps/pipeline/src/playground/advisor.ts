@@ -13,6 +13,7 @@ import type {
 } from "cloudflare:workers";
 
 import { EUROPE } from "../placement";
+import { loadChoices } from "../reader/context";
 import type { AdvisorRunParams } from "../rpc";
 import { stoppedBy } from "../stopped";
 import { Advising, loadBase, stoppedByOwner } from "./advising";
@@ -74,7 +75,14 @@ export class AdvisorRun extends WorkflowEntrypoint<Env, AdvisorRunParams> {
         ).seed(base.filing?.snapshotId ?? base.snapshotId);
         return report.tables;
       });
-      const current = new Advising(this.env, step, advisorId, base, runId);
+      const current = new Advising(
+        this.env,
+        step,
+        advisorId,
+        base,
+        runId,
+        await loadChoices(createDb(this.env))
+      );
       advising = current;
       let ended: string | null = null;
       for (let n = 1; n <= base.maxRounds && ended === null; n += 1) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { withProfile } from "../src/harness/model";
+import { withChoices } from "../src/harness/model";
 import type {
   Message,
   Model,
@@ -11,7 +11,6 @@ import type {
 import { RefusalError } from "../src/harness/refusal-error";
 import { runSession } from "../src/harness/session";
 import type { AgentSpec, TurnRecord } from "../src/harness/session";
-import { profiles } from "../src/harness/tiers";
 import { readTool, submitTool } from "../src/harness/tools";
 
 interface Ctx {
@@ -317,8 +316,8 @@ describe("runSession", () => {
   });
 });
 
-describe("a stage's tier profile", () => {
-  it("moves the tiers it names to its models, and the turns record them", async () => {
+describe("the owner's model for a job", () => {
+  it("moves only the job it names, and the turns record the model that ran", async () => {
     const model = scripted([
       call("submit_scope", { inScope: true, reason: "conflict" }),
       call("submit_read", { claims: ["1,511 soldiers killed"] }),
@@ -327,19 +326,25 @@ describe("a stage's tier profile", () => {
     await runSession(
       spec,
       { lookups: [] },
-      withProfile(model, { work: profiles.commandcode.work }),
+      withChoices(model, {
+        "reader.read": {
+          provider: "openrouter",
+          model: "meta/muse-spark-1.3-contributor",
+          effort: "high",
+        },
+      }),
       (turn) => {
         turns.push(turn);
       }
     );
-    // The quick tier is not in this profile, so the scope phase runs as before.
+    // The scope job keeps its tier's default.
     expect(model.requests.map((r) => [r.provider, r.model, r.effort])).toEqual([
-      ["openrouter", "meta/muse-spark-1.3-contributor", "low"],
-      ["commandcode", "deepseek/deepseek-v4.1-flash", "high"],
+      ["commandcode", "deepseek/deepseek-v4.1-flash", "low"],
+      ["openrouter", "meta/muse-spark-1.3-contributor", "high"],
     ]);
     expect(turns.map((t) => t.model)).toEqual([
-      "meta/muse-spark-1.3-contributor",
       "deepseek/deepseek-v4.1-flash",
+      "meta/muse-spark-1.3-contributor",
     ]);
   });
 });

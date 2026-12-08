@@ -60,7 +60,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { drive } from "../drive";
 import { startReplay } from "../playground/replay";
 import type { ReplayRun } from "../playground/replay";
-import { readerModel } from "../reader/context";
+import { loadChoices, readerModel } from "../reader/context";
 import { bucketStore, spilling } from "../reader/spill";
 import type { TeacherRunParams } from "../rpc";
 import { stoppedBy } from "../stopped";
@@ -176,7 +176,7 @@ export class TeacherRun extends WorkflowEntrypoint<Env, TeacherRunParams> {
   ): Promise<string> {
     const { runId } = event.payload;
     const db = createDb(this.env);
-    const model = readerModel(this.env);
+    const model = readerModel(this.env, await loadChoices(db));
     try {
       const groups = await step.do("cases", QUICK, async () => {
         const run = await teacherRunById(db, runId);

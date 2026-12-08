@@ -594,6 +594,19 @@ export const sources: SourceDefinition[] = [
     feeds: ["https://theintercept.com/feed/?rss"],
   },
   {
+    // Added by the owner on 8 Dec 2026. Its news desk reports the wars the US and its allies wage
+    // from an anti-interventionist stance; its op-eds are on antiwar.com, not in this feed.
+    id: "antiwar",
+    name: "Antiwar.com",
+    homepage: "https://news.antiwar.com",
+    kind: "outlet",
+    originGroup: "us-antiwar",
+    bloc: "west",
+    country: "US",
+    language: "en",
+    feeds: ["https://news.antiwar.com/feed/"],
+  },
+  {
     id: "responsiblestatecraft",
     name: "Responsible Statecraft",
     homepage: "https://responsiblestatecraft.org",
@@ -1136,6 +1149,11 @@ export const sourceTrims: Record<string, SourceTrim> = {
   },
   // The feed also links to partners' articles (Lawfare) and project pages.
   airwars: { ownSiteOnly: true },
+  // The writer's bio and the comment notice close every article (probe, 8 Dec 2026).
+  antiwar: {
+    dropLines:
+      /^(?:.+ is the news editor of Antiwar\.com|.+ is a .+ (?:for|at) Antiwar\.com|Join the Discussion!|We welcome thoughtful and respectful comments|For more details, please see our Comment Policy)/u,
+  },
   dabanga: { skipTitle: /^Op-ed:/u },
   // Its morning briefing restates in a line each the stories it publishes in full; in the third dry
   // run one briefing opened 28 thin stories, each costing an editor run (21 Oct 2026).

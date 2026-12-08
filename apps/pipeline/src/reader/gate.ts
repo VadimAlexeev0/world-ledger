@@ -27,7 +27,7 @@ export const readingGate = async (
   db: Database,
   now: Date = new Date()
 ): Promise<ReadingGate> => {
-  if (!hasModelKey(env)) {
+  if (!(await hasModelKey(env, db))) {
     return { open: false, reason: "no model key", budget: null };
   }
   if (!(await isLiveProcessing(db))) {
@@ -53,7 +53,7 @@ export const ownerReadGate = async (
   db: Database,
   now: Date = new Date()
 ): Promise<OwnerReadGate> => {
-  if (!hasModelKey(env)) {
+  if (!(await hasModelKey(env, db))) {
     return { open: false, reason: "no model key" };
   }
   const budget = await stageBudget(env, db, now);

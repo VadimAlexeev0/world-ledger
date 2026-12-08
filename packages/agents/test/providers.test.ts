@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { createCommandCodeModel } from "../src/harness/commandcode";
 import type { ModelRequest } from "../src/harness/model";
+import { createProviders } from "../src/harness/providers";
 
-// Command Code's provider API: an OpenAI-shaped body without OpenRouter's fields, reasoning sent
-// back as DeepSeek names it, and each turn priced by code at the hour's rate.
+// The providers behind one model function (providers.ts). Command Code's open models: an
+// OpenAI-shaped body without OpenRouter's fields, reasoning sent back as DeepSeek names it, each
+// turn priced by code at the hour's rate. Its Claude models go by Anthropic's Messages API.
 
 const FLASH = "deepseek/deepseek-v4.1-flash";
 
@@ -56,22 +57,28 @@ const answer = (
 
 const client = (replies: (() => Response)[], at: string) => {
   const sent: { url: string; body: Record<string, unknown> }[] = [];
-  const model = createCommandCodeModel({
-    apiKey: "cc-key",
-    baseURL: "https://gateway.example/custom-commandcode",
-    now: () => new Date(at),
-    fetch: (url, init) => {
-      sent.push({
-        url: String(url),
-        body: JSON.parse(String(init?.body)) as Record<string, unknown>,
-      });
-      const next = replies.shift();
-      if (!next) {
-        throw new Error("no reply scripted");
-      }
-      return Promise.resolve(next());
+  const model = createProviders(
+    {
+      commandcode: {
+        apiKey: "cc-key",
+        baseURL: "https://gateway.example/custom-commandcode",
+      },
     },
-  });
+    {
+      now: () => new Date(at),
+      fetch: (url, init) => {
+        sent.push({
+          url: String(url),
+          body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+        });
+        const next = replies.shift();
+        if (!next) {
+          throw new Error("no reply scripted");
+        }
+        return Promise.resolve(next());
+      },
+    }
+  );
   return { model, sent };
 };
 
@@ -82,7 +89,7 @@ const USAGE = {
   completion_tokens_details: { reasoning_tokens: 40_000 },
 };
 
-describe("Command Code", () => {
+describe("Command Code's open models", () => {
   it("sends an OpenAI body with the effort and its reasoning back, and prices the turn", async () => {
     // A Saturday: off-peak all day.
     const { model, sent } = client([answer(USAGE)], "2026-10-24T08:00:00Z");
@@ -188,5 +195,62 @@ describe("Command Code", () => {
       "has no price"
     );
     expect(sent).toHaveLength(0);
+  });
+});
+
+describe("the provider registry", () => {
+  it("sends Command Code's Claude by the Messages API with a bearer key, priced from the catalogue", async () => {
+    const sent: { url: string; headers: Record<string, string> }[] = [];
+    const model = createProviders(
+      {
+        commandcode: {
+          apiKey: "cc-key",
+          baseURL: "https://gateway.example/custom-commandcode",
+        },
+      },
+      {
+        now: () => new Date("2026-12-08T12:00:00Z"),
+        fetch: (url, init) => {
+          sent.push({
+            url: String(url),
+            headers: init?.headers as Record<string, string>,
+          });
+          return Promise.resolve(
+            Response.json({
+              content: [{ type: "text", text: "Written." }],
+              stop_reason: "end_turn",
+              usage: { input_tokens: 1_000_000, output_tokens: 100_000 },
+            })
+          );
+        },
+      }
+    );
+    const reply = await model(
+      request({ model: "claude-haiku-5-5", messages: [], effort: "medium" })
+    );
+    expect(sent[0]?.url).toBe(
+      "https://gateway.example/custom-commandcode/v1/messages"
+    );
+    expect(sent[0]?.headers.authorization).toBe("Bearer cc-key");
+    expect(reply).toMatchObject({
+      provider: "commandcode",
+      message: { content: "Written." },
+    });
+    // A million input tokens is over Haiku's long-prompt line: $0.5 + $0.25.
+    expect(reply.usage.costUsd).toBeCloseTo(0.75);
+  });
+
+  it("says plainly when the stage has no key for a provider", async () => {
+    const model = createProviders({});
+    await expect(model(request())).rejects.toThrow(
+      "no key for commandcode in this stage"
+    );
+  });
+
+  it("refuses a provider it does not know", async () => {
+    const model = createProviders({});
+    await expect(model(request({ provider: "acme" }))).rejects.toThrow(
+      "unknown provider acme"
+    );
   });
 });

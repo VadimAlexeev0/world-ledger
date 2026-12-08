@@ -67,7 +67,7 @@ import {
 import type { SessionPrecedents } from "../precedents";
 import { livePrompt } from "../prompts";
 import type { SessionPrompt } from "../prompts";
-import { readerContext, readerModel } from "../reader/context";
+import { readerContext, loadChoices, readerModel } from "../reader/context";
 import { runReader } from "../reader/run";
 import type { StepKind, StepRunner } from "../reader/run";
 import { bucketStore, spilling } from "../reader/spill";
@@ -231,7 +231,7 @@ export class PlaygroundColumn extends WorkflowEntrypoint<
     const ledger = this.env.SCRATCH_LEDGER.getByName(columnId, EUROPE);
     const scratch = createDb({ DB: scratchD1(ledger) });
     const prefix = columnPrefix(runId, columnId);
-    const model = readerModel(this.env);
+    const model = readerModel(this.env, await loadChoices(prod));
     const wikidata = gateWikidata(this.env);
     const sessions: SessionSummary[] = [];
 

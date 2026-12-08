@@ -77,7 +77,7 @@ One D1, described with Drizzle in `packages/db/src/schema`.
 
 The pipeline runs only on Cloudflare. To run your own:
 
-1. Copy the settings: create `packages/infra/.env` with the values `packages/infra/.env.schema` describes. At least `ALCHEMY_PASSWORD`, `BETTER_AUTH_SECRET`, `OWNER_EMAIL` and `CORS_ORIGIN`, plus `OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY` for the tiers as shipped ([architecture.md](architecture.md) §5).
+1. Copy the settings: create `packages/infra/.env` with the values `packages/infra/.env.schema` describes. At least `ALCHEMY_PASSWORD`, `BETTER_AUTH_SECRET`, `OWNER_EMAIL` and `CORS_ORIGIN`, plus `COMMANDCODE_API_KEY`, which every job runs on by default. A job can move to OpenRouter or Anthropic once that provider's key is set ([architecture.md](architecture.md) §5).
 2. Connect Alchemy to your Cloudflare account: `pnpm exec alchemy profile edit --add cloudflare` in `packages/infra`.
 3. `pnpm exec alchemy deploy --stage <name>` in `packages/infra`. A stage whose name is not in `deployedStages` is served on `workers.dev`; for your own domain, change `ROOT_DOMAIN` and the stages in `alchemy.run.ts`.
 

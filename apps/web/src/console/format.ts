@@ -65,3 +65,18 @@ export const AGENT_COLORS: Record<AgentKey, string> = {
   entity_editor: "var(--cs-entity)",
   auditor: "var(--cs-auditor)",
 };
+
+const KILOBYTE = 1024;
+const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
+
+/** A size as a person reads it: "12.4 MB", one decimal under ten units. */
+export const bytes = (value: number): string => {
+  let size = value;
+  let unit = 0;
+  while (size >= KILOBYTE && unit < BYTE_UNITS.length - 1) {
+    size /= KILOBYTE;
+    unit += 1;
+  }
+  const shown = unit === 0 || size >= 10 ? Math.round(size) : size.toFixed(1);
+  return `${shown} ${BYTE_UNITS[unit]}`;
+};
