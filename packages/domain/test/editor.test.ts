@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { checkJudgePart } from "../src/contracts/check-judge";
 import type { JudgeContext } from "../src/contracts/check-judge";
 import { checkWrite } from "../src/contracts/check-write";
+import { judgePartSchema } from "../src/contracts/editor";
 import type { ClaimJudgement, WriteSubmission } from "../src/contracts/editor";
 import { noticeWrite } from "../src/contracts/notice-write";
 import {
@@ -644,6 +645,18 @@ describe("self-check", () => {
       ],
     });
     expect(revised.ok).toBe(false);
+  });
+});
+
+describe("a judge part", () => {
+  it("reads an omitted judgements list as empty, as the first part sends it", () => {
+    expect(
+      judgePartSchema.parse({
+        relinks: [
+          { claim: "cl2", kind: "same_as", other: "cl1", why: "The same toll" },
+        ],
+      }).judgements
+    ).toEqual([]);
   });
 });
 

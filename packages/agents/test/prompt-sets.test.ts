@@ -11,6 +11,7 @@ import {
 } from "../src/editor/prompt";
 import { makeStoryEditorSpec, storyEditorSpec } from "../src/editor/spec";
 import {
+  ENTITY_EDITOR_PROMPT_VERSION,
   ENTITY_EDITOR_PROMPTS,
   ENTITY_EDITOR_SYSTEM,
   PROFILE,
@@ -126,5 +127,16 @@ describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
     // Trust rules 6: the judge marks a count of enemy losses, never self-attested.
     expect(EDITOR_SYSTEM).toContain("9. enemy_losses:");
     expect(JUDGE_SHAPE).toContain('"enemy_losses":false');
+  });
+
+  it("entity-editor-4 keeps a relation's only backing and marks it, as code requires", () => {
+    expect(ENTITY_EDITOR_PROMPT_VERSION).toBe("entity-editor-4");
+    // Code refuses a relation left with no backing (check-upkeep.ts, architecture.md §6).
+    expect(ENTITY_EDITOR_SYSTEM).toContain(
+      "A relation always keeps one backing claim"
+    );
+    expect(ENTITY_EDITOR_SYSTEM).toContain(
+      "a relation of yours whose only backing does not state the tie"
+    );
   });
 });

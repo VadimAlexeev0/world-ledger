@@ -89,7 +89,9 @@ export const moveSchema = z.object({
 export type Move = z.infer<typeof moveSchema>;
 
 export const judgePartSchema = z.object({
-  judgements: z.array(claimJudgementSchema),
+  // The first part carries duplicates only, and the model is told to leave out what is empty:
+  // an omitted list is an empty one (findings.md §10, the first night live).
+  judgements: z.array(claimJudgementSchema).default([]),
   relinks: z.array(relinkSchema).nullish(),
   merges: z.array(mergeSchema).nullish(),
   moves: z.array(moveSchema).nullish(),

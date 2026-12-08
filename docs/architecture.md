@@ -239,7 +239,7 @@ Mature stories and events are never merged by an editor; that is the auditor's j
 **Entity editor** (`EditEntity`, on a material change to the entity):
 
 - writes a profile citing claims and Wikidata facts;
-- keeps relations up: dates and backing claims;
+- keeps relations up: dates and backing claims. A relation is never left without a backing claim: when the only one does not state the tie, the editor keeps it and raises a marker on the relation for the auditor. On the first night live (8 December 2026) the prompt said to drop such a claim while code refused the empty relation, and the entity editors reasoned about the clash 53 times in 39 sessions, some submitting the drop and paying a turn for the refusal;
 - proposes duplicates. An exact QID match merges in code; anything else goes to the auditor.
 
 **Auditor** (the `Audit` Workflow, started by the owner, on the `audit` tier):
