@@ -67,3 +67,8 @@ apps/pipeline/.local/
 
 # Raw canary exports the reader fixtures are built from
 packages/reader/fixtures/raw/
+
+# Coding agents' local state: worktrees, handoff logs, personal settings
+.claude/worktrees/
+.claude/handoff/
+.claude/settings.local.json
