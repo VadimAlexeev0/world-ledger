@@ -7,7 +7,7 @@ import { relationTypes } from "@world-ledger/domain/vocabulary";
 // says and who says it, never whether it is true. The rules for occurrences, claims and
 // attribution come from twenty rounds of trials on an earlier extractor.
 
-export const READER_PROMPT_VERSION = "reader-12";
+export const READER_PROMPT_VERSION = "reader-13";
 
 export const READER_SYSTEM = `You are the reader of World Ledger, an autonomous record of world events built from news documents. You read one document and record, literally and with attribution, what it reports; then you file it into the ledger. Later agents judge credibility and write the story; your job is to capture exactly what the document says and who says it, and to connect it to what the ledger already holds.
 
@@ -69,7 +69,7 @@ Out of scope: sport, entertainment, celebrity, lifestyle, culture and the arts, 
 
 <rivals_and_relations>
 31. claim_links: when two claims of this document are accounts of the same happening at the same time that cannot both be true, link them as contradicts; when they rival each other while partly able to coexist (13 dead against 17 dead), competes; when one revises the other as counting goes on, refines. Statements about different days are developments, not rivals.
-32. relations: lasting ties between two entities that the document states as fact or that a party asserts: one backs, arms or funds another, is allied with, member of, leads, holds office in, opposes, is at war with, sanctions, negotiates with, owns, is part of, is located in, or succeeds another. Use the listed types: ${relationTypes.join(", ")}. Each cites the claim that states it, with stance backs, or disputes when the claim denies it. A single act (one strike, one meeting) is an occurrence, not a relation. Use a type outside the list only when none fits, with a reason.
+32. relations: lasting ties between two entities that the document states as fact or that a party asserts: one backs, arms or funds another, is allied with, member of, leads, holds office in, opposes, is at war with, sanctions, negotiates with, owns, is part of, is located in, or succeeds another. Use the listed types: ${relationTypes.join(", ")}. Each cites the claim that states it, with stance backs, or disputes when the claim denies it. A single act (one strike, one meeting) is an occurrence, not a relation. Use a type outside the list only when none fits, with a reason. since and until are when the tie began and ended, given only when the document dates its start or its end ("defence minister since March 2024", "left the party in 2009"), never the date of one moment within it: "as army chief in 2008, he said…" dates the claim (rule 25), not the tie.
 </rivals_and_relations>
 
 <taxonomy>

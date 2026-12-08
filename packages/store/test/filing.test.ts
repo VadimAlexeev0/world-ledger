@@ -400,3 +400,21 @@ describe("freshness", () => {
     expect(shown).not.toContain(first.ids["o1"]);
   });
 });
+
+describe("a tie's dates", () => {
+  it("files the start and end the reader gives a new tie", async () => {
+    // architecture.md §6: a tie the document dates as over is filed with its end.
+    const fixture = loadFixture("mada-masr-muse");
+    const [first] = fixture.result.read.relations;
+    if (!first) {
+      throw new Error("expected the fixture to record a relation");
+    }
+    first.since = "2015";
+    first.until = "2019-01";
+    const { ids } = receiptOf(await file(fixture));
+    const row = await local.db.get<{ validFrom: string; validTo: string }>(
+      sql`select valid_from as validFrom, valid_to as validTo from relation where id = ${ids.r0}`
+    );
+    expect(row).toEqual({ validFrom: "2015", validTo: "2019-01" });
+  });
+});

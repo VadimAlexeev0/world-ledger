@@ -174,7 +174,11 @@ export const statedRelationSchema = z.object({
   since: z
     .string()
     .nullish()
-    .describe("When it began, as the document dates it"),
+    .describe("When it began, as the document dates its start"),
+  until: z
+    .string()
+    .nullish()
+    .describe("When it ended, as the document dates its end"),
   claim: claimKey.describe("The claim that states it"),
   stance: z.enum(relationStances),
   reason: z

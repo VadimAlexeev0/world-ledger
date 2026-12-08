@@ -101,8 +101,16 @@ describe("prompt sets", () => {
 
 describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
   // sources.md §2 and writing.md §5: each version carries the rule its failure prompted.
+  it("reader-13 dates a tie by its start and end, not a moment within it", () => {
+    // architecture.md §6: Eisenkot "since 2008" read as current; it ended in 2011.
+    expect(READER_PROMPT_VERSION).toBe("reader-13");
+    expect(READER_SYSTEM).toContain(
+      "since and until are when the tie began and ended"
+    );
+    expect(READER_SYSTEM).toContain("dates the claim (rule 25), not the tie");
+  });
+
   it("reader-12 judges scope by the news, not the topic", () => {
-    expect(READER_PROMPT_VERSION).toBe("reader-12");
     expect(READER_SYSTEM).toContain(
       "a topic in scope does not make the news so"
     );

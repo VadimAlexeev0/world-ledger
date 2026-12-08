@@ -636,6 +636,7 @@ class FilingPlanner {
             type: r.type,
             objectId,
             validFrom: r.since ?? null,
+            validTo: r.until ?? null,
             proposedReason: LISTED_TYPES.has(r.type)
               ? null
               : (r.reason ?? PROPOSED),

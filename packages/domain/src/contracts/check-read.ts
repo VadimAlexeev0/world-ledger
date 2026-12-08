@@ -12,6 +12,10 @@ import type { ReadSubmission, When } from "./reader";
 
 // Ties only a party can have: on the first night live a reader put Israel at war with the Gaza
 // Strip, a place (findings.md §10).
+// A tie's start and end are partial dates, as the ledger stores them (architecture.md §6).
+const PARTIAL_DATE =
+  /^\d{4}(?:-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?)?$/u;
+
 const PARTIES_ONLY: ReadonlySet<string> = new Set([
   "at_war_with",
   "allied_with",
@@ -383,6 +387,21 @@ class ReadChecker {
             `relations[${i}]: ${key} is a ${type}, and only a party can be ${r.type.replaceAll("_", " ")} another; name the party (the state, government or armed group), or remove the relation`
           );
         }
+      }
+      for (const [field, value] of [
+        ["since", r.since],
+        ["until", r.until],
+      ] as const) {
+        if (value && !PARTIAL_DATE.test(value)) {
+          this.fail(
+            `relations[${i}].${field}: "${value}" is not a date; give YYYY, YYYY-MM or YYYY-MM-DD, or leave it out`
+          );
+        }
+      }
+      if (r.since && r.until && r.until < r.since.slice(0, r.until.length)) {
+        this.fail(
+          `relations[${i}]: until ${r.until} is before since ${r.since}; give the dates the document gives the tie's start and end`
+        );
       }
       const unnamed = this.unnamedEnds(r);
       if (unnamed.length > 0) {

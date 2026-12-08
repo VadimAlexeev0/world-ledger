@@ -425,3 +425,70 @@ describe("a relation only parties can have", () => {
     ]);
   });
 });
+
+const tieBody =
+  "Kestria's defence minister Tomas Orsk served from 2015 to 2019, the ministry said on Monday.";
+
+const datedTie = (since: string, until: string) =>
+  checkRead(
+    {
+      entities: [
+        {
+          key: "e1",
+          ref: null,
+          surface: "Tomas Orsk",
+          name: "Tomas Orsk",
+          type: "person",
+        },
+        {
+          key: "e2",
+          ref: null,
+          surface: "Kestria",
+          name: "Kestria",
+          type: "state",
+        },
+      ],
+      occurrences: [occurrence("o1")],
+      claims: [
+        {
+          ...claim("c1", "o1", 1),
+          proposition:
+            "Tomas Orsk served as Kestria's defence minister from 2015 to 2019",
+        },
+      ],
+      claim_links: [],
+      relations: [
+        {
+          subject: "e1",
+          type: "holds_office",
+          object: "e2",
+          since,
+          until,
+          claim: "c1",
+          stance: "backs",
+        },
+      ],
+    },
+    {
+      final: true,
+      body: tieBody,
+      sentences: splitSentences(tieBody),
+      roster: new Set(),
+      publishedAt: new Date("2026-10-20T00:00:00Z"),
+    }
+  );
+
+describe("a tie's dates", () => {
+  it("are partial dates, the end no earlier than the start", () => {
+    expect(datedTie("2015", "2019").ok).toBe(true);
+    expect(datedTie("2015-03", "2015").ok).toBe(true);
+    const words = datedTie("2015", "late 2019");
+    expect(words.ok ? [] : words.errors).toEqual([
+      'relations[0].until: "late 2019" is not a date; give YYYY, YYYY-MM or YYYY-MM-DD, or leave it out',
+    ]);
+    const reversed = datedTie("2019", "2015");
+    expect(reversed.ok ? [] : reversed.errors).toEqual([
+      "relations[0]: until 2015 is before since 2019; give the dates the document gives the tie's start and end",
+    ]);
+  });
+});
