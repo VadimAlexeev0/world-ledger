@@ -395,6 +395,8 @@ The shared parts. Build new screens from these; extend these instead of writing 
 | In the news (entity) | — | Three stories, each with role and time | Up to six | Three, wide |
 | Track record (entity) | — | Count, standing bar and the standings spelled out | — | The same, with what the count means |
 
+A timeline tells what has happened. Where the story also has a "Coming up", an event still to come is left to that block, so one date is not shown twice (8 Dec: the Eisenkot story listed the 14 December confidence vote in both).
+
 Card covers use quieter variants. A dispute shows its question large with the sides as chips; a timeline shows three one-line steps; a figure shows its number and what it counts, centred, without the claim the card's own text gives. A cover shows the story's own news, so a figure stands for a story only when its standfirst states it (8 Dec: "47 votes for Eisenkot's government" and a plan's "~75 armed American personnel" led home cards for stories about neither); otherwise the next kind serves. A timeline stands for a story only with two events or more: one is a line the card's headline already gives (8 Dec, a topic page's card for the Artas raid).
 
 **Owner controls** sit on the reading pages themselves, for the owner alone:

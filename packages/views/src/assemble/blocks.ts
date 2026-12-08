@@ -143,11 +143,32 @@ export const blockView = (
   }
 };
 
+/**
+ * A timeline tells what has happened; where the story also has a "Coming up", an event still to
+ * come is left to that, so one date is not shown twice (design.md §6).
+ */
+const pastOnly = (ix: LedgerIndex, view: BlockView): BlockView | null => {
+  if (view.kind !== "timeline") {
+    return view;
+  }
+  const entries = view.entries.filter(
+    (e) => !(e.scheduled && e.when.at > ix.now)
+  );
+  return entries.length > 0 ? { ...view, entries } : null;
+};
+
 export const blockViews = (
   ix: LedgerIndex,
-  story: StoryEditorial
-): BlockView[] =>
-  story.blocks.flatMap((b) => {
+  story: Pick<StoryEditorial, "id" | "blocks">
+): BlockView[] => {
+  const views = story.blocks.flatMap((b) => {
     const view = blockView(ix, b, story.id);
     return view ? [view] : [];
   });
+  return views.some((v) => v.kind === "whats_next")
+    ? views.flatMap((v) => {
+        const kept = pastOnly(ix, v);
+        return kept ? [kept] : [];
+      })
+    : views;
+};

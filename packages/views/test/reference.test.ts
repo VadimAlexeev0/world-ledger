@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { blockViews } from "../src/assemble/blocks";
 import { indexLedger } from "../src/assemble/ledger-index";
 import { referenceEnds, withReferenceTies } from "../src/assemble/reference";
 import { isPast, relationsOf } from "../src/assemble/relations";
+import type { Block } from "../src/contract";
 import { pastNote, relationSpan } from "../src/format";
 import { emptyRecords } from "../src/records";
-import type { EntityRecord, LedgerRecords } from "../src/records";
+import type { EntityRecord, EventRecord, LedgerRecords } from "../src/records";
 
 const entity = (
   id: string,
@@ -141,5 +143,59 @@ describe("relationsOf", () => {
       "israel",
     ]);
     expect(relationsOf(ix, "israel")).toEqual([]);
+  });
+});
+
+describe("a story's timeline beside its coming up", () => {
+  // design.md §6: an event still to come is left to "Coming up", so one date is not shown twice.
+  const now = Date.UTC(2026, 11, 8);
+  const event = (id: string, at: number, scheduled: boolean): EventRecord => ({
+    id,
+    storyId: "st",
+    headline: id,
+    type: "political",
+    family: "politics",
+    placeEntityId: null,
+    place: null,
+    country: null,
+    timeStart: at,
+    timePrecision: "day",
+    impact: "high",
+    scheduled,
+    background: false,
+    createdAt: now,
+  });
+  const ix = indexLedger(
+    records({
+      events: [
+        event("formed", now - 86_400_000, false),
+        event("vote", now + 6 * 86_400_000, true),
+      ],
+    }),
+    { stories: [], entities: [], topics: [] }
+  );
+  const timeline: Block = {
+    kind: "timeline",
+    caption: "How it unfolded",
+    eventIds: ["formed", "vote"],
+  };
+  const next: Block = {
+    kind: "whats_next",
+    caption: "Coming up",
+    items: [
+      { at: "2026-12-14", precision: "day", label: "Vote", cites: ["c1"] },
+    ],
+  };
+  const entries = (blocks: Block[]) =>
+    blockViews(ix, { id: "st", blocks }).flatMap((b) =>
+      b.kind === "timeline" ? b.entries.map((e) => e.eventId) : []
+    );
+
+  it("leaves the vote to coming up", () => {
+    expect(entries([timeline, next])).toEqual(["formed"]);
+  });
+
+  it("keeps it in a timeline with no coming up beside it", () => {
+    expect(entries([timeline])).toEqual(["formed", "vote"]);
   });
 });
