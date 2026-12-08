@@ -200,20 +200,54 @@ export const referencedItems = (entity: EntityJson): string[] => [
   ),
 ];
 
-/** The item the entity belongs to as a country, when it is not one itself. */
-export const countryItem = (entity: EntityJson): string | null => {
-  for (const property of COUNTRY_PROPERTIES) {
-    const current = (entity.claims?.[property] ?? [])
-      .filter(usable)
-      .toSorted(newestFirst)
-      .find((s) => !qualifierTime(s, END));
-    const id = itemId(current?.mainsnak);
-    if (id) {
-      return id;
-    }
-  }
-  return null;
-};
+/**
+ * The items the entity belongs to as a country, when it is not one itself: each current one,
+ * country (P17) before citizenship (P27), newest first.
+ */
+export const countryItems = (entity: EntityJson): string[] => [
+  ...new Set(
+    COUNTRY_PROPERTIES.flatMap((property) =>
+      (entity.claims?.[property] ?? [])
+        .filter(usable)
+        .toSorted(newestFirst)
+        .filter((s) => !qualifierTime(s, END))
+        .flatMap((s) => {
+          const id = itemId(s.mainsnak);
+          return id ? [id] : [];
+        })
+    )
+  ),
+];
+
+// ISO 3166-3's withdrawn codes not given to another country since. Wikidata lists a Russian
+// official's Soviet citizenship with no end, so the first country found was the USSR ("SU") for
+// Siluanov and Shoigu on the first night live (findings.md §10).
+export const WITHDRAWN_CODES: ReadonlySet<string> = new Set([
+  "AN",
+  "BU",
+  "CS",
+  "CT",
+  "DD",
+  "DY",
+  "FQ",
+  "HV",
+  "JT",
+  "MI",
+  "NH",
+  "NQ",
+  "NT",
+  "PC",
+  "PU",
+  "PZ",
+  "RH",
+  "SU",
+  "TP",
+  "VD",
+  "WK",
+  "YD",
+  "YU",
+  "ZR",
+]);
 
 export const isoCode = (entity: EntityJson): string | null =>
   stringOf(

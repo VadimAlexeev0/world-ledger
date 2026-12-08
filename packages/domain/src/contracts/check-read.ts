@@ -10,6 +10,14 @@ import { relationTypes } from "../vocabulary";
 import type { TimePrecision } from "../vocabulary";
 import type { ReadSubmission, When } from "./reader";
 
+// Ties only a party can have: on the first night live a reader put Israel at war with the Gaza
+// Strip, a place (findings.md §10).
+const PARTIES_ONLY: ReadonlySet<string> = new Set([
+  "at_war_with",
+  "allied_with",
+  "negotiates_with",
+]);
+
 // Code's half of the read phase: every key, ID, type, time and citation is checked, and what
 // passes is resolved to verbatim spans and real times. Errors name the item and say what to fix.
 
@@ -365,9 +373,21 @@ class ReadChecker {
           `relations[${i}]: type ${r.type} is not in the list; use a listed type, or give a reason why none fits`
         );
       }
-      if (this.citesUnnamed(r)) {
+      for (const key of [r.subject, r.object]) {
+        const type = this.entityByKey.get(key)?.type;
+        if (
+          PARTIES_ONLY.has(r.type) &&
+          (type === "place" || type === "instrument")
+        ) {
+          this.fail(
+            `relations[${i}]: ${key} is a ${type}, and only a party can be ${r.type.replaceAll("_", " ")} another; name the party (the state, government or armed group), or remove the relation`
+          );
+        }
+      }
+      const unnamed = this.unnamedEnds(r);
+      if (unnamed.length > 0) {
         this.fail(
-          `relations[${i}].claim: ${r.claim} names neither ${r.subject} nor ${r.object}, so it cannot state that ${r.subject} ${r.type} ${r.object}; cite the claim that states it (record that claim first if the document states the tie, even in passing), or remove the relation`
+          `relations[${i}].claim: ${r.claim} does not name ${unnamed.join(" or ")}, so it cannot state that ${r.subject} ${r.type} ${r.object}; cite the claim that states it (record that claim first if the document states the tie, even in passing), or remove the relation`
         );
       }
     }
@@ -386,23 +406,21 @@ class ReadChecker {
   }
 
   /**
-   * A relation backed by a claim that names neither of its entities: code can't tell whether a
-   * claim states a tie, but one about neither entity can't. Production tied al-Nuzayli to the
-   * Yemeni government forces on "The operations involved fighter jets, drones, field artillery,
-   * rocket launchers and sniper units" (findings.md §9, 22 Oct 2026).
+   * The ends of a relation its claim does not name: code can't tell whether a claim states a tie,
+   * but one that leaves out an end can't. Production tied al-Nuzayli to the Yemeni government
+   * forces on "The operations involved fighter jets, drones, field artillery, rocket launchers and
+   * sniper units" (findings.md §9, 22 Oct 2026), and on the first night live Tim Walz to Minnesota
+   * on "Tim Walz said law enforcement should 'enforce state and local laws'" (findings.md §10).
    */
-  citesUnnamed(r: Relation): boolean {
+  unnamedEnds(r: Relation): string[] {
     const proposition = this.propositions.get(r.claim);
-    const subject = this.namesOf(r.subject);
-    const object = this.namesOf(r.object);
-    if (
-      proposition === undefined ||
-      subject.length === 0 ||
-      object.length === 0
-    ) {
-      return false;
+    if (proposition === undefined) {
+      return [];
     }
-    return !textNames(proposition, [...subject, ...object]);
+    return [r.subject, r.object].filter((key) => {
+      const names = this.namesOf(key);
+      return names.length > 0 && !textNames(proposition, names);
+    });
   }
 }
 

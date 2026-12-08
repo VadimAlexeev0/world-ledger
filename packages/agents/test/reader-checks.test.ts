@@ -28,6 +28,16 @@ const fixture = JSON.parse(
   )
 ) as Fixture;
 
+// Two of the recorded claims said "the government" where the reader's rule 15 asks for the name;
+// a relation's claim must now name both its ends (findings.md §10), so they are restated.
+const RESTATED: Record<string, string> = {
+  c24: "The Yemeni government's offensive has support from the Saudi-led coalition",
+  c7: "In Taiz, Yemeni government forces supported by local fighters repelled attempts by Houthis to retake positions",
+};
+fixture.read.claims = fixture.read.claims.map((c) =>
+  RESTATED[c.key] ? { ...c, proposition: RESTATED[c.key] ?? c.proposition } : c
+);
+
 const unused = () =>
   Promise.reject(new Error("the read check looks nothing up"));
 
@@ -51,13 +61,13 @@ const submit = (read: ReadSubmission) =>
   checkReadPart({ ...read, done: true }, ctx, { roster: fixture.roster });
 
 describe("submit_read", () => {
-  it("returns a relation whose claim names neither of its entities", () => {
+  it("returns a relation whose claim leaves out its entities", () => {
     const [first] = fixture.read.relations;
     expect(first).toMatchObject({ subject: "e3", object: "e1", claim: "c3" });
     const verdict = submit(fixture.read);
     // The read's other three relations cite claims that name their entities, and pass.
     expect(verdict.ok ? [] : verdict.errors).toEqual([
-      "relations[0].claim: c3 names neither e3 nor e1, so it cannot state that e3 holds_office e1; cite the claim that states it (record that claim first if the document states the tie, even in passing), or remove the relation",
+      "relations[0].claim: c3 does not name e3 or e1, so it cannot state that e3 holds_office e1; cite the claim that states it (record that claim first if the document states the tie, even in passing), or remove the relation",
     ]);
   });
 
@@ -65,7 +75,8 @@ describe("submit_read", () => {
     const title = {
       key: "c28",
       occurrence: "o1",
-      proposition: "Majed Abdullah al-Nuzayli is an army spokesman",
+      proposition:
+        "Majed Abdullah al-Nuzayli is a spokesman for the Yemeni government forces",
       modality: "fact" as const,
       central: false,
       self_attested: false,

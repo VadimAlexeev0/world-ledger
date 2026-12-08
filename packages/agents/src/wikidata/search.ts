@@ -2,7 +2,13 @@ import type { WikidataItem } from "@world-ledger/domain/wikidata";
 
 import type { WikidataHit } from "../reader/ports";
 import { WikidataBusyError } from "./busy-error";
-import { countryItem, isoCode, readItem, referencedItems } from "./item";
+import {
+  WITHDRAWN_CODES,
+  countryItems,
+  isoCode,
+  readItem,
+  referencedItems,
+} from "./item";
 import type { EntityJson } from "./item";
 
 // Wikidata entity search, for the ports that offer it to agents. Wikidata asks one client for
@@ -158,9 +164,21 @@ export const createWikidata = (
     return code;
   };
 
+  /** The first of the entity's current countries that still exists, as an ISO code. */
+  const countryCode = async (entity: EntityJson): Promise<string | null> => {
+    for (const country of countryItems(entity)) {
+      // oxlint-disable-next-line no-await-in-loop -- a later country is asked about only when an earlier one has no current code
+      const code = await isoOf(country);
+      if (code && !WITHDRAWN_CODES.has(code)) {
+        return code;
+      }
+    }
+    return null;
+  };
+
   /**
    * The item, the labels of the items its facts name, and its country's ISO code: two requests,
-   * and a third for a country this client has not asked about before.
+   * and one more for each country this client has not asked about before.
    */
   const item = async (qid: string): Promise<WikidataItem | null> => {
     const found = await entities([qid], "labels|descriptions|aliases|claims");
@@ -169,8 +187,8 @@ export const createWikidata = (
       return null;
     }
     const labels = await labelsOf(referencedItems(entity));
-    const country = isoCode(entity) ? null : countryItem(entity);
-    return readItem(qid, entity, labels, country ? await isoOf(country) : null);
+    const country = isoCode(entity) ? null : await countryCode(entity);
+    return readItem(qid, entity, labels, country);
   };
 
   return {

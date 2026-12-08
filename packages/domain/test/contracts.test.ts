@@ -288,16 +288,36 @@ describe("a relation's claim", () => {
       publishedAt: new Date("2026-10-20T00:00:00Z"),
     });
 
-  it("must name one of the relation's entities", () => {
-    const checked = check();
-    expect(checked.ok ? [] : checked.errors).toEqual([
-      "relations[0].claim: c1 names neither e2 nor e1, so it cannot state that e2 leads e1; cite the claim that states it (record that claim first if the document states the tie, even in passing), or remove the relation",
+  it("must name both of the relation's entities", () => {
+    expect(check().ok ? [] : check().errors).toEqual([
+      "relations[0].claim: c1 does not name e2 or e1, so it cannot state that e2 leads e1; cite the claim that states it (record that claim first if the document states the tie, even in passing), or remove the relation",
+    ]);
+    const nup = new Map([["ent_nup", ["National Union Party", "NUP"]]]);
+    const named = check(nup);
+    expect(named.ok ? [] : named.errors).toEqual([
+      "relations[0].claim: c1 does not name e2, so it cannot state that e2 leads e1; cite the claim that states it (record that claim first if the document states the tie, even in passing), or remove the relation",
     ]);
   });
 
   it("may name a roster entity as the ledger records it", () => {
-    const checked = check(
-      new Map([["ent_nup", ["National Union Party", "NUP"]]])
+    const checked = checkRead(
+      {
+        ...partyRead,
+        claims: [
+          {
+            ...claim("c1", "o1", 1),
+            proposition: "Ana Sela was elected leader of the NUP",
+          },
+        ],
+      },
+      {
+        final: true,
+        body: partyBody,
+        sentences: splitSentences(partyBody),
+        roster: new Set(["ent_nup"]),
+        rosterNames: new Map([["ent_nup", ["National Union Party", "NUP"]]]),
+        publishedAt: new Date("2026-10-20T00:00:00Z"),
+      }
     );
     expect(checked.ok ? [] : checked.errors).toEqual([]);
   });
@@ -349,5 +369,59 @@ describe("a new entity's description", () => {
     expect(checked.ok ? "" : checked.errors.join(" ")).toContain(
       'e2 "Tomas Orsk" [person] is described as "Kestrian political party", which names a body'
     );
+  });
+});
+
+describe("a relation only parties can have", () => {
+  it("is never with a place", () => {
+    const warBody =
+      "Kestria is at war with the Orsk Strip, its army said on Monday.";
+    const checked = checkRead(
+      {
+        entities: [
+          {
+            key: "e1",
+            ref: null,
+            surface: "Kestria",
+            name: "Kestria",
+            type: "state",
+          },
+          {
+            key: "e2",
+            ref: null,
+            surface: "Orsk Strip",
+            name: "Orsk Strip",
+            type: "place",
+          },
+        ],
+        occurrences: [occurrence("o1")],
+        claims: [
+          {
+            ...claim("c1", "o1", 1),
+            proposition: "Kestria is at war with the Orsk Strip",
+          },
+        ],
+        claim_links: [],
+        relations: [
+          {
+            subject: "e1",
+            type: "at_war_with",
+            object: "e2",
+            claim: "c1",
+            stance: "backs",
+          },
+        ],
+      },
+      {
+        final: true,
+        body: warBody,
+        sentences: splitSentences(warBody),
+        roster: new Set(),
+        publishedAt: new Date("2026-10-20T00:00:00Z"),
+      }
+    );
+    expect(checked.ok ? [] : checked.errors).toEqual([
+      "relations[0]: e2 is a place, and only a party can be at war with another; name the party (the state, government or armed group), or remove the relation",
+    ]);
   });
 });
