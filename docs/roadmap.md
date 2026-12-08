@@ -40,7 +40,8 @@ Before it runs live, these are open:
 
 **The native app**
 
-- `apps/native` is an Expo shell: sign-in, tabs and an account screen. The reading screens are not built. The views and the design tokens it needs are already shared with the web.
+- `apps/native` reads the whole record without an account: Today, Graph and Search tabs, and story, entity, topic and method screens. It draws the views from `packages/views` and the tokens from `packages/ui`, so it says what the web says. A tap peeks in a bottom sheet; glance tiles open their block in full.
+- Not yet on native: the owner's tools and console, the map's place labels and the series legend in tiles, dragging the graph panel, the "new updates" bar (signed-in readers' pages refresh on the feed's pings instead), and screenshots in the visual QA plans. It has been bundled and type-checked, not yet tried on many devices.
 
 **The read path**
 

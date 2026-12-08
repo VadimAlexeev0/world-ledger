@@ -32,7 +32,7 @@ apps/
   pipeline    Worker: schedule, capture, the agents' Workflows, the Ledger writer, FeedHub
   server      Worker: Hono + oRPC + Better Auth; the reader's and the owner's API
   web         TanStack Start: the reading app at /, the owner's console at /console
-  native      Expo: the reading app for phones (a shell so far)
+  native      Expo: the reading app for phones
 
 packages/
   domain      The pure rules of the record: IDs, keys, sentences, citations, vocabulary,

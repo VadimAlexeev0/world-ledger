@@ -1,19 +1,17 @@
-import { Stack } from "expo-router";
+import { Stack, router } from "expo-router";
 
-import { LinkRow } from "@/components/link-row";
-import { Centered } from "@/components/screen";
-import { Mono, Serif } from "@/components/type";
+import { Txt } from "@/components/txt";
+import { Button, Centered } from "@/reading/page";
 
 const NotFoundScreen = () => (
   <>
     <Stack.Screen options={{ title: "Not found" }} />
     <Centered>
-      <Serif className="text-2xl">Not in the ledger</Serif>
-      <LinkRow href="/" label="Back to the stream">
-        <Mono className="text-foreground tracking-widest uppercase underline">
-          Stream
-        </Mono>
-      </LinkRow>
+      <Txt t="title-3">Not found</Txt>
+      <Txt t="callout" color="rd-ink-2">
+        There is no page here.
+      </Txt>
+      <Button label="Back to Today" onPress={() => router.replace("/")} />
     </Centered>
   </>
 );

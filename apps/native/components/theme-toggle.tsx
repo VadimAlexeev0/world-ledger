@@ -1,7 +1,7 @@
 import * as Haptics from "expo-haptics";
 import { Platform, Pressable } from "react-native";
 
-import { Kicker } from "@/components/type";
+import { Txt } from "@/components/txt";
 import { useAppTheme } from "@/contexts/app-theme-context";
 
 export const ThemeToggle = () => {
@@ -22,7 +22,9 @@ export const ThemeToggle = () => {
       }}
       className="px-2.5 py-2"
     >
-      <Kicker className="text-foreground">{isLight ? "Dark" : "Light"}</Kicker>
+      <Txt t="callout" color="rd-accent" weight={500}>
+        {isLight ? "Dark" : "Light"}
+      </Txt>
     </Pressable>
   );
 };

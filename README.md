@@ -72,7 +72,7 @@ apps/
   pipeline    capture, the agents' Workflows, the Ledger writer
   server      the API
   web         the reading app and the owner's console
-  native      the phone app (a shell so far)
+  native      the phone app (Expo): reading, without the owner's tools
 packages/
   domain      the pure rules of the record: citations, trust rules, agent contracts
   agents      the session harness, and each agent's prompts and spec
@@ -87,7 +87,7 @@ docs/         product, architecture, design, writing, findings, and more
 
 ## Status
 
-Built in October 2026 by one person working with coding agents. Capture, the agents, the ledger, the web app and the owner's tools all work, and were measured in trials that [docs/findings.md](docs/findings.md) records with their numbers. The pipeline has not yet run continuously, 19 sources wait on a browser-rendering switch that is off, and the native app is a shell. [docs/roadmap.md](docs/roadmap.md) says exactly what is and is not done.
+Built in October 2026 by one person working with coding agents. Capture, the agents, the ledger, the web app and the owner's tools all work, and were measured in trials that [docs/findings.md](docs/findings.md) records with their numbers. The pipeline has not yet run continuously, 19 sources wait on a browser-rendering switch that is off, and the native app covers reading but not the owner's tools. [docs/roadmap.md](docs/roadmap.md) says exactly what is and is not done.
 
 ## Documentation
 

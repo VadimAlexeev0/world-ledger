@@ -1,5 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { plural } from "@world-ledger/views/format";
+import {
+  JUDGED,
+  METHOD_BLOCS,
+  METHOD_INTRO,
+  METHOD_PARTY_NOTE,
+  METHOD_TRACK_RECORDS,
+  RULES,
+} from "@world-ledger/views/method-copy";
 import { standingMeanings, standingNames } from "@world-ledger/views/standing";
 import type { MethodView } from "@world-ledger/views/views/method";
 import { blocName } from "@world-ledger/views/vocabulary";
@@ -19,46 +27,6 @@ import { openWhy } from "../why/open";
 // into a standing, blocs, and what a track record means.
 
 const LINK = "rd-focus rounded hover:underline";
-
-const JUDGED: { name: string; says: string }[] = [
-  {
-    name: "Kind of claim",
-    says: "Whether the claim is about the world, or that a party itself said or did something.",
-  },
-  {
-    name: "Independent support",
-    says: "Whether sources that did not copy one another back it, and whether they sit in one bloc or in several.",
-  },
-  {
-    name: "Evidence",
-    says: "How close the source is to what happened: the record or act itself, a witness, an official account, or second-hand.",
-  },
-  {
-    name: "The speaker’s interest",
-    says: "Whether the party saying it gains by it, loses by it, or neither.",
-  },
-  {
-    name: "Dispute",
-    says: "Whether credible accounts conflict, and how much.",
-  },
-  {
-    name: "Specificity and plausibility",
-    says: "How precise the claim is, and how likely on what is already known.",
-  },
-  {
-    name: "Chain of sources",
-    says: "Whether the claim can be traced from its speaker to the outlet. Code checks this; the editor does not.",
-  },
-];
-
-const RULES: string[] = [
-  "A claim whose chain of sources is broken is not yet corroborated, whatever else is true of it.",
-  "It is doubtful when its speaker gains by it, it is implausible and nothing across blocs supports it; or when a party with reason to agree contradicts it.",
-  "It is disputed when credible accounts materially conflict.",
-  "It is established when independent sources in more than one bloc support it, or when a party placed to know admits it against its own interest.",
-  "It is within one bloc when independent sources support it but all of them sit in one bloc.",
-  "Otherwise it is not yet corroborated: one origin so far.",
-];
 
 const Standings = ({ view }: { view: MethodView }) => (
   <Rows>
@@ -135,18 +103,10 @@ const MethodBody = ({ view }: { view: MethodView }) => (
           <li key={r}>{r}</li>
         ))}
       </ol>
-      <p className="rd-body text-rd-ink-2 mt-6">
-        That a party said or did something counts as established only through
-        independent reporters who carried it. A party’s own statement is the
-        best evidence that it was made, and no evidence that it is true.
-      </p>
+      <p className="rd-body text-rd-ink-2 mt-6">{METHOD_PARTY_NOTE}</p>
     </Part>
     <Part label="Blocs" note="Where the sources sit">
-      <p className="rd-body text-rd-ink-2">
-        Each source belongs to a bloc: outlets that answer to the same state or
-        camp. Agreement inside one bloc is shown as such, because one camp
-        repeating itself is not independent support.
-      </p>
+      <p className="rd-body text-rd-ink-2">{METHOD_BLOCS}</p>
       {view.blocs.length > 0 && (
         <ul className="rd-callout text-rd-ink rd-num mt-6 flex flex-wrap gap-x-6 gap-y-2">
           {view.blocs.map((b) => (
@@ -161,12 +121,7 @@ const MethodBody = ({ view }: { view: MethodView }) => (
       )}
     </Part>
     <Part label="Track records">
-      <p className="rd-body text-rd-ink-2">
-        A person’s or an organisation’s track record counts the claims it made
-        by how they stand now. It says how independent reporting has treated
-        those claims, not whether the speaker is truthful: a claim not yet
-        corroborated may simply be new.
-      </p>
+      <p className="rd-body text-rd-ink-2">{METHOD_TRACK_RECORDS}</p>
     </Part>
   </div>
 );
@@ -179,9 +134,7 @@ export const MethodPage = () => {
     <div className="rd-page pb-24">
       <h1 className="rd-display tablet:pt-10 pt-6">How verification works</h1>
       <p className="rd-lede text-rd-ink-2 mt-6 max-w-[42rem] text-pretty">
-        Every claim carries a standing: how far the record lets us trust it. An
-        editor answers the same questions of each claim, and fixed rules, not
-        the editor, turn the answers into its standing.
+        {METHOD_INTRO}
       </p>
       <ViewState
         query={query}

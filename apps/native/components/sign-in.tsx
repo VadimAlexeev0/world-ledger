@@ -13,7 +13,7 @@ import { useRef } from "react";
 import { Pressable, View } from "react-native";
 import z from "zod";
 
-import { Mono } from "@/components/type";
+import { Txt } from "@/components/txt";
 import { authClient } from "@/lib/auth-client";
 import { getErrorMessage } from "@/lib/form-error";
 import { queryClient } from "@/utils/orpc";
@@ -164,9 +164,9 @@ export const SignIn = () => {
                 hitSlop={8}
                 className="items-center py-2 active:opacity-60"
               >
-                <Mono className="tracking-wider uppercase">
+                <Txt t="callout" color="rd-accent" weight={500}>
                   Forgot password
-                </Mono>
+                </Txt>
               </Pressable>
             </View>
           </>
