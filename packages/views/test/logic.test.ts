@@ -12,7 +12,7 @@ import {
   quoted,
   storyLinkPhrase,
 } from "../src/format";
-import { fitGraph, layoutGraph, namedFaces } from "../src/geometry/graph";
+import { fitGraph, layoutGraph, placeNames } from "../src/geometry/graph";
 import { hitsAny } from "../src/geometry/peek";
 import {
   activeAt,
@@ -373,38 +373,42 @@ describe("a web of actors", () => {
   });
 });
 
-describe("namedFaces", () => {
-  // design.md §7.3: a name that would cover another name or face is left off, most important first.
-  it("leaves off the lesser of two names that would overlap", () => {
+describe("placeNames", () => {
+  // design.md §7.3: a name goes on the first side of its face that covers nothing.
+  it("moves a name that would cover another to a free side", () => {
     const positions = new Map([
-      ["a", { x: 100, y: 100 }],
-      ["b", { x: 140, y: 104 }],
-      ["c", { x: 400, y: 100 }],
+      ["a", { x: 200, y: 200 }],
+      ["b", { x: 240, y: 204 }],
     ]);
-    const named = namedFaces(
+    const sides = placeNames(
       [
         { id: "a", name: "Maxim Reshetnikov", face: 36 },
         { id: "b", name: "Dinskaya oil depot", face: 36 },
-        { id: "c", name: "Brazil", face: 36 },
       ],
-      positions
+      positions,
+      800,
+      600
     );
-    expect([...named]).toEqual(["a", "c"]);
+    expect(sides.get("a")).toBe("below");
+    expect(sides.get("b")).toBe("above");
   });
 
-  it("leaves off a name that would cover another face", () => {
-    const positions = new Map([
-      ["a", { x: 100, y: 100 }],
-      ["b", { x: 100, y: 150 }],
-    ]);
-    const named = namedFaces(
-      [
-        { id: "b", name: "Kremlin", face: 36 },
-        { id: "a", name: "President of Russia", face: 36 },
-      ],
-      positions
-    );
-    expect(named.has("b")).toBe(true);
-    expect(named.has("a")).toBe(false);
+  it("names the first face even where every side is taken, and leaves off a later one", () => {
+    const crowd = [
+      ["c", { x: 100, y: 100 }],
+      ["n", { x: 100, y: 60 }],
+      ["s", { x: 100, y: 140 }],
+      ["e", { x: 140, y: 100 }],
+      ["w", { x: 60, y: 100 }],
+    ] as const;
+    const positions = new Map<string, { x: number; y: number }>(crowd);
+    const order = crowd.map(([id]) => ({
+      id,
+      name: "Some long name",
+      face: 36,
+    }));
+    const sides = placeNames(order, positions, 800, 600);
+    expect(sides.get("c")).toBe("below");
+    expect(sides.size).toBeLessThan(crowd.length);
   });
 });

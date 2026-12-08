@@ -461,7 +461,7 @@ A web is read before it is explored. In a story's, entity's or topic's tile and 
   - Where even that leaves no comfortable curve, the web becomes sentence rows, in the flow's groups. Each row gives the subject's name, then a hooked line to its relation names and the object's name. Relations between the same two parties share a row, and the centre's name is in accent.
 - **More than fits:** the most important relations are drawn, and a footnote says how many more the sheet holds.
 - **Sheet:** the flow at full width and its natural height, then a row per relation with its standing and dates.
-- **Names in the force layout:** each face's name hangs below it, placed in order of importance (the centre, then the best connected). A name that would cover another name or another face is left off, and shows when its face, or a face it is tied to, is pointed at or focused; screen readers always hear it (8 Dec: around Russia, "Maxim Reshetnikov" lay across "Dinskaya oil depot" and "Kim Jong Un" across "Andrey Podelyshev", and neither could be read).
+- **Names in the force layout:** placed in order of importance (the centre, then the best connected), each face's name goes below it, else above, right or left, on the first side where it covers no other name or face. The centre is always named. A name with no free side is left off, and shows when its face, or a face it is tied to, is pointed at or focused; screen readers always hear it (8 Dec: around Russia, "Maxim Reshetnikov" lay across "Dinskaya oil depot" and "Kim Jong Un" across "Andrey Podelyshev", and neither could be read).
 
 ### 7.4 Timelines
 

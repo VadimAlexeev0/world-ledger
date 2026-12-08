@@ -171,12 +171,16 @@ export const edgeOpacity = (focused: boolean, lit: boolean): number => {
 };
 
 // A face's name in the force layout (design.md §7.3): rd-footnote semibold, at most two lines of
-// 8.5rem, hanging 4px below its face.
+// 8.5rem, 4px from its face.
 const NAME_WIDTH = 136;
 const NAME_CHAR = 7;
 const NAME_LINE = 17;
 const NAME_GAP = 4;
 const NAME_PAD = 2;
+
+/** Where a face's name sits: below it, else above, right or left, whichever covers nothing. */
+export type NameSide = "below" | "above" | "right" | "left";
+const SIDES: readonly NameSide[] = ["below", "above", "right", "left"];
 
 interface Box {
   x0: number;
@@ -188,14 +192,42 @@ interface Box {
 const clashes = (a: Box, b: Box) =>
   a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
+const nameBox = (p: Point, face: number, name: string, side: NameSide): Box => {
+  const text = name.length * NAME_CHAR;
+  const w = Math.min(NAME_WIDTH, text) + NAME_PAD * 2;
+  const h = (text > NAME_WIDTH ? 2 : 1) * NAME_LINE;
+  const r = face / 2;
+  switch (side) {
+    case "below": {
+      const y0 = p.y + r + NAME_GAP;
+      return { x0: p.x - w / 2, x1: p.x + w / 2, y0, y1: y0 + h };
+    }
+    case "above": {
+      const y1 = p.y - r - NAME_GAP;
+      return { x0: p.x - w / 2, x1: p.x + w / 2, y0: y1 - h, y1 };
+    }
+    case "right": {
+      const x0 = p.x + r + NAME_GAP;
+      return { x0, x1: x0 + w, y0: p.y - h / 2, y1: p.y + h / 2 };
+    }
+    default: {
+      const x1 = p.x - r - NAME_GAP;
+      return { x0: x1 - w, x1, y0: p.y - h / 2, y1: p.y + h / 2 };
+    }
+  }
+};
+
 /**
- * The faces whose names are drawn (design.md §7.3): placed in the order given, most important
- * first, a name that would cover a name already placed or another face is left off.
+ * Where each face's name goes (design.md §7.3): placed in the order given, most important first,
+ * on the first side where it covers no name already placed and no other face, inside the box. A
+ * face missing from the result is drawn unnamed; the first face in the order is always named.
  */
-export const namedFaces = (
+export const placeNames = (
   order: readonly { id: string; name: string; face: number }[],
-  positions: ReadonlyMap<string, Point>
-): Set<string> => {
+  positions: ReadonlyMap<string, Point>,
+  width: number,
+  height: number
+): Map<string, NameSide> => {
   const faces = new Map<string, Box>();
   for (const n of order) {
     const p = positions.get(n.id);
@@ -205,29 +237,27 @@ export const namedFaces = (
     }
   }
   const placed: Box[] = [];
-  const named = new Set<string>();
-  for (const n of order) {
+  const sides = new Map<string, NameSide>();
+  for (const [i, n] of order.entries()) {
     const p = positions.get(n.id);
     if (!p) {
       continue;
     }
-    const text = n.name.length * NAME_CHAR;
-    const half = Math.min(NAME_WIDTH, text) / 2 + NAME_PAD;
-    const lines = text > NAME_WIDTH ? 2 : 1;
-    const top = p.y + n.face / 2 + NAME_GAP;
-    const box: Box = {
-      x0: p.x - half,
-      x1: p.x + half,
-      y0: top,
-      y1: top + lines * NAME_LINE,
+    const fits = (side: NameSide) => {
+      const box = nameBox(p, n.face, n.name, side);
+      const inside =
+        box.x0 >= 0 && box.y0 >= 0 && box.x1 <= width && box.y1 <= height;
+      return (
+        inside &&
+        !placed.some((b) => clashes(b, box)) &&
+        ![...faces].some(([id, f]) => id !== n.id && clashes(f, box))
+      );
     };
-    const covers =
-      placed.some((b) => clashes(b, box)) ||
-      [...faces].some(([id, f]) => id !== n.id && clashes(f, box));
-    if (!covers) {
-      placed.push(box);
-      named.add(n.id);
+    const side = SIDES.find(fits) ?? (i === 0 ? "below" : undefined);
+    if (side) {
+      placed.push(nameBox(p, n.face, n.name, side));
+      sides.set(n.id, side);
     }
   }
-  return named;
+  return sides;
 };

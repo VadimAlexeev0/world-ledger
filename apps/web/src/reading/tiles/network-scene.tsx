@@ -1,7 +1,7 @@
 import { cn } from "@world-ledger/ui/lib/utils";
 import { pastNote, relationName } from "@world-ledger/views/format";
 import { edgeOpacity, trimEdge } from "@world-ledger/views/geometry/graph";
-import type { Point } from "@world-ledger/views/geometry/graph";
+import type { NameSide, Point } from "@world-ledger/views/geometry/graph";
 import type { EntityChip, RelationView } from "@world-ledger/views/views/base";
 import { useId } from "react";
 
@@ -24,6 +24,13 @@ const edgeDash = (e: RelationView): string | undefined => {
 
 const LABEL_HALO =
   "[text-shadow:0_0_4px_var(--rd-tile),0_0_2px_var(--rd-tile),0_0_1px_var(--rd-tile)]";
+// A name hangs 4px from its face on the side placeNames chose (design.md §7.3).
+const NAME_AT: Record<NameSide, string> = {
+  below: "top-full left-1/2 mt-1 -translate-x-1/2 text-center",
+  above: "bottom-full left-1/2 mb-1 -translate-x-1/2 text-center",
+  right: "left-full top-1/2 ml-1 -translate-y-1/2 text-left",
+  left: "right-full top-1/2 mr-1 -translate-y-1/2 text-right",
+};
 const LIT_STROKE = 1.75;
 const STROKE = 1.25;
 const CENTER_SCALE = 1.25;
@@ -154,15 +161,15 @@ export const NodeFace = ({
   avatar,
   center,
   dim = false,
-  named = true,
+  side = "below",
 }: {
   node: EntityChip;
   avatar: number;
   center: boolean;
   // Out of focus: the face fades and the name greys, but every name stays readable at 4.5:1.
   dim?: boolean;
-  // A name that would cover another is left off the picture, never from speech (design.md §7.3).
-  named?: boolean;
+  // Where the name sits; null leaves it off the picture, never from speech (design.md §7.3).
+  side?: NameSide | null;
 }) => (
   <>
     <Avatar
@@ -181,8 +188,11 @@ export const NodeFace = ({
     />
     <span
       className={cn(
-        named
-          ? "rd-footnote mt-1 line-clamp-2 max-w-[8.5rem] text-center font-semibold"
+        side
+          ? cn(
+              "rd-footnote absolute line-clamp-2 w-max max-w-[8.5rem] font-semibold",
+              NAME_AT[side]
+            )
           : "sr-only",
         dim ? "text-rd-ink-3 font-medium" : "text-rd-ink",
         LABEL_HALO
