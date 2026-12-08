@@ -79,11 +79,14 @@ The failures are from the project's own trials in October 2026. Names such as dr
 **Key figures**
 
 - The numbers the story turns on: a toll, a sum, a vote, a range, a deadline. Never procedure: the fourth dry run filled the Makkah Defence Pact's figures with the Secretary General's three-year term and the number of language texts, and since the first figure stands for the story on its card, home led the story with "3" (21 Oct 2026).
+- A figure is the story's own news, not a detail of something it mentions: on 8 December 2026 a story about Lebanon's disarmament talks led with "~75 armed American personnel" from a plan it cited in passing, and a story on Eisenkot's new government with "47 votes" that its standfirst never gave. The first figure is the one the standfirst states; a story with no such number has no key figures, and another block leads.
+- Each claim once: a claim carries one number, so giving it twice shows the same number under two labels. Code refuses it.
 
 **Captions**
 
 - A short label or the question the widget answers: _Where accounts differ_, _The toll, and who gives it_, _Where the strikes landed, 10–20 October_.
 - A figure's label names the measure in a few words; code supplies the number, its bound and who gives it.
+- A caption says what its block shows. On 8 December 2026 "How ties broke and healed" stood over a timeline of three dates still to come in Modi's visit to Canada: a timeline of what is scheduled is "What comes next", and a caption is written for the block's items, not borrowed from the template.
 
 **Analysis**
 

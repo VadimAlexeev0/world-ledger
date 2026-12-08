@@ -435,7 +435,17 @@ class WriteChecker {
     this.caption(block.caption, where);
     switch (block.kind) {
       case "key_figures": {
+        // A claim carries one number: given twice, it shows the same number under two labels
+        // (writing.md §3, key figures).
+        const seen = new Set<string>();
         const items = block.items.flatMap((item, j) => {
+          if (seen.has(item.claim)) {
+            this.errors.push(
+              `${where} items[${j}]: ${item.claim} is already a figure in this block; a claim carries one number, so give it once`
+            );
+            return [];
+          }
+          seen.add(item.claim);
           this.fits(
             item.label,
             FIT.figureLabel.chars,

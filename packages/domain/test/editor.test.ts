@@ -440,6 +440,26 @@ describe("write phase", () => {
     );
   });
 
+  it("refuses a claim given twice as a figure: it carries one number", () => {
+    const draft = goodDraft();
+    draft.blocks = [
+      {
+        kind: "key_figures",
+        caption: "The toll",
+        items: [
+          { claim: "cl5", label: "Workers killed" },
+          { claim: "cl5", label: "Workers wounded" },
+        ],
+      },
+      ...draft.blocks.filter((b) => b.kind !== "key_figures"),
+    ];
+    const verdict = checkWrite(draft, writeContext());
+    expect(verdict.ok).toBe(false);
+    expect(verdict.ok ? "" : verdict.errors.join("\n")).toContain(
+      "cl5 is already a figure in this block; a claim carries one number, so give it once"
+    );
+  });
+
   it("says exactly what fails: budgets, banned words, links, figures, places and headlines", () => {
     const draft = goodDraft();
     draft.title =

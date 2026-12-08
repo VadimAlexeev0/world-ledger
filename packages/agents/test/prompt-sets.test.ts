@@ -123,8 +123,18 @@ describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
     );
   });
 
+  it("editor-12 picks the story's own figures and captions written for their blocks", () => {
+    expect(EDITOR_PROMPT_VERSION).toBe("editor-12");
+    // editor-12 (8 Dec): a plan's detail and a figure the standfirst never gave led home cards.
+    expect(EDITOR_SYSTEM).toContain(
+      "so it is one the standfirst states, and a story with no such number has no key figures"
+    );
+    expect(EDITOR_SYSTEM).toContain(
+      "a timeline of dates still to come is what comes next, not how ties broke"
+    );
+  });
+
   it("editor-11 asks whether a fix leaves a sentence referring back to something else", () => {
-    expect(EDITOR_PROMPT_VERSION).toBe("editor-11");
     expect(EDITOR_REVIEW).toContain(
       "Does a fix leave a sentence that opens by referring back"
     );
