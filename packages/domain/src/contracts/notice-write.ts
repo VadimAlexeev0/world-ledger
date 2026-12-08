@@ -1,4 +1,5 @@
 import { nameKey } from "../keys";
+import type { JudgedDimensions } from "../trust";
 import { standingOfLabel } from "../vocabulary";
 import type { Standing, TrustLabel } from "../vocabulary";
 import { proseSlots } from "./check-write";
@@ -38,6 +39,8 @@ export interface NoticeWriteContext {
   keys: StoryKeys;
   // Each claim's label after the judge phase, by ID.
   labels: ReadonlyMap<string, TrustLabel>;
+  // This edit's judgements, by claim ID; a claim not judged now keeps its last one.
+  judged?: ReadonlyMap<string, JudgedDimensions>;
 }
 
 const STANDING_WORDS: Record<Standing, string> = {
@@ -169,13 +172,24 @@ class Noticer {
     return `${p} joins claims of different standing (${parts.join("; ")}): one standing per sentence, so split it or cite only what it says.`;
   }
 
+  /**
+   * A party's word about itself, told plainly as what it said or did. A side's count of its
+   * enemy's losses never is, however the reader filed it (product.md §5, trust rules 6): the
+   * go-live ledger told "On 8 November alone, Russia lost 2,980 troops" with no one named.
+   */
+  ownWord(id: string): boolean {
+    const claim = this.claims.get(id);
+    const judged = this.ctx.judged?.get(id) ?? claim?.judged;
+    return Boolean(claim?.selfAttested) && !judged?.enemy_losses;
+  }
+
   /** A claim only a party asserts, not yet established, in a sentence that names no one who says it. */
   toldAsFact(p: string, text: string, links: string[], cited: string[]) {
     const words = new Set(contentWords(text));
     const out: string[] = [];
     for (const id of cited) {
       const claim = this.claims.get(id);
-      if (!claim || this.standing(id) === "established" || claim.selfAttested) {
+      if (!claim || this.standing(id) === "established" || this.ownWord(id)) {
         continue;
       }
       const backers = this.backers(id);

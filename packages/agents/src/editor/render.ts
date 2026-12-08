@@ -70,6 +70,14 @@ export const STANDING_NAMES: Record<Standing, string> = {
 export const standingName = (label: TrustLabel | null): string =>
   label ? STANDING_NAMES[standingOfLabel[label]] : "not yet judged";
 
+/** A side's count of its enemy's losses is never its own word (product.md §5, trust rules 6). */
+const whoseWord = (c: StoryClaim): string | null => {
+  if (c.judged?.enemy_losses) {
+    return "a side's count of its enemy's losses";
+  }
+  return c.selfAttested ? "self-attested" : null;
+};
+
 class StoryRenderer {
   readonly ctx: StoryContext;
   readonly sources: Map<string, StoryView["sources"][number]>;
@@ -181,7 +189,7 @@ class StoryRenderer {
     const tags = [
       c.modality,
       c.central ? "central" : null,
-      c.selfAttested ? "self-attested" : null,
+      whoseWord(c),
       c.highImpact ? `high impact: ${c.highImpact}` : null,
       q
         ? `${q.bound} ${q.value}${q.upper === null ? "" : `–${q.upper}`} ${escape(q.measure)}`

@@ -18,6 +18,7 @@ import {
 } from "../src/contracts/settle-judge";
 import { keyStory } from "../src/contracts/story";
 import { evidenceKey, labelOf } from "../src/evidence";
+import type { JudgedDimensions } from "../src/trust";
 import type { TrustLabel } from "../src/vocabulary";
 import { storyView } from "./story-fixture";
 
@@ -688,6 +689,59 @@ describe("notices", () => {
       "p4 names Reuters, but the claims it cites are not its own reporting"
     );
     expect(text).not.toContain("background only");
+  });
+
+  it("notices a side's count of its enemy's losses told as fact, however the reader filed it", () => {
+    const fixture = storyView();
+    const toll = keyStory(fixture).id.get("cl5") ?? "";
+    const filedOwnWord = (judged: JudgedDimensions | null) => {
+      const view = {
+        ...fixture,
+        claims: fixture.claims.map((c) =>
+          c.id === toll ? { ...c, selfAttested: true, judged } : c
+        ),
+      };
+      return {
+        view,
+        keys: keyStory(view),
+        labels: new Map<string, TrustLabel>([[toll, "doubtful"]]),
+      };
+    };
+    const draft = goodDraft();
+    draft.blocks = [
+      {
+        kind: "facts",
+        title: "What happened",
+        sentences: [{ text: "The strike killed two workers.", cites: ["cl5"] }],
+      },
+    ];
+    const told =
+      "tells cl5 as fact, but only the Velorian defence ministry asserts it";
+    const enemyCount: JudgedDimensions = {
+      self_attested: false,
+      independent_corroboration: "none",
+      evidence_proximity: "official",
+      incentive_alignment: "self_serving",
+      contestation: "none",
+      specificity: "high",
+      plausibility: "medium",
+      contradicted_against_interest: false,
+      enemy_losses: true,
+    };
+    // Filed as the party's own word, and not judged a count of enemy losses: no notice.
+    expect(
+      noticeWrite(draft, filedOwnWord(null)).notices.join("\n")
+    ).not.toContain(told);
+    // Its stored judgement, or this edit's, says it is one: name who says it (trust rules 6).
+    expect(
+      noticeWrite(draft, filedOwnWord(enemyCount)).notices.join("\n")
+    ).toContain(told);
+    expect(
+      noticeWrite(draft, {
+        ...filedOwnWord(null),
+        judged: new Map([[toll, enemyCount]]),
+      }).notices.join("\n")
+    ).toContain(told);
   });
 
   it("notices an outlet's own judgement told as fact, and a sentence repeated in its section", () => {

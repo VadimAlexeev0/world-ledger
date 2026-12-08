@@ -11,6 +11,7 @@ import type {
   ReviewSubmission,
   WriteSubmission,
 } from "@world-ledger/domain/contracts/editor";
+import type { NoticeWriteContext } from "@world-ledger/domain/contracts/notice-write";
 import {
   faultsInFixes,
   reviseDraft,
@@ -97,6 +98,17 @@ export const labelsOf = (
   judge: JudgeResult
 ): Map<string, TrustLabel> => settleJudgements(ctx.view, judge).labels;
 
+/** What the notices read once the judge phase applies: labels, and this edit's judgements. */
+export const noticeContext = (
+  ctx: StoryContext,
+  judge: JudgeResult
+): NoticeWriteContext => ({
+  view: ctx.view,
+  keys: ctx.keys,
+  labels: labelsOf(ctx, judge),
+  judged: new Map(judge.judgements.map((j) => [j.claimId, j.dimensions])),
+});
+
 export const checkEdition = (
   input: WriteSubmission,
   ctx: StoryContext,
@@ -158,11 +170,7 @@ export const checkReview = (
   if (!checked.ok) {
     return { ok: false, errors: checked.errors };
   }
-  const faults = faultsInFixes(input, written.draft, {
-    view: ctx.view,
-    keys: ctx.keys,
-    labels: labelsOf(ctx, judge),
-  });
+  const faults = faultsInFixes(input, written.draft, noticeContext(ctx, judge));
   if (faults.length > 0) {
     return { ok: false, errors: faults };
   }

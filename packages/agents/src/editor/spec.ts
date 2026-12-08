@@ -23,6 +23,7 @@ import {
   checkReview,
   keepUnrevised,
   labelsOf,
+  noticeContext,
 } from "./checks";
 import type { WriteDraft } from "./checks";
 import type { StoryContext } from "./ports";
@@ -183,12 +184,9 @@ const checkPhase = (prompts: EditorPrompts): Phase<StoryContext> => ({
   enter: (ctx, results) => {
     const judge = results.judge as JudgeResult;
     const written = results.write as WriteDraft;
-    const labels = labelsOf(ctx, judge);
-    const noticed = noticeWrite(written.draft, {
-      view: ctx.view,
-      keys: ctx.keys,
-      labels,
-    });
+    const notices = noticeContext(ctx, judge);
+    const { labels } = notices;
+    const noticed = noticeWrite(written.draft, notices);
     return Promise.resolve(
       renderReview(
         ctx,
