@@ -126,6 +126,11 @@ const BANNED: { pattern: RegExp; why: string }[] = [
   },
 ];
 const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b|\bweek of\b/iu;
+// A placeholder instead of the story: GLM-5.3 Flash, rejected three times on its form, submitted
+// "test" as a title, standfirst and sentences to get past the checks, and a story went out titled
+// "test" (go-live trial, 8 Dec 2026).
+const PLACEHOLDER =
+  /^\W*(?:test|testing|placeholder|lorem ipsum|todo|tbd|x+|title|headline|standfirst|sentence)(?:\s+(?:test|text|title|standfirst|sentence|here|\d+))*\W*$/iu;
 const MARKUP = /\[[^\]]+\]\([^)]+\)/u;
 const REPORTING =
   /\b(?:reports?|reported|says|said|according to|cites?|cited)\b/iu;
@@ -204,6 +209,12 @@ class WriteChecker {
   }
 
   wording(text: string, where: string) {
+    if (PLACEHOLDER.test(text)) {
+      this.errors.push(
+        `${where}: "${text.trim()}" is a placeholder; write the story's own words`
+      );
+      return;
+    }
     const own = unquoted(text);
     for (const { pattern, why } of BANNED) {
       const found = pattern.exec(own);

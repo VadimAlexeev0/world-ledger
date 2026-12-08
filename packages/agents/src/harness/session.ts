@@ -176,6 +176,31 @@ const revive = (v: unknown): unknown => {
   return v;
 };
 
+/**
+ * GLM-5.3 Flash sometimes sends the rest of a submission inside one field's string: `{"blocks":
+ * "[…], \"title\": \"…\", …}"` (go-live trial, 8 Dec 2026: four times in a row for one story). Read
+ * as `{"blocks": …`, the string is the whole submission; its fields are lifted to the top level.
+ */
+const unspill = (value: unknown): unknown => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const lifted: Record<string, unknown> = { ...value };
+  for (const [k, v] of Object.entries(value)) {
+    if (
+      typeof v === "string" &&
+      JSON_TEXT.test(v) &&
+      parseLooseJson(v) === undefined
+    ) {
+      const whole = parseLooseJson(`{${JSON.stringify(k)}: ${v}`);
+      if (whole && typeof whole === "object" && !Array.isArray(whole)) {
+        Object.assign(lifted, whole);
+      }
+    }
+  }
+  return lifted;
+};
+
 /** Top-level fields sent as JSON text that does not parse, even with its brackets balanced. */
 const unparsedFields = (value: unknown): string[] =>
   value && typeof value === "object" && !Array.isArray(value)
@@ -209,7 +234,7 @@ const parseLenient = (
   if (first.success) {
     return { success: true, data: first.data };
   }
-  const revived = revive(value);
+  const revived = revive(unspill(value));
   const changed = JSON.stringify(revived) !== JSON.stringify(value);
   const second = changed ? schema.safeParse(prepare(revived)) : first;
   if (second.success) {

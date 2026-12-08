@@ -214,6 +214,15 @@ describe("runSession", () => {
     expect(turns[3]?.outcome).toBe("accepted");
   });
 
+  it("lifts the rest of a submission out of a field it spilled into", async () => {
+    const { turns } = await run([
+      call("submit_scope", { inScope: true, reason: "x" }),
+      // GLM-5.3 Flash's form: one field's string carries the other fields and the closing brace.
+      call("submit_read", { claims: '["a", "b"], "note": "spilled"}' }),
+    ]);
+    expect(turns[1]?.outcome).toBe("accepted");
+  });
+
   it("stops early when a phase says so", async () => {
     const { state } = await run([
       call("submit_scope", { inScope: false, reason: "sport" }),

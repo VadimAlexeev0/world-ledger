@@ -320,6 +320,18 @@ describe("write phase", () => {
     expect(joined.ok ? [] : joined.errors).toEqual([]);
   });
 
+  it("refuses a placeholder for a title or a sentence", () => {
+    const draft = goodDraft();
+    draft.title = "test";
+    const refused = checkWrite(draft, writeContext());
+    expect(refused.ok ? [] : refused.errors).toEqual([
+      expect.stringMatching(/^title: "test" is a placeholder/u),
+    ]);
+    const kept = goodDraft();
+    kept.title = "Test of North Korean missile draws UN rebuke";
+    expect(checkWrite(kept, writeContext()).ok).toBe(true);
+  });
+
   it("renames a ledger topic when the editor gives a new name and why, and only then", () => {
     const draft = goodDraft();
     draft.topics = [
