@@ -133,6 +133,9 @@ const RelationName = ({
           {` · ${word}`}
         </span>
       )}
+      {!word && pastNote(relation) && (
+        <span className="text-rd-ink-3">{` · ${pastNote(relation)}`}</span>
+      )}
     </>
   );
   return still ? (
