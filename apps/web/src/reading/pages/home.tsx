@@ -1,5 +1,10 @@
-import { formatToday, pausedNote } from "@world-ledger/views/format";
-import type { HomeView } from "@world-ledger/views/views/story";
+import { Link } from "@tanstack/react-router";
+import {
+  dayWorkLine,
+  formatToday,
+  pausedNote,
+} from "@world-ledger/views/format";
+import type { DayWork, HomeView } from "@world-ledger/views/views/story";
 
 import { orpc } from "@/utils/orpc";
 
@@ -11,11 +16,14 @@ import { PageUpdates } from "../new-updates";
 import { SkeletonLines, SkeletonTile, ViewState } from "../states";
 import { useVisit } from "../trail";
 
-const TodayHeader = () => {
+const TodayHeader = ({ day }: { day: DayWork | null }) => {
   const now = useNow();
   const status = useLedgerStatus();
   // A paused ledger says so under the date (design.md §8): its newest story is not today's news.
   const paused = status.data ? pausedNote(status.data, now) : null;
+  // Otherwise the date is followed by the ledger's own work, which sets it apart from a feed
+  // (design.md §5.2), and how that work is done.
+  const work = paused ? null : dayWorkLine(day);
   return (
     <header className="tablet:pt-10 pt-6 pb-6">
       <div className="tablet:flex-row tablet:items-baseline tablet:justify-between flex flex-col gap-1">
@@ -25,6 +33,17 @@ const TodayHeader = () => {
         </p>
       </div>
       {paused && <p className="rd-footnote text-rd-ink-2 mt-2">{paused}</p>}
+      {work && (
+        <p className="rd-footnote text-rd-ink-2 tablet:mt-1 mt-2 text-pretty">
+          {work}{" "}
+          <Link
+            to="/method"
+            className="text-rd-accent rd-focus rounded whitespace-nowrap hover:underline"
+          >
+            How it checks them
+          </Link>
+        </p>
+      )}
     </header>
   );
 };
@@ -100,7 +119,7 @@ export const HomePage = () => {
   const query = useHomeView();
   return (
     <div className="rd-page pb-24">
-      <TodayHeader />
+      <TodayHeader day={query.data?.day ?? null} />
       <ViewState
         query={query}
         what="day’s stories"

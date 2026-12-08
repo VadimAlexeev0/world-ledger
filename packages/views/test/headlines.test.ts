@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { sameHeadline } from "../src/format";
+import { dayWorkLine, sameHeadline } from "../src/format";
 
 describe("sameHeadline", () => {
   it("matches a first moment that repeats its story's title", () => {
@@ -31,5 +31,45 @@ describe("sameHeadline", () => {
         "Aoun says there is 'no going back' on referral of explosives case"
       )
     ).toBe(false);
+  });
+});
+
+describe("dayWorkLine", () => {
+  it("tells the day's reading and what it found in dispute", () => {
+    expect(
+      dayWorkLine({
+        articles: 1212,
+        outlets: 24,
+        regions: 11,
+        claims: 3204,
+        disputed: 37,
+      })
+    ).toBe(
+      "In the last day the ledger read 1,212 articles from 24 outlets in 11 regions and filed 3,204 claims, 37 of them disputed."
+    );
+    expect(
+      dayWorkLine({
+        articles: 1,
+        outlets: 1,
+        regions: 1,
+        claims: 1,
+        disputed: 0,
+      })
+    ).toBe(
+      "In the last day the ledger read 1 article from 1 outlet in 1 region and filed 1 claim."
+    );
+  });
+
+  it("says nothing on a quiet day or without records", () => {
+    expect(
+      dayWorkLine({
+        articles: 0,
+        outlets: 0,
+        regions: 0,
+        claims: 0,
+        disputed: 0,
+      })
+    ).toBeNull();
+    expect(dayWorkLine(null)).toBeNull();
   });
 });

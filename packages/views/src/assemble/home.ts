@@ -255,5 +255,6 @@ export const homeView = (ix: LedgerIndex): HomeView => {
     more: cards.slice(TOP_STORIES),
     ...feedOf(ix, writtenUp(ix)),
     upcoming: upcomingOf(ix),
+    day: null,
   };
 };

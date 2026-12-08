@@ -316,7 +316,8 @@ The full scope; status is tracked in the plan's §3.13.
 
 - **Today (home):**
   - only stories an editor has written up (owner, 21 Oct): a story without an edition has only its filed title and unjudged claims, so it waits off home, reachable by link, search and entity pages, until its first edition, usually minutes later;
-  - date header, then the lead story (text beside its cover), four story cards, and "More stories" as a two-column list of the next six by weight; "Show more" adds six at a time, so home stays a front page, not an index (owner, 21 Oct, on 23 headlines in one list: "not good reader ux");
+  - date header, and under it the ledger's own work in the last day in one footnote line ("In the last day the ledger read 212 articles from 24 outlets in 11 regions and filed 1,204 claims, 37 of them disputed.") with a link to how it checks them: what sets home apart from a feed is how widely the ledger reads and what it finds in dispute (8 Dec). A paused ledger shows its paused note instead (§8); a quiet day shows neither;
+  - then the lead story (text beside its cover), four story cards, and "More stories" as a two-column list of the next six by weight; "Show more" adds six at a time, so home stays a front page, not an index (owner, 21 Oct, on 23 headlines in one list: "not good reader ux");
   - quiet (owner, 21 Oct: "home page features stories aren't overpowering"): home is read, not looked at. Headlines carry it and the pictures support them, so no picture is taller than the lead's text beside it needs, and a card's headline is set like a row title (`rd-headline`), not a heading. Each step down the page is quieter than the one before: lead, cards, list;
   - "Latest" (moments grouped by story) beside "Coming up" (a calendar list, at most two items a story, so one story's schedule never fills it: in the fourth dry run three of nine were Abuja's traffic lights).
 - **Story:**

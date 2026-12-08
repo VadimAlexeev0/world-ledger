@@ -9,6 +9,7 @@ import type {
   When,
 } from "./views/base";
 import type { LedgerStatus } from "./views/status";
+import type { DayWork } from "./views/story";
 
 // How figures, dates, relations and coverage read on screen, shared by web and native. Dates are
 // written as a news report would, in UTC, never finer than the record knows (writing.md §2).
@@ -471,4 +472,27 @@ export const sameHeadline = (a: string, b: string): boolean => {
   }
   const shared = [...shorter].filter((w) => longer.has(w)).length;
   return shared / shorter.size >= SAME_SHARE;
+};
+
+const counted = new Intl.NumberFormat("en-GB");
+
+const many = (n: number, one: string, more: string): string =>
+  `${counted.format(n)} ${n === 1 ? one : more}`;
+
+/**
+ * The ledger's own work in the last day, as a sentence under home's date (design.md §5.2): what
+ * sets it apart from a feed is how widely it reads and what it found in dispute. Null on a quiet day.
+ */
+export const dayWorkLine = (work: DayWork | null): string | null => {
+  if (!work || work.articles === 0) {
+    return null;
+  }
+  const read = `In the last day the ledger read ${many(work.articles, "article", "articles")} from ${many(work.outlets, "outlet", "outlets")} in ${many(work.regions, "region", "regions")}`;
+  if (work.claims === 0) {
+    return `${read}.`;
+  }
+  const filed = `${read} and filed ${many(work.claims, "claim", "claims")}`;
+  return work.disputed > 0
+    ? `${filed}, ${counted.format(work.disputed)} of them disputed.`
+    : `${filed}.`;
 };

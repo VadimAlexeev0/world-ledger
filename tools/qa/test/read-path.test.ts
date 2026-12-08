@@ -14,7 +14,11 @@ import {
   fixtureRecords,
 } from "@world-ledger/views/fixtures/reader";
 import { createReader } from "@world-ledger/views/reader";
-import type { FeedCursor, FeedGroup } from "@world-ledger/views/views/story";
+import type {
+  FeedCursor,
+  FeedGroup,
+  HomeView,
+} from "@world-ledger/views/views/story";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { capturedAt, seedLedger } from "../src/seed-ledger.ts";
@@ -42,11 +46,20 @@ afterAll(async () => {
   await local.dispose();
 });
 
+const withoutDay = ({ day: _day, ...home }: HomeView) => home;
+
 describe("views loaded from D1 equal the fixtures' views", () => {
   it("home", async () => {
-    expect(await loadHomeView(local.db, capturedAt)).toEqual(
-      fixtureReader.home()
-    );
+    // The day's work is counted from the ledger's tables, which the assembler never sees.
+    const { day, ...home } = await loadHomeView(local.db, capturedAt);
+    expect(home).toEqual(withoutDay(fixtureReader.home()));
+    expect(day).toEqual({
+      articles: expect.any(Number),
+      outlets: expect.any(Number),
+      regions: expect.any(Number),
+      claims: expect.any(Number),
+      disputed: expect.any(Number),
+    });
   });
 
   it.each(fixtureReader.storyIds())("story %s", async (id) => {
@@ -222,8 +235,8 @@ describe("a story before its first edition, loaded from D1", () => {
     expect(await loadStoryView(unedited.db, ID, { now: capturedAt })).toEqual(
       expected.story(ID)
     );
-    expect(await loadHomeView(unedited.db, capturedAt)).toEqual(
-      expected.home()
+    expect(withoutDay(await loadHomeView(unedited.db, capturedAt))).toEqual(
+      withoutDay(expected.home())
     );
     expect(
       await loadPeek(unedited.db, { type: "story", id: ID }, capturedAt)

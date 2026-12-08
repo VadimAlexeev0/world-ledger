@@ -145,6 +145,16 @@ export const feedPageSchema = z.object({
 });
 export type FeedPage = z.infer<typeof feedPageSchema>;
 
+// What the ledger did in the last day, told under home's date (design.md §5.2).
+export const dayWorkSchema = z.object({
+  articles: z.number(),
+  outlets: z.number(),
+  regions: z.number(),
+  claims: z.number(),
+  disputed: z.number(),
+});
+export type DayWork = z.infer<typeof dayWorkSchema>;
+
 export const homeViewSchema = z.object({
   now: z.number(),
   // The lead and the stories beside it.
@@ -155,5 +165,7 @@ export const homeViewSchema = z.object({
   // Where an older page of the feed starts.
   feedNext: feedCursorSchema,
   upcoming: z.array(upcomingItemSchema),
+  // Null where the ledger's own records cannot say, as on a fixture ledger.
+  day: dayWorkSchema.nullable(),
 });
 export type HomeView = z.infer<typeof homeViewSchema>;
