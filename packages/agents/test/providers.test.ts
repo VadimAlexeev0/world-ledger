@@ -257,3 +257,25 @@ describe("the provider registry", () => {
     );
   });
 });
+
+describe("fetch as Workers call it", () => {
+  it("calls fetch on its own, never as another object's method", async () => {
+    const calledOn: unknown[] = [];
+    // Workers' fetch throws "Illegal invocation" when `this` is anything but the global scope.
+    const strictFetch = function strictFetch(this: unknown): Promise<Response> {
+      calledOn.push(this);
+      return Promise.resolve(
+        Response.json({
+          choices: [{ message: { content: "ok" }, finish_reason: "stop" }],
+          usage: { prompt_tokens: 1, completion_tokens: 1 },
+        })
+      );
+    };
+    const model = createProviders(
+      { commandcode: { apiKey: "k", baseURL: "https://cc.example" } },
+      { fetch: strictFetch as unknown as typeof fetch }
+    );
+    await model(request());
+    expect(calledOn).toEqual([undefined]);
+  });
+});

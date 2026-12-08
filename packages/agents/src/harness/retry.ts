@@ -37,24 +37,25 @@ export interface Attempt<Body> {
   failed: (response: Response, body: Body) => ModelError | null;
 }
 
+// Workers' fetch must not be called as another object's method ("Illegal invocation"): `send`
+// is taken out of the arguments and called on its own.
 export const sendWithRetry = async <Body>(
   attempt: Attempt<Body>
 ): Promise<{ answer: Body; latencyMs: number }> => {
+  const { send } = attempt;
   for (let n = 0; ; n += 1) {
     const started = Date.now();
     // oxlint-disable-next-line no-await-in-loop -- retries wait for the previous answer
-    const response = await attempt
-      .send(attempt.url, {
-        ...attempt.init,
-        signal: AbortSignal.timeout(attempt.timeoutMs ?? DEFAULT_TIMEOUT_MS),
-      })
-      .catch((error: unknown) => {
-        // A dropped connection is tried again; a timeout is not, it already waited its fill.
-        if (error instanceof TypeError && n < RETRIES) {
-          return null;
-        }
-        throw error;
-      });
+    const response = await send(attempt.url, {
+      ...attempt.init,
+      signal: AbortSignal.timeout(attempt.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+    }).catch((error: unknown) => {
+      // A dropped connection is tried again; a timeout is not, it already waited its fill.
+      if (error instanceof TypeError && n < RETRIES) {
+        return null;
+      }
+      throw error;
+    });
     if (!response) {
       // oxlint-disable-next-line no-await-in-loop -- backoff between attempts
       await sleep(delayOf(null, n));
