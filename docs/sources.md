@@ -31,6 +31,8 @@ A source is added when it meets all of these, and removed when it stops:
 
 **What is in scope** is decided per document by the reader's first turn: geopolitics, conflict and security, domestic politics, law with public consequence, economy and energy with public impact, science, technology and health, disasters and climate. Sport, entertainment, lifestyle, culture, travel, routine local news and opinion are out; a reported analysis stays in.
 
+**A topic in scope does not put a story in scope.** The go-live trial (8 December 2026) admitted two Africanews pieces on their topic, not their news: _Canary Islands migrants share stories of tragedy and hope_, a feature of personal accounts on migration with no new policy, toll or act, and _Ethiopian athlete Frehiwot Gesese found dead, husband suspected of murder_, a private killing with no state, political or policy side. Each cost a full reading and an edited story. A feature told through people's experiences is in scope only when it reports a development: a policy, a toll, an official act. A crime is in scope when it involves the state, a public office, political violence or a public response to it; a private crime is out however well known the victim.
+
 ## 3. What capture drops
 
 Capture calls no model, so everything here is free (`apps/pipeline/src/ingest`):
@@ -43,6 +45,7 @@ Capture calls no model, so everything here is free (`apps/pipeline/src/ingest`):
 - **Digests and flashes** that restate stories already carried.
 - **Republications** by the same outlet: a re-slugged URL or a section copy, found by comparing shingled text over three days (`near-duplicate.ts`). Copies across outlets are kept; the trust rules already count one speaker once.
 - **Bodies too short to be an article,** recorded as a scrape failure and never read.
+- **Earlier versions of a re-issued story** that no reader has taken up yet (§6).
 
 Text extraction removes what is not the article: captions, related links, consent overlays, newsletter forms, and per-site furniture listed in `sourceTrims`.
 
@@ -87,3 +90,11 @@ The gaps to know about: no global wire, no Pakistani source at all, and Turkey's
 3. **Prefer `direct`.** Mark a source `browser` only when a direct fetch never returns a body; one that fails sometimes costs almost nothing as it is.
 4. **Check the extracted text,** not the page: run `extractArticle` on a few bodies and look for lines repeated across articles. Add a `sourceTrims` entry for what the general rules leave.
 5. **Look again a few hours after it goes live.** The Sources tab shows each source's captures and failures, and `body_chars` in the `document` table shows whether bodies are articles or teasers. A metered paywall passes a probe and fails in volume.
+
+## 6. Versions of one story
+
+Yonhap re-issues a story as it develops: "(LEAD)", then "(2nd LD)", each at its own address, each carrying the last one's text and more. On 8 December 2026, 13 of its 64 captures were re-issues, arriving 24 minutes to 10 hours after the first version (two hours at the median). Reading every version files the same claims several times, so for a source whose addresses name the version (`versions` in `sourceTrims`):
+
+- **Readers wait two hours** after capture, so the later version is usually the one read. The owner's Read now does not wait.
+- **A later version skips the earlier ones still unread,** recorded with the reason and never read.
+- **A later version is still read when an earlier one already was:** it carries the update, and the reader files only what is new.

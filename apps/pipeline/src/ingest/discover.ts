@@ -12,6 +12,7 @@ import { plausiblePublished } from "./published";
 import { listingPages, sourceTrims } from "./sources";
 import type { SourceDefinition } from "./sources";
 import { canonicalizeUrl, isSkippedPage, sha256 } from "./url";
+import { skipSupersededVersions } from "./versions";
 
 // The ledger starts at go-live: older feed items are history, not news.
 const MAX_ITEM_AGE_MS = 48 * 60 * 60 * 1000;
@@ -227,6 +228,12 @@ export const discoverSource = async (
     created.push(...inserted.map((row) => row.id));
   }
 
+  // A later version of a re-issued story skips the earlier ones still unread (sources.md §6).
+  const superseded =
+    baseline || created.length === 0
+      ? []
+      : await skipSupersededVersions(db, src.id, startedAt);
+
   await db.insert(ingestRun).values({
     id: crypto.randomUUID(),
     sourceId: src.id,
@@ -237,5 +244,5 @@ export const discoverSource = async (
     error: failure,
   });
 
-  return baseline ? [] : created;
+  return baseline ? [] : created.filter((id) => !superseded.includes(id));
 };

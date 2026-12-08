@@ -67,6 +67,22 @@ describe("desk trims", () => {
     ).toBe(true);
   });
 
+  it("drops Medyascope's numbered programme episodes, not its reports", () => {
+    const skip = sourceTrims.medyascope?.skipTitle;
+    expect(
+      skip?.test("Tarık Çelenk ile Sağduyu (122): Kızıl Sultan’dan Ulu Hakan’a")
+    ).toBe(true);
+    expect(
+      skip?.test("Atıf Ünaldı ile Netizen (423) : Yapay zekâ tehdit mi?")
+    ).toBe(true);
+    expect(
+      skip?.test(
+        "19 Mart eylemleri nedeniyle gözaltına alınan 5 öğrenciye dava açıldı"
+      )
+    ).toBe(false);
+    expect(skip?.test("Erdoğan ile Putin görüştü")).toBe(false);
+  });
+
   it("drops digests of stories carried in full, and a markets column", () => {
     expect(
       sourceTrims.tass?.skipTitle?.test(

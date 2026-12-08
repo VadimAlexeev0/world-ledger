@@ -32,6 +32,7 @@ import {
   settleStuckCapture,
   settleStuckProcessing,
 } from "./ingest/sweep";
+import { isHeld } from "./ingest/versions";
 import { learningTick, startTeacher } from "./learning/start";
 import { ledgersView, startLedgerJob } from "./ledgers/view";
 import { checkChoice, modelsView } from "./models";
@@ -150,10 +151,13 @@ const sweepReaders = async (env: Env, db: Database) => {
   }
 };
 
-/** A freshly captured document gets its reader at once, when the gate is open. */
+/**
+ * A freshly captured document gets its reader at once, when the gate is open; one from a source
+ * that re-issues stories waits for the sweep (sources.md §6).
+ */
 const startReader = async (env: Env, db: Database, documentId: string) => {
   const gate = await readingGate(env, db);
-  if (gate.open) {
+  if (gate.open && !(await isHeld(db, documentId))) {
     await startReaders(env, [documentId]);
   }
 };

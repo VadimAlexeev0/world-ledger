@@ -1,8 +1,9 @@
 import type { Database } from "@world-ledger/db";
 import { document } from "@world-ledger/db/schema/ingest";
 import { agentSession } from "@world-ledger/db/schema/ledger";
-import { and, count, desc, eq, gte, lt } from "drizzle-orm";
+import { and, count, desc, eq, gte, lt, notInArray, or } from "drizzle-orm";
 
+import { VERSION_HOLD_MS, versionedSources } from "../ingest/versions";
 import { EUROPE } from "../placement";
 
 // One ReadDocument Workflow per captured document, keyed by its ID, so starting one twice is a
@@ -75,7 +76,11 @@ export const startReaders = async (
 export const findUnreadDocuments = async (
   db: Database,
   since: Date | null,
-  { now = new Date(), paced = false }: { now?: Date; paced?: boolean } = {}
+  {
+    now = new Date(),
+    paced = false,
+    held = versionedSources(),
+  }: { now?: Date; paced?: boolean; held?: readonly string[] } = {}
 ): Promise<string[]> => {
   const room = paced
     ? PACED_CONCURRENCY - (await runningReaders(db, now))
@@ -90,7 +95,14 @@ export const findUnreadDocuments = async (
       and(
         eq(document.status, "fetched"),
         lt(document.fetchedAt, new Date(now.getTime() - UNREAD_AFTER_MS)),
-        since ? gte(document.fetchedAt, since) : undefined
+        since ? gte(document.fetchedAt, since) : undefined,
+        // A source that re-issues stories waits for the later version (sources.md §6).
+        held.length > 0
+          ? or(
+              notInArray(document.sourceId, [...held]),
+              lt(document.fetchedAt, new Date(now.getTime() - VERSION_HOLD_MS))
+            )
+          : undefined
       )
     )
     .orderBy(paced ? desc(document.fetchedAt) : document.fetchedAt)

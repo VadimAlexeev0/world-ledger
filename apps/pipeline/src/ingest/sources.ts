@@ -121,7 +121,12 @@ export const sources: SourceDefinition[] = [
     bloc: "west",
     country: "IL",
     language: "en",
-    feeds: ["https://www.timesofisrael.com/feed/"],
+    // The region and domestic-politics desks; the home feed adds diaspora, blogs and features
+    // (news-scope, 8 Dec 2026: 42 a day down to about 28).
+    feeds: [
+      "https://www.timesofisrael.com/israel-and-the-region/feed/",
+      "https://www.timesofisrael.com/israel-inside/feed/",
+    ],
     fetchMode: "browser",
   },
   // The Israeli right's paper, close to Netanyahu. Haaretz, its counterpart on the left, serves
@@ -361,7 +366,9 @@ export const sources: SourceDefinition[] = [
     bloc: "pakistan",
     country: "PK",
     language: "en",
-    feeds: ["https://www.dawn.com/feeds/home"],
+    // The Pakistan desk: the home feed adds sport, business and the world desk's wire copy
+    // (news-scope, 8 Dec 2026: 38 a day down to about 29).
+    feeds: ["https://www.dawn.com/feeds/pakistan"],
     fetchMode: "browser",
   },
   {
@@ -533,7 +540,12 @@ export const sources: SourceDefinition[] = [
     bloc: "latam",
     country: "BR",
     language: "pt",
-    feeds: ["https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml"],
+    // Politics and international: the latest-news feed is mostly local crime and services
+    // (news-scope, 8 Dec 2026: about 50 a day down to about 5).
+    feeds: [
+      "https://agenciabrasil.ebc.com.br/rss/politica/feed.xml",
+      "https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml",
+    ],
   },
   {
     id: "eltiempo",
@@ -1122,6 +1134,9 @@ export interface SourceTrim extends PageFurniture {
   hostFix?: { from: string; to: string };
   // Articles read from the site's API rather than its script-built pages.
   articleApi?: ArticleApi;
+  // An address naming the story and its version, for a source that re-issues stories as they
+  // develop: named groups `story` and `version` (sources.md §6).
+  versions?: RegExp;
 }
 
 // Outlets whose feeds mix their own reporting with local pages, agency relays, flashes or premium
@@ -1173,7 +1188,9 @@ export const sourceTrims: Record<string, SourceTrim> = {
   // Signed columns ("X yazdı | …") are opinion, kept to subscribers at first; a page whose story
   // is locked otherwise yields the newsletter form and the appeal for support.
   medyascope: {
-    skipTitle: / yazdı \|/u,
+    // Columns, and numbered programme episodes ("Tarık Çelenk ile Sağduyu (122): …"): talk shows,
+    // not reporting (news-scope). Its section feeds refuse automated fetches, so the home feed stays.
+    skipTitle: / yazdı \||\bile [^:(]+\(\d+\)\s*:/u,
     strip: ".newsletter-block",
     dropLines: /^Medyascope’u senin desteğin ayakta tutuyor\..*$/u,
   },
@@ -1191,9 +1208,12 @@ export const sourceTrims: Record<string, SourceTrim> = {
   },
   // One-line flashes that a full story follows, and digests of stories already carried.
   yonhap: {
+    // Its daily round of the Seoul papers' editorials is opinion (news-scope).
     skipTitle:
-      /^(?:\(URGENT\)|Yonhap News Summary|Today in Korean history|Summary of |Key developments on |Top headlines in major )/u,
+      /^(?:\(URGENT\)|\(EDITORIAL from |Yonhap News Summary|Today in Korean history|Summary of |Key developments on |Top headlines in major )/u,
     dropLines: /^\(END\)$/u,
+    // AEN, the date, the story's number, its version (00 first, 51 "(LEAD)", 52 "(2nd LD)"), the desk.
+    versions: /\/AEN(?<story>\d{12})(?<version>\d{2})\d{3}$/u,
   },
   // Two in three of its stories are AP's, credited in the body under its own byline.
   africanews: {
