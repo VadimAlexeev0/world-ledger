@@ -40,9 +40,14 @@ const DEEPSEEK_FLASH: PriceRule = {
   peak: { input: 0.3, output: 1.2, cacheRead: 0.006 },
 };
 
+// Command Code's list price (8 Dec 2026).
+const GLM_FLASH: PriceRule = {
+  base: { input: 0.15, output: 0.5, cacheRead: 0.03 },
+};
+
 // Anthropic's list prices (20 Oct 2026). A cache write costs 1.25 times input; a cache read a
-// tenth (a twentieth on Opus 5.5). Command Code serves the same models; its own rates are taken to
-// be Anthropic's until the first week's usage says otherwise (owner, 8 Dec 2026).
+// tenth (a twentieth on Opus 5.5). Claude is reached on Anthropic directly, never through Command
+// Code, whose plan prices it at several times DeepSeek per request (owner, 8 Dec 2026).
 const OPUS: PriceRule = {
   base: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
 };
@@ -64,24 +69,10 @@ export const MODELS: readonly CatalogueModel[] = [
   },
   {
     provider: "commandcode",
-    model: "claude-haiku-5-5",
-    label: "Claude Haiku 5.5",
-    protocol: "messages",
-    price: HAIKU,
-  },
-  {
-    provider: "commandcode",
-    model: "claude-sonnet-5-5",
-    label: "Claude Sonnet 5.5",
-    protocol: "messages",
-    price: SONNET,
-  },
-  {
-    provider: "commandcode",
-    model: "claude-opus-5-5",
-    label: "Claude Opus 5.5",
-    protocol: "messages",
-    price: OPUS,
+    model: "z-ai/glm-5.3-flash",
+    label: "GLM-5.3 Flash",
+    protocol: "chat",
+    price: GLM_FLASH,
   },
   {
     provider: "openrouter",

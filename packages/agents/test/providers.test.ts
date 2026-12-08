@@ -199,13 +199,13 @@ describe("Command Code's open models", () => {
 });
 
 describe("the provider registry", () => {
-  it("sends Command Code's Claude by the Messages API with a bearer key, priced from the catalogue", async () => {
+  it("sends Claude to Anthropic by the Messages API with its key header, priced from the catalogue", async () => {
     const sent: { url: string; headers: Record<string, string> }[] = [];
     const model = createProviders(
       {
-        commandcode: {
-          apiKey: "cc-key",
-          baseURL: "https://gateway.example/custom-commandcode",
+        anthropic: {
+          apiKey: "an-key",
+          baseURL: "https://gateway.example/anthropic",
         },
       },
       {
@@ -226,14 +226,17 @@ describe("the provider registry", () => {
       }
     );
     const reply = await model(
-      request({ model: "claude-haiku-5-5", messages: [], effort: "medium" })
+      request({
+        provider: "anthropic",
+        model: "claude-haiku-5-5",
+        messages: [],
+        effort: "medium",
+      })
     );
-    expect(sent[0]?.url).toBe(
-      "https://gateway.example/custom-commandcode/v1/messages"
-    );
-    expect(sent[0]?.headers.authorization).toBe("Bearer cc-key");
+    expect(sent[0]?.url).toBe("https://gateway.example/anthropic/v1/messages");
+    expect(sent[0]?.headers["x-api-key"]).toBe("an-key");
     expect(reply).toMatchObject({
-      provider: "commandcode",
+      provider: "anthropic",
       message: { content: "Written." },
     });
     // A million input tokens is over Haiku's long-prompt line: $0.5 + $0.25.

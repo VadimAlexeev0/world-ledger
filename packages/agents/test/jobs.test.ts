@@ -22,7 +22,7 @@ describe("jobs", () => {
   it("runs a job on its tier unless the owner chose another model", () => {
     expect(resolveJob("story_editor.write")).toMatchObject({
       provider: "commandcode",
-      model: "claude-haiku-5-5",
+      model: "z-ai/glm-5.3-flash",
     });
     expect(resolveJob("reader.read", { "reader.read": MUSE })).toMatchObject(
       MUSE
