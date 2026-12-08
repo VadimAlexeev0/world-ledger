@@ -37,15 +37,29 @@ const runningReaders = async (db: Database, now: Date): Promise<number> => {
   return row?.n ?? 0;
 };
 
+/**
+ * A reader's Workflow instance: the document's ID, so a second start is a no-op. A retry of a
+ * document whose read failed takes a fresh suffix, since Workflows skip a used ID without an error
+ * and the document would otherwise never be read again (8 Dec 2026).
+ */
+export const readerInstanceId = (
+  documentId: string,
+  retry: boolean,
+  now: Date
+): string =>
+  retry ? `${documentId}-${now.getTime().toString(36)}` : documentId;
+
 export const startReaders = async (
   env: Env,
-  documentIds: string[]
+  documentIds: string[],
+  retried: ReadonlySet<string> = new Set(),
+  now = new Date()
 ): Promise<void> => {
   for (let i = 0; i < documentIds.length; i += BATCH_LIMIT) {
     // oxlint-disable-next-line no-await-in-loop -- createBatch takes at most 100 instances; an ID already started is reported, not thrown
     await env.READ_DOCUMENT.createBatch({
       instances: documentIds.slice(i, i + BATCH_LIMIT).map((id) => ({
-        id,
+        id: readerInstanceId(id, retried.has(id), now),
         params: { documentId: id },
         locationHint: EUROPE.locationHint,
       })),

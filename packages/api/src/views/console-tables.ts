@@ -154,6 +154,8 @@ export const queueRowSchema = z.object({
   language: z.string().nullable(),
   publishedAt: z.number().nullable(),
   discoveredAt: z.number(),
+  // Why the last read failed; such a document is read again under a fresh run (read-now.ts).
+  failure: z.string().nullable(),
 });
 export type QueueRow = z.infer<typeof queueRowSchema>;
 
@@ -180,7 +182,7 @@ export const queuePageSchema = z.object({
 
 const escapeLike = (text: string) => text.replaceAll(/[%_\\]/gu, "\\$&");
 
-/** Captured documents no reader has taken up, newest first, a page at a time. */
+/** Captured documents no reader has taken up, or whose read failed, newest first, a page at a time. */
 export const loadReadQueue = async (
   db: Database,
   filter: QueueFilter
@@ -193,8 +195,9 @@ export const loadReadQueue = async (
     q,
   } = queueFilterSchema.parse(filter);
   const words = q?.trim();
+  const waiting = inArray(document.status, ["fetched", "failed"]);
   const conditions: (SQL | undefined)[] = [
-    eq(document.status, "fetched"),
+    waiting,
     sourceId ? eq(document.sourceId, sourceId) : undefined,
     bloc ? eq(source.bloc, bloc) : undefined,
     words
@@ -214,6 +217,8 @@ export const loadReadQueue = async (
         language: document.language,
         publishedAt: document.publishedAt,
         discoveredAt: document.discoveredAt,
+        status: document.status,
+        failureReason: document.failureReason,
       })
       .from(document)
       .innerJoin(source, eq(source.id, document.sourceId))
@@ -235,15 +240,16 @@ export const loadReadQueue = async (
       })
       .from(document)
       .innerJoin(source, eq(source.id, document.sourceId))
-      .where(eq(document.status, "fetched"))
+      .where(waiting)
       .groupBy(source.id)
       .orderBy(source.name),
   ]);
   return {
-    rows: rows.map((r) => ({
+    rows: rows.map(({ status, failureReason, ...r }) => ({
       ...r,
       publishedAt: r.publishedAt?.getTime() ?? null,
       discoveredAt: r.discoveredAt.getTime(),
+      failure: status === "failed" ? (failureReason ?? "unknown") : null,
     })),
     total: total?.n ?? 0,
     sources: waitingBySource,

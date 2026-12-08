@@ -15,7 +15,16 @@ import type { QueuePage } from "@/reading/data/console";
 
 import { DataTable, consoleFeatures } from "./data-table";
 import { count, usd } from "./format";
-import { LINK, Nothing, Pager, Panel, PRIMARY, Search, Select } from "./ui";
+import {
+  LINK,
+  Nothing,
+  Pager,
+  Panel,
+  PRIMARY,
+  Search,
+  Select,
+  ToneIcon,
+} from "./ui";
 import { WhySheet } from "./why";
 
 // The Read now tab (design.md §13.3): documents waiting for a reader, 50 a page from the server,
@@ -72,14 +81,28 @@ const columns = helper.columns([
     enableSorting: false,
     meta: { width: "min-w-80" },
     cell: (c) => (
-      <a
-        href={c.row.original.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="rd-focus line-clamp-2 rounded hover:underline"
-      >
-        {c.getValue() ?? c.row.original.url}
-      </a>
+      <>
+        <a
+          href={c.row.original.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rd-focus line-clamp-2 rounded hover:underline"
+        >
+          {c.getValue() ?? c.row.original.url}
+        </a>
+        {/* A failed read is read again when picked (design.md §13.1: icon and word). */}
+        {c.row.original.failure && (
+          <p className="text-rd-ink-2 mt-0.5 flex items-start gap-1.5 text-[13px]">
+            <span className="mt-0.5">
+              <ToneIcon tone="critical" />
+            </span>
+            <span className="line-clamp-1">
+              <span className="text-rd-ink font-medium">Read failed:</span>{" "}
+              {c.row.original.failure}
+            </span>
+          </p>
+        )}
+      </>
     ),
   }),
   helper.accessor("source", {

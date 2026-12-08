@@ -16,7 +16,7 @@ import {
   readingGate,
 } from "../src/reader/gate";
 import { readNow } from "../src/reader/read-now";
-import { findUnreadDocuments } from "../src/reader/start";
+import { findUnreadDocuments, readerInstanceId } from "../src/reader/start";
 
 // Whether new reader sessions start: a model key, the owner's switch, and the day's budget.
 
@@ -86,7 +86,7 @@ const HOUR_MS = 3_600_000;
 
 const capture = async (
   id: string,
-  status: "fetched" | "processed",
+  status: "fetched" | "processed" | "failed",
   discoveredAt = new Date()
 ) => {
   await local.db
@@ -309,6 +309,19 @@ describe("the owner's Read now", () => {
     });
   });
 
+  it("reads a failed document again, under a fresh Workflow instance", async () => {
+    await capture("lost", "failed");
+    expect(await readNow(reading(), local.db, ["lost"])).toEqual({
+      started: ["lost"],
+    });
+    const [ids] = started;
+    expect(ids?.[0]?.startsWith("lost-")).toBe(true);
+    const row = await local.d1
+      .prepare("select status, failure_reason from document where id = 'lost'")
+      .first();
+    expect(row).toEqual({ status: "fetched", failure_reason: null });
+  });
+
   it("refuses when nothing chosen waits, or the day's budget is spent", async () => {
     await capture("read", "processed");
     expect(await readNow(reading(), local.db, ["read"])).toEqual({
@@ -321,5 +334,15 @@ describe("the owner's Read now", () => {
     });
     expect(started).toEqual([]);
     expect(await readNowUntil(local.db)).toBeNull();
+  });
+});
+
+describe("a reader's Workflow instance", () => {
+  it("is the document's ID, and a fresh one for a retry of a failed read", () => {
+    const at = new Date("2026-12-08T18:30:00Z");
+    expect(readerInstanceId("doc-1", false, at)).toBe("doc-1");
+    const retry = readerInstanceId("doc-1", true, at);
+    expect(retry).not.toBe("doc-1");
+    expect(retry.startsWith("doc-1-")).toBe(true);
   });
 });
