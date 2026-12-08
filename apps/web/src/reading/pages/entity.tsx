@@ -81,8 +81,9 @@ const RelationLine = ({
               id: relation.id,
               subjectId: relation.subject.id,
             }}
-            plain
-            className="text-rd-ink-2 rounded hover:underline"
+            // Faintly underlined like the names beside it: in a sentence a link is never told
+            // apart by colour alone (axe, link-in-text-block).
+            className="text-rd-ink-2"
           >
             {relationName(relation.type)}
           </RefLink>{" "}
