@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dayWorkLine, sameHeadline } from "../src/format";
+import { dayWorkLine, quotation, quoted, sameHeadline } from "../src/format";
 import { roleWord } from "../src/vocabulary";
 
 describe("sameHeadline", () => {
@@ -80,5 +80,39 @@ describe("roleWord", () => {
     expect(roleWord("target")).toBe("Targeted");
     expect(roleWord("actor")).toBe("Acting");
     expect(roleWord("new_role")).toBe("new role");
+  });
+});
+
+describe("quotation", () => {
+  // writing.md §3, quotes: a quote tile shows only the words inside the source's quotation marks.
+  it("draws the speaker's words, not the reporter's attribution", () => {
+    expect(
+      quotation(
+        "“The next Yigal Amir is out there, interpreting this as a call to destroy the prime minister,” Karadi warned, referring to Rabin’s assassin."
+      )
+    ).toBe(
+      "“The next Yigal Amir is out there, interpreting this as a call to destroy the prime minister,”"
+    );
+  });
+
+  it("shows a quotation cut in after a lead-in as cut in", () => {
+    expect(
+      quotation(
+        "Karadi warned that “if we do not stop for a moment now, it will happen again.”"
+      )
+    ).toBe("“…if we do not stop for a moment now, it will happen again.”");
+  });
+
+  it("keeps a sentence whole where it quotes only a term", () => {
+    expect(quotation("He called the inquiry a “witch hunt” on Tuesday.")).toBe(
+      "“He called the inquiry a “witch hunt” on Tuesday.”"
+    );
+    expect(quotation("“We don’t resign.”")).toBe("“We don’t resign.”");
+  });
+
+  it("leaves the evidence beneath a claim whole", () => {
+    expect(
+      quoted("Karadi warned that “if we do not stop now, it will recur.”")
+    ).toBe("“Karadi warned that “if we do not stop now, it will recur.”");
   });
 });

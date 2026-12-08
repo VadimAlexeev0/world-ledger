@@ -4,7 +4,7 @@ import {
   figureText,
   formatDay,
   plural,
-  quoted,
+  quotation,
   relationName,
 } from "@world-ledger/views/format";
 import { layoutSeries } from "@world-ledger/views/geometry/chart";
@@ -385,7 +385,7 @@ export const TileFace = ({
       return (
         <View className="gap-3">
           <Txt t="title-3" weight={500} numberOfLines={5}>
-            {quoted(q.translation ?? q.quote)}
+            {quotation(q.translation ?? q.quote)}
           </Txt>
           <View>
             <Txt t="label" numberOfLines={1}>

@@ -1,5 +1,5 @@
 import { cn } from "@world-ledger/ui/lib/utils";
-import { quoted } from "@world-ledger/views/format";
+import { quotation } from "@world-ledger/views/format";
 import type { TileOf } from "@world-ledger/views/views/blocks";
 import { blocName } from "@world-ledger/views/vocabulary";
 
@@ -34,7 +34,7 @@ export const QuoteTile = ({
           compact ? "line-clamp-3" : QUOTE_LINES[size]
         )}
       >
-        {quoted(quote.translation ?? quote.quote)}
+        {quotation(quote.translation ?? quote.quote)}
       </blockquote>
       <div className="mt-auto flex items-center gap-2.5 pt-3">
         <Avatar name={quote.party.label} image={quote.party.image} size={28} />

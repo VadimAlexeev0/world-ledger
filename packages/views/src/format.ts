@@ -122,12 +122,34 @@ export const figureText = (claim: Pick<ClaimView, "quantity">): string => {
 
 const QUOTE_EDGES = /^["“”]+|["“”]+$/gu;
 const LOWER_START = /^\p{Ll}/u;
+// A quotation inside a sentence that reports it: the words between double marks.
+const QUOTATION = /[“"](?<words>[^“”"]+)[”"]/gu;
+// Shorter quoted runs are a party's term inside reporting ("a 'witch hunt'"), not its speech.
+const MIN_QUOTED_WORDS = 4;
+
+/**
+ * The speaker's own words in a sentence that reports them, joined where there are several; the
+ * sentence itself where it quotes none (writing.md §3, quotes).
+ */
+export const spokenWords = (text: string): string => {
+  const runs = [...text.matchAll(QUOTATION)]
+    .map((m) => (m.groups?.words ?? "").trim())
+    .filter((run) => run.split(/\s+/u).length >= MIN_QUOTED_WORDS);
+  return runs.length > 0 ? runs.join(" … ") : text;
+};
 
 /** A source's words in our quotation marks: its own outer marks dropped, a cut-in start shown. */
 export const quoted = (text: string): string => {
   const words = text.trim().replaceAll(QUOTE_EDGES, "");
   return `“${LOWER_START.test(words) ? "…" : ""}${words}”`;
 };
+
+/**
+ * A quote tile's words: only what the speaker said (writing.md §3, quotes). The evidence beneath a
+ * claim keeps the whole cited sentence, since there the reporting around the words is the evidence.
+ */
+export const quotation = (text: string): string =>
+  quoted(spokenWords(text.trim()));
 
 const MONTHS = [
   "January",
