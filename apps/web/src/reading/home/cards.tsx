@@ -3,6 +3,7 @@ import { tileLabel } from "@world-ledger/views/tiles";
 import type { HomeView, StoryCard } from "@world-ledger/views/views/story";
 import { useState } from "react";
 
+import { usePhone } from "../data/columns";
 import { RefLink } from "../peek/ref-link";
 import { plainText } from "../plain";
 import { Prose } from "../prose";
@@ -110,20 +111,28 @@ export const DisputeCard = ({
   item,
 }: {
   item: HomeView["disputes"][number];
-}) => (
-  <Link
-    to="/stories/$id"
-    params={{ id: item.storyId }}
-    className="group rd-focus rounded-rd-tile block"
-  >
-    <TileFrame label={tileLabel(item.tile)} action="go" className="h-56">
-      <TileContentView tile={item.tile} size="M" />
-    </TileFrame>
-    <div className="rd-callout text-rd-ink-2 mt-3 px-1 group-hover:underline">
-      {item.storyTitle}
-    </div>
-  </Link>
-);
+}) => {
+  // On a phone the sides stack, each in its own words; side by side they were cut to one line.
+  const phone = usePhone();
+  return (
+    <Link
+      to="/stories/$id"
+      params={{ id: item.storyId }}
+      className="group rd-focus rounded-rd-tile block"
+    >
+      <TileFrame
+        label={tileLabel(item.tile)}
+        action="go"
+        className={phone ? undefined : "h-56"}
+      >
+        <TileContentView tile={item.tile} size={phone ? "L" : "M"} />
+      </TileFrame>
+      <div className="rd-callout text-rd-ink-2 mt-3 px-1 group-hover:underline">
+        {item.storyTitle}
+      </div>
+    </Link>
+  );
+};
 
 /** One further story: its topic, headline and line. */
 const MoreStory = ({ card }: { card: StoryCard }) => (
