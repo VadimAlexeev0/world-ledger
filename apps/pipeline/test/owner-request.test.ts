@@ -17,6 +17,7 @@ let local: LocalD1;
 const started: string[] = [];
 const reedited: string[][] = [];
 const reprofiled: string[][] = [];
+const corrected: unknown[] = [];
 
 const env = () =>
   ({
@@ -40,6 +41,10 @@ const env = () =>
           reprofiled.push(ids);
           return Promise.resolve(ids.length);
         },
+        correct: (request: unknown) => {
+          corrected.push(request);
+          return Promise.resolve({ receipt: { seq: corrected.length } });
+        },
       }),
     },
   }) as unknown as Env;
@@ -56,6 +61,7 @@ beforeEach(async () => {
   started.length = 0;
   reedited.length = 0;
   reprofiled.length = 0;
+  corrected.length = 0;
   await local.db.insert(source).values({
     id: "s",
     name: "s",
@@ -135,5 +141,34 @@ describe("the owner's request through the database", () => {
     const outcome = await done();
     expect(outcome?.invalid).toBeDefined();
     expect(started).toEqual([]);
+  });
+});
+
+describe("a hide asked through the database", () => {
+  it("goes to the writer as the console's correction, with its reason", async () => {
+    await writeSetting(
+      local.db,
+      "owner_request",
+      JSON.stringify({
+        hide: [
+          {
+            kind: "relation",
+            id: "rel_one",
+            reason: "Filed against the wrong party",
+          },
+        ],
+      })
+    );
+    await runOwnerRequest(env());
+    expect(corrected).toEqual([
+      expect.objectContaining({
+        author: "session",
+        subject: { kind: "relation", id: "rel_one" },
+        action: "hide",
+        reason: "Filed against the wrong party",
+      }),
+    ]);
+    const outcome = await done();
+    expect(outcome?.invalid).toBeUndefined();
   });
 });

@@ -9,6 +9,7 @@ import {
 } from "@world-ledger/db/settings";
 import { caseScopes, faultKinds } from "@world-ledger/domain/vocabulary";
 import { trialCase } from "@world-ledger/store/cases/record";
+import { correctableKinds } from "@world-ledger/store/correct";
 import { DEFAULT_ADVISOR_ROUNDS } from "@world-ledger/store/playground/advisor";
 import { and, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -30,6 +31,8 @@ import { stoppedBy } from "./stopped";
 
 // Entities go to their editors after the usual quiet spell, at most this many a request.
 const MAX_ENTITIES = 500;
+// A handful of hides at a time, each a correction the owner reviews.
+const MAX_HIDES = 20;
 
 const requestSchema = z.strictObject({
   read: z.array(z.string()).default([]),
@@ -75,6 +78,19 @@ const requestSchema = z.strictObject({
     )
     .max(20)
     .default([]),
+  // Records a development session hides through the console's own correction (owner, 8 Dec
+  // 2026: patching sloppy records is allowed): append-only, with its reason, and the owner can
+  // undo each from the console (operations.md).
+  hide: z
+    .array(
+      z.object({
+        kind: z.enum(correctableKinds),
+        id: z.string().min(1).max(64),
+        reason: z.string().min(1).max(500),
+      })
+    )
+    .max(MAX_HIDES)
+    .default([]),
   // The teacher on the trial cases: a trial run, which reads only them.
   teach: z.object({ reason: z.string().min(1).max(500) }).optional(),
 });
@@ -99,6 +115,31 @@ const trialCases = async (
     );
   }
   return written;
+};
+
+/** Each hide in turn through the writer, which serves one at a time; a failure is reported. */
+const hide = async (
+  env: Env,
+  hides: z.infer<typeof requestSchema>["hide"],
+  at: number
+) => {
+  const writer = env.LEDGER.getByName("global", EUROPE);
+  const done: unknown[] = [];
+  for (const h of hides) {
+    done.push(
+      // oxlint-disable-next-line no-await-in-loop -- the writer applies one correction at a time
+      await writer
+        .correct({
+          key: `session:${at}:${h.kind}:${h.id}`,
+          author: "session",
+          subject: { kind: h.kind, id: h.id },
+          action: "hide",
+          reason: h.reason,
+        })
+        .catch((error: unknown) => ({ id: h.id, failed: stoppedBy(error) }))
+    );
+  }
+  return done;
 };
 
 /** The scratch ledger's check, or why it failed: a failure is the finding, not a crash. */
@@ -181,6 +222,10 @@ export const runOwnerRequest = async (env: Env): Promise<void> => {
         trialCases:
           request.data.trialCases.length > 0
             ? await trialCases(db, request.data.trialCases)
+            : null,
+        hide:
+          request.data.hide.length > 0
+            ? await hide(env, request.data.hide, Date.now())
             : null,
         teach: request.data.teach
           ? await startTeacher(env, {

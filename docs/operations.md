@@ -131,5 +131,5 @@ The whole stack is one Alchemy program, `packages/infra/alchemy.run.ts`: a D1 da
 ## Looking at the data
 
 - `pnpm --filter @world-ledger/qa d1 "<sql>" <stage>` runs a query against a stage's D1.
-- **The owner request.** Whoever may write a stage's database can ask for Read now and Edit again without the console, by setting `setting.owner_request`; the next schedule tick takes it up and writes how it went to `setting.owner_request_done` ([architecture.md](architecture.md) §4).
+- **The owner request.** Whoever may write a stage's database can ask for Read now, Edit again, an entity's editor again and a hide (the console's own correction, with its reason, which the owner can undo) without the console, by setting `setting.owner_request`; the next schedule tick takes it up and writes how it went to `setting.owner_request_done` ([architecture.md](architecture.md) §4).
 - **Model calls** are logged in the stage's AI Gateway, each with its tokens and cost.
