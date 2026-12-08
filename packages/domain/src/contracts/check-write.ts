@@ -173,6 +173,14 @@ class WriteChecker {
     return this.ctx.keys.key.get(id) ?? id;
   }
 
+  /** The outlet's name when an assertion is the outlet's own reporting, else null. */
+  outletVoice(a: StoryView["assertions"][number]): string | null {
+    const name = this.ctx.view.sources.find((s) => s.id === a.sourceId)?.name;
+    return name && a.actorLabel.trim().toLowerCase() === name.toLowerCase()
+      ? name
+      : null;
+  }
+
   /** The ledger ID of a key of the given kind, or an error. */
   idOf(key: string, kind: KeyKind, where: string): string | null {
     const id = kindOfKey(key) === kind ? this.ctx.keys.id.get(key) : undefined;
@@ -592,6 +600,14 @@ class WriteChecker {
     let size = block.size ?? undefined;
     for (const id of assertionIds) {
       const a = this.assertions.get(id);
+      // A quote is a party's own words: an outlet's own sentence is its reporting (writing.md §3,
+      // quotes).
+      const outlet = a ? this.outletVoice(a) : null;
+      if (outlet) {
+        this.errors.push(
+          `${where}: ${this.keyOf(id)} is ${outlet}'s own reporting, not a party's words; a quote shows what a party said, so choose an assertion that party is the speaker of`
+        );
+      }
       const { length } = a?.textEnglish ?? a?.text ?? "";
       if (length > FIT.quote.large) {
         this.errors.push(

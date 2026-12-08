@@ -43,7 +43,10 @@ export const QuoteTile = ({
             {quote.party.label}
           </div>
           <div className="rd-footnote text-rd-ink-3 line-clamp-1">
-            {quote.source.name}, {blocName(quote.source.bloc)}
+            {/* Named once when the outlet is the speaker. */}
+            {quote.party.label === quote.source.name
+              ? blocName(quote.source.bloc)
+              : `${quote.source.name}, ${blocName(quote.source.bloc)}`}
             {quote.translation ? " · translated" : ""}
           </div>
         </div>

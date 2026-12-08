@@ -88,6 +88,10 @@ The failures are from the project's own trials in October 2026. Names such as dr
 - A figure's label names the measure in a few words; code supplies the number, its bound and who gives it.
 - A caption says what its block shows. On 8 December 2026 "How ties broke and healed" stood over a timeline of three dates still to come in Modi's visit to Canada: a timeline of what is scheduled is "What comes next", and a caption is written for the block's items, not borrowed from the template.
 
+**Quotes**
+
+- A quote is a party's own words. On 8 December 2026 a tile captioned "What Netanyahu said" showed _"We don't resign."_ filed as RT's own reporting, so its face and name were RT's. An outlet's own sentence is reporting, told in the facts; code refuses it in a quotes block.
+
 **Analysis**
 
 - Its own labelled block, never mixed into factual prose. Two to four sentences of realist analysis of what the story means for the parties' power and security, or none when there is no strategic dimension.

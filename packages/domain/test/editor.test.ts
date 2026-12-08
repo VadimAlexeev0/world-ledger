@@ -440,6 +440,25 @@ describe("write phase", () => {
     );
   });
 
+  it("refuses an outlet's own reporting as a party's quote", () => {
+    const ctx = writeContext();
+    const keyOf = (id: string) => ctx.keys.key.get(id) ?? id;
+    const draft = goodDraft();
+    draft.blocks = [
+      ...draft.blocks,
+      {
+        kind: "quotes",
+        caption: "What was said",
+        assertions: [keyOf("as_6")],
+      },
+    ];
+    const verdict = checkWrite(draft, ctx);
+    expect(verdict.ok).toBe(false);
+    expect(verdict.ok ? "" : verdict.errors.join("\n")).toContain(
+      `${keyOf("as_6")} is Reuters's own reporting, not a party's words`
+    );
+  });
+
   it("refuses a claim given twice as a figure: it carries one number", () => {
     const draft = goodDraft();
     draft.blocks = [
