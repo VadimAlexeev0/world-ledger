@@ -27,7 +27,7 @@ const Graph = () => {
   return <GraphPage route={{ center, depth, relation, onChange }} />;
 };
 
-export const Route = createFileRoute("/_auth/graph")({
+export const Route = createFileRoute("/_reader/graph")({
   // The centre, the reach and a focused relation are all in the address.
   validateSearch: (
     search: Record<string, unknown>

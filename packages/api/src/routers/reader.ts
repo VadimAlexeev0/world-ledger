@@ -6,6 +6,7 @@ import {
 import { methodViewSchema } from "@world-ledger/views/views/method";
 import { peekSchema, peekTargetSchema } from "@world-ledger/views/views/peek";
 import { searchViewSchema } from "@world-ledger/views/views/search";
+import { ledgerStatusSchema } from "@world-ledger/views/views/status";
 import {
   feedCursorSchema,
   feedPageSchema,
@@ -17,7 +18,7 @@ import { whyViewSchema } from "@world-ledger/views/views/why";
 import { z } from "zod";
 
 import type { Context } from "../context";
-import { isOwner, protectedProcedure } from "../index";
+import { isOwner, publicProcedure } from "../index";
 import { cachedView } from "../views/cache";
 import {
   loadBusiestEntity,
@@ -28,12 +29,17 @@ import { countUpdatesSince, loadFeedPage } from "../views/feed";
 import { loadHomeView } from "../views/home";
 import { loadPeek } from "../views/peek";
 import { loadSearchView } from "../views/search";
+import { loadLedgerStatus } from "../views/status";
 import { loadStoryView } from "../views/story";
 import { loadTopicView } from "../views/topic";
 import { loadMethodView, loadWhy } from "../views/why";
 
 // The reader's views (ARCHITECTURE.md §7): one procedure per view, each answering with a view the
 // reader's assembler drew from the D1 records it needs, checked against the view's schema.
+//
+// Reading needs no account: every procedure here answers anyone, with what is visible. Only the
+// owner, signed in, is shown more (a hidden page still opens for them). Everything that changes
+// the ledger or spends is in the owner's router.
 
 const MAX_DEPTH = 3;
 const DEFAULT_DEPTH = 2;
@@ -64,13 +70,13 @@ const shared = <T>(
 ): Promise<T> => cachedView(context.db, key, draw);
 
 export const readerRouter = {
-  home: protectedProcedure
+  home: publicProcedure
     .output(homeViewSchema)
     .handler(({ context }) =>
       shared(context, "home", () => loadHomeView(context.db))
     ),
 
-  story: protectedProcedure
+  story: publicProcedure
     .input(byId)
     .output(storyViewSchema)
     .handler(async ({ context, input }) => {
@@ -82,7 +88,7 @@ export const readerRouter = {
       );
     }),
 
-  entity: protectedProcedure
+  entity: publicProcedure
     .input(byId)
     .output(entityViewSchema)
     .handler(async ({ context, input }) => {
@@ -96,7 +102,7 @@ export const readerRouter = {
       );
     }),
 
-  topic: protectedProcedure
+  topic: publicProcedure
     .input(byId)
     .output(topicViewSchema)
     .handler(async ({ context, input }) =>
@@ -108,7 +114,7 @@ export const readerRouter = {
       )
     ),
 
-  graph: protectedProcedure
+  graph: publicProcedure
     .input(
       z.object({
         // Without a centre, the graph opens on the entity with the most relations.
@@ -135,7 +141,7 @@ export const readerRouter = {
     ),
 
   // Why a claim has its label: the rule, the editor's judged dimensions and its words.
-  why: protectedProcedure
+  why: publicProcedure
     .input(byId)
     .output(whyViewSchema)
     .handler(async ({ context, input }) =>
@@ -147,13 +153,18 @@ export const readerRouter = {
       )
     ),
 
-  method: protectedProcedure
+  // Whether the ledger is being added to. Not cached: it follows the owner's switch at once.
+  status: publicProcedure
+    .output(ledgerStatusSchema)
+    .handler(({ context }) => loadLedgerStatus(context.db)),
+
+  method: publicProcedure
     .output(methodViewSchema)
     .handler(({ context }) =>
       shared(context, "method", () => loadMethodView(context.db))
     ),
 
-  peek: protectedProcedure
+  peek: publicProcedure
     .input(peekTargetSchema)
     .output(peekSchema)
     .handler(async ({ context, input }) =>
@@ -166,7 +177,7 @@ export const readerRouter = {
     ),
 
   // Older moments than a page first showed, a page at a time.
-  feed: protectedProcedure
+  feed: publicProcedure
     .input(feedScope.extend({ before: feedCursorSchema }))
     .output(feedPageSchema)
     .handler(({ context, input }) =>
@@ -176,14 +187,14 @@ export const readerRouter = {
     ),
 
   // How many updates have landed in a page's part of the ledger since it was drawn.
-  updates: protectedProcedure
+  updates: publicProcedure
     .input(feedScope.extend({ since: z.number() }))
     .output(z.object({ count: z.number() }))
     .handler(async ({ context, input }) => ({
       count: await countUpdatesSince(context.db, input.since, input),
     })),
 
-  search: protectedProcedure
+  search: publicProcedure
     .input(
       z.object({
         q: z.string().max(MAX_QUERY),

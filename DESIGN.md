@@ -344,6 +344,8 @@ The full scope; status is tracked in the plan's §3.13.
 - **Owner console** (`/console`, the owner only): a dashboard, not a page to read (§13). A story's "⋯" also has "Edit again", which runs its editor now. Whatever spends (an audit, the switch, Read now, Edit again) or cannot be undone (an approved merge or move) asks once more and says so.
 - **Sign-in:** one centred column, using the same type and pill buttons ✔ (21 Oct): the wordmark, a title and a line beneath it when the screen needs one, filled fields with their labels above and what is wrong below, one ink pill for the action, and links to the other account screens (`components/auth-frame.tsx`; QA plan `plans/account.json`, shot signed out).
 - **Not found and error:** a one-line explanation and a way back.
+- **Who reads:** anyone, with no account (owner, 8 Dec). Every reading screen above opens for a visitor as it does for a signed-in reader; only the console asks for sign-in, and only the owner is shown record menus and hidden pages. A visitor holds no live connection, so no "new updates" pill: their next page loads fresh.
+- **The foot:** one quiet line under every reading screen but the graph, which fills the window, in `footnote` and `ink-3` above a hairline: "How verification works", "Source" (the repository), and at the far end "Sign in" or, signed in, "Sign out". Signing out stays on the page and draws it again as anyone sees it (`reading/shell/shell.tsx`; QA plan `plans/public.json`, shot signed out).
 
 ## 6. Components
 
@@ -475,6 +477,7 @@ A web is read before it is explored. In a story's, entity's or topic's tile and 
 - **Empty:** one plain sentence saying what will appear and when ("No scheduled events yet."), with no illustration.
 - **Error:** one sentence saying what failed, plus a retry pill. A failed peek says so inside the peek.
 - **Stale or offline:** a quiet line under the page meta, "Showing the ledger as of 10:42", with a reload link.
+- **Paused** (the owner's switch is off, so nothing new is being read): one line under Today's date, "The ledger is paused. Showing the record as of 20 Oct.", in `footnote` and `ink-2`. It gives the day the newest story last moved, with the year once that has passed, or the time if it was today. Home only: the date beside "Today" is the reader's, and without the line the newest story reads as today's news (`pausedNote` in the views package's `format.ts`).
 - **Not written up** (a story before its first edition):
   - its page shows the working title, one line saying it is not written up yet, the coverage tile, and its events and claims as filed; there is no standfirst, no chosen blocks and no checks part;
   - it stays off home, its feed and Coming up until its first edition (owner, 21 Oct); it is reached by link, search, entity pages and its topic;

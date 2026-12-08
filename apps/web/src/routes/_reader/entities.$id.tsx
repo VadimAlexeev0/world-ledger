@@ -19,7 +19,7 @@ const Entity = () => {
   );
 };
 
-export const Route = createFileRoute("/_auth/entities/$id")({
+export const Route = createFileRoute("/_reader/entities/$id")({
   validateSearch: (search: Record<string, unknown>): { open?: number } => ({
     open: optionalInt(search.open, 0),
   }),

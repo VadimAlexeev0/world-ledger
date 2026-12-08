@@ -59,22 +59,22 @@ const sum = (set: Set<string>) =>
   [...set].reduce((n, f) => n + (gz.get(f) ?? 0), 0);
 const kb = (bytes: number) => `${(bytes / KB).toFixed(1)}KB`;
 
-// Route chunks are the entry's dynamic imports: TanStack Router splits each route. The signed-in
-// layout (routes/_auth/route.tsx, split as route-*) loads under every page but sign-in and reset.
+// Route chunks are the entry's dynamic imports: TanStack Router splits each route. The reader's
+// layout (routes/_reader/route.tsx, split as route-*) loads under every page but sign-in and reset.
 const ROUTE =
   /component:[^;]{0,120}?import\(\s*["'`]\.\/(?<file>[\w.-]+\.js)["'`]/gu;
 const routes = filesIn(source.get(entry) ?? "", ROUTE);
 const layout = routes.find((f) => f.startsWith("route-"));
-const PUBLIC = ["login-", "reset-password-"];
+const OUTSIDE = ["login-", "reset-password-"];
 console.log(`entry ${entry}: ${kb(sum(base))} with its static imports`);
 let over = 0;
 for (const route of [...new Set(routes)].toSorted()) {
-  const signedIn =
-    layout && route !== layout && !PUBLIC.some((p) => route.startsWith(p));
+  const underLayout =
+    layout && route !== layout && !OUTSIDE.some((p) => route.startsWith(p));
   const all = new Set([
     ...base,
     ...closure(route),
-    ...(signedIn ? closure(layout) : []),
+    ...(underLayout ? closure(layout) : []),
   ]);
   const total = sum(all);
   const later = [...all].flatMap((f) => filesIn(source.get(f) ?? "", DYNAMIC));

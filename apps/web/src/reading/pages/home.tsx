@@ -1,10 +1,10 @@
-import { formatToday } from "@world-ledger/views/format";
+import { formatToday, pausedNote } from "@world-ledger/views/format";
 import type { HomeView } from "@world-ledger/views/views/story";
 
 import { orpc } from "@/utils/orpc";
 
 import { useNow } from "../data/now";
-import { useHomeView } from "../data/views";
+import { useHomeView, useLedgerStatus } from "../data/views";
 import { LeadStory, MoreStories, StoryCardView } from "../home/cards";
 import { ComingUp, Feed } from "../home/feed";
 import { PageUpdates } from "../new-updates";
@@ -13,12 +13,18 @@ import { useVisit } from "../trail";
 
 const TodayHeader = () => {
   const now = useNow();
+  const status = useLedgerStatus();
+  // A paused ledger says so under the date (DESIGN.md §8): its newest story is not today's news.
+  const paused = status.data ? pausedNote(status.data, now) : null;
   return (
-    <header className="tablet:flex-row tablet:items-baseline tablet:justify-between tablet:pt-10 flex flex-col gap-1 pt-6 pb-6">
-      <h1 className="rd-title-1">Today</h1>
-      <p className="rd-headline text-rd-ink-3 font-medium">
-        {formatToday(now)}
-      </p>
+    <header className="tablet:pt-10 pt-6 pb-6">
+      <div className="tablet:flex-row tablet:items-baseline tablet:justify-between flex flex-col gap-1">
+        <h1 className="rd-title-1">Today</h1>
+        <p className="rd-headline text-rd-ink-3 font-medium">
+          {formatToday(now)}
+        </p>
+      </div>
+      {paused && <p className="rd-footnote text-rd-ink-2 mt-2">{paused}</p>}
     </header>
   );
 };

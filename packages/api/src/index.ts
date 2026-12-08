@@ -4,6 +4,7 @@ import type { Context } from "./context";
 
 export const o = os.$context<Context>();
 
+// Answers anyone, signed in or not: the reader's views (routers/reader.ts).
 export const publicProcedure = o;
 
 const requireAuth = o.middleware(({ context, next }) => {
@@ -17,7 +18,7 @@ const requireAuth = o.middleware(({ context, next }) => {
   });
 });
 
-export const protectedProcedure = publicProcedure.use(requireAuth);
+const protectedProcedure = publicProcedure.use(requireAuth);
 
 // The owner signs in with the admin role (BASELINE §7.3).
 export const isOwner = (session: Context["session"]): boolean =>

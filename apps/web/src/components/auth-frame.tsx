@@ -2,7 +2,8 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 // The account screens in the reader's own style (DESIGN.md §6, sign-in): one centred column, the
-// reader's type, filled fields and pill buttons. Sign-in is the first screen a reader sees.
+// reader's type, filled fields and pill buttons. Reading needs no account; these are for the owner
+// and the readers the owner invites.
 
 /** The column every account screen sits in: the wordmark, a title, a line under it if needed. */
 export const AuthFrame = ({

@@ -2,6 +2,7 @@ import type { StoryLinkType } from "@world-ledger/domain/vocabulary";
 
 import type { ClaimQuantity } from "./records";
 import type { ClaimView, SourceChip, StandingStrip, When } from "./views/base";
+import type { LedgerStatus } from "./views/status";
 
 // How figures, dates, relations and coverage read on screen, shared by web and native. Dates are
 // written as a news report would, in UTC, never finer than the record knows (WRITING.md §2).
@@ -240,6 +241,24 @@ export const formatAgo = (at: number, now: number): string => {
     return `${Math.round(ms / HOUR_MS)}h ago`;
   }
   return `${Math.round(ms / DAY_MS)}d ago`;
+};
+
+/**
+ * What a reader is told while the ledger is paused, or null while it is live or holds nothing: the
+ * day its newest story last moved, or the time if that was today.
+ */
+export const pausedNote = (
+  { live, asOf }: LedgerStatus,
+  now: number
+): string | null => {
+  if (live || asOf === null) {
+    return null;
+  }
+  const today = Math.floor(asOf / DAY_MS) === Math.floor(now / DAY_MS);
+  const when = today
+    ? formatClock(asOf)
+    : formatWhen({ at: asOf, precision: "day" }, now);
+  return `The ledger is paused. Showing the record as of ${when}.`;
 };
 
 /** A date as a calendar leaf: the big part and the small part. */

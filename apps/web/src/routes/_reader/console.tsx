@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { ConsolePage } from "@/console/page";
 import { isConsoleTab } from "@/console/tabs";
@@ -16,7 +16,14 @@ const Console = () => {
   return <ConsolePage tab={tab} {...(run ? { run } : {})} />;
 };
 
-export const Route = createFileRoute("/_auth/console")({
+export const Route = createFileRoute("/_reader/console")({
+  // The one page that needs an account. A signed-in reader who is not the owner gets as far as the
+  // page, where the server refuses them and it says so.
+  beforeLoad: ({ context: { viewer } }) => {
+    if (!viewer.signedIn) {
+      throw redirect({ to: "/login" });
+    }
+  },
   validateSearch: (
     search: Record<string, unknown>
   ): { tab?: ConsoleTab; run?: string } => {

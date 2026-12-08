@@ -1,0 +1,35 @@
+{
+  "signedOut": true,
+  "shots": [
+    { "path": "/", "name": "public-home", "wait": 600 },
+    { "path": "/", "name": "public-home-full", "full": true, "wait": 600 },
+    {
+      "path": "/",
+      "name": "public-home-phone",
+      "width": 390,
+      "height": 844,
+      "wait": 600
+    },
+    { "path": "/", "name": "public-home-dark", "dark": true, "wait": 600 },
+    {
+      "path": "/stories/st_egypt_saudi",
+      "name": "public-story",
+      "wait": 600
+    },
+    {
+      "path": "/method",
+      "name": "public-foot",
+      "element": "footer",
+      "wait": 600
+    },
+    {
+      "path": "/method",
+      "name": "public-foot-phone",
+      "width": 390,
+      "height": 844,
+      "element": "footer",
+      "wait": 600
+    },
+    { "path": "/graph", "name": "public-graph", "wait": 1200 }
+  ]
+}

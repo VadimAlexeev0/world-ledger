@@ -71,6 +71,11 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "World Ledger" },
       {
+        name: "description",
+        content:
+          "A record of what is happening in the world, built from many outlets' reports: every claim traced to its sources and marked for how well it is established.",
+      },
+      {
         name: "theme-color",
         content: "#ffffff",
         media: "(prefers-color-scheme: light)",

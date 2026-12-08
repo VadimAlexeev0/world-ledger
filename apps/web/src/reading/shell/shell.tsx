@@ -1,12 +1,15 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { ChevronLeftIcon, MoonIcon, SearchIcon, SunIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
+import { authClient } from "@/lib/auth-client";
 import { useDark } from "@/lib/use-dark";
+import type { Viewer } from "@/lib/viewer";
+import { orpc } from "@/utils/orpc";
 
-import { useIsOwner } from "../data/console";
 import { PeekContent } from "../peek/content";
 import { PeekProvider } from "../peek/peek";
 import type { PeekTarget } from "../peek/peek";
@@ -56,13 +59,77 @@ const renderPeek = (target: PeekTarget) => <PeekContent target={target} />;
 const NAV_LINK =
   "rd-footnote text-rd-ink-2 hover:text-rd-ink data-[status=active]:text-rd-ink rd-focus rounded-full px-1 py-1 transition-colors";
 
-/** The reader's frame: the glass bar with the wordmark, Today, Graph, search and theme. */
-export const ReaderShell = ({ children }: { children: ReactNode }) => {
+const SOURCE_URL = "https://github.com/VadimAlexeev0/world-ledger";
+
+const FOOT_LINK =
+  "rd-focus hover:text-rd-ink rounded transition-colors hover:underline";
+
+/** Ends the session where it is: the page stays, drawn again as anyone sees it. */
+const SignOut = () => {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const signOut = async () => {
+    await authClient.signOut();
+    // What only the owner was shown goes with the session.
+    queryClient.removeQueries({ queryKey: orpc.owner.key() });
+    await queryClient.invalidateQueries({ queryKey: orpc.reader.key() });
+    await router.invalidate();
+  };
+  return (
+    <button type="button" onClick={signOut} className={FOOT_LINK}>
+      Sign out
+    </button>
+  );
+};
+
+/** The foot of every page: how the ledger works, its source, and the way in or out. */
+const ReaderFoot = ({ viewer, wide }: { viewer: Viewer; wide: boolean }) => (
+  <footer className="border-rd-hair border-t">
+    <div
+      className={cn(
+        wide ? "cs-page" : "rd-page",
+        "rd-footnote text-rd-ink-3 flex flex-wrap items-center gap-x-5 gap-y-2 py-6"
+      )}
+    >
+      <Link to="/method" className={FOOT_LINK}>
+        How verification works
+      </Link>
+      <a href={SOURCE_URL} rel="noopener" className={FOOT_LINK}>
+        Source
+      </a>
+      <span className="tablet:ml-auto">
+        {viewer.signedIn ? (
+          <SignOut />
+        ) : (
+          <Link to="/login" className={FOOT_LINK}>
+            Sign in
+          </Link>
+        )}
+      </span>
+    </div>
+  </footer>
+);
+
+/**
+ * The reader's frame: the glass bar with the wordmark, Today, Graph, search and theme, and the
+ * foot. Anyone reads; the owner also has the console.
+ */
+export const ReaderShell = ({
+  viewer,
+  children,
+}: {
+  viewer: Viewer;
+  children: ReactNode;
+}) => {
   const [searching, setSearching] = useState(false);
-  const owner = useIsOwner();
+  const { owner } = viewer;
   // The console runs wider than the reading column (DESIGN.md §13.1); the bar follows it.
   const wide = useRouterState({
     select: (state) => state.location.pathname.startsWith("/console"),
+  });
+  // The graph fills the window and takes the wheel: a foot under it would make the page scroll.
+  const canvas = useRouterState({
+    select: (state) => state.location.pathname.startsWith("/graph"),
   });
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -76,7 +143,7 @@ export const ReaderShell = ({ children }: { children: ReactNode }) => {
   }, []);
   return (
     <PeekProvider render={renderPeek}>
-      <div className="reader min-h-svh">
+      <div className="reader flex min-h-svh flex-col">
         <header className="rd-glass border-rd-hair sticky top-0 z-40 border-b">
           <div
             className={cn(
@@ -124,7 +191,10 @@ export const ReaderShell = ({ children }: { children: ReactNode }) => {
             <ThemeToggle />
           </div>
         </header>
-        <main id="reader-main">{children}</main>
+        <main id="reader-main" className="flex-1">
+          {children}
+        </main>
+        {!canvas && <ReaderFoot viewer={viewer} wide={wide} />}
       </div>
       {searching && <Palette onClose={() => setSearching(false)} />}
       <WhySheetHost />

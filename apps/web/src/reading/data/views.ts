@@ -23,6 +23,10 @@ const ASKED_ONLY = { refetchOnWindowFocus: false } as const;
 export const useHomeView = () =>
   useQuery({ ...orpc.reader.home.queryOptions(), ...ASKED_ONLY });
 
+/** Whether the ledger is being added to (the home page says when it is not). */
+export const useLedgerStatus = () =>
+  useQuery({ ...orpc.reader.status.queryOptions(), ...ASKED_ONLY });
+
 export const useStoryView = (id: string) =>
   useQuery({
     ...orpc.reader.story.queryOptions({ input: { id } }),

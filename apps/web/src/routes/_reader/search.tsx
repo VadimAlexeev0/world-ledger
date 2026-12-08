@@ -16,7 +16,7 @@ const Search = () => {
   return <SearchPage q={q} onQuery={onQuery} />;
 };
 
-export const Route = createFileRoute("/_auth/search")({
+export const Route = createFileRoute("/_reader/search")({
   validateSearch: (search: Record<string, unknown>): { q?: string } => ({
     q: optionalText(search.q, 200),
   }),

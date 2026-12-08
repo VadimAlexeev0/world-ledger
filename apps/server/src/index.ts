@@ -55,7 +55,8 @@ export const rpcHandler = new RPCHandler(appRouter, {
   ],
 });
 
-// Live ledger pings for signed-in readers, relayed to the pipeline's FeedHub.
+// Live ledger pings for signed-in readers, relayed to the pipeline's FeedHub. A reader with no
+// account holds no socket: reading is open to anyone, a held connection is not.
 app.get("/feed", async (c) => {
   const auth = await createAuth();
   // A failed session lookup is transient (D1 hiccup): 503 lets the client reconnect with backoff.
