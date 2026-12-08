@@ -11,6 +11,7 @@ import {
   loadEvents,
 } from "./load-claims";
 import { loadEntities, loadRoles } from "./load-entities";
+import { loadReferenceNeighbours } from "./load-reference";
 import { loadRelations } from "./load-relations";
 import { loadSources } from "./load-stories";
 import { readerOf, viewState } from "./state";
@@ -41,6 +42,7 @@ export const loadEntityView = async (
     state.records.claims.map((c) => c.id)
   );
   await loadRelations(state, { touching: [id] });
+  await loadReferenceNeighbours(state, [id]);
   await loadClaimsAssertedBy(state, id);
   const profile = state.editorial.entities.find((e) => e.id === id)?.profile;
   if (profile) {
@@ -81,10 +83,13 @@ export const loadGraphView = async (
   for (let step = 0; step < depth && frontier.length > 0; step += 1) {
     // oxlint-disable-next-line no-await-in-loop -- each step starts from the entities the last one reached
     await loadRelations(state, { touching: frontier });
+    // oxlint-disable-next-line no-await-in-loop -- reference ties step out from the same entities
+    const referenced = await loadReferenceNeighbours(state, frontier);
     frontier = [
-      ...new Set(
-        state.records.relations.flatMap((r) => [r.subjectId, r.objectId])
-      ),
+      ...new Set([
+        ...state.records.relations.flatMap((r) => [r.subjectId, r.objectId]),
+        ...referenced,
+      ]),
     ].filter((id) => !reached.has(id));
     for (const id of frontier) {
       reached.add(id);

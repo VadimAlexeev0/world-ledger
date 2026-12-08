@@ -1,7 +1,9 @@
 import {
   coverageLine,
   disputedLine,
-  formatPartialDate,
+  factUrl,
+  relationOrigin,
+  relationSpan,
   formatWhen,
   relationName,
   typeName,
@@ -132,15 +134,31 @@ export const ClaimPeek = ({ peek }: { peek: Of<"claim"> }) => {
   );
 };
 
+/** Where a tie or its end comes from, linked to the Wikidata fact when there is one. */
+const FactLink = ({
+  factId,
+  children,
+}: {
+  factId: string | null;
+  children: string;
+}) =>
+  factId ? (
+    <a
+      href={factUrl(factId)}
+      target="_blank"
+      rel="noreferrer"
+      className="rd-footnote text-rd-ink-2 rd-focus rounded hover:underline"
+    >
+      {children}
+    </a>
+  ) : (
+    <span className="rd-footnote text-rd-ink-2">{children}</span>
+  );
+
 /** The two parties, the type and dates, and the claims that back or dispute it. */
 export const RelationPeek = ({ peek }: { peek: Of<"relation"> }) => {
   const { relation } = peek;
-  const since = relation.validFrom
-    ? `Since ${formatPartialDate(relation.validFrom)}`
-    : null;
-  const until = relation.validTo
-    ? `until ${formatPartialDate(relation.validTo)}`
-    : null;
+  const origin = relationOrigin(relation);
   const shown = peek.backing.slice(0, SHOWN_CLAIMS);
   return (
     <>
@@ -159,7 +177,7 @@ export const RelationPeek = ({ peek }: { peek: Of<"relation"> }) => {
             />
           </span>
         }
-        eyebrow={joinParts(["Relation", since, until])}
+        eyebrow={joinParts(["Relation", relationSpan(relation)])}
         title={
           <>
             {relation.subject.name}{" "}
@@ -187,7 +205,14 @@ export const RelationPeek = ({ peek }: { peek: Of<"relation"> }) => {
         </>
       )}
       <Foot>
-        <StandingMark standing={relation.standing} spelled />
+        {origin ? (
+          <FactLink factId={relation.factId}>{origin}</FactLink>
+        ) : (
+          <StandingMark standing={relation.standing} spelled />
+        )}
+        {!origin && relation.factId && (
+          <FactLink factId={relation.factId}>End from Wikidata</FactLink>
+        )}
       </Foot>
     </>
   );

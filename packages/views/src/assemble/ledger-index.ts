@@ -19,6 +19,7 @@ import type {
   StoryRecord,
   TopicRecord,
 } from "../records";
+import { withReferenceTies } from "./reference";
 
 // The records one view reads, indexed once so every part of the assembly looks things up in
 // constant time. The assembler never reaches past what it was given: a record the loader left out
@@ -135,7 +136,8 @@ export const indexLedger = (
   given: LedgerRecords,
   editorial: Editorial
 ): LedgerIndex => {
-  const records = ordered(given);
+  const sorted = ordered(given);
+  const records = { ...sorted, relations: withReferenceTies(sorted) };
   const rivalsByClaim = new Map<string, Rival[]>();
   for (const r of records.claimRelations) {
     appendTo(rivalsByClaim, r.claimId, {

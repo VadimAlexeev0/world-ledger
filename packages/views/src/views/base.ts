@@ -159,6 +159,14 @@ export const relationViewSchema = z.object({
   claimIds: z.array(z.string()),
   disputedBy: z.array(z.string()),
   proposed: z.boolean(),
+  // Where the tie comes from: the claims that state it, or reference data (architecture.md §6).
+  basis: z.enum(["claims", "wikidata", "sources"]).default("claims"),
+  // The Wikidata fact that states the tie, or gave its end: `Q…/P…`.
+  factId: z.string().nullable().default(null),
+  // When its latest backing claim places it, for a tie with no end: "2008".
+  lastStated: z.string().nullable().default(null),
+  // Over by the page's date: ended, or last stated more than a year before it.
+  past: z.boolean().default(false),
 });
 export type RelationView = z.infer<typeof relationViewSchema>;
 

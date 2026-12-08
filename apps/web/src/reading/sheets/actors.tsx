@@ -1,4 +1,8 @@
-import { formatPartialDate, relationName } from "@world-ledger/views/format";
+import {
+  relationName,
+  relationOrigin,
+  relationSpan,
+} from "@world-ledger/views/format";
 import type { RelationView } from "@world-ledger/views/views/base";
 import type { BlockOf } from "@world-ledger/views/views/blocks";
 
@@ -58,21 +62,16 @@ export const actorsDetail = (block: BlockOf<"actors">): Detail => ({
           <Row
             key={r.id}
             lead={
-              <Lead
-                sub={
-                  r.validFrom
-                    ? `since ${formatPartialDate(r.validFrom)}`
-                    : undefined
-                }
-              >
+              <Lead sub={relationSpan(r) ?? undefined}>
                 {relationName(r.type)}
               </Lead>
             }
           >
             <RelationSentence relation={r} />
             <MetaLine
-              standing={r.standing}
+              standing={r.basis === "claims" ? r.standing : undefined}
               parts={[
+                relationOrigin(r),
                 r.proposed ? "new relation type, flagged for review" : null,
               ]}
               className="mt-1"

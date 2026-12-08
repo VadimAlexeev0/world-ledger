@@ -1,4 +1,5 @@
 import type { Database } from "@world-ledger/db";
+import { referenceEnds } from "@world-ledger/views/assemble/reference";
 import { sentenceRefs } from "@world-ledger/views/refs";
 import type { Peek, PeekTarget } from "@world-ledger/views/views/peek";
 
@@ -51,6 +52,13 @@ const loadTarget = async (
       return;
     }
     default: {
+      // A tie from reference data is no row: its two entities make it again (architecture.md §6).
+      const ends = referenceEnds(id);
+      if (ends) {
+        await loadEntities(state, [ends.subjectId, ends.objectId]);
+        await loadRelations(state, { among: [ends.subjectId, ends.objectId] });
+        return;
+      }
       await loadRelations(state, { ids: [id] });
       await loadClaimsInFull(state, {
         ids: state.records.relationClaims.map((c) => c.claimId),

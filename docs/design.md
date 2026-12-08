@@ -449,6 +449,8 @@ A web is read before it is explored. In a story's, entity's or topic's tile and 
   - Columns sit far enough apart for the relation names and a curve, and spread into spare width; rows spread into spare height, up to four fifths of the box.
   - Where several lines meet one object, they carry no arrowheads: the gathering shows the direction, and heads would pile up.
   - Disputed lines are dashed. Disputed and doubtful say so in their colour (§3); other standings show in the sheet's rows.
+  - A tie from reference data rather than a claim (a Wikidata fact, or the source list's tie of a state's outlet or ministry to its state) is drawn dotted. Its rows, peek and panel say where it comes from ("From Wikidata", linked to the fact; "From our source list") in place of a standing, since no claim states it (owner, 8 Dec 2026: Hezbollah, in 11 events, had no tie at all).
+  - A past tie, ended or last stated more than a year ago, is drawn at a third of a line's strength, and its rows give its span: "2015 to 2019", "until 2019", "last stated 2008". Nothing old reads as current (owner, 8 Dec 2026: Gadi Eisenkot "held office in" the IDF from 2008 with no end).
 - **Pointing:**
   - Pointing at a party lights its lines in accent. The other lines step back to a quarter, and their relation names to `ink-3`, so every name stays readable.
   - A party's name peeks the party, and a relation's name peeks its claims.

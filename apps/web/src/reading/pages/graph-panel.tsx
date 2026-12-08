@@ -1,6 +1,7 @@
 import { cn } from "@world-ledger/ui/lib/utils";
 import {
-  formatPartialDate,
+  relationOrigin,
+  relationSpan,
   plural,
   relationName,
 } from "@world-ledger/views/format";
@@ -11,7 +12,7 @@ import type { ReactNode } from "react";
 
 import { Avatar } from "../avatar";
 import { usePeekView } from "../data/views";
-import { Chip, ClaimMeta, Eyebrow, StandingMark } from "../detail";
+import { Chip, ClaimMeta, Eyebrow, joinParts, StandingMark } from "../detail";
 import { StandingGlyph } from "../marks";
 import { RefLink } from "../peek/ref-link";
 
@@ -54,11 +55,7 @@ export const FocusedRelation = ({
       className="bg-rd-bg rounded-rd-panel mt-5 p-4 shadow-[0_0_0_0.5px_var(--rd-hair-2)]"
     >
       <div className="flex items-start justify-between gap-3">
-        <Eyebrow>
-          {relation.validFrom
-            ? `Relation since ${formatPartialDate(relation.validFrom)}`
-            : "Relation"}
-        </Eyebrow>
+        <Eyebrow>{joinParts(["Relation", relationSpan(relation)])}</Eyebrow>
         <button
           type="button"
           onClick={onClear}
@@ -76,7 +73,13 @@ export const FocusedRelation = ({
         {relation.object.name}
       </p>
       <p className="rd-footnote mt-1 flex flex-wrap items-center gap-2">
-        <StandingMark standing={relation.standing} spelled />
+        {relationOrigin(relation) ? (
+          <span className="text-rd-ink-2">
+            {relationOrigin(relation)}, which no claim states
+          </span>
+        ) : (
+          <StandingMark standing={relation.standing} spelled />
+        )}
         {relation.proposed && <Chip>Flagged</Chip>}
       </p>
       <ul className="divide-rd-hair mt-3 divide-y">
@@ -142,8 +145,12 @@ export const RelationList = ({
               focused === r.id && "text-rd-accent"
             )}
           >
-            <StandingGlyph standing={r.standing} size={8} />
-            <span>
+            {r.basis === "claims" ? (
+              <StandingGlyph standing={r.standing} size={8} />
+            ) : (
+              <span aria-hidden="true" />
+            )}
+            <span className={cn(r.past && focused !== r.id && "text-rd-ink-3")}>
               {name(r.subject.id, r.subject.name)}{" "}
               <button
                 type="button"
@@ -157,6 +164,12 @@ export const RelationList = ({
                 {relationName(r.type)}
               </button>{" "}
               {name(r.object.id, r.object.name)}
+              {(relationSpan(r) ?? relationOrigin(r)) && (
+                <span className="text-rd-ink-3">
+                  {" "}
+                  · {joinParts([relationSpan(r), relationOrigin(r)])}
+                </span>
+              )}
               {r.proposed && (
                 <>
                   {" "}

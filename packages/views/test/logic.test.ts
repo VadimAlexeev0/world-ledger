@@ -349,6 +349,10 @@ describe("a web of actors", () => {
     claimIds: [],
     disputedBy: [],
     proposed: false,
+    basis: "claims" as const,
+    factId: null,
+    lastStated: null,
+    past: false,
   };
 
   it("keeps only the faces a line touches", () => {

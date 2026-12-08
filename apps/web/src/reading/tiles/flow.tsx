@@ -264,16 +264,35 @@ const drawFlow = (
   return last ?? { groups: [], placed: null, shown: [], height: 0 };
 };
 
+const RESTING_OPACITY = 0.55;
+const PAST_SHARE = 3;
+
+const lineOpacity = (past: boolean): number =>
+  past ? RESTING_OPACITY / PAST_SHARE : RESTING_OPACITY;
+
+const lineDash = (dashed: boolean, dotted: boolean): string | undefined => {
+  if (dashed) {
+    return "4 3";
+  }
+  return dotted ? "1 3" : undefined;
+};
+
 const Lines = ({
   placed,
   lit,
   dashed,
+  dotted,
+  past,
   focused,
 }: {
   placed: PlacedFlow;
   lit: (line: FlowLine) => boolean;
   // A disputed relation's line is dashed.
   dashed: (line: FlowLine) => boolean;
+  // A tie from reference data, which no claim states, is dotted (design.md §7.3).
+  dotted: (line: FlowLine) => boolean;
+  // A past tie is drawn at a third of a line's strength.
+  past: (line: FlowLine) => boolean;
   focused: boolean;
 }) => {
   const id = useId();
@@ -315,9 +334,10 @@ const Lines = ({
             d={path}
             fill="none"
             stroke={on ? "var(--rd-accent)" : "var(--rd-ink-3)"}
-            strokeOpacity={on ? 1 : 0.55}
+            strokeOpacity={on ? 1 : lineOpacity(past(line))}
             strokeWidth={on ? 1.75 : 1.25}
-            strokeDasharray={dashed(line) ? "4 3" : undefined}
+            strokeDasharray={lineDash(dashed(line), dotted(line))}
+            strokeLinecap={dotted(line) ? "round" : undefined}
             markerEnd={
               alone && line.edges.some((e) => !e.reversed) ? head : undefined
             }
@@ -366,6 +386,10 @@ const FlowDrawing = ({
         dashed={(line) =>
           line.edges.some((e) => relations.get(e.id)?.standing === "disputed")
         }
+        dotted={(line) =>
+          line.edges.every((e) => relations.get(e.id)?.basis !== "claims")
+        }
+        past={(line) => line.edges.every((e) => relations.get(e.id)?.past)}
         focused={focused}
       />
       {placed.lines.map(({ line, label, labelWidth, align }) => {

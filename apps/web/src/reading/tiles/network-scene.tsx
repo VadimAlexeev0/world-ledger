@@ -8,6 +8,17 @@ import { useId } from "react";
 import { Avatar } from "../avatar";
 import { RefLink } from "../peek/ref-link";
 
+// A past tie is drawn at a third of a line's strength (design.md §7.3).
+const PAST_SHARE = 3;
+
+/** Disputed ties are dashed; ties from reference data, which no claim states, are dotted. */
+const edgeDash = (e: RelationView): string | undefined => {
+  if (e.standing === "disputed") {
+    return "4 3";
+  }
+  return e.basis === "claims" ? undefined : "1 3";
+};
+
 // How a web is drawn once laid out: lines, their labels, and faces. The interaction state (what is
 // in focus) comes from network.tsx.
 
@@ -74,9 +85,12 @@ export const Edges = ({
             x2={to.x}
             y2={to.y}
             stroke={on ? "var(--rd-accent)" : "var(--rd-ink-3)"}
-            strokeOpacity={edgeOpacity(focused, on)}
+            strokeOpacity={
+              edgeOpacity(focused, on) / (e.past && !on ? PAST_SHARE : 1)
+            }
             strokeWidth={on ? LIT_STROKE : STROKE}
-            strokeDasharray={e.standing === "disputed" ? "4 3" : undefined}
+            strokeDasharray={edgeDash(e)}
+            strokeLinecap={e.basis === "claims" ? undefined : "round"}
             markerEnd={on ? `url(#${arrow})` : undefined}
           />
         );

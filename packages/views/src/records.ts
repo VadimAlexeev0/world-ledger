@@ -1,4 +1,8 @@
 import type {
+  ReferenceBasis,
+  TieFact,
+} from "@world-ledger/domain/reference-ties";
+import type {
   ClaimRelationKind,
   EntityRole,
   EventLinkType,
@@ -119,6 +123,8 @@ export interface SourceRecord {
   kind: string;
   bloc: string;
   originGroup: string;
+  // ISO 3166-1 alpha-2, for a source that speaks for or from one country.
+  country?: string | null;
 }
 
 export interface DocumentRecord {
@@ -140,6 +146,8 @@ export interface EntityRecord {
   image: { url: string; file: string } | null;
   // Longitude, latitude.
   coords: [number, number] | null;
+  // The profile's Wikidata facts that may tie it to another entity (reference-ties.ts).
+  facts?: TieFact[];
 }
 
 export interface RoleRecord {
@@ -165,6 +173,10 @@ export interface RelationRecord {
   validTo: string | null;
   // Why a type outside the list was used; set means flagged for the owner's second look.
   proposedReason: string | null;
+  // Set for a tie drawn from reference data, never from a claim (architecture.md §6).
+  reference?: { basis: ReferenceBasis; factId: string | null };
+  // The Wikidata fact that gave a claimed tie its end, when the claims give none.
+  endedBy?: string | null;
 }
 
 export interface RelationClaimRecord {

@@ -1,39 +1,14 @@
 import { degreesOf, reachOf } from "./assemble/graph";
-import { PARTIAL_DATE } from "./format";
+import { dateBound } from "./format";
 import type { Standing } from "./standing";
 import type { RelationView } from "./views/base";
 import type { GraphView } from "./views/entity";
 
+export { dateBound } from "./format";
+
 // What the graph explorer's filters keep: standings, relation types, and the relations in force on
 // one date (product.md §3.7). Pure, so the explorer filters as the reader drags, with no
 // round trip.
-
-/**
- * A date as reports give it ("2015", "2026-10", "2026-10-17") as the first or last moment it
- * covers, in epoch milliseconds; null when there is no date or it can't be read.
- */
-export const dateBound = (
-  value: string | null,
-  bound: "start" | "end"
-): number | null => {
-  const groups = value ? PARTIAL_DATE.exec(value.trim())?.groups : undefined;
-  if (!groups?.year) {
-    return null;
-  }
-  const year = Number(groups.year);
-  const month = groups.month ? Number(groups.month) - 1 : null;
-  const day = groups.day ? Number(groups.day) : null;
-  if (bound === "start") {
-    return Date.UTC(year, month ?? 0, day ?? 1);
-  }
-  if (day !== null && month !== null) {
-    return Date.UTC(year, month, day + 1) - 1;
-  }
-  if (month !== null) {
-    return Date.UTC(year, month + 1, 1) - 1;
-  }
-  return Date.UTC(year + 1, 0, 1) - 1;
-};
 
 /** Whether a relation held at a moment; an undated start or end is open. */
 export const activeAt = (

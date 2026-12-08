@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@world-ledger/ui/lib/utils";
 import {
-  formatPartialDate,
+  relationOrigin,
+  relationSpan,
   formatWhen,
   relationName,
   typeName,
@@ -15,7 +16,7 @@ import { useHiddenOnPage } from "../data/console";
 import type { HiddenOnPage } from "../data/console";
 import { useNow } from "../data/now";
 import { useEntityView } from "../data/views";
-import { Chip } from "../detail";
+import { Chip, joinParts } from "../detail";
 import { Part } from "../fold";
 import { HiddenMark, HiddenRelationRow } from "../hidden";
 import { StandingGlyph } from "../marks";
@@ -66,14 +67,14 @@ const RelationLine = ({
           </RefLink>{" "}
           {name(relation.object.id, relation.object.name)}
         </div>
-        {relation.validFrom && (
+        {(relationSpan(relation) ?? relationOrigin(relation)) && (
           <div className="rd-footnote text-rd-ink-3">
-            since {formatPartialDate(relation.validFrom)}
+            {joinParts([relationSpan(relation), relationOrigin(relation)])}
           </div>
         )}
       </div>
       {relation.proposed && <Chip>Flagged</Chip>}
-      {relation.standing !== "established" && (
+      {relation.basis === "claims" && relation.standing !== "established" && (
         <StandingGlyph standing={relation.standing} size={9} />
       )}
     </li>

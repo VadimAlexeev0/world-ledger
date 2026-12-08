@@ -1,7 +1,13 @@
 import type { StoryLinkType } from "@world-ledger/domain/vocabulary";
 
 import type { ClaimQuantity } from "./records";
-import type { ClaimView, SourceChip, StandingStrip, When } from "./views/base";
+import type {
+  ClaimView,
+  RelationView,
+  SourceChip,
+  StandingStrip,
+  When,
+} from "./views/base";
 import type { LedgerStatus } from "./views/status";
 
 // How figures, dates, relations and coverage read on screen, shared by web and native. Dates are
@@ -353,3 +359,70 @@ export const disputedLine = (strip: StandingStrip): string | null =>
 
 /** An entity type as a reader reads it: "armed group", not "armed_group". */
 export const typeName = (type: string): string => type.replaceAll("_", " ");
+
+/**
+ * A date as reports give it ("2015", "2026-10", "2026-10-17") as the first or last moment it
+ * covers, in epoch milliseconds; null when there is no date or it can't be read.
+ */
+export const dateBound = (
+  value: string | null,
+  bound: "start" | "end"
+): number | null => {
+  const groups = value ? PARTIAL_DATE.exec(value.trim())?.groups : undefined;
+  if (!groups?.year) {
+    return null;
+  }
+  const y = Number(groups.year);
+  const m = groups.month ? Number(groups.month) - 1 : null;
+  const d = groups.day ? Number(groups.day) : null;
+  if (bound === "start") {
+    return Date.UTC(y, m ?? 0, d ?? 1);
+  }
+  if (d !== null && m !== null) {
+    return Date.UTC(y, m, d + 1) - 1;
+  }
+  if (m !== null) {
+    return Date.UTC(y, m + 1, 1) - 1;
+  }
+  return Date.UTC(y + 1, 0, 1) - 1;
+};
+
+type TieDates = Pick<
+  RelationView,
+  "validFrom" | "validTo" | "lastStated" | "past"
+>;
+
+/**
+ * A tie's span as its rows give it (design.md §7.3): "since 2015", "2015 to 2019", "until 2019",
+ * and for a past tie with no end, "last stated 2008". Null when nothing dates it.
+ */
+export const relationSpan = (r: TieDates): string | null => {
+  const from = r.validFrom ? formatPartialDate(r.validFrom) : null;
+  const to = r.validTo ? formatPartialDate(r.validTo) : null;
+  if (from && to) {
+    return `${from} to ${to}`;
+  }
+  if (to) {
+    return `until ${to}`;
+  }
+  if (r.past && r.lastStated) {
+    return `last stated ${formatPartialDate(r.lastStated)}`;
+  }
+  return from ? `since ${from}` : null;
+};
+
+/** Where a tie no claim states comes from, said in place of a standing; null for a claimed tie. */
+export const relationOrigin = (
+  r: Pick<RelationView, "basis">
+): string | null => {
+  if (r.basis === "wikidata") {
+    return "From Wikidata";
+  }
+  return r.basis === "sources" ? "From our source list" : null;
+};
+
+/** The Wikidata page a fact ID (`Q…/P…`) points at, on its property. */
+export const factUrl = (factId: string): string => {
+  const [qid, property] = factId.split("/");
+  return `https://www.wikidata.org/wiki/${qid}${property ? `#${property}` : ""}`;
+};
