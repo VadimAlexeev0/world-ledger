@@ -2,16 +2,19 @@ import {
   AGENT_NAMES,
   renderOutputs,
   renderTranscript,
-} from "@world-ledger/agent/advisor/view";
-import type { Model } from "@world-ledger/agent/model";
-import type { AgentSpec } from "@world-ledger/agent/session";
-import { replayJudgeSpec, teacherSpec } from "@world-ledger/agent/teacher/spec";
+} from "@world-ledger/agents/advisor/view";
+import type { Model } from "@world-ledger/agents/harness/model";
+import type { AgentSpec } from "@world-ledger/agents/harness/session";
+import {
+  replayJudgeSpec,
+  teacherSpec,
+} from "@world-ledger/agents/teacher/spec";
 import type {
   ReplayJudgeContext,
   ReplayVerdict,
   Taught,
   TeacherContext,
-} from "@world-ledger/agent/teacher/spec";
+} from "@world-ledger/agents/teacher/spec";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import type { CodeProposal } from "@world-ledger/db/schema/cases";
@@ -20,8 +23,8 @@ import {
   playgroundColumn,
   playgroundRun,
 } from "@world-ledger/db/schema/playground";
-import { newId } from "@world-ledger/ledger/ids";
-import { caseScopeNames, faultNames } from "@world-ledger/ledger/vocabulary";
+import { newId } from "@world-ledger/domain/ids";
+import { caseScopeNames, faultNames } from "@world-ledger/domain/vocabulary";
 import { tunedFlags } from "@world-ledger/store/learning/regulate";
 import {
   caseById,

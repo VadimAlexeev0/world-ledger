@@ -14,9 +14,9 @@ import {
   storyTopic,
   topic,
 } from "@world-ledger/db/schema/ledger";
-import { newId } from "@world-ledger/ledger/ids";
-import { slugify } from "@world-ledger/ledger/keys";
-import type { TrustLabel } from "@world-ledger/ledger/vocabulary";
+import { newId } from "@world-ledger/domain/ids";
+import { slugify } from "@world-ledger/domain/keys";
+import type { TrustLabel } from "@world-ledger/domain/vocabulary";
 import { and, eq, sql } from "drizzle-orm";
 
 import { liveIds } from "../live";

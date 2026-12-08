@@ -1,4 +1,4 @@
-import { caseScopes, faultKinds } from "@world-ledger/ledger/vocabulary";
+import { caseScopes, faultKinds } from "@world-ledger/domain/vocabulary";
 import { z } from "zod";
 
 // The owner's why (LEARNING-PLAN.md §3): required on every action, so no path skips it.

@@ -1,6 +1,6 @@
-import type { EditorResult } from "@world-ledger/agent/editor/checks";
-import { settleJudgements } from "@world-ledger/ledger/contracts/settle-judge";
-import type { StoryView } from "@world-ledger/ledger/contracts/story";
+import type { EditorResult } from "@world-ledger/agents/editor/checks";
+import { settleJudgements } from "@world-ledger/domain/contracts/settle-judge";
+import type { StoryView } from "@world-ledger/domain/contracts/story";
 
 import type { StoryEdit } from "./types";
 

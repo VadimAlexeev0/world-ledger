@@ -1,5 +1,5 @@
-import type { WikidataHit } from "@world-ledger/agent/reader/ports";
-import type { Wikidata } from "@world-ledger/agent/wikidata";
+import type { WikidataHit } from "@world-ledger/agents/reader/ports";
+import type { Wikidata } from "@world-ledger/agents/wikidata/search";
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
 import { sql } from "drizzle-orm";

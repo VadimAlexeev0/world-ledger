@@ -1,11 +1,11 @@
-import type { Usage } from "@world-ledger/agent/model";
+import type { Usage } from "@world-ledger/agents/harness/model";
 import type { Database } from "@world-ledger/db";
 import {
   playgroundColumn,
   playgroundRun,
   playgroundSession,
 } from "@world-ledger/db/schema/playground";
-import { newId } from "@world-ledger/ledger/ids";
+import { newId } from "@world-ledger/domain/ids";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { columnConfigSchema } from "./config";

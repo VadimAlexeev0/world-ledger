@@ -6,7 +6,7 @@ import type {
   RebaseConflict,
   RevisionKind,
 } from "@world-ledger/db/schema/prompts";
-import { newId } from "@world-ledger/ledger/ids";
+import { newId } from "@world-ledger/domain/ids";
 import { and, asc, desc, eq, gt, inArray, max } from "drizzle-orm";
 
 import { SHIPPED_PROMPTS, playgroundAgents } from "../playground/config";

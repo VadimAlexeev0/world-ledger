@@ -1,14 +1,14 @@
-import type { Model, Usage } from "@world-ledger/agent/model";
-import type { ReaderResult } from "@world-ledger/agent/reader/checks";
-import type { ReaderContext } from "@world-ledger/agent/reader/ports";
-import { readerSpec } from "@world-ledger/agent/reader/spec";
-import { advance, newSession } from "@world-ledger/agent/session";
+import type { Model, Usage } from "@world-ledger/agents/harness/model";
+import { advance, newSession } from "@world-ledger/agents/harness/session";
 import type {
   AgentSpec,
   RunOptions,
   SessionState,
   TurnRecord,
-} from "@world-ledger/agent/session";
+} from "@world-ledger/agents/harness/session";
+import type { ReaderResult } from "@world-ledger/agents/reader/checks";
+import type { ReaderContext } from "@world-ledger/agents/reader/ports";
+import { readerSpec } from "@world-ledger/agents/reader/spec";
 import type {
   FileOptions,
   FileOutcome,

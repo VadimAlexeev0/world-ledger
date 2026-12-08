@@ -1,7 +1,7 @@
 import type { Database } from "@world-ledger/db";
 import { change, correction } from "@world-ledger/db/schema/ledger";
-import { newId } from "@world-ledger/ledger/ids";
-import type { SubjectKind, Visibility } from "@world-ledger/ledger/vocabulary";
+import { newId } from "@world-ledger/domain/ids";
+import type { SubjectKind, Visibility } from "@world-ledger/domain/vocabulary";
 import { eq, sql } from "drizzle-orm";
 
 import { undoAuditEdit } from "./audit/undo";

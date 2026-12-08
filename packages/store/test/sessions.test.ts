@@ -1,4 +1,4 @@
-import type { TurnRecord } from "@world-ledger/agent/session";
+import type { TurnRecord } from "@world-ledger/agents/harness/session";
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
 import { sql } from "drizzle-orm";

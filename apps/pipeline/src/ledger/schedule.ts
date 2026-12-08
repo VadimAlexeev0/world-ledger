@@ -1,5 +1,5 @@
-import { impacts } from "@world-ledger/ledger/vocabulary";
-import type { Impact } from "@world-ledger/ledger/vocabulary";
+import { impacts } from "@world-ledger/domain/vocabulary";
+import type { Impact } from "@world-ledger/domain/vocabulary";
 import type { FilingReceipt } from "@world-ledger/store/filing/types";
 
 // When an editor should look at what a write touched (ARCHITECTURE.md §4): a story gets its editor

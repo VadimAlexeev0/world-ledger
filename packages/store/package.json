@@ -9,15 +9,15 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@world-ledger/agent": "workspace:*",
+    "@world-ledger/agents": "workspace:*",
     "@world-ledger/db": "workspace:*",
-    "@world-ledger/ledger": "workspace:*",
+    "@world-ledger/domain": "workspace:*",
     "drizzle-orm": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
     "@types/node": "catalog:",
-    "@world-ledger/config": "workspace:*",
+    "@world-ledger/tsconfig": "workspace:*",
     "typescript": "^6.0.3",
     "vitest": "^4.1.10"
   }

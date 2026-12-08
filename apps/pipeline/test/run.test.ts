@@ -1,10 +1,10 @@
-import type { Model, ModelReply } from "@world-ledger/agent/model";
-import type { ReaderContext } from "@world-ledger/agent/reader/ports";
-import type { TurnRecord } from "@world-ledger/agent/session";
+import type { Model, ModelReply } from "@world-ledger/agents/harness/model";
+import type { TurnRecord } from "@world-ledger/agents/harness/session";
+import type { ReaderContext } from "@world-ledger/agents/reader/ports";
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
 import { document, source } from "@world-ledger/db/schema/ingest";
-import { splitSentences } from "@world-ledger/ledger/sentences";
+import { splitSentences } from "@world-ledger/domain/sentences";
 import { fileDocument } from "@world-ledger/store/filing/file";
 import type { Filing, FilingReceipt } from "@world-ledger/store/filing/types";
 import { readerPorts } from "@world-ledger/store/ports";

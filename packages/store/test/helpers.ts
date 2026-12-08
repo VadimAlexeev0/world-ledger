@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { ReaderDocument } from "@world-ledger/agent/reader/ports";
+import type { ReaderDocument } from "@world-ledger/agents/reader/ports";
 import type { LocalD1 } from "@world-ledger/db/local";
 import { document, source } from "@world-ledger/db/schema/ingest";
 import { sql } from "drizzle-orm";

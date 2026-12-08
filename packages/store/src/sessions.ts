@@ -1,5 +1,5 @@
-import type { Usage } from "@world-ledger/agent/model";
-import type { TurnRecord } from "@world-ledger/agent/session";
+import type { Usage } from "@world-ledger/agents/harness/model";
+import type { TurnRecord } from "@world-ledger/agents/harness/session";
 import type { Database } from "@world-ledger/db";
 import { document } from "@world-ledger/db/schema/ingest";
 import {
@@ -7,8 +7,8 @@ import {
   agentTurn,
   marker,
 } from "@world-ledger/db/schema/ledger";
-import { newId } from "@world-ledger/ledger/ids";
-import type { Agent, SessionStatus } from "@world-ledger/ledger/vocabulary";
+import { newId } from "@world-ledger/domain/ids";
+import type { Agent, SessionStatus } from "@world-ledger/domain/vocabulary";
 import { and, eq, inArray, sql } from "drizzle-orm";
 
 const FAILURE_PRIORITY = 1;

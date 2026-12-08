@@ -1,4 +1,4 @@
-import { identityKey } from "@world-ledger/ledger/keys";
+import { identityKey } from "@world-ledger/domain/keys";
 import { describe, expect, it } from "vitest";
 
 import { planFiling } from "../src/filing/plan";

@@ -1,5 +1,8 @@
-import type { EntityEditorPorts } from "@world-ledger/agent/entity-editor/ports";
-import type { Wikidata, WikidataItems } from "@world-ledger/agent/wikidata";
+import type { EntityEditorPorts } from "@world-ledger/agents/entity-editor/ports";
+import type {
+  Wikidata,
+  WikidataItems,
+} from "@world-ledger/agents/wikidata/search";
 import type { Database } from "@world-ledger/db";
 
 import { readRecord } from "../records";

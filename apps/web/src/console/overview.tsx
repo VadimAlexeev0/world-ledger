@@ -3,8 +3,8 @@ import { ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { useConsoleOverview, useConsoleStatus } from "@/reader/data/console";
-import type { ConsoleOverview, ConsoleStatus } from "@/reader/data/console";
+import { useConsoleOverview, useConsoleStatus } from "@/reading/data/console";
+import type { ConsoleOverview, ConsoleStatus } from "@/reading/data/console";
 
 import { SessionTable } from "./activity";
 import { ColumnChart, Legend, Sparkline } from "./charts";

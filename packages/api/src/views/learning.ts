@@ -2,7 +2,7 @@ import type { Database } from "@world-ledger/db";
 import { caseUse, ownerCase, teacherRun } from "@world-ledger/db/schema/cases";
 import { agentSession, agentTurn } from "@world-ledger/db/schema/ledger";
 import { promptRevision } from "@world-ledger/db/schema/prompts";
-import { caseScopes, faultKinds } from "@world-ledger/ledger/vocabulary";
+import { caseScopes, faultKinds } from "@world-ledger/domain/vocabulary";
 import { NOT_PRECEDENTS } from "@world-ledger/store/cases/precedents";
 import {
   RECURRENCES,

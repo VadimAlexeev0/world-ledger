@@ -4,8 +4,8 @@ import {
   eventEntity,
   storyTopic,
 } from "@world-ledger/db/schema/ledger";
-import { sentenceRefs } from "@world-ledger/reader/refs";
-import type { TopicView } from "@world-ledger/reader/views/topic";
+import { sentenceRefs } from "@world-ledger/views/refs";
+import type { TopicView } from "@world-ledger/views/views/topic";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { loadFeed } from "./home";

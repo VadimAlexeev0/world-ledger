@@ -1,4 +1,4 @@
-import { profileOf } from "@world-ledger/agent/tiers";
+import { profileOf } from "@world-ledger/agents/harness/tiers";
 import type { Database } from "@world-ledger/db";
 import { budgetToday, dailyCap, pacedCap } from "@world-ledger/store/budget";
 import type { Budget } from "@world-ledger/store/budget";

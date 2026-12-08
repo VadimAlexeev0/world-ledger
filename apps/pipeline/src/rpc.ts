@@ -1,5 +1,5 @@
-import type { WikidataHit } from "@world-ledger/agent/reader/ports";
-import type { WikidataItem } from "@world-ledger/ledger/wikidata";
+import type { WikidataHit } from "@world-ledger/agents/reader/ports";
+import type { WikidataItem } from "@world-ledger/domain/wikidata";
 import type { AuditOutcome, AuditWrite } from "@world-ledger/store/audit/apply";
 import type {
   DecisionOutcome,

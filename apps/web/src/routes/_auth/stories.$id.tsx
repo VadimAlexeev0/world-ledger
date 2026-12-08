@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { preload } from "@/lib/preload";
 import { optionalInt } from "@/lib/search-params";
-import { StoryPage } from "@/reader/pages/story";
+import { StoryPage } from "@/reading/pages/story";
 
 const Story = () => {
   const { id } = Route.useParams();

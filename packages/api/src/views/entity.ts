@@ -1,6 +1,6 @@
 import type { Database } from "@world-ledger/db";
-import { sentenceRefs } from "@world-ledger/reader/refs";
-import type { EntityView, GraphView } from "@world-ledger/reader/views/entity";
+import { sentenceRefs } from "@world-ledger/views/refs";
+import type { EntityView, GraphView } from "@world-ledger/views/views/entity";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 

@@ -1,4 +1,4 @@
-import { Ago } from "@/reader/ago";
+import { Ago } from "@/reading/ago";
 
 import { Sparkline } from "../charts";
 import { count, percent, usd } from "../format";

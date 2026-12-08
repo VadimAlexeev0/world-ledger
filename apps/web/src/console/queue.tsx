@@ -1,5 +1,5 @@
 import { createColumnHelper, useTable } from "@tanstack/react-table";
-import { blocName, sortBlocs } from "@world-ledger/reader/vocabulary";
+import { blocName, sortBlocs } from "@world-ledger/views/vocabulary";
 import {
   createContext,
   use,
@@ -9,9 +9,9 @@ import {
   useState,
 } from "react";
 
-import { Ago } from "@/reader/ago";
-import { useReadNow, useReadQueue } from "@/reader/data/console";
-import type { QueuePage } from "@/reader/data/console";
+import { Ago } from "@/reading/ago";
+import { useReadNow, useReadQueue } from "@/reading/data/console";
+import type { QueuePage } from "@/reading/data/console";
 
 import { DataTable, consoleFeatures } from "./data-table";
 import { count, usd } from "./format";

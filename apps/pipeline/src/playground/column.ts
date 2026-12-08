@@ -1,5 +1,8 @@
-import type { Usage } from "@world-ledger/agent/model";
-import type { SessionState, TurnRecord } from "@world-ledger/agent/session";
+import type { Usage } from "@world-ledger/agents/harness/model";
+import type {
+  SessionState,
+  TurnRecord,
+} from "@world-ledger/agents/harness/session";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import { document } from "@world-ledger/db/schema/ingest";
@@ -10,7 +13,7 @@ import {
   story,
 } from "@world-ledger/db/schema/ledger";
 import { playgroundColumn } from "@world-ledger/db/schema/playground";
-import { newId } from "@world-ledger/ledger/ids";
+import { newId } from "@world-ledger/domain/ids";
 import { correct } from "@world-ledger/store/correct";
 import { editStory } from "@world-ledger/store/editing/edit";
 import { editorPorts } from "@world-ledger/store/editing/ports";

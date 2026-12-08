@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Ago } from "@/reader/ago";
+import { Ago } from "@/reading/ago";
 
 import { labelOf } from "../audit";
 import { duration, percent, usd } from "../format";

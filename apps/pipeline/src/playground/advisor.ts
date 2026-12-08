@@ -1,4 +1,4 @@
-import { AGENT_NAMES } from "@world-ledger/agent/advisor/view";
+import { AGENT_NAMES } from "@world-ledger/agents/advisor/view";
 import { createDb } from "@world-ledger/db";
 import {
   closeAdvisorRun,

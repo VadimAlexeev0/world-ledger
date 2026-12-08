@@ -1,5 +1,5 @@
-import type { EditorPrompts } from "@world-ledger/agent/editor/prompt";
-import { makeStoryEditorSpec } from "@world-ledger/agent/editor/spec";
+import type { EditorPrompts } from "@world-ledger/agents/editor/prompt";
+import { makeStoryEditorSpec } from "@world-ledger/agents/editor/spec";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import { story } from "@world-ledger/db/schema/ledger";

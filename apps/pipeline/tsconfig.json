@@ -1,5 +1,5 @@
 {
-  "extends": "@world-ledger/config/tsconfig.base.json",
+  "extends": "@world-ledger/tsconfig/tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
     "lib": ["ESNext"],

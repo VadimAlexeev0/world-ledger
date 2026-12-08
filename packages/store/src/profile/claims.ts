@@ -1,15 +1,15 @@
 import type {
   ClaimTie,
   DossierClaim,
-} from "@world-ledger/agent/entity-editor/ports";
+} from "@world-ledger/agents/entity-editor/ports";
 import type { Database } from "@world-ledger/db";
-import { distinctiveWords } from "@world-ledger/ledger/entity-names";
-import { identityKey, nameKey } from "@world-ledger/ledger/keys";
+import { distinctiveWords } from "@world-ledger/domain/entity-names";
+import { identityKey, nameKey } from "@world-ledger/domain/keys";
 import type {
   EntityType,
   TimePrecision,
   TrustLabel,
-} from "@world-ledger/ledger/vocabulary";
+} from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 
 import { inList } from "../statements";

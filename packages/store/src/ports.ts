@@ -1,6 +1,6 @@
-import type { ReaderPorts } from "@world-ledger/agent/reader/ports";
-import { renderWikidataHits } from "@world-ledger/agent/wikidata";
-import type { Wikidata } from "@world-ledger/agent/wikidata";
+import type { ReaderPorts } from "@world-ledger/agents/reader/ports";
+import { renderWikidataHits } from "@world-ledger/agents/wikidata/search";
+import type { Wikidata } from "@world-ledger/agents/wikidata/search";
 import type { Database } from "@world-ledger/db";
 
 import { candidates } from "./candidates";

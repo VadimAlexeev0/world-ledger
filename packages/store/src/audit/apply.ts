@@ -4,13 +4,13 @@ import type {
   ResolvedFinding,
   ResolvedFix,
   SentencePlace,
-} from "@world-ledger/ledger/contracts/audit";
+} from "@world-ledger/domain/contracts/audit";
 import type {
   Edition,
   EditionSentence,
-} from "@world-ledger/ledger/contracts/story";
-import { newId } from "@world-ledger/ledger/ids";
-import type { SubjectKind } from "@world-ledger/ledger/vocabulary";
+} from "@world-ledger/domain/contracts/story";
+import { newId } from "@world-ledger/domain/ids";
+import type { SubjectKind } from "@world-ledger/domain/vocabulary";
 import { eq, sql } from "drizzle-orm";
 
 import { correctionLine } from "../correction-lines";

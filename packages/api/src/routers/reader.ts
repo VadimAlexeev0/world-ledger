@@ -2,18 +2,18 @@ import { ORPCError } from "@orpc/server";
 import {
   entityViewSchema,
   graphViewSchema,
-} from "@world-ledger/reader/views/entity";
-import { methodViewSchema } from "@world-ledger/reader/views/method";
-import { peekSchema, peekTargetSchema } from "@world-ledger/reader/views/peek";
-import { searchViewSchema } from "@world-ledger/reader/views/search";
+} from "@world-ledger/views/views/entity";
+import { methodViewSchema } from "@world-ledger/views/views/method";
+import { peekSchema, peekTargetSchema } from "@world-ledger/views/views/peek";
+import { searchViewSchema } from "@world-ledger/views/views/search";
 import {
   feedCursorSchema,
   feedPageSchema,
   homeViewSchema,
   storyViewSchema,
-} from "@world-ledger/reader/views/story";
-import { topicViewSchema } from "@world-ledger/reader/views/topic";
-import { whyViewSchema } from "@world-ledger/reader/views/why";
+} from "@world-ledger/views/views/story";
+import { topicViewSchema } from "@world-ledger/views/views/topic";
+import { whyViewSchema } from "@world-ledger/views/views/why";
 import { z } from "zod";
 
 import type { Context } from "../context";

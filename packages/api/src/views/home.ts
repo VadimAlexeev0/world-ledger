@@ -1,6 +1,6 @@
 import type { Database } from "@world-ledger/db";
 import { feedEntry, story } from "@world-ledger/db/schema/ledger";
-import type { HomeView } from "@world-ledger/reader/views/story";
+import type { HomeView } from "@world-ledger/views/views/story";
 import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 
 import { updateRecord } from "./rows";

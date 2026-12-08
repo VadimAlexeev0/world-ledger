@@ -3,20 +3,20 @@ import type {
   Judgement,
   AdvisorContext,
   Which,
-} from "@world-ledger/agent/advisor/spec";
+} from "@world-ledger/agents/advisor/spec";
 import {
   advisorJudgeSpec,
   advisorProposeSpec,
-} from "@world-ledger/agent/advisor/spec";
+} from "@world-ledger/agents/advisor/spec";
 import {
   AGENT_NAMES,
   SESSION_AGENT,
   openingOf,
   renderOutputs,
   renderTranscript,
-} from "@world-ledger/agent/advisor/view";
-import type { Model } from "@world-ledger/agent/model";
-import type { AgentSpec } from "@world-ledger/agent/session";
+} from "@world-ledger/agents/advisor/view";
+import type { Model } from "@world-ledger/agents/harness/model";
+import type { AgentSpec } from "@world-ledger/agents/harness/session";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import {
@@ -26,7 +26,7 @@ import {
   playgroundSession,
 } from "@world-ledger/db/schema/playground";
 import type { AdvisorRound } from "@world-ledger/db/schema/playground";
-import { newId } from "@world-ledger/ledger/ids";
+import { newId } from "@world-ledger/domain/ids";
 import {
   addColumn,
   roundConfig,

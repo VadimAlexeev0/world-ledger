@@ -1,8 +1,8 @@
 import type { Database } from "@world-ledger/db";
-import { ftsQuery } from "@world-ledger/reader/search";
-import type { SearchMatch } from "@world-ledger/reader/search";
-import { searchKinds } from "@world-ledger/reader/views/search";
-import type { SearchKind, SearchView } from "@world-ledger/reader/views/search";
+import { ftsQuery } from "@world-ledger/views/search";
+import type { SearchMatch } from "@world-ledger/views/search";
+import { searchKinds } from "@world-ledger/views/views/search";
+import type { SearchKind, SearchView } from "@world-ledger/views/views/search";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 

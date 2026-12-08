@@ -1,6 +1,6 @@
-import type { ReaderContext } from "@world-ledger/agent/reader/ports";
-import type { ReaderPrompts } from "@world-ledger/agent/reader/prompt";
-import { makeReaderSpec } from "@world-ledger/agent/reader/spec";
+import type { ReaderContext } from "@world-ledger/agents/reader/ports";
+import type { ReaderPrompts } from "@world-ledger/agents/reader/prompt";
+import { makeReaderSpec } from "@world-ledger/agents/reader/spec";
 import { createDb } from "@world-ledger/db";
 import {
   closeSession,

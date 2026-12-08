@@ -3,19 +3,22 @@ import type {
   DossierRelation,
   EntityDossier,
   EntityRef,
-} from "@world-ledger/agent/entity-editor/ports";
-import type { WikidataHit } from "@world-ledger/agent/reader/ports";
-import type { Wikidata, WikidataItems } from "@world-ledger/agent/wikidata";
+} from "@world-ledger/agents/entity-editor/ports";
+import type { WikidataHit } from "@world-ledger/agents/reader/ports";
+import type {
+  Wikidata,
+  WikidataItems,
+} from "@world-ledger/agents/wikidata/search";
 import type { Database } from "@world-ledger/db";
-import { entityEditionSchema } from "@world-ledger/ledger/contracts/entity-editor";
-import type { EditionSentence } from "@world-ledger/ledger/contracts/entity-editor";
+import { entityEditionSchema } from "@world-ledger/domain/contracts/entity-editor";
+import type { EditionSentence } from "@world-ledger/domain/contracts/entity-editor";
 import type {
   EntityType,
   RelationStance,
   TimePrecision,
   TrustLabel,
-} from "@world-ledger/ledger/vocabulary";
-import type { WikidataItem } from "@world-ledger/ledger/wikidata";
+} from "@world-ledger/domain/vocabulary";
+import type { WikidataItem } from "@world-ledger/domain/wikidata";
 import { sql } from "drizzle-orm";
 
 import { ledgerClock } from "../clock";

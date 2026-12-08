@@ -1,5 +1,5 @@
 import type { Database } from "@world-ledger/db";
-import { timePrecisions, visibilities } from "@world-ledger/ledger/vocabulary";
+import { timePrecisions, visibilities } from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 

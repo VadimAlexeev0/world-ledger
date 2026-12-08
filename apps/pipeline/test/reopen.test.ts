@@ -1,6 +1,6 @@
-import type { ReaderResult } from "@world-ledger/agent/reader/checks";
-import type { CandidateEvent } from "@world-ledger/agent/reader/ports";
-import type { AgentSpec } from "@world-ledger/agent/session";
+import type { AgentSpec } from "@world-ledger/agents/harness/session";
+import type { ReaderResult } from "@world-ledger/agents/reader/checks";
+import type { CandidateEvent } from "@world-ledger/agents/reader/ports";
 import type { FilingConflict } from "@world-ledger/store/filing/types";
 import { describe, expect, it } from "vitest";
 

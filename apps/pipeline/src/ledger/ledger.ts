@@ -1,6 +1,6 @@
 import { createDb } from "@world-ledger/db";
 import { story } from "@world-ledger/db/schema/ledger";
-import type { Impact } from "@world-ledger/ledger/vocabulary";
+import type { Impact } from "@world-ledger/domain/vocabulary";
 import { applyAudit, auditKey } from "@world-ledger/store/audit/apply";
 import type { AuditOutcome, AuditWrite } from "@world-ledger/store/audit/apply";
 import { decideProposal } from "@world-ledger/store/audit/decide";

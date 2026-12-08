@@ -2,7 +2,7 @@ import type { Database } from "@world-ledger/db";
 import { ownerCase, teacherRun } from "@world-ledger/db/schema/cases";
 import type { CodeProposal } from "@world-ledger/db/schema/cases";
 import { promptRevision } from "@world-ledger/db/schema/prompts";
-import { newId } from "@world-ledger/ledger/ids";
+import { newId } from "@world-ledger/domain/ids";
 import { and, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
 
 import { NOT_PRECEDENTS } from "../cases/precedents";

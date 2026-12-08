@@ -1,13 +1,16 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { Model, ModelReply } from "@world-ledger/agent/model";
-import type { TurnRecord } from "@world-ledger/agent/session";
-import type { Wikidata, WikidataItems } from "@world-ledger/agent/wikidata";
+import type { Model, ModelReply } from "@world-ledger/agents/harness/model";
+import type { TurnRecord } from "@world-ledger/agents/harness/session";
+import type {
+  Wikidata,
+  WikidataItems,
+} from "@world-ledger/agents/wikidata/search";
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
 import { document, source } from "@world-ledger/db/schema/ingest";
-import type { WikidataItem } from "@world-ledger/ledger/wikidata";
+import type { WikidataItem } from "@world-ledger/domain/wikidata";
 import { fileDocument } from "@world-ledger/store/filing/file";
 import type { Filing } from "@world-ledger/store/filing/types";
 import { applyProfile } from "@world-ledger/store/profile/apply";

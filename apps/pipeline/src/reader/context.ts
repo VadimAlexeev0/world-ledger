@@ -1,21 +1,21 @@
-import { createAnthropicModel } from "@world-ledger/agent/anthropic";
-import { createCommandCodeModel } from "@world-ledger/agent/commandcode";
+import { createAnthropicModel } from "@world-ledger/agents/harness/anthropic";
+import { createCommandCodeModel } from "@world-ledger/agents/harness/commandcode";
 import {
   createModel,
   routeModels,
   withProfile,
-} from "@world-ledger/agent/model";
-import type { Model, Provider } from "@world-ledger/agent/model";
+} from "@world-ledger/agents/harness/model";
+import type { Model, Provider } from "@world-ledger/agents/harness/model";
+import { profileOf, tiers } from "@world-ledger/agents/harness/tiers";
 import type {
   ReaderContext,
   ReaderDocument,
-} from "@world-ledger/agent/reader/ports";
-import { profileOf, tiers } from "@world-ledger/agent/tiers";
-import type { Wikidata } from "@world-ledger/agent/wikidata";
+} from "@world-ledger/agents/reader/ports";
+import type { Wikidata } from "@world-ledger/agents/wikidata/search";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import { document, source } from "@world-ledger/db/schema/ingest";
-import { splitSentences } from "@world-ledger/ledger/sentences";
+import { splitSentences } from "@world-ledger/domain/sentences";
 import { readerPorts } from "@world-ledger/store/ports";
 import { eq } from "drizzle-orm";
 

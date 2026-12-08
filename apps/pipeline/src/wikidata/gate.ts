@@ -1,7 +1,7 @@
-import type { WikidataHit } from "@world-ledger/agent/reader/ports";
-import { createWikidata } from "@world-ledger/agent/wikidata";
-import { WikidataBusyError } from "@world-ledger/agent/wikidata-busy-error";
-import type { WikidataItem } from "@world-ledger/ledger/wikidata";
+import type { WikidataHit } from "@world-ledger/agents/reader/ports";
+import { WikidataBusyError } from "@world-ledger/agents/wikidata/busy-error";
+import { createWikidata } from "@world-ledger/agents/wikidata/search";
+import type { WikidataItem } from "@world-ledger/domain/wikidata";
 import { DurableObject } from "cloudflare:workers";
 
 import type { WikidataRpc } from "../rpc";

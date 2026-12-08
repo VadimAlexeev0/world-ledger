@@ -1,5 +1,5 @@
 import type { Database } from "@world-ledger/db";
-import type { Edition } from "@world-ledger/ledger/contracts/story";
+import type { Edition } from "@world-ledger/domain/contracts/story";
 import { sql } from "drizzle-orm";
 
 import { withdrawLine } from "../correction-lines";

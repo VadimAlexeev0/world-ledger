@@ -3,11 +3,11 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { Ago } from "@/reader/ago";
-import { useConsoleStatus, useSetLive } from "@/reader/data/console";
-import type { ConsoleStatus } from "@/reader/data/console";
-import { NotFoundState, isNotFound } from "@/reader/states";
-import { useVisit } from "@/reader/trail";
+import { Ago } from "@/reading/ago";
+import { useConsoleStatus, useSetLive } from "@/reading/data/console";
+import type { ConsoleStatus } from "@/reading/data/console";
+import { NotFoundState, isNotFound } from "@/reading/states";
+import { useVisit } from "@/reading/trail";
 
 import { ActivityTab } from "./activity";
 import { AnthropicChip } from "./anthropic";

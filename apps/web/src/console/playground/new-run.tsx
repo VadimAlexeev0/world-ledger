@@ -10,8 +10,8 @@ import {
 } from "react";
 import type { KeyboardEvent } from "react";
 
-import { Ago } from "@/reader/ago";
-import { useReadQueue } from "@/reader/data/console";
+import { Ago } from "@/reading/ago";
+import { useReadQueue } from "@/reading/data/console";
 
 import { BUTTON, CONTROL, LINK, PRIMARY } from "../ui";
 import { usePromptHistory, useStartRun, useSubjects } from "./data";

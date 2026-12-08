@@ -1,20 +1,20 @@
-import type { ReaderResult } from "@world-ledger/agent/reader/checks";
-import {
-  noteCandidates,
-  readerMemory,
-} from "@world-ledger/agent/reader/memory";
-import type {
-  CandidateEvent,
-  Candidates,
-} from "@world-ledger/agent/reader/ports";
-import { renderCandidates } from "@world-ledger/agent/reader/render";
-import { escape } from "@world-ledger/agent/reader/render-text";
 import type {
   AgentSpec,
   Memory,
   SessionState,
-} from "@world-ledger/agent/session";
-import type { FileSubmission } from "@world-ledger/ledger/contracts/reader";
+} from "@world-ledger/agents/harness/session";
+import type { ReaderResult } from "@world-ledger/agents/reader/checks";
+import {
+  noteCandidates,
+  readerMemory,
+} from "@world-ledger/agents/reader/memory";
+import type {
+  CandidateEvent,
+  Candidates,
+} from "@world-ledger/agents/reader/ports";
+import { renderCandidates } from "@world-ledger/agents/reader/render";
+import { escape } from "@world-ledger/agents/reader/render-text";
+import type { FileSubmission } from "@world-ledger/domain/contracts/reader";
 import type { FilingConflict } from "@world-ledger/store/filing/types";
 
 // When the Ledger writer cannot take a filing as it stands, the session gets one more turn in its

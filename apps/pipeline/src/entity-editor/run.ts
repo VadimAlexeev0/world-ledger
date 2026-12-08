@@ -1,19 +1,19 @@
-import type { EntityEditorResult } from "@world-ledger/agent/entity-editor/checks";
+import type { EntityEditorResult } from "@world-ledger/agents/entity-editor/checks";
 import type {
   EntityEditorContext,
   EntityEditorPorts,
-} from "@world-ledger/agent/entity-editor/ports";
-import { entityEditorSpec } from "@world-ledger/agent/entity-editor/spec";
-import type { Model, Usage } from "@world-ledger/agent/model";
-import { advance, newSession } from "@world-ledger/agent/session";
+} from "@world-ledger/agents/entity-editor/ports";
+import { entityEditorSpec } from "@world-ledger/agents/entity-editor/spec";
+import type { Model, Usage } from "@world-ledger/agents/harness/model";
+import { advance, newSession } from "@world-ledger/agents/harness/session";
 import type {
   AgentSpec,
   RunOptions,
   SessionState,
   TurnRecord,
-} from "@world-ledger/agent/session";
-import { emptyUpkeep } from "@world-ledger/ledger/contracts/check-upkeep";
-import type { WikidataItem } from "@world-ledger/ledger/wikidata";
+} from "@world-ledger/agents/harness/session";
+import { emptyUpkeep } from "@world-ledger/domain/contracts/check-upkeep";
+import type { WikidataItem } from "@world-ledger/domain/wikidata";
 import type { Materiality } from "@world-ledger/store/profile/material";
 import type {
   ProfileOutcome,

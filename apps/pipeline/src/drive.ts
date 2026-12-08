@@ -1,6 +1,9 @@
-import type { Model, Usage } from "@world-ledger/agent/model";
-import { advance, newSession } from "@world-ledger/agent/session";
-import type { AgentSpec, SessionState } from "@world-ledger/agent/session";
+import type { Model, Usage } from "@world-ledger/agents/harness/model";
+import { advance, newSession } from "@world-ledger/agents/harness/session";
+import type {
+  AgentSpec,
+  SessionState,
+} from "@world-ledger/agents/harness/session";
 
 import type { StepRunner } from "./reader/run";
 import { applySessionDelta, sessionDelta } from "./reader/session-delta";

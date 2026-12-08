@@ -1,0 +1,21 @@
+{
+  "name": "@world-ledger/bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check-types": "tsc -b ../../packages/agents && tsc --noEmit",
+    "bench": "tsx src/run.ts"
+  },
+  "dependencies": {
+    "@world-ledger/agents": "workspace:*",
+    "@world-ledger/domain": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "catalog:",
+    "@types/node": "catalog:",
+    "@world-ledger/tsconfig": "workspace:*",
+    "tsx": "4.20.6",
+    "typescript": "^6.0.3"
+  }
+}

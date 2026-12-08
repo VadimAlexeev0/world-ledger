@@ -12,15 +12,15 @@ import type {
   relationClaim,
   story,
 } from "@world-ledger/db/schema/ledger";
-import type { ResolvedRead } from "@world-ledger/ledger/contracts/check-read";
-import type { FileSubmission } from "@world-ledger/ledger/contracts/reader";
-import { isProperSurface, splitName } from "@world-ledger/ledger/entity-names";
-import { newId } from "@world-ledger/ledger/ids";
-import { identityKey } from "@world-ledger/ledger/keys";
-import { recognisedName } from "@world-ledger/ledger/places";
-import { SPLITTER_VERSION } from "@world-ledger/ledger/sentences";
-import { impacts, relationTypes } from "@world-ledger/ledger/vocabulary";
-import type { Impact, SubjectKind } from "@world-ledger/ledger/vocabulary";
+import type { ResolvedRead } from "@world-ledger/domain/contracts/check-read";
+import type { FileSubmission } from "@world-ledger/domain/contracts/reader";
+import { isProperSurface, splitName } from "@world-ledger/domain/entity-names";
+import { newId } from "@world-ledger/domain/ids";
+import { identityKey } from "@world-ledger/domain/keys";
+import { recognisedName } from "@world-ledger/domain/places";
+import { SPLITTER_VERSION } from "@world-ledger/domain/sentences";
+import { impacts, relationTypes } from "@world-ledger/domain/vocabulary";
+import type { Impact, SubjectKind } from "@world-ledger/domain/vocabulary";
 
 import { probesOf } from "../events";
 import type { OccurrenceProbe } from "../events";
@@ -145,7 +145,7 @@ const emptyRows = (): FilingRows => ({
 
 /**
  * The reader's entities with places under their internationally recognised names and Wikidata IDs
- * (packages/ledger/src/places.ts): "Judea and Samaria" is filed as the West Bank, and keeps its
+ * (packages/domain/src/places.ts): "Judea and Samaria" is filed as the West Bank, and keeps its
  * name as the place's alias. Claims and quotes keep the source's words.
  */
 const recognised = (

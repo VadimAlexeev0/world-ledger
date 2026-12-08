@@ -1,10 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ftsQuery } from "@world-ledger/reader/search";
+import { ftsQuery } from "@world-ledger/views/search";
 import { useCallback } from "react";
 
 import { preload } from "@/lib/preload";
 import { optionalText } from "@/lib/search-params";
-import { SearchPage } from "@/reader/pages/search";
+import { SearchPage } from "@/reading/pages/search";
 
 const Search = () => {
   const { q = "" } = Route.useSearch();

@@ -1,4 +1,4 @@
-import type { quantityBounds } from "@world-ledger/ledger/vocabulary";
+import type { quantityBounds } from "@world-ledger/domain/vocabulary";
 import {
   agents,
   claimRelationKinds,
@@ -23,8 +23,8 @@ import {
   trustLabels,
   updateKinds,
   visibilities,
-} from "@world-ledger/ledger/vocabulary";
-import type { WikidataItem } from "@world-ledger/ledger/wikidata";
+} from "@world-ledger/domain/vocabulary";
+import type { WikidataItem } from "@world-ledger/domain/wikidata";
 import { sql } from "drizzle-orm";
 import {
   index,
@@ -433,7 +433,7 @@ export const relationClaim = sqliteTable(
 );
 
 // Append-only text for a story, entity or topic. A story's body is its whole editorial
-// (packages/ledger contracts); the current edition is the one at the subject's revision.
+// (packages/domain contracts); the current edition is the one at the subject's revision.
 export const edition = sqliteTable(
   "edition",
   {

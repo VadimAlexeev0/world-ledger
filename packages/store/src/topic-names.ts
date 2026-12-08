@@ -1,6 +1,6 @@
 import type { Database } from "@world-ledger/db";
-import { FIT } from "@world-ledger/ledger/fit";
-import { slugify } from "@world-ledger/ledger/keys";
+import { FIT } from "@world-ledger/domain/fit";
+import { slugify } from "@world-ledger/domain/keys";
 import { sql } from "drizzle-orm";
 
 import type { Statement } from "./statements";

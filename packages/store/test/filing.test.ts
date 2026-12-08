@@ -1,7 +1,7 @@
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
-import { identityKey } from "@world-ledger/ledger/keys";
-import { SPLITTER_VERSION } from "@world-ledger/ledger/sentences";
+import { identityKey } from "@world-ledger/domain/keys";
+import { SPLITTER_VERSION } from "@world-ledger/domain/sentences";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 

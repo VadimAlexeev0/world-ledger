@@ -1,6 +1,6 @@
 import type { Database } from "@world-ledger/db";
-import { sentenceRefs } from "@world-ledger/reader/refs";
-import type { Peek, PeekTarget } from "@world-ledger/reader/views/peek";
+import { sentenceRefs } from "@world-ledger/views/refs";
+import type { Peek, PeekTarget } from "@world-ledger/views/views/peek";
 
 import { loadClaimsInFull, loadEvents } from "./load-claims";
 import { loadEntities, loadRoles } from "./load-entities";

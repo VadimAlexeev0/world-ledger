@@ -10,12 +10,12 @@ import {
   standingOf,
   standings,
   trustLabels,
-} from "@world-ledger/reader/standing";
-import type { Standing, TrustLabel } from "@world-ledger/reader/standing";
-import type { MethodView } from "@world-ledger/reader/views/method";
-import { whyView } from "@world-ledger/reader/views/why";
-import type { WhyView } from "@world-ledger/reader/views/why";
-import { TRUST_RULES_VERSION } from "@world-ledger/reader/why";
+} from "@world-ledger/views/standing";
+import type { Standing, TrustLabel } from "@world-ledger/views/standing";
+import type { MethodView } from "@world-ledger/views/views/method";
+import { whyView } from "@world-ledger/views/views/why";
+import type { WhyView } from "@world-ledger/views/views/why";
+import { TRUST_RULES_VERSION } from "@world-ledger/views/why";
 import { and, count, desc, eq, isNotNull, isNull } from "drizzle-orm";
 
 // "Why this label" and the method page (UI milestone 6): a claim's assessments, and the ledger's

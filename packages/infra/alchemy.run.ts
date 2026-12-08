@@ -47,7 +47,7 @@ const stageDomains = Effect.map(
 );
 
 interface StageGraph {
-  // A tier profile in packages/agent/src/tiers.ts.
+  // A tier profile in packages/agents/src/harness/tiers.ts.
   profile: string;
   // The share of the daily budget the profile's Command Code models may spend, paced over the day.
   commandCodeDailyUsd: string;

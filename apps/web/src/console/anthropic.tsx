@@ -1,9 +1,9 @@
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
 
-import { Ago } from "@/reader/ago";
-import { useAddTopUp } from "@/reader/data/console";
-import type { ConsoleStatus } from "@/reader/data/console";
+import { Ago } from "@/reading/ago";
+import { useAddTopUp } from "@/reading/data/console";
+import type { ConsoleStatus } from "@/reading/data/console";
 
 import { usd } from "./format";
 import { anthropicTone } from "./status";

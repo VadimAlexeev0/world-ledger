@@ -5,7 +5,7 @@ import {
   story,
   storyTopic,
 } from "@world-ledger/db/schema/ledger";
-import type { FeedCursor, FeedPage } from "@world-ledger/reader/views/story";
+import type { FeedCursor, FeedPage } from "@world-ledger/views/views/story";
 import { and, count, desc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 

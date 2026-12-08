@@ -1,11 +1,11 @@
 import { createColumnHelper, useTable } from "@tanstack/react-table";
 import type { SortingState } from "@tanstack/react-table";
-import { blocName, sortBlocs } from "@world-ledger/reader/vocabulary";
+import { blocName, sortBlocs } from "@world-ledger/views/vocabulary";
 import { useMemo, useState } from "react";
 
-import { Ago } from "@/reader/ago";
-import { usePauseSource, useSourceTable } from "@/reader/data/console";
-import type { SourceRow } from "@/reader/data/console";
+import { Ago } from "@/reading/ago";
+import { usePauseSource, useSourceTable } from "@/reading/data/console";
+import type { SourceRow } from "@/reading/data/console";
 
 import { DataTable, consoleFeatures } from "./data-table";
 import { count, percent } from "./format";

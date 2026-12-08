@@ -7,7 +7,7 @@ import {
   takeOwnerRequest,
   writeSetting,
 } from "@world-ledger/db/settings";
-import { caseScopes, faultKinds } from "@world-ledger/ledger/vocabulary";
+import { caseScopes, faultKinds } from "@world-ledger/domain/vocabulary";
 import { trialCase } from "@world-ledger/store/cases/record";
 import { DEFAULT_ADVISOR_ROUNDS } from "@world-ledger/store/playground/advisor";
 import { and, inArray, isNull } from "drizzle-orm";

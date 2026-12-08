@@ -1,21 +1,24 @@
 import {
   EDITOR_PROMPT_VERSION,
   EDITOR_PROMPTS,
-} from "@world-ledger/agent/editor/prompt";
-import { makeStoryEditorSpec } from "@world-ledger/agent/editor/spec";
+} from "@world-ledger/agents/editor/prompt";
+import { makeStoryEditorSpec } from "@world-ledger/agents/editor/spec";
 import {
   ENTITY_EDITOR_PROMPT_VERSION,
   ENTITY_EDITOR_PROMPTS,
-} from "@world-ledger/agent/entity-editor/prompt";
-import { makeEntityEditorSpec } from "@world-ledger/agent/entity-editor/spec";
-import type { PrecedentCase } from "@world-ledger/agent/precedents";
+} from "@world-ledger/agents/entity-editor/prompt";
+import { makeEntityEditorSpec } from "@world-ledger/agents/entity-editor/spec";
+import type {
+  AgentSpec,
+  RunOptions,
+} from "@world-ledger/agents/harness/session";
+import type { Tier } from "@world-ledger/agents/harness/tiers";
+import type { PrecedentCase } from "@world-ledger/agents/learning/precedents";
 import {
   READER_PROMPT_VERSION,
   READER_PROMPTS,
-} from "@world-ledger/agent/reader/prompt";
-import { makeReaderSpec } from "@world-ledger/agent/reader/spec";
-import type { AgentSpec, RunOptions } from "@world-ledger/agent/session";
-import type { Tier } from "@world-ledger/agent/tiers";
+} from "@world-ledger/agents/reader/prompt";
+import { makeReaderSpec } from "@world-ledger/agents/reader/spec";
 import { z } from "zod";
 
 import { correctableKinds } from "../correct";

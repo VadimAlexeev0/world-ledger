@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@libsql/client": "0.18.0",
-    "@world-ledger/ledger": "workspace:*",
+    "@world-ledger/domain": "workspace:*",
     "drizzle-orm": "catalog:",
     "libsql": "0.5.29",
     "zod": "catalog:"
@@ -21,7 +21,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
     "@types/node": "catalog:",
-    "@world-ledger/config": "workspace:*",
+    "@world-ledger/tsconfig": "workspace:*",
     "drizzle-kit": "1.0.0-rc.4",
     "miniflare": "4.20260730.0",
     "tsx": "4.20.6",

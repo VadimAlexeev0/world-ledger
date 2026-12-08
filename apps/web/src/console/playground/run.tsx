@@ -9,8 +9,8 @@ import {
 import { useMemo, useState } from "react";
 
 import { notify } from "@/lib/toast";
-import { Ago } from "@/reader/ago";
-import { useNow } from "@/reader/data/now";
+import { Ago } from "@/reading/ago";
+import { useNow } from "@/reading/data/now";
 
 import { duration, usd } from "../format";
 import { Nothing, Panel, ToneIcon } from "../ui";

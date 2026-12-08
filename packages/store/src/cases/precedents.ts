@@ -1,6 +1,6 @@
 import type { Database } from "@world-ledger/db";
 import { caseUse, ownerCase } from "@world-ledger/db/schema/cases";
-import type { CaseScope, FaultKind } from "@world-ledger/ledger/vocabulary";
+import type { CaseScope, FaultKind } from "@world-ledger/domain/vocabulary";
 import { and, desc, eq, inArray, notInArray } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 

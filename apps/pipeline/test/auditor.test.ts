@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import type { Model, ModelReply } from "@world-ledger/agent/model";
+import type { Model, ModelReply } from "@world-ledger/agents/harness/model";
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
 import { document, source } from "@world-ledger/db/schema/ingest";
-import { keyStory } from "@world-ledger/ledger/contracts/story";
-import type { Edition } from "@world-ledger/ledger/contracts/story";
+import { keyStory } from "@world-ledger/domain/contracts/story";
+import type { Edition } from "@world-ledger/domain/contracts/story";
 import { applyAudit } from "@world-ledger/store/audit/apply";
 import { editorPorts } from "@world-ledger/store/editing/ports";
 import { loadStoryView } from "@world-ledger/store/editing/view";

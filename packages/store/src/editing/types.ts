@@ -2,10 +2,10 @@ import type {
   ResolvedMerge,
   ResolvedMove,
   ResolvedRelink,
-} from "@world-ledger/ledger/contracts/check-judge";
-import type { WriteResult } from "@world-ledger/ledger/contracts/check-write";
-import type { Assessment } from "@world-ledger/ledger/contracts/settle-judge";
-import type { TrustLabel } from "@world-ledger/ledger/vocabulary";
+} from "@world-ledger/domain/contracts/check-judge";
+import type { WriteResult } from "@world-ledger/domain/contracts/check-write";
+import type { Assessment } from "@world-ledger/domain/contracts/settle-judge";
+import type { TrustLabel } from "@world-ledger/domain/vocabulary";
 
 import type { Touched } from "../filing/types";
 

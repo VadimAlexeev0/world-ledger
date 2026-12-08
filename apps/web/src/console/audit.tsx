@@ -1,10 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import type { FaultKind } from "@world-ledger/ledger/vocabulary";
+import type { FaultKind } from "@world-ledger/domain/vocabulary";
 import type { ReactNode } from "react";
 
-import { Ago } from "@/reader/ago";
-import { useDecide, useStartAudit } from "@/reader/data/console";
-import type { QualityData } from "@/reader/data/console";
+import { Ago } from "@/reading/ago";
+import { useDecide, useStartAudit } from "@/reading/data/console";
+import type { QualityData } from "@/reading/data/console";
 
 import { LINK, Nothing } from "./ui";
 import { WhyButton } from "./why";

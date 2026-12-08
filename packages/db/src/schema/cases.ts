@@ -1,4 +1,4 @@
-import { caseScopes, faultKinds } from "@world-ledger/ledger/vocabulary";
+import { caseScopes, faultKinds } from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 import {
   index,

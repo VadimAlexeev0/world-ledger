@@ -1,7 +1,7 @@
 import type { Database } from "@world-ledger/db";
 import { document, ingestRun, source } from "@world-ledger/db/schema/ingest";
 import { agentSession, agentTurn } from "@world-ledger/db/schema/ledger";
-import { agents, sessionStatuses } from "@world-ledger/ledger/vocabulary";
+import { agents, sessionStatuses } from "@world-ledger/domain/vocabulary";
 import { and, count, desc, eq, gte, inArray, max, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { z } from "zod";

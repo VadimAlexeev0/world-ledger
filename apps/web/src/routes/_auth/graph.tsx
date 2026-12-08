@@ -3,9 +3,9 @@ import { useCallback } from "react";
 
 import { preload } from "@/lib/preload";
 import { optionalInt, optionalText } from "@/lib/search-params";
-import { usePhone } from "@/reader/data/columns";
-import { GraphPage } from "@/reader/pages/graph";
-import type { GraphRoute } from "@/reader/pages/graph";
+import { usePhone } from "@/reading/data/columns";
+import { GraphPage } from "@/reading/pages/graph";
+import type { GraphRoute } from "@/reading/pages/graph";
 
 // The reach the explorer opens at when the address names none. On a phone a dense web's names
 // overlap at 2 steps, so it opens at 1 until names avoid each other (owner, 21 Oct; DESIGN.md §5.2).

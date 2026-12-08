@@ -1,6 +1,6 @@
 import type { Database } from "@world-ledger/db";
-import { toleranceMs } from "@world-ledger/ledger/contracts/check-file";
-import type { TimePrecision } from "@world-ledger/ledger/vocabulary";
+import { toleranceMs } from "@world-ledger/domain/contracts/check-file";
+import type { TimePrecision } from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 
 // The ledger clock is the sequence number of the latest change: a reader notes it when it loads

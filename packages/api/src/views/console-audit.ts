@@ -15,7 +15,7 @@ import {
   AUDIT_SYMMETRY,
   readSetting,
 } from "@world-ledger/db/settings";
-import { symmetryOf } from "@world-ledger/ledger/contracts/audit-sample";
+import { symmetryOf } from "@world-ledger/domain/contracts/audit-sample";
 import { eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { z } from "zod";

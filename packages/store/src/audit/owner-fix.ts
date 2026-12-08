@@ -3,17 +3,17 @@ import { change, correction } from "@world-ledger/db/schema/ledger";
 import type {
   ResolvedFix,
   SentencePlace,
-} from "@world-ledger/ledger/contracts/audit";
-import type { RelinkKind } from "@world-ledger/ledger/contracts/editor";
-import { evidenceByClaim } from "@world-ledger/ledger/contracts/settle-judge";
-import type { EditionSentence } from "@world-ledger/ledger/contracts/story";
-import { evidenceKey } from "@world-ledger/ledger/evidence";
-import { newId } from "@world-ledger/ledger/ids";
+} from "@world-ledger/domain/contracts/audit";
+import type { RelinkKind } from "@world-ledger/domain/contracts/editor";
+import { evidenceByClaim } from "@world-ledger/domain/contracts/settle-judge";
+import type { EditionSentence } from "@world-ledger/domain/contracts/story";
+import { evidenceKey } from "@world-ledger/domain/evidence";
+import { newId } from "@world-ledger/domain/ids";
 import type {
   EntityType,
   SubjectKind,
   TrustLabel,
-} from "@world-ledger/ledger/vocabulary";
+} from "@world-ledger/domain/vocabulary";
 import { eq, sql } from "drizzle-orm";
 
 import { storyOf } from "../correct";

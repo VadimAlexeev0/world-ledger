@@ -1,8 +1,8 @@
 import { ORPCError } from "@orpc/server";
 import type { CaseAction } from "@world-ledger/db/schema/cases";
 import { addTopUp, setLiveProcessing } from "@world-ledger/db/settings";
-import { relinkKinds } from "@world-ledger/ledger/contracts/editor";
-import { entityTypes, trustLabels } from "@world-ledger/ledger/vocabulary";
+import { relinkKinds } from "@world-ledger/domain/contracts/editor";
+import { entityTypes, trustLabels } from "@world-ledger/domain/vocabulary";
 import type { DecisionRequest } from "@world-ledger/store/audit/decide";
 import type {
   OwnerFix,

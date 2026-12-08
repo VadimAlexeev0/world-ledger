@@ -4,13 +4,13 @@ import type {
   Candidates,
   ReaderDocument,
   RosterEntity,
-} from "@world-ledger/agent/reader/ports";
-import { wikidataMatches } from "@world-ledger/agent/wikidata";
-import type { Wikidata } from "@world-ledger/agent/wikidata";
+} from "@world-ledger/agents/reader/ports";
+import { wikidataMatches } from "@world-ledger/agents/wikidata/search";
+import type { Wikidata } from "@world-ledger/agents/wikidata/search";
 import type { Database } from "@world-ledger/db";
-import type { ResolvedRead } from "@world-ledger/ledger/contracts/check-read";
-import { identityKey } from "@world-ledger/ledger/keys";
-import type { EntityType } from "@world-ledger/ledger/vocabulary";
+import type { ResolvedRead } from "@world-ledger/domain/contracts/check-read";
+import { identityKey } from "@world-ledger/domain/keys";
+import type { EntityType } from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 
 import { ledgerClock } from "./clock";

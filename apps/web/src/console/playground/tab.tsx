@@ -3,7 +3,7 @@ import { createColumnHelper, useTable } from "@tanstack/react-table";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Ago } from "@/reader/ago";
+import { Ago } from "@/reading/ago";
 
 import { DataTable, consoleFeatures } from "../data-table";
 import { count, usd } from "../format";

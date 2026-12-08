@@ -1,10 +1,10 @@
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
-import type { ResolvedFinding } from "@world-ledger/ledger/contracts/audit";
+import type { ResolvedFinding } from "@world-ledger/domain/contracts/audit";
 import type {
   Edition,
   EditionSentence,
-} from "@world-ledger/ledger/contracts/story";
+} from "@world-ledger/domain/contracts/story";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 

@@ -1,4 +1,4 @@
-import { compactNumber, plainNumber } from "@world-ledger/reader/format";
+import { compactNumber, plainNumber } from "@world-ledger/views/format";
 
 // The console's numbers (DESIGN.md §13.1): money to the cent, a fraction of a cent where a single
 // call costs less, counts with thousands separators, and durations as a person says them.

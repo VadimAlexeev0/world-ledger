@@ -6,23 +6,23 @@ import type {
   relation,
   relationClaim,
 } from "@world-ledger/db/schema/ledger";
-import { relationTriple } from "@world-ledger/ledger/contracts/check-upkeep";
-import type { Backing } from "@world-ledger/ledger/contracts/entity-editor";
-import { newId } from "@world-ledger/ledger/ids";
-import { identityKey } from "@world-ledger/ledger/keys";
-import { deriveRelationLabel } from "@world-ledger/ledger/trust";
-import { relationTypes } from "@world-ledger/ledger/vocabulary";
+import { relationTriple } from "@world-ledger/domain/contracts/check-upkeep";
+import type { Backing } from "@world-ledger/domain/contracts/entity-editor";
+import { newId } from "@world-ledger/domain/ids";
+import { identityKey } from "@world-ledger/domain/keys";
+import { deriveRelationLabel } from "@world-ledger/domain/trust";
+import { relationTypes } from "@world-ledger/domain/vocabulary";
 import type {
   EntityType,
   RelationStance,
   SubjectKind,
   TrustLabel,
-} from "@world-ledger/ledger/vocabulary";
-import { commonsImageUrl } from "@world-ledger/ledger/wikidata";
+} from "@world-ledger/domain/vocabulary";
+import { commonsImageUrl } from "@world-ledger/domain/wikidata";
 import type {
   WikidataImage,
   WikidataItem,
-} from "@world-ledger/ledger/wikidata";
+} from "@world-ledger/domain/wikidata";
 import type { InferInsertModel } from "drizzle-orm";
 
 import type { Touched } from "../filing/types";

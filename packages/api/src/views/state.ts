@@ -1,9 +1,9 @@
 import type { Database } from "@world-ledger/db";
-import type { Editorial } from "@world-ledger/reader/contract";
-import { createReader } from "@world-ledger/reader/reader";
-import type { Reader } from "@world-ledger/reader/reader";
-import { emptyRecords } from "@world-ledger/reader/records";
-import type { LedgerRecords } from "@world-ledger/reader/records";
+import type { Editorial } from "@world-ledger/views/contract";
+import { createReader } from "@world-ledger/views/reader";
+import type { Reader } from "@world-ledger/views/reader";
+import { emptyRecords } from "@world-ledger/views/records";
+import type { LedgerRecords } from "@world-ledger/views/records";
 import { sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { AnySQLiteColumn } from "drizzle-orm/sqlite-core";

@@ -1,7 +1,7 @@
 import type { Database } from "@world-ledger/db";
-import type { sentenceRefs } from "@world-ledger/reader/refs";
-import { actorSets, emptyRefs, storyRefs } from "@world-ledger/reader/refs";
-import type { StoryView } from "@world-ledger/reader/views/story";
+import type { sentenceRefs } from "@world-ledger/views/refs";
+import { actorSets, emptyRefs, storyRefs } from "@world-ledger/views/refs";
+import type { StoryView } from "@world-ledger/views/views/story";
 
 import {
   loadAssertionsById,

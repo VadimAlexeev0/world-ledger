@@ -1,6 +1,6 @@
 import type { Database } from "@world-ledger/db";
 import { feedEntry } from "@world-ledger/db/schema/ledger";
-import { newId } from "@world-ledger/ledger/ids";
+import { newId } from "@world-ledger/domain/ids";
 import { sql } from "drizzle-orm";
 
 import type { Statement } from "./statements";

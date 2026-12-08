@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { useId, useState } from "react";
 
-import { Ago } from "@/reader/ago";
+import { Ago } from "@/reading/ago";
 
 import { usd } from "../format";
 import {

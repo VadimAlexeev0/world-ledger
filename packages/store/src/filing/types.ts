@@ -1,7 +1,7 @@
-import type { ReaderResult } from "@world-ledger/agent/reader/checks";
-import type { CandidateEvent } from "@world-ledger/agent/reader/ports";
-import { splitName } from "@world-ledger/ledger/entity-names";
-import type { Impact, SubjectKind } from "@world-ledger/ledger/vocabulary";
+import type { ReaderResult } from "@world-ledger/agents/reader/checks";
+import type { CandidateEvent } from "@world-ledger/agents/reader/ports";
+import { splitName } from "@world-ledger/domain/entity-names";
+import type { Impact, SubjectKind } from "@world-ledger/domain/vocabulary";
 
 // A reader's filing as the Ledger writer takes it, and what the writer gives back.
 

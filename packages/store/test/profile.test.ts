@@ -1,10 +1,13 @@
-import type { WikidataItems, Wikidata } from "@world-ledger/agent/wikidata";
+import type {
+  WikidataItems,
+  Wikidata,
+} from "@world-ledger/agents/wikidata/search";
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
 import { entity } from "@world-ledger/db/schema/ledger";
-import { emptyUpkeep } from "@world-ledger/ledger/contracts/check-upkeep";
-import { identityKey } from "@world-ledger/ledger/keys";
-import type { WikidataItem } from "@world-ledger/ledger/wikidata";
+import { emptyUpkeep } from "@world-ledger/domain/contracts/check-upkeep";
+import { identityKey } from "@world-ledger/domain/keys";
+import type { WikidataItem } from "@world-ledger/domain/wikidata";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 

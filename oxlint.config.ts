@@ -13,13 +13,9 @@ export default defineConfig({
   ],
   overrides: [
     {
-      // QA and trial scripts work through pages and documents one after another and report on the
-      // console.
-      files: [
-        "packages/qa/src/**",
-        "packages/agent/scripts/**",
-        "packages/agent/bench/**",
-      ],
+      // QA and benchmark tools work through pages and documents one after another and report on
+      // the console.
+      files: ["tools/qa/src/**", "tools/bench/src/**"],
       rules: {
         "no-await-in-loop": "off",
         "no-console": "off",

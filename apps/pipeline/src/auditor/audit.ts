@@ -7,8 +7,8 @@ import {
   readSetting,
   writeSetting,
 } from "@world-ledger/db/settings";
-import { addTallies } from "@world-ledger/ledger/contracts/audit-sample";
-import type { SymmetryTally } from "@world-ledger/ledger/contracts/audit-sample";
+import { addTallies } from "@world-ledger/domain/contracts/audit-sample";
+import type { SymmetryTally } from "@world-ledger/domain/contracts/audit-sample";
 import { editorPorts } from "@world-ledger/store/editing/ports";
 import { loadStoryView } from "@world-ledger/store/editing/view";
 import {

@@ -1,8 +1,8 @@
 import type { Database } from "@world-ledger/db";
 import { ownerCase } from "@world-ledger/db/schema/cases";
 import type { CaseAction } from "@world-ledger/db/schema/cases";
-import { newId } from "@world-ledger/ledger/ids";
-import type { CaseScope, FaultKind } from "@world-ledger/ledger/vocabulary";
+import { newId } from "@world-ledger/domain/ids";
+import type { CaseScope, FaultKind } from "@world-ledger/domain/vocabulary";
 import { and, eq } from "drizzle-orm";
 
 import { caseContext } from "./context";

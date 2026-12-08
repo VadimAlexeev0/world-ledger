@@ -1,6 +1,9 @@
-import type { EntityEditorPrompts } from "@world-ledger/agent/entity-editor/prompt";
-import { makeEntityEditorSpec } from "@world-ledger/agent/entity-editor/spec";
-import type { Wikidata, WikidataItems } from "@world-ledger/agent/wikidata";
+import type { EntityEditorPrompts } from "@world-ledger/agents/entity-editor/prompt";
+import { makeEntityEditorSpec } from "@world-ledger/agents/entity-editor/spec";
+import type {
+  Wikidata,
+  WikidataItems,
+} from "@world-ledger/agents/wikidata/search";
 import { createDb } from "@world-ledger/db";
 import type { Database } from "@world-ledger/db";
 import { edition } from "@world-ledger/db/schema/ledger";

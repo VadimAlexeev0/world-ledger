@@ -1,4 +1,4 @@
-import { nameKey } from "@world-ledger/ledger/keys";
+import { nameKey } from "@world-ledger/domain/keys";
 
 // Words for matching text against text: candidate ranking and full-text queries.
 

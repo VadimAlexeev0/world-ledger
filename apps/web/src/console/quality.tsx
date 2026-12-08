@@ -1,9 +1,9 @@
 import { createColumnHelper, useTable } from "@tanstack/react-table";
 import { useState } from "react";
 
-import { Ago } from "@/reader/ago";
-import { useCorrect, useQuality } from "@/reader/data/console";
-import type { QualityData } from "@/reader/data/console";
+import { Ago } from "@/reading/ago";
+import { useCorrect, useQuality } from "@/reading/data/console";
+import type { QualityData } from "@/reading/data/console";
 
 import {
   AuditPanel,

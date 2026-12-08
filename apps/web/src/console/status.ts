@@ -1,4 +1,4 @@
-import type { ConsoleStatus } from "@/reader/data/console";
+import type { ConsoleStatus } from "@/reading/data/console";
 
 import type { Tone } from "./ui";
 

@@ -57,16 +57,9 @@ coverage
 tmp
 temp
 
-# Local QA state: account credentials, session cookies, screenshots
-packages/qa/.local/
-# Local trial ledgers and their sessions
-apps/pipeline/.local/
-
-# The local reader stack: its D1 and anything else kept on this machine
-/.local/
-
-# Raw canary exports the reader fixtures are built from
-packages/reader/fixtures/raw/
+# Local state, kept beside the tool that made it: the local D1, QA accounts and screenshots,
+# trial ledgers, benchmark sessions and the corpus
+.local/
 
 # Coding agents' local state: worktrees, handoff logs, personal settings
 .claude/worktrees/

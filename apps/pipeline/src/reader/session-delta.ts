@@ -1,5 +1,5 @@
-import type { Message } from "@world-ledger/agent/model";
-import type { SessionState } from "@world-ledger/agent/session";
+import type { Message } from "@world-ledger/agents/harness/model";
+import type { SessionState } from "@world-ledger/agents/harness/session";
 
 // A Workflow step returns only what its turn added (ARCHITECTURE.md §1.4): the messages appended,
 // the earlier ones a fresh phase set aside, the memory and results that changed, and the counters.

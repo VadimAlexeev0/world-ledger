@@ -1,10 +1,10 @@
 import type {
   CandidateClaim,
   CandidateEvent,
-} from "@world-ledger/agent/reader/ports";
+} from "@world-ledger/agents/reader/ports";
 import type { Database } from "@world-ledger/db";
-import type { ResolvedRead } from "@world-ledger/ledger/contracts/check-read";
-import type { TimePrecision } from "@world-ledger/ledger/vocabulary";
+import type { ResolvedRead } from "@world-ledger/domain/contracts/check-read";
+import type { TimePrecision } from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 
 import { nearInTime } from "./clock";

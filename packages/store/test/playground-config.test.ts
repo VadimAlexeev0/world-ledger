@@ -1,4 +1,4 @@
-import { READ, READER_SYSTEM } from "@world-ledger/agent/reader/prompt";
+import { READ, READER_SYSTEM } from "@world-ledger/agents/reader/prompt";
 import { describe, expect, it } from "vitest";
 
 import { roundConfig } from "../src/playground/advisor";

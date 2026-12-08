@@ -1,7 +1,7 @@
-import type { ToolAnswer } from "@world-ledger/agent/reader/ports";
+import type { ToolAnswer } from "@world-ledger/agents/reader/ports";
 import type { Database } from "@world-ledger/db";
 import type { Quantity } from "@world-ledger/db/schema/ledger";
-import type { TimePrecision } from "@world-ledger/ledger/vocabulary";
+import type { TimePrecision } from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 
 import { assertersOf } from "./events";

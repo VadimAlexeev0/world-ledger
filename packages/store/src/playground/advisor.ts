@@ -5,7 +5,7 @@ import {
   playgroundRun,
 } from "@world-ledger/db/schema/playground";
 import type { AdvisorRound } from "@world-ledger/db/schema/playground";
-import { newId } from "@world-ledger/ledger/ids";
+import { newId } from "@world-ledger/domain/ids";
 import { count, eq } from "drizzle-orm";
 
 import { columnConfigSchema } from "./config";

@@ -1,19 +1,19 @@
-import type { EditorResult } from "@world-ledger/agent/editor/checks";
-import { storyContext } from "@world-ledger/agent/editor/ports";
+import type { EditorResult } from "@world-ledger/agents/editor/checks";
+import { storyContext } from "@world-ledger/agents/editor/ports";
 import type {
   EditorPorts,
   StoryContext,
-} from "@world-ledger/agent/editor/ports";
-import { storyEditorSpec } from "@world-ledger/agent/editor/spec";
-import type { Model, Usage } from "@world-ledger/agent/model";
-import { advance, newSession } from "@world-ledger/agent/session";
+} from "@world-ledger/agents/editor/ports";
+import { storyEditorSpec } from "@world-ledger/agents/editor/spec";
+import type { Model, Usage } from "@world-ledger/agents/harness/model";
+import { advance, newSession } from "@world-ledger/agents/harness/session";
 import type {
   AgentSpec,
   RunOptions,
   SessionState,
   TurnRecord,
-} from "@world-ledger/agent/session";
-import type { StoryView } from "@world-ledger/ledger/contracts/story";
+} from "@world-ledger/agents/harness/session";
+import type { StoryView } from "@world-ledger/domain/contracts/story";
 import { storyEditOf } from "@world-ledger/store/editing/edit-of";
 import type {
   EditOutcome,

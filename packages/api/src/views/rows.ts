@@ -20,7 +20,7 @@ import type {
   StoryRecord,
   TopicRecord,
   UpdateRecord,
-} from "@world-ledger/reader/records";
+} from "@world-ledger/views/records";
 
 // Ledger rows as the records the reader's assembler reads. Times become epoch milliseconds.
 

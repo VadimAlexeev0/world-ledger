@@ -18,7 +18,7 @@ import {
   topic,
 } from "@world-ledger/db/schema/ledger";
 import { promptRevision } from "@world-ledger/db/schema/prompts";
-import type { FaultKind } from "@world-ledger/ledger/vocabulary";
+import type { FaultKind } from "@world-ledger/domain/vocabulary";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 
 // What surrounds an owner action, captured without asking (LEARNING-PLAN.md §3): the agent whose

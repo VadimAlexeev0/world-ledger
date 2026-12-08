@@ -16,7 +16,7 @@ import {
   liveSince,
   readNowUntil,
 } from "@world-ledger/db/settings";
-import { agents } from "@world-ledger/ledger/vocabulary";
+import { agents } from "@world-ledger/domain/vocabulary";
 import { budgetToday } from "@world-ledger/store/budget";
 import {
   and,

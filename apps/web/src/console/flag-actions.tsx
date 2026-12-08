@@ -1,10 +1,10 @@
-import { faultKinds } from "@world-ledger/ledger/vocabulary";
-import type { FaultKind } from "@world-ledger/ledger/vocabulary";
+import { faultKinds } from "@world-ledger/domain/vocabulary";
+import type { FaultKind } from "@world-ledger/domain/vocabulary";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { useState } from "react";
 
-import { useFlag } from "@/reader/data/console";
-import type { QualityData } from "@/reader/data/console";
+import { useFlag } from "@/reading/data/console";
+import type { QualityData } from "@/reading/data/console";
 
 import { labelOf } from "./audit";
 import { BUTTON, LINK } from "./ui";

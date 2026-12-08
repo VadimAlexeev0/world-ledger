@@ -7,9 +7,9 @@ import type {
   storyTopic,
   topic,
 } from "@world-ledger/db/schema/ledger";
-import { newId } from "@world-ledger/ledger/ids";
-import { TRUST_RULES_VERSION } from "@world-ledger/ledger/trust";
-import type { TrustLabel } from "@world-ledger/ledger/vocabulary";
+import { newId } from "@world-ledger/domain/ids";
+import { TRUST_RULES_VERSION } from "@world-ledger/domain/trust";
+import type { TrustLabel } from "@world-ledger/domain/vocabulary";
 
 import type { SearchRow } from "../filing/plan";
 import type { Touched } from "../filing/types";

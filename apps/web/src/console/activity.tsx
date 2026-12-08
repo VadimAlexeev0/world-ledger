@@ -1,10 +1,10 @@
 import { createColumnHelper, useTable } from "@tanstack/react-table";
 import { useState } from "react";
 
-import { Ago } from "@/reader/ago";
-import { useActivity } from "@/reader/data/console";
-import type { ActivityFilter, SessionRow } from "@/reader/data/console";
-import { useNow } from "@/reader/data/now";
+import { Ago } from "@/reading/ago";
+import { useActivity } from "@/reading/data/console";
+import type { ActivityFilter, SessionRow } from "@/reading/data/console";
+import { useNow } from "@/reading/data/now";
 
 import { RefName } from "./audit";
 import { DataTable, consoleFeatures } from "./data-table";

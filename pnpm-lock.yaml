@@ -72,9 +72,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
-      '@world-ledger/config':
+      '@world-ledger/tsconfig':
         specifier: workspace:*
-        version: link:packages/config
+        version: link:tools/tsconfig
       lefthook:
         specifier: latest
         version: 2.2.2
@@ -232,9 +232,9 @@ importers:
       '@types/react':
         specifier: ~19.3.0
         version: 19.3.0
-      '@world-ledger/config':
+      '@world-ledger/tsconfig':
         specifier: workspace:*
-        version: link:../../packages/config
+        version: link:../../tools/tsconfig
       babel-preset-expo:
         specifier: ~58.0.16
         version: 58.0.17(@babel/core@7.29.7)(@babel/runtime@7.29.10)(expo@58.0.14)(react-refresh@0.14.2)
@@ -247,15 +247,15 @@ importers:
       '@mozilla/readability':
         specifier: ^0.6.0
         version: 0.6.0
-      '@world-ledger/agent':
+      '@world-ledger/agents':
         specifier: workspace:*
-        version: link:../../packages/agent
+        version: link:../../packages/agents
       '@world-ledger/db':
         specifier: workspace:*
         version: link:../../packages/db
-      '@world-ledger/ledger':
+      '@world-ledger/domain':
         specifier: workspace:*
-        version: link:../../packages/ledger
+        version: link:../../packages/domain
       '@world-ledger/store':
         specifier: workspace:*
         version: link:../../packages/store
@@ -278,12 +278,12 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
-      '@world-ledger/config':
-        specifier: workspace:*
-        version: link:../../packages/config
       '@world-ledger/infra':
         specifier: workspace:*
         version: link:../../packages/infra
+      '@world-ledger/tsconfig':
+        specifier: workspace:*
+        version: link:../../tools/tsconfig
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -342,12 +342,12 @@ importers:
       '@types/ws':
         specifier: 8.18.1
         version: 8.18.1
-      '@world-ledger/config':
-        specifier: workspace:*
-        version: link:../../packages/config
       '@world-ledger/infra':
         specifier: workspace:*
         version: link:../../packages/infra
+      '@world-ledger/tsconfig':
+        specifier: workspace:*
+        version: link:../../tools/tsconfig
       tsdown:
         specifier: ^0.23.0
         version: 0.23.1(tsx@4.20.6)(typescript@6.0.3)
@@ -396,15 +396,15 @@ importers:
       '@world-ledger/api':
         specifier: workspace:*
         version: link:../../packages/api
-      '@world-ledger/ledger':
+      '@world-ledger/domain':
         specifier: workspace:*
-        version: link:../../packages/ledger
-      '@world-ledger/reader':
-        specifier: workspace:*
-        version: link:../../packages/reader
+        version: link:../../packages/domain
       '@world-ledger/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@world-ledger/views':
+        specifier: workspace:*
+        version: link:../../packages/views
       better-auth:
         specifier: 'catalog:'
         version: 1.7.7(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.3(esbuild@0.25.12)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rolldown@1.2.14)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1)))(drizzle-kit@1.0.0-rc.4)(drizzle-orm@1.0.0-rc.4(@cloudflare/workers-types@5.20261016.1)(@effect/sql-d1@4.0.5(effect@4.0.5))(@effect/sql-sqlite-do@4.0.5(effect@4.0.5))(@electric-sql/pglite@0.3.15)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.1)(effect@4.0.5)(valibot@1.2.0(typescript@6.0.3))(zod@4.6.7))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@1.9.17)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1)))
@@ -457,9 +457,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.1.2
         version: 6.1.2(babel-plugin-react-compiler@1.0.0)(vite@8.3.4(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1))
-      '@world-ledger/config':
+      '@world-ledger/tsconfig':
         specifier: workspace:*
-        version: link:../../packages/config
+        version: link:../../tools/tsconfig
       jsdom:
         specifier: ^30.1.2
         version: 30.1.3(@noble/hashes@2.4.0)
@@ -476,11 +476,11 @@ importers:
         specifier: ^6.2.3
         version: 6.2.3
 
-  packages/agent:
+  packages/agents:
     dependencies:
-      '@world-ledger/ledger':
+      '@world-ledger/domain':
         specifier: workspace:*
-        version: link:../ledger
+        version: link:../domain
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -491,12 +491,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
-      '@world-ledger/config':
+      '@world-ledger/tsconfig':
         specifier: workspace:*
-        version: link:../config
-      tsx:
-        specifier: 4.20.6
-        version: 4.20.6
+        version: link:../../tools/tsconfig
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -524,15 +521,15 @@ importers:
       '@world-ledger/db':
         specifier: workspace:*
         version: link:../db
-      '@world-ledger/ledger':
+      '@world-ledger/domain':
         specifier: workspace:*
-        version: link:../ledger
-      '@world-ledger/reader':
-        specifier: workspace:*
-        version: link:../reader
+        version: link:../domain
       '@world-ledger/store':
         specifier: workspace:*
         version: link:../store
+      '@world-ledger/views':
+        specifier: workspace:*
+        version: link:../views
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.4(@cloudflare/workers-types@5.20261016.1)(@effect/sql-d1@4.0.5(effect@4.0.5))(@effect/sql-sqlite-do@4.0.5(effect@4.0.5))(@electric-sql/pglite@0.3.15)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.1)(effect@4.0.5)(valibot@1.2.0(typescript@6.0.3))(zod@4.6.7)
@@ -543,9 +540,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
         version: 5.20261016.1
-      '@world-ledger/config':
+      '@world-ledger/tsconfig':
         specifier: workspace:*
-        version: link:../config
+        version: link:../../tools/tsconfig
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -577,23 +574,21 @@ importers:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
         version: 5.20261016.1
-      '@world-ledger/config':
+      '@world-ledger/tsconfig':
         specifier: workspace:*
-        version: link:../config
+        version: link:../../tools/tsconfig
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
-
-  packages/config: {}
 
   packages/db:
     dependencies:
       '@libsql/client':
         specifier: 0.18.0
         version: 0.18.0
-      '@world-ledger/ledger':
+      '@world-ledger/domain':
         specifier: workspace:*
-        version: link:../ledger
+        version: link:../domain
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.4(@cloudflare/workers-types@5.20261016.1)(@effect/sql-d1@4.0.5(effect@4.0.5))(@effect/sql-sqlite-do@4.0.5(effect@4.0.5))(@electric-sql/pglite@0.3.15)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.1)(effect@4.0.5)(valibot@1.2.0(typescript@6.0.3))(zod@4.6.7)
@@ -610,9 +605,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
-      '@world-ledger/config':
+      '@world-ledger/tsconfig':
         specifier: workspace:*
-        version: link:../config
+        version: link:../../tools/tsconfig
       drizzle-kit:
         specifier: 1.0.0-rc.4
         version: 1.0.0-rc.4
@@ -629,6 +624,25 @@ importers:
         specifier: 'catalog:'
         version: 1.18.0
 
+  packages/domain:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: 'catalog:'
+        version: 5.20261016.1
+      '@world-ledger/tsconfig':
+        specifier: workspace:*
+        version: link:../../tools/tsconfig
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1))
+
   packages/infra:
     dependencies:
       zod:
@@ -641,9 +655,9 @@ importers:
       '@effect/platform-node':
         specifier: 4.0.5
         version: 4.0.5(effect@4.0.5)(redis@6.3.0(@opentelemetry/api@1.9.1))
-      '@world-ledger/config':
+      '@world-ledger/tsconfig':
         specifier: workspace:*
-        version: link:../config
+        version: link:../../tools/tsconfig
       alchemy:
         specifier: 2.0.0-beta.83
         version: 2.0.0-beta.83(@effect/platform-bun@4.0.5(effect@4.0.5))(@effect/platform-node@4.0.5(effect@4.0.5)(redis@6.3.0(@opentelemetry/api@1.9.1)))(@types/node@26.6.5)(@types/react@19.3.0)(effect@4.0.5)(hono@4.11.4)(react-devtools-core@6.1.5)(typescript@6.0.3)(vite@8.3.4(@types/node@26.6.5)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1))(ws@8.22.0)
@@ -657,140 +671,17 @@ importers:
         specifier: 'catalog:'
         version: 1.18.0
 
-  packages/ledger:
-    dependencies:
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-    devDependencies:
-      '@cloudflare/workers-types':
-        specifier: 'catalog:'
-        version: 5.20261016.1
-      '@world-ledger/config':
-        specifier: workspace:*
-        version: link:../config
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^4.1.10
-        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1))
-
-  packages/qa:
-    dependencies:
-      '@world-ledger/db':
-        specifier: workspace:*
-        version: link:../db
-      '@world-ledger/ledger':
-        specifier: workspace:*
-        version: link:../ledger
-      '@world-ledger/reader':
-        specifier: workspace:*
-        version: link:../reader
-      drizzle-orm:
-        specifier: 'catalog:'
-        version: 1.0.0-rc.4(@cloudflare/workers-types@5.20261016.1)(@effect/sql-d1@4.0.5(effect@4.0.5))(@effect/sql-sqlite-do@4.0.5(effect@4.0.5))(@electric-sql/pglite@0.3.15)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.1)(effect@4.0.5)(valibot@1.2.0(typescript@6.0.3))(zod@4.6.7)
-    devDependencies:
-      '@types/node':
-        specifier: 'catalog:'
-        version: 26.6.5
-      '@world-ledger/api':
-        specifier: workspace:*
-        version: link:../api
-      '@world-ledger/config':
-        specifier: workspace:*
-        version: link:../config
-      '@world-ledger/store':
-        specifier: workspace:*
-        version: link:../store
-      axe-core:
-        specifier: 4.14.0
-        version: 4.14.0
-      better-auth:
-        specifier: 'catalog:'
-        version: 1.7.7(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.3(esbuild@0.25.12)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rolldown@1.2.14)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1)))(drizzle-kit@1.0.0-rc.4)(drizzle-orm@1.0.0-rc.4(@cloudflare/workers-types@5.20261016.1)(@effect/sql-d1@4.0.5(effect@4.0.5))(@effect/sql-sqlite-do@4.0.5(effect@4.0.5))(@electric-sql/pglite@0.3.15)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.1)(effect@4.0.5)(valibot@1.2.0(typescript@6.0.3))(zod@4.6.7))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@1.9.17)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1)))
-      puppeteer:
-        specifier: 24.10.0
-        version: 24.10.0(typescript@6.0.3)
-      tsx:
-        specifier: 4.20.6
-        version: 4.20.6
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1))
-
-  packages/reader:
-    dependencies:
-      '@world-ledger/ledger':
-        specifier: workspace:*
-        version: link:../ledger
-      d3-force:
-        specifier: 3.0.0
-        version: 3.0.0
-      d3-geo:
-        specifier: 3.1.1
-        version: 3.1.1
-      d3-scale:
-        specifier: 4.0.2
-        version: 4.0.2
-      d3-shape:
-        specifier: 3.2.0
-        version: 3.2.0
-      topojson-client:
-        specifier: 3.1.0
-        version: 3.1.0
-      world-atlas:
-        specifier: 2.0.2
-        version: 2.0.2
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.7
-    devDependencies:
-      '@types/d3-force':
-        specifier: 3.0.10
-        version: 3.0.10
-      '@types/d3-geo':
-        specifier: 3.1.0
-        version: 3.1.0
-      '@types/d3-scale':
-        specifier: 4.0.9
-        version: 4.0.9
-      '@types/d3-shape':
-        specifier: 3.1.7
-        version: 3.1.7
-      '@types/geojson':
-        specifier: 7946.0.16
-        version: 7946.0.16
-      '@types/topojson-client':
-        specifier: 3.1.5
-        version: 3.1.5
-      '@types/topojson-specification':
-        specifier: 1.0.5
-        version: 1.0.5
-      '@world-ledger/config':
-        specifier: workspace:*
-        version: link:../config
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
-      vitest:
-        specifier: ^4.1.10
-        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1))
-
   packages/store:
     dependencies:
-      '@world-ledger/agent':
+      '@world-ledger/agents':
         specifier: workspace:*
-        version: link:../agent
+        version: link:../agents
       '@world-ledger/db':
         specifier: workspace:*
         version: link:../db
-      '@world-ledger/ledger':
+      '@world-ledger/domain':
         specifier: workspace:*
-        version: link:../ledger
+        version: link:../domain
       drizzle-orm:
         specifier: 'catalog:'
         version: 1.0.0-rc.4(@cloudflare/workers-types@5.20261016.1)(@effect/sql-d1@4.0.5(effect@4.0.5))(@effect/sql-sqlite-do@4.0.5(effect@4.0.5))(@electric-sql/pglite@0.3.15)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.1)(effect@4.0.5)(valibot@1.2.0(typescript@6.0.3))(zod@4.6.7)
@@ -801,9 +692,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.5
-      '@world-ledger/config':
+      '@world-ledger/tsconfig':
         specifier: workspace:*
-        version: link:../config
+        version: link:../../tools/tsconfig
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -859,9 +750,9 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.7
         version: 19.3.0(@types/react@19.3.0)
-      '@world-ledger/config':
+      '@world-ledger/tsconfig':
         specifier: workspace:*
-        version: link:../config
+        version: link:../../tools/tsconfig
       tailwindcss:
         specifier: 'catalog:'
         version: 4.3.3
@@ -874,6 +765,140 @@ importers:
       vitest:
         specifier: ^4.1.12
         version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1))
+
+  packages/views:
+    dependencies:
+      '@world-ledger/domain':
+        specifier: workspace:*
+        version: link:../domain
+      d3-force:
+        specifier: 3.0.0
+        version: 3.0.0
+      d3-geo:
+        specifier: 3.1.1
+        version: 3.1.1
+      d3-scale:
+        specifier: 4.0.2
+        version: 4.0.2
+      d3-shape:
+        specifier: 3.2.0
+        version: 3.2.0
+      topojson-client:
+        specifier: 3.1.0
+        version: 3.1.0
+      world-atlas:
+        specifier: 2.0.2
+        version: 2.0.2
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/d3-force':
+        specifier: 3.0.10
+        version: 3.0.10
+      '@types/d3-geo':
+        specifier: 3.1.0
+        version: 3.1.0
+      '@types/d3-scale':
+        specifier: 4.0.9
+        version: 4.0.9
+      '@types/d3-shape':
+        specifier: 3.1.7
+        version: 3.1.7
+      '@types/geojson':
+        specifier: 7946.0.16
+        version: 7946.0.16
+      '@types/topojson-client':
+        specifier: 3.1.5
+        version: 3.1.5
+      '@types/topojson-specification':
+        specifier: 1.0.5
+        version: 1.0.5
+      '@world-ledger/tsconfig':
+        specifier: workspace:*
+        version: link:../../tools/tsconfig
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1))
+
+  tools/bench:
+    dependencies:
+      '@world-ledger/agents':
+        specifier: workspace:*
+        version: link:../../packages/agents
+      '@world-ledger/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: 'catalog:'
+        version: 5.20261016.1
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      '@world-ledger/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      tsx:
+        specifier: 4.20.6
+        version: 4.20.6
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  tools/qa:
+    dependencies:
+      '@world-ledger/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@world-ledger/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
+      '@world-ledger/views':
+        specifier: workspace:*
+        version: link:../../packages/views
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.4(@cloudflare/workers-types@5.20261016.1)(@effect/sql-d1@4.0.5(effect@4.0.5))(@effect/sql-sqlite-do@4.0.5(effect@4.0.5))(@electric-sql/pglite@0.3.15)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.1)(effect@4.0.5)(valibot@1.2.0(typescript@6.0.3))(zod@4.6.7)
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.5
+      '@world-ledger/api':
+        specifier: workspace:*
+        version: link:../../packages/api
+      '@world-ledger/store':
+        specifier: workspace:*
+        version: link:../../packages/store
+      '@world-ledger/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      axe-core:
+        specifier: 4.14.0
+        version: 4.14.0
+      better-auth:
+        specifier: 'catalog:'
+        version: 1.7.7(@opentelemetry/api@1.9.1)(@tanstack/react-start@1.169.3(esbuild@0.25.12)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(rolldown@1.2.14)(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1)))(drizzle-kit@1.0.0-rc.4)(drizzle-orm@1.0.0-rc.4(@cloudflare/workers-types@5.20261016.1)(@effect/sql-d1@4.0.5(effect@4.0.5))(@effect/sql-sqlite-do@4.0.5(effect@4.0.5))(@electric-sql/pglite@0.3.15)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.1)(effect@4.0.5)(valibot@1.2.0(typescript@6.0.3))(zod@4.6.7))(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(solid-js@1.9.17)(vitest@4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1)))
+      puppeteer:
+        specifier: 24.10.0
+        version: 24.10.0(typescript@6.0.3)
+      tsx:
+        specifier: 4.20.6
+        version: 4.20.6
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@opentelemetry/api@1.9.1)(@types/node@26.6.5)(jsdom@30.1.3(@noble/hashes@2.4.0))(vite@8.3.4(@types/node@26.6.5)(esbuild@0.25.12)(jiti@2.7.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1))
+
+  tools/tsconfig: {}
 
 packages:
 
@@ -4154,9 +4179,6 @@ packages:
 
   '@types/d3-shape@3.1.7':
     resolution: {integrity: sha512-VLvUQ33C+3J+8p+Daf+nYSOsjB4GXp19/S/aGo60m9h1v6XaxjiT82lKVWJCfzhtuZ3yD7i/TPeC/fuKLLOSmg==}
-
-  '@types/d3-shape@3.2.0':
-    resolution: {integrity: sha512-kVd74ta9eof3eJOvbNd1vGKS/XERRyQbT26Og63hIsvDO84cjD5gEOhsXf26w3FSoNlPVz84DOFcKv/oou+fMw==}
 
   '@types/d3-time@3.0.4':
     resolution: {integrity: sha512-yuzZug1nkAAaBlBBikKZTgzCeA+k1uy4ZFwWANOfKw5z5LRhV0gNA7gNkKm7HoK+HRN0wX3EkxGk0fpbWhmB7g==}
@@ -9736,7 +9758,7 @@ snapshots:
       '@expo/router-server': 58.0.14(@expo/metro-runtime@58.0.14)(expo-constants@58.0.12)(expo-font@58.0.8(expo@58.0.14)(react-native@0.88.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.0(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(expo-router@58.0.23)(expo-server@58.0.5)(expo@58.0.14)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@expo/schema-utils': 58.0.2
       '@expo/spawn-async': 1.8.0
-      '@expo/ws-tunnel': 2.0.1(ws@8.22.0)
+      '@expo/ws-tunnel': 2.0.1(ws@8.18.3)
       '@expo/xcpretty': 4.4.7
       '@react-native/asset-utils': 0.88.0
       '@react-native/dev-middleware': 0.88.0
@@ -9775,7 +9797,7 @@ snapshots:
       terminal-link: 2.1.1
       toqr: 0.1.1
       wrap-ansi: 7.0.0
-      ws: 8.22.0
+      ws: 8.18.3
       zod: 3.25.76
     optionalDependencies:
       expo-router: 58.0.23(3756ecf481504221ce0737e3ff46df91)
@@ -10094,9 +10116,9 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.0(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
-  '@expo/ws-tunnel@2.0.1(ws@8.22.0)':
+  '@expo/ws-tunnel@2.0.1(ws@8.18.3)':
     dependencies:
-      ws: 8.22.0
+      ws: 8.18.3
 
   '@expo/xcpretty@4.4.7':
     dependencies:
@@ -12084,10 +12106,6 @@ snapshots:
       '@types/d3-time': 3.0.4
 
   '@types/d3-shape@3.1.7':
-    dependencies:
-      '@types/d3-path': 3.1.1
-
-  '@types/d3-shape@3.2.0':
     dependencies:
       '@types/d3-path': 3.1.1
 
@@ -15068,7 +15086,7 @@ snapshots:
       debug: 4.4.3
       devtools-protocol: 0.0.1452169
       typed-query-selector: 2.12.3
-      ws: 8.22.0
+      ws: 8.18.3
     transitivePeerDependencies:
       - bare-abort-controller
       - bare-buffer
@@ -16226,7 +16244,7 @@ snapshots:
       '@types/d3-ease': 3.0.2
       '@types/d3-interpolate': 3.0.4
       '@types/d3-scale': 4.0.9
-      '@types/d3-shape': 3.2.0
+      '@types/d3-shape': 3.1.7
       '@types/d3-time': 3.0.4
       '@types/d3-timer': 3.0.2
       d3-array: 3.2.4

@@ -1,4 +1,4 @@
-import type { Wikidata } from "@world-ledger/agent/wikidata";
+import type { Wikidata } from "@world-ledger/agents/wikidata/search";
 import { localD1 } from "@world-ledger/db/local";
 import type { LocalD1 } from "@world-ledger/db/local";
 import { sql } from "drizzle-orm";

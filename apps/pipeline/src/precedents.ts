@@ -1,4 +1,4 @@
-import type { PrecedentCase } from "@world-ledger/agent/precedents";
+import type { PrecedentCase } from "@world-ledger/agents/learning/precedents";
 import type { Database } from "@world-ledger/db";
 import { document } from "@world-ledger/db/schema/ingest";
 import { entity, event } from "@world-ledger/db/schema/ledger";

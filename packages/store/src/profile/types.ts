@@ -1,10 +1,10 @@
-import type { ResolvedUpkeep } from "@world-ledger/ledger/contracts/check-upkeep";
-import type { EntityEdition } from "@world-ledger/ledger/contracts/entity-editor";
+import type { ResolvedUpkeep } from "@world-ledger/domain/contracts/check-upkeep";
+import type { EntityEdition } from "@world-ledger/domain/contracts/entity-editor";
 import type {
   RelationStance,
   TrustLabel,
-} from "@world-ledger/ledger/vocabulary";
-import type { WikidataItem } from "@world-ledger/ledger/wikidata";
+} from "@world-ledger/domain/vocabulary";
+import type { WikidataItem } from "@world-ledger/domain/wikidata";
 
 import type { Touched } from "../filing/types";
 

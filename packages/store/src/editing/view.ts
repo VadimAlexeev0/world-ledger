@@ -11,8 +11,8 @@ import type {
   StorySource,
   StoryView,
   TopicEntry,
-} from "@world-ledger/ledger/contracts/story";
-import type { JudgedDimensions } from "@world-ledger/ledger/trust";
+} from "@world-ledger/domain/contracts/story";
+import type { JudgedDimensions } from "@world-ledger/domain/trust";
 import type {
   ClaimRelationKind,
   EntityRole,
@@ -26,7 +26,7 @@ import type {
   StoryStatus,
   TimePrecision,
   TrustLabel,
-} from "@world-ledger/ledger/vocabulary";
+} from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 
 import { ledgerClock } from "../clock";

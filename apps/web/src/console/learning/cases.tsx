@@ -1,10 +1,10 @@
-import { caseScopeNames, faultNames } from "@world-ledger/ledger/vocabulary";
-import type { FaultKind } from "@world-ledger/ledger/vocabulary";
+import { caseScopeNames, faultNames } from "@world-ledger/domain/vocabulary";
+import type { FaultKind } from "@world-ledger/domain/vocabulary";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Ago } from "@/reader/ago";
+import { Ago } from "@/reading/ago";
 
 import { AGENT_NAMES } from "../format";
 import { Messages } from "../playground/sessions";

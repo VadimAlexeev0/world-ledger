@@ -1,6 +1,6 @@
 import type { Database } from "@world-ledger/db";
-import { identityKey } from "@world-ledger/ledger/keys";
-import type { EntityType } from "@world-ledger/ledger/vocabulary";
+import { identityKey } from "@world-ledger/domain/keys";
+import type { EntityType } from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 
 import { liveIds, mergeableKinds } from "../live";

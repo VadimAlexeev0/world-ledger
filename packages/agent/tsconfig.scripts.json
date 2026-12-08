@@ -1,9 +1,0 @@
-{
-  "extends": "@world-ledger/config/tsconfig.base.json",
-  "compilerOptions": {
-    "noEmit": true,
-    "composite": false,
-    "types": ["@cloudflare/workers-types", "node"]
-  },
-  "include": ["src/**/*.ts", "scripts/**/*.ts", "bench/**/*.ts", "test/**/*.ts"]
-}

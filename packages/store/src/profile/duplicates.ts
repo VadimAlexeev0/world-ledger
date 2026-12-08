@@ -1,11 +1,11 @@
-import type { DuplicateCandidate } from "@world-ledger/agent/entity-editor/ports";
+import type { DuplicateCandidate } from "@world-ledger/agents/entity-editor/ports";
 import type { Database } from "@world-ledger/db";
 import {
   distinctiveWords,
   familyTypes,
   namesAreNear,
-} from "@world-ledger/ledger/entity-names";
-import type { EntityType } from "@world-ledger/ledger/vocabulary";
+} from "@world-ledger/domain/entity-names";
+import type { EntityType } from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 
 import { inList } from "../statements";

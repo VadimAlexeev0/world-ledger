@@ -1,6 +1,6 @@
-import type { Message } from "@world-ledger/agent/model";
-import { newSession } from "@world-ledger/agent/session";
-import type { SessionState } from "@world-ledger/agent/session";
+import type { Message } from "@world-ledger/agents/harness/model";
+import { newSession } from "@world-ledger/agents/harness/session";
+import type { SessionState } from "@world-ledger/agents/harness/session";
 import { describe, expect, it } from "vitest";
 
 import { applySessionDelta, sessionDelta } from "../src/reader/session-delta";

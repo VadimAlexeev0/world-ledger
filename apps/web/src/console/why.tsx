@@ -3,8 +3,8 @@ import {
   caseScopes,
   faultKinds,
   faultNames,
-} from "@world-ledger/ledger/vocabulary";
-import type { CaseScope, FaultKind } from "@world-ledger/ledger/vocabulary";
+} from "@world-ledger/domain/vocabulary";
+import type { CaseScope, FaultKind } from "@world-ledger/domain/vocabulary";
 import { cn } from "@world-ledger/ui/lib/utils";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";

@@ -11,7 +11,7 @@ import {
 import type {
   RelationStance,
   TrustLabel,
-} from "@world-ledger/ledger/vocabulary";
+} from "@world-ledger/domain/vocabulary";
 import { and, eq, sql } from "drizzle-orm";
 
 import { liveIds } from "../live";

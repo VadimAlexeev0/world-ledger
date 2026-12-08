@@ -1,7 +1,7 @@
 import type { Database } from "@world-ledger/db";
 import { change } from "@world-ledger/db/schema/ledger";
-import type { ResolvedFix } from "@world-ledger/ledger/contracts/audit";
-import type { SubjectKind, Visibility } from "@world-ledger/ledger/vocabulary";
+import type { ResolvedFix } from "@world-ledger/domain/contracts/audit";
+import type { SubjectKind, Visibility } from "@world-ledger/domain/vocabulary";
 import { eq, sql } from "drizzle-orm";
 
 import { storyOf } from "../correct";

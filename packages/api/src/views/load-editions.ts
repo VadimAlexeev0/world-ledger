@@ -4,7 +4,7 @@ import {
   entityEditionSchema,
   storyEditionSchema,
   topicEditionSchema,
-} from "@world-ledger/reader/contract";
+} from "@world-ledger/views/contract";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 

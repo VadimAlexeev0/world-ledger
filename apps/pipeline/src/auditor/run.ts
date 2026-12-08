@@ -1,25 +1,25 @@
-import { sampleContext, sampleSpec } from "@world-ledger/agent/auditor/sample";
-import { auditorSpec } from "@world-ledger/agent/auditor/spec";
-import { storyContext } from "@world-ledger/agent/editor/ports";
+import { sampleContext, sampleSpec } from "@world-ledger/agents/auditor/sample";
+import { auditorSpec } from "@world-ledger/agents/auditor/spec";
+import { storyContext } from "@world-ledger/agents/editor/ports";
 import type {
   EditorPorts,
   StoryContext,
-} from "@world-ledger/agent/editor/ports";
-import type { Model, Usage } from "@world-ledger/agent/model";
-import { advance, newSession } from "@world-ledger/agent/session";
+} from "@world-ledger/agents/editor/ports";
+import type { Model, Usage } from "@world-ledger/agents/harness/model";
+import { advance, newSession } from "@world-ledger/agents/harness/session";
 import type {
   AgentSpec,
   SessionState,
   TurnRecord,
-} from "@world-ledger/agent/session";
-import type { ResolvedAudit } from "@world-ledger/ledger/contracts/audit";
+} from "@world-ledger/agents/harness/session";
+import type { ResolvedAudit } from "@world-ledger/domain/contracts/audit";
 import {
   sampleClaims,
   scoreSample,
-} from "@world-ledger/ledger/contracts/audit-sample";
-import type { SampleScore } from "@world-ledger/ledger/contracts/audit-sample";
-import type { JudgeResult } from "@world-ledger/ledger/contracts/check-judge";
-import type { StoryView } from "@world-ledger/ledger/contracts/story";
+} from "@world-ledger/domain/contracts/audit-sample";
+import type { SampleScore } from "@world-ledger/domain/contracts/audit-sample";
+import type { JudgeResult } from "@world-ledger/domain/contracts/check-judge";
+import type { StoryView } from "@world-ledger/domain/contracts/story";
 import type {
   AuditOutcome,
   AuditReceipt,

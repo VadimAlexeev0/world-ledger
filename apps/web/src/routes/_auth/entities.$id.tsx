@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { preload } from "@/lib/preload";
 import { optionalInt } from "@/lib/search-params";
-import { EntityPage } from "@/reader/pages/entity";
+import { EntityPage } from "@/reading/pages/entity";
 
 const Entity = () => {
   const { id } = Route.useParams();

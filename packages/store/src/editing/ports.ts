@@ -1,4 +1,4 @@
-import type { EditorPorts } from "@world-ledger/agent/editor/ports";
+import type { EditorPorts } from "@world-ledger/agents/editor/ports";
 import type { Database } from "@world-ledger/db";
 
 import { readRecord } from "../records";
