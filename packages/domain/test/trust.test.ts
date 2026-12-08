@@ -17,8 +17,60 @@ const base: Dimensions = {
   specificity: "medium",
   plausibility: "medium",
   contradicted_against_interest: false,
+  enemy_losses: false,
   provenance_health: "complete",
 };
+
+describe("a belligerent's count of its enemy's losses (rules-6)", () => {
+  // Ukraine's General Staff on Russian losses, 8 Dec 2026; Moscow's counts of Kyiv's losses alike.
+  const count: Dimensions = {
+    ...base,
+    enemy_losses: true,
+    independent_corroboration: "none",
+    evidence_proximity: "official",
+    incentive_alignment: "self_serving",
+    plausibility: "medium",
+  };
+
+  it("starts doubtful, however plausible, and even when judged self-attested", () => {
+    expect(deriveTrustLabel(count)).toBe("doubtful");
+    expect(deriveTrustLabel({ ...count, plausibility: "high" })).toBe(
+      "doubtful"
+    );
+    expect(deriveTrustLabel({ ...count, self_attested: true })).toBe(
+      "doubtful"
+    );
+  });
+
+  it("rises with independent support by the usual rules, with no ceiling", () => {
+    expect(
+      deriveTrustLabel({ ...count, independent_corroboration: "single_bloc" })
+    ).toBe("one_bloc");
+    expect(
+      deriveTrustLabel({ ...count, independent_corroboration: "cross_bloc" })
+    ).toBe("corroborated");
+    expect(
+      deriveTrustLabel({
+        ...count,
+        independent_corroboration: "cross_bloc",
+        evidence_proximity: "primary",
+        specificity: "high",
+      })
+    ).toBe("confirmed");
+  });
+
+  it("stands on an admission by the side that took the losses", () => {
+    expect(
+      deriveTrustLabel({ ...count, incentive_alignment: "against_interest" })
+    ).toBe("corroborated");
+  });
+
+  it("leaves a party's toll of its own people to the usual rules", () => {
+    expect(deriveTrustLabel({ ...count, enemy_losses: false })).toBe(
+      "unverified"
+    );
+  });
+});
 
 describe("deriveTrustLabel", () => {
   it("treats a party's own statement as primary evidence that it was made", () => {

@@ -32,6 +32,7 @@ beforeAll(async () => {
       specificity: "high",
       plausibility: "high",
       contradicted_against_interest: false,
+      enemy_losses: false,
       provenance_health: "complete",
     },
     incentives: [

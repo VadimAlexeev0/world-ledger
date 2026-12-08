@@ -13,7 +13,7 @@ import type { TrustLabel } from "@world-ledger/domain/vocabulary";
 import { z } from "zod";
 
 // "Why this label" (UI milestone 6): the editor's judged dimensions in plain words, and the rule
-// (packages/domain/src/trust.ts, rules-5) that turns them into the label. The rule sentences follow
+// (packages/domain/src/trust.ts, rules-6) that turns them into the label. The rule sentences follow
 // deriveTrustLabel's order; a change to the rules changes them here too.
 
 const dimensionsSchema = judgedDimensionsSchema.partial().extend({
@@ -70,6 +70,16 @@ const PROVENANCE: Of<typeof provenanceValues> = {
   broken: "Broken",
 };
 
+const kindOfClaim = (d: StoredDimensions): string => {
+  // Rules-6: a count of the enemy's losses is never the speaker's own act (product.md §5.2).
+  if (d.enemy_losses) {
+    return "A side’s count of its enemy’s losses in a war it is fighting";
+  }
+  return d.self_attested
+    ? "That the speaker itself said or did something"
+    : "About the world";
+};
+
 export interface DimensionLine {
   key: string;
   name: string;
@@ -84,9 +94,7 @@ export const dimensionLines = (d: StoredDimensions): DimensionLine[] => {
       : {
           key: "self_attested",
           name: "Kind of claim",
-          value: d.self_attested
-            ? "That the speaker itself said or did something"
-            : "About the world",
+          value: kindOfClaim(d),
         },
     d.independent_corroboration
       ? {
@@ -193,8 +201,11 @@ export const labelReason = (label: TrustLabel, d: StoredDimensions): string => {
       return `The dispute over it is ${d.contestation === "high" ? "high" : "material"}: credible accounts conflict.`;
     }
     case "doubtful": {
-      return d.contradicted_against_interest
-        ? "A party with reason to agree contradicts it."
+      if (d.contradicted_against_interest) {
+        return "A party with reason to agree contradicts it.";
+      }
+      return d.enemy_losses && d.independent_corroboration === "none"
+        ? "It is one side’s count of its enemy’s losses, which nobody else supports yet. Such counts gain from being high, and nobody can check them while the fighting goes on."
         : "Its speaker gains by it, it is implausible, and no sources across blocs support it.";
     }
     default: {

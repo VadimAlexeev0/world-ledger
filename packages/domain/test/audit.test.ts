@@ -172,6 +172,7 @@ const judgementOf = (claimId: string, contestation: "none" | "material") => ({
     specificity: "high" as const,
     plausibility: "medium" as const,
     contradicted_against_interest: false,
+    enemy_losses: false,
   },
   incentives: [],
   rationale: "",

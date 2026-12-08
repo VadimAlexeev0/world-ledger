@@ -5,7 +5,9 @@ import type { RelationStance, TrustLabel } from "./vocabulary";
 
 // rules-5 (owner, 20 Oct 2026): rules-4 unchanged, plus one_bloc for claims about the world whose
 // independent support all comes from one bloc, and relation labels derived from their claims.
-export const TRUST_RULES_VERSION = "rules-5";
+// rules-6 (owner, 8 Dec 2026): rules-5, plus a belligerent's count of its enemy's losses starts
+// doubtful and is never self-attested (product.md §5.2).
+export const TRUST_RULES_VERSION = "rules-6";
 
 export const corroborationValues = [
   "none",
@@ -44,6 +46,8 @@ export const judgedDimensionsSchema = z.object({
   specificity: z.enum(gradeValues),
   plausibility: z.enum(gradeValues),
   contradicted_against_interest: z.boolean(),
+  // A belligerent's count of its adversary's losses in a war it is fighting (product.md §5.1).
+  enemy_losses: z.boolean(),
 });
 
 export type JudgedDimensions = z.infer<typeof judgedDimensionsSchema>;
@@ -137,11 +141,19 @@ const isStrongEvidence = (d: Dimensions): boolean =>
 const isUndisputed = (d: Dimensions): boolean =>
   d.contestation === "none" || d.contestation === "minor";
 
+// A count of enemy losses nobody else supports, and that the side which took them has not
+// admitted, is doubtful whatever its plausibility (rules-6, product.md §5.2).
+const isUnbackedEnemyCount = (d: Dimensions): boolean =>
+  d.enemy_losses &&
+  d.independent_corroboration === "none" &&
+  d.incentive_alignment !== "against_interest";
+
 const isDoubtful = (d: Dimensions): boolean =>
   (d.incentive_alignment === "self_serving" &&
     d.independent_corroboration !== "cross_bloc" &&
     d.plausibility === "low") ||
-  d.contradicted_against_interest;
+  d.contradicted_against_interest ||
+  isUnbackedEnemyCount(d);
 
 const isContested = (d: Dimensions): boolean =>
   d.contestation === "material" || d.contestation === "high";
@@ -183,13 +195,16 @@ const supportedLabel = (d: Dimensions): TrustLabel => {
 // Pure and versioned. Order matters: the most informative label wins. A party's own statement
 // or act is primary evidence that it happened, whatever the party gains from it.
 export const deriveTrustLabel = (judged: Dimensions): TrustLabel => {
-  const d: Dimensions = judged.self_attested
-    ? {
-        ...judged,
-        evidence_proximity: "primary",
-        incentive_alignment: "neutral",
-      }
-    : judged;
+  // A count of the enemy's losses is an allegation about another party, never the party's own
+  // act (rules-6); the judge check refuses the pair, and this holds for stored judgements.
+  const d: Dimensions =
+    judged.self_attested && !judged.enemy_losses
+      ? {
+          ...judged,
+          evidence_proximity: "primary",
+          incentive_alignment: "neutral",
+        }
+      : judged;
   if (d.provenance_health === "broken") {
     return "unverified";
   }

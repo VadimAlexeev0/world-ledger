@@ -221,13 +221,57 @@ const analysisAsAccounts = (fix: Fix, draft: WriteSubmission): string[] => {
     : [];
 };
 
+// A sentence opening by referring back to the one before (writing.md §5): "That is 25% more than
+// the previous record" points at whatever now stands before it.
+const REFERS_BACK =
+  /^(?:That|This|These|Those|It|Its|They|Their|He|She|His|Her|Such|Of (?:those|these|them|it|that))\b/u;
+
+const sameCites = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((cite) => b.includes(cite));
+
+/**
+ * Fixes that change what a sentence reports (other claims cited, or the sentence dropped) while the
+ * next sentence of its section, left as it was, refers back to it (writing.md §5, the go-live trial).
+ */
+export const danglingReferences = (
+  review: ReviewSubmission,
+  draft: WriteSubmission
+): string[] => {
+  const slots = proseSlots(draft);
+  const fixed = new Set((review.fixes ?? []).map((fix) => fix.sentence));
+  return (review.fixes ?? []).flatMap((fix) => {
+    const at = slots.findIndex((slot) => slot.p === fix.sentence);
+    const slot = slots[at];
+    const next = slots[at + 1];
+    if (
+      !slot ||
+      !next ||
+      next.list !== slot.list ||
+      next.index !== slot.index ||
+      fixed.has(next.p) ||
+      !REFERS_BACK.test(next.prose.text.trim())
+    ) {
+      return [];
+    }
+    const cites = fix.sentences.flatMap((s) => s.cites);
+    if (fix.sentences.length > 0 && sameCites(cites, slot.prose.cites)) {
+      return [];
+    }
+    const opening = next.prose.text.trim().split(" ").slice(0, 6).join(" ");
+    return [
+      `your fix to ${fix.sentence} changes what it reports, and ${next.p} ("${opening} …") refers back to it. Fix ${next.p} in the same submission so it refers to what it means, or keep ${fix.sentence}'s development`,
+    ];
+  });
+};
+
 /** Faults a fix's new sentences bring in, named by the fix's sentence number. */
 export const faultsInFixes = (
   review: ReviewSubmission,
   draft: WriteSubmission,
   ctx: NoticeWriteContext
-): string[] =>
-  (review.fixes ?? []).flatMap((fix) => {
+): string[] => [
+  ...danglingReferences(review, draft),
+  ...(review.fixes ?? []).flatMap((fix) => {
     if (fix.sentences.length === 0) {
       return [];
     }
@@ -248,4 +292,5 @@ export const faultsInFixes = (
           `your fix to ${fix.sentence} (its sentence $<n>)`
         )
       );
-  });
+  }),
+];

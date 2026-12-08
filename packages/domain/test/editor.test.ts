@@ -6,6 +6,7 @@ import { checkWrite } from "../src/contracts/check-write";
 import type { ClaimJudgement, WriteSubmission } from "../src/contracts/editor";
 import { noticeWrite } from "../src/contracts/notice-write";
 import {
+  danglingReferences,
   faultsInFixes,
   reviseDraft,
   withRevisions,
@@ -33,6 +34,7 @@ const judgement = (
   specificity: "high",
   plausibility: "medium",
   contradicted_against_interest: false,
+  enemy_losses: false,
   ...extra,
 });
 
@@ -119,7 +121,7 @@ describe("evidence", () => {
     });
     expect(settled.labels.get("cl_postponed")).toBe("corroborated");
     expect(settled.labels.has("cl_struck2")).toBe(false);
-    expect(settled.assessments[0]?.evidenceKey).toMatch(/^rules-5:/u);
+    expect(settled.assessments[0]?.evidenceKey).toMatch(/^rules-6:/u);
     expect(settled.relations).toEqual([
       { relationId: "rel_1", label: "unverified" },
     ]);
@@ -150,6 +152,25 @@ describe("judge phase", () => {
     );
     expect(last.ok && last.remaining).toEqual([]);
     expect(last.ok && last.result.judgements).toHaveLength(6);
+  });
+
+  it("refuses a count of the enemy's losses judged self-attested (rules-6)", () => {
+    const verdict = checkJudgePart(
+      {
+        judgements: [
+          judgement("cl1", { enemy_losses: true, self_attested: true }),
+        ],
+      },
+      judgeContext()
+    );
+    expect(verdict.ok ? "" : verdict.errors.join(" ")).toContain(
+      "a count of the enemy's losses is an allegation about another party, so self_attested is false"
+    );
+    const fixed = checkJudgePart(
+      { judgements: [judgement("cl1", { enemy_losses: true })] },
+      judgeContext()
+    );
+    expect(fixed.ok).toBe(true);
   });
 
   it("rejects keys the story does not have", () => {
@@ -792,5 +813,87 @@ describe("notices", () => {
     expect(notices.join("\n")).toContain(
       "p3 opens the first facts block with background only"
     );
+  });
+});
+
+// The go-live trial's failure (writing.md §5): a fix put another figure in p3's place, and p4's
+// "That" pointed at it.
+const referringDraft = (): WriteSubmission => {
+  const d = goodDraft();
+  const [, facts] = d.blocks;
+  if (facts?.kind !== "facts") {
+    throw new Error("expected the fixture's second block to be facts");
+  }
+  facts.sentences = [
+    {
+      text: "Russia lost 68,104 soldiers in November, the General Staff says.",
+      cites: ["cl3"],
+    },
+    {
+      text: "That is 25% more than the previous record, set in October.",
+      cites: ["cl5"],
+    },
+  ];
+  return d;
+};
+const referringFix = (
+  sentence: string,
+  cites: string[],
+  text = "Russian forces lost 1,853 soldiers over the past day."
+) => ({
+  sentence,
+  sentences: cites.length > 0 ? [{ text, cites }] : [],
+  reason: "Lead with the newest development.",
+});
+
+describe("a fix and the sentence after it", () => {
+  it("refuses one that changes what a sentence reports and leaves the next referring back", () => {
+    const faults = danglingReferences(
+      { verdict: "fix", fixes: [referringFix("p3", ["cl6"])] },
+      referringDraft()
+    );
+    expect(faults.join(" ")).toContain(
+      'p4 ("That is 25% more than the …") refers back to it'
+    );
+    expect(
+      danglingReferences(
+        { verdict: "fix", fixes: [referringFix("p3", [])] },
+        referringDraft()
+      )
+    ).toHaveLength(1);
+  });
+
+  it("passes a reworded sentence on the same claims, or both sentences fixed together", () => {
+    expect(
+      danglingReferences(
+        {
+          verdict: "fix",
+          fixes: [
+            referringFix(
+              "p3",
+              ["cl3"],
+              "Russia lost 68,104 soldiers in November, Ukraine's General Staff says."
+            ),
+          ],
+        },
+        referringDraft()
+      )
+    ).toEqual([]);
+    expect(
+      danglingReferences(
+        {
+          verdict: "fix",
+          fixes: [
+            referringFix("p3", ["cl6"]),
+            referringFix(
+              "p4",
+              ["cl3", "cl5"],
+              "November's 68,104 was 25% more than October's record."
+            ),
+          ],
+        },
+        referringDraft()
+      )
+    ).toEqual([]);
   });
 });

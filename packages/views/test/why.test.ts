@@ -17,10 +17,29 @@ const base: Dimensions = {
   specificity: "high",
   plausibility: "high",
   contradicted_against_interest: false,
+  enemy_losses: false,
   provenance_health: "complete",
 };
 
 const reasonFor = (d: Dimensions) => labelReason(deriveTrustLabel(d), d);
+
+describe("why a count of enemy losses is doubtful", () => {
+  it("says it is one side's count nobody else supports, and names the kind of claim", () => {
+    const d: Dimensions = {
+      ...base,
+      enemy_losses: true,
+      independent_corroboration: "none",
+      incentive_alignment: "self_serving",
+      plausibility: "medium",
+    };
+    expect(reasonFor(d)).toContain(
+      "one side’s count of its enemy’s losses, which nobody else supports yet"
+    );
+    expect(
+      dimensionLines(d).find((l) => l.key === "self_attested")?.value
+    ).toBe("A side’s count of its enemy’s losses in a war it is fighting");
+  });
+});
 
 describe("why this label", () => {
   it("names the rule each label came from", () => {

@@ -247,7 +247,7 @@ Analysis in World Ledger uses one stated method, offensive realism, and keeps it
 
 ## 5. Trust model
 
-A claim's standing is not a score and not a model's opinion. The editor judges a fixed set of dimensions for each claim, and a pure, versioned function derives the label from them (`packages/domain/src/trust.ts`, rules-5).
+A claim's standing is not a score and not a model's opinion. The editor judges a fixed set of dimensions for each claim, and a pure, versioned function derives the label from them (`packages/domain/src/trust.ts`, rules-6).
 
 ### 5.1 The judged dimensions
 
@@ -261,6 +261,7 @@ A claim's standing is not a score and not a model's opinion. The editor judges a
 | Specificity | low / medium / high | Whether it is checkable. A vague claim is never confirmed by repetition |
 | Plausibility | low / medium / high | Given capabilities, patterns and context, with a rationale |
 | Contradicted against interest | yes / no | A party able to know has said the opposite, against its own interest |
+| Enemy losses | yes / no | The claim is a belligerent's count of its adversary's losses in a war it is fighting: killed, wounded, captured, equipment destroyed. A party's toll of its own people is not |
 | Provenance health | complete / partial / broken | Computed by code: whether the cited sentences verified and the relay chain is intact |
 
 How widely a claim was covered is stored and never feeds trust.
@@ -274,7 +275,7 @@ How widely a claim was covered is stored and never feeds trust.
 | Label | When | The reader sees |
 | --- | --- | --- |
 | Unverified | The provenance is broken | ○ Not yet corroborated |
-| Doubtful | A self-serving claim with low plausibility and no cross-bloc support, or one contradicted by a statement against interest | ⊘ Doubtful |
+| Doubtful | A self-serving claim with low plausibility and no cross-bloc support, or one contradicted by a statement against interest, or a count of enemy losses with no independent support and no admission | ⊘ Doubtful |
 | Contested | Contestation is material or high | ◐ Disputed |
 | Confirmed | Cross-bloc support, primary or direct-witness evidence, at most minor contestation, high specificity, plausibility not low, and not self-attested | ● Established |
 | Unverified | No independent support, and no credible admission | ○ Not yet corroborated |
@@ -282,6 +283,7 @@ How widely a claim was covered is stored and never feeds trust.
 | Corroborated | Independent support otherwise; or a credible statement against interest | ● Established |
 
 - **A self-attested claim** asks whether a statement or act happened, not whether its content is true. Independent reporters stand in for speakers, and the party's own statement counts as primary evidence with neutral incentive. It is never more than corroborated, since a party's own record is not independent confirmation; the figures inside it stay a separate, sourced claim. It is exempt from "within one bloc", because any reporter can check that a party said something.
+- **A belligerent's count of its enemy's losses starts doubtful** (rules-6, owner, 8 December 2026). The go-live trial filed _Russia has lost 1,674,637 troops in Ukraine since 24 February 2022_ from Ukraine's General Staff as self-attested and uncontested, so it read as the record's own figure. Such a count carries a built-in incentive to inflate, nobody can check it while the fighting goes on, and its precision to the soldier is not specificity anyone could verify. So it is never self-attested (code refuses the pair), it is doubtful until another speaker supports it, and independent support lifts it by the same rules as any claim, with no ceiling. An admission by the side that took the losses counts as a statement against interest. The rule holds for every side alike: Kyiv's count of Russian losses, Moscow's of Ukrainian losses, Israel's of Hamas fighters killed. A party's toll of its own people, such as Gaza's health ministry's, is judged like any claim.
 - **A relation's label follows its claims:** established backing with no established dispute holds; established claims on both sides contest it; an established dispute outweighs weaker backing.
 - **A claim nobody has judged yet shows as "not yet judged" (◌),** which is not a standing: it takes one when the story is next edited.
 

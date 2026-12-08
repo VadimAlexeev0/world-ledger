@@ -87,6 +87,7 @@ const dimensionsOf = (j: ClaimJudgement): JudgedDimensions => ({
   specificity: j.specificity,
   plausibility: j.plausibility,
   contradicted_against_interest: j.contradicted_against_interest,
+  enemy_losses: j.enemy_losses,
 });
 
 const NOT_YOUNG =
@@ -148,6 +149,14 @@ class JudgeChecker {
     for (const [i, j] of part.judgements.entries()) {
       const claimId = this.idOf(j.claim, "claim", `judgements[${i}]`);
       if (!claimId) {
+        continue;
+      }
+      // A count of the enemy's losses is an allegation about another party (rules-6, product.md
+      // §5.2), never the party's own act.
+      if (j.enemy_losses && j.self_attested) {
+        this.errors.push(
+          `judgements[${i}] (${j.claim}): a count of the enemy's losses is an allegation about another party, so self_attested is false`
+        );
         continue;
       }
       if (out.has(claimId)) {

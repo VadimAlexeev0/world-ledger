@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  EDITOR_PROMPT_VERSION,
   EDITOR_PROMPTS,
   EDITOR_SYSTEM,
   JUDGE_CHECKLIST,
@@ -25,6 +26,7 @@ import {
   EDIT_QUESTIONS,
   FILE_RULES,
   READ,
+  READER_PROMPT_VERSION,
   READER_PROMPTS,
   READER_SYSTEM,
   REVIEW_QUESTIONS as READER_REVIEW,
@@ -93,5 +95,25 @@ describe("prompt sets", () => {
     const entity = makeEntityEditorSpec({ prompts: { upkeep: "Tidy up." } });
     expect(await fixedEntry(entity, "upkeep")).toBe("Tidy up.");
     expect(entity.system).toBe(ENTITY_EDITOR_SYSTEM);
+  });
+});
+
+describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
+  // sources.md §2 and writing.md §5: each version carries the rule its failure prompted.
+  it("reader-12 judges scope by the news, not the topic", () => {
+    expect(READER_PROMPT_VERSION).toBe("reader-12");
+    expect(READER_SYSTEM).toContain(
+      "a topic in scope does not make the news so"
+    );
+    expect(READER_SYSTEM).toContain(
+      "a private killing is out however well known the victim"
+    );
+  });
+
+  it("editor-10 asks whether a fix leaves a sentence referring back to something else", () => {
+    expect(EDITOR_PROMPT_VERSION).toBe("editor-10");
+    expect(EDITOR_REVIEW).toContain(
+      "Does a fix leave a sentence that opens by referring back"
+    );
   });
 });

@@ -117,6 +117,7 @@ The failures it exists to catch, all from writing the first fixture stories:
 | A presupposition the sources dispute | _A day later Ukraine broke Trump's energy ceasefire…_ | The sources say neither side agreed to a ceasefire, so there was none to break. |
 | An outlet named for its own undisputed report (dry-1) | _China announced on 19 October adjustments to export controls on certain drone-related items taking effect on 18 November, Global Times says._ | It is the paper's own reporting and nothing disputes it; naming the outlet reads as doubt the record doesn't hold. |
 | Analysis made a list of accounts (dry-2) | _Washington says …, Lavrov says …, and two sources say …_ | The fix kept the attributions and dropped the judgement; attribute the premise inside the sentence instead. |
+| A fix that left the next sentence pointing at the wrong thing (go-live trial, 8 Dec 2026) | _Russian forces suffered 1,853 casualties over the past day, the General Staff says. That is 25% more than the previous record, set in October._ | The fix moved the past day's figure up to lead in place of November's 68,104, and "That" now points at the wrong number. A sentence that opens by referring back (that, this, it, of those) moves or changes with the one it refers to; code refuses a fix that changes what a sentence reports and leaves the next one referring back to it. |
 
 Questions for the turn:
 
@@ -128,6 +129,7 @@ Questions for the turn:
 6. Is any loaded term used in the ledger's own voice?
 7. Could a word go without losing meaning?
 8. Does each analysis sentence still weigh what the claims mean for the parties' power and security, its unestablished premises named inside it?
+9. Does a fix leave a sentence that refers back (that, this, it, of those) pointing at a different sentence than before?
 
 ## 6. Writing for small models
 

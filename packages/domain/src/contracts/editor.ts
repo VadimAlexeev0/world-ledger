@@ -57,6 +57,7 @@ export const claimJudgementSchema = z.object({
   specificity: z.enum(gradeValues),
   plausibility: z.enum(gradeValues),
   contradicted_against_interest: z.boolean(),
+  enemy_losses: z.boolean(),
   incentives: z.array(incentiveSchema).nullish(),
 });
 export type ClaimJudgement = z.infer<typeof claimJudgementSchema>;
