@@ -21,6 +21,8 @@ export const lightColors = {
   "st-disputed": "#f56300",
   "st-disputed-text": "#b64400",
   "st-uncorroborated": "#8e8e93",
+  // Not yet judged shares the grey: its dotted shape tells it apart (DESIGN.md §3).
+  "st-unjudged": "var(--st-uncorroborated)",
   "st-doubtful": "#e30000",
   "st-doubtful-text": "#d70015",
   "rd-land": "#e3e3e8",
@@ -52,6 +54,7 @@ export const darkColors: Record<ColorToken, string> = {
   "st-disputed": "#ff9f0a",
   "st-disputed-text": "#ffb340",
   "st-uncorroborated": "#98989d",
+  "st-unjudged": "var(--st-uncorroborated)",
   "st-doubtful": "#ff453a",
   "st-doubtful-text": "#ff453a",
   "rd-land": "#2a2a2e",
