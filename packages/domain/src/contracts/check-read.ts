@@ -1,6 +1,7 @@
 import { createCitationChecker } from "../citations";
 import type { CitedSpan } from "../citations";
 import { timesApart } from "../claim-time";
+import { misdescribed } from "../entity-kinds";
 import { textNames } from "../entity-names";
 import type { DocumentSentence } from "../sentences";
 import { familyOf, isOccurrenceType } from "../taxonomy";
@@ -182,12 +183,27 @@ class ReadChecker {
   }
 
   entities() {
+    const slipped: string[] = [];
     for (const entity of this.read.entities) {
       if (entity.ref && !this.ctx.roster.has(entity.ref)) {
         this.fail(
           `${entity.key}: ref ${entity.ref} is not in the roster; use a roster ID or null for an entity the roster lacks`
         );
       }
+      const kind = entity.ref
+        ? null
+        : misdescribed(entity.type, entity.description);
+      if (kind) {
+        slipped.push(
+          `${entity.key} "${entity.name}" [${entity.type}] is described as "${entity.description}", which names ${kind}`
+        );
+      }
+    }
+    // One message for all, since the usual cause is a list of descriptions one place off.
+    if (slipped.length > 0) {
+      this.fail(
+        `entities: ${slipped.join("; ")}. Give each entity the description of what it names; check that no description has slipped onto the next name`
+      );
     }
   }
 

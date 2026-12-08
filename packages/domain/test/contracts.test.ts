@@ -302,3 +302,52 @@ describe("a relation's claim", () => {
     expect(checked.ok ? [] : checked.errors).toEqual([]);
   });
 });
+
+const checkDescription = (description: string, ref: string | null = null) =>
+  checkRead(
+    {
+      entities: [
+        {
+          key: "e1",
+          ref,
+          surface: "Kestrian",
+          name: "Kestria",
+          type: "state",
+        },
+        {
+          key: "e2",
+          ref: null,
+          surface: "Orsk",
+          name: "Tomas Orsk",
+          type: "person",
+          description,
+        },
+      ],
+      occurrences: [occurrence("o1")],
+      claims: [claim("c1", "o1", 1)],
+      claim_links: [],
+      relations: [],
+    },
+    {
+      final: true,
+      body,
+      sentences,
+      roster: new Set(ref ? [ref] : []),
+      publishedAt: new Date("2026-10-20T00:00:00Z"),
+    }
+  );
+
+describe("a new entity's description", () => {
+  it("names the kind of thing its type is", () => {
+    expect(checkDescription("Prime minister of Kestria").ok).toBe(true);
+    expect(checkDescription("Kestrian politician (born 1964)").ok).toBe(true);
+  });
+
+  it("fails a list of descriptions slipped one place off", () => {
+    const checked = checkDescription("Kestrian political party");
+    expect(checked.ok).toBe(false);
+    expect(checked.ok ? "" : checked.errors.join(" ")).toContain(
+      'e2 "Tomas Orsk" [person] is described as "Kestrian political party", which names a body'
+    );
+  });
+});
