@@ -8,8 +8,7 @@
   },
   "scripts": {
     "check-types": "tsc -b",
-    "test": "vitest run",
-    "trial": "tsx scripts/trial-reader.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@world-ledger/ledger": "workspace:*",
