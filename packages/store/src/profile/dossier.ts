@@ -5,6 +5,7 @@ import type {
   EntityRef,
 } from "@world-ledger/agents/entity-editor/ports";
 import type { WikidataHit } from "@world-ledger/agents/reader/ports";
+import { WITHDRAWN_CODES } from "@world-ledger/agents/wikidata/item";
 import type {
   Wikidata,
   WikidataItems,
@@ -209,10 +210,17 @@ export const currentProfile = async (
   };
 };
 
-const storedItem = (row: EntityRow, now: number): WikidataItem | null =>
-  row.wikidata && row.enrichedAt && now - row.enrichedAt < WIKIDATA_KEPT_MS
-    ? (JSON.parse(row.wikidata) as WikidataItem)
-    : null;
+const storedItem = (row: EntityRow, now: number): WikidataItem | null => {
+  if (
+    !(row.wikidata && row.enrichedAt && now - row.enrichedAt < WIKIDATA_KEPT_MS)
+  ) {
+    return null;
+  }
+  const item = JSON.parse(row.wikidata) as WikidataItem;
+  // An item read before withdrawn codes were passed over names the USSR as a Russian official's
+  // country (findings.md §10): read it again rather than keep that for a month.
+  return item.country && WITHDRAWN_CODES.has(item.country) ? null : item;
+};
 
 /** Its Wikidata item: as stored when fresh, else read again; the stored one if reading fails. */
 export const itemFor = async (
