@@ -179,5 +179,5 @@ On phones, text wraps to more lines in the same height, so the budgets carry som
 | Analysis | 2–4 sentences, at most about 100 words | — |
 | Revision reason | At most 12 words | Peek footer |
 
-- **Code checks the budgets the way it checks citations.** Text over budget goes back to the writer with the budget and the place it must fit. A quote is never shortened by code or model; the editor picks a shorter span or a larger tile.
+- **Code checks the budgets the way it checks citations.** Text over budget goes back to the writer with the budget and the place it must fit. A quote is never shortened by code or model; the editor picks a shorter span or a larger tile. One budget gives instead: a timeline event whose filed headline is over budget, with no shorter one given, leaves the timeline and stays in the story's account. On 8 December 2026 the lead story's editor resent one submission four times without the headlines the check asked for, and the whole edition failed over a timeline's fit.
 - **Front-load meaning.** Clamped or not, the first five words are read most. Put the actor and the action there.

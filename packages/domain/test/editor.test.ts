@@ -519,7 +519,41 @@ describe("write phase", () => {
     expect(errors).toContain("cl3 carry no figure; claims that do: cl5");
     expect(errors).toContain("en2 has no coordinates");
     expect(errors).toContain('"2026-03-02"');
-    expect(errors).toContain("headlines: ev1 appear in a timeline");
+  });
+
+  it("leaves an event with a long filed headline out of the timeline, not the edition", () => {
+    const ctx = writeContext();
+    const long = ctx.view.events.find((e) => e.headline.length > 60);
+    const short = ctx.view.events.find((e) => e.headline.length <= 60);
+    expect(long && short).toBeTruthy();
+    if (!(long && short)) {
+      return;
+    }
+    const keyOf = (id: string) => ctx.keys.key.get(id) ?? id;
+    const draft = goodDraft();
+    draft.blocks = [
+      ...draft.blocks.filter((b) => b.kind !== "timeline"),
+      {
+        kind: "timeline",
+        caption: "How it unfolded",
+        events: [keyOf(long.id), keyOf(short.id)],
+      },
+    ];
+    draft.headlines = [];
+    const verdict = checkWrite(draft, ctx);
+    expect(verdict.ok).toBe(true);
+    if (!verdict.ok) {
+      return;
+    }
+    const timeline = verdict.result.edition.blocks.find(
+      (b) => b.kind === "timeline"
+    );
+    expect(timeline?.kind === "timeline" && timeline.eventIds).toEqual([
+      short.id,
+    ]);
+    expect(verdict.notes.join("\n")).toContain(
+      `left ${keyOf(long.id)} out of the timeline`
+    );
   });
 });
 

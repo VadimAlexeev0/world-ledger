@@ -666,7 +666,7 @@ class WriteChecker {
 
   headlines(
     draft: WriteSubmission,
-    blocks: readonly EditionBlock[]
+    blocks: EditionBlock[]
   ): Record<string, string> {
     const out: Record<string, string> = {};
     for (const [i, h] of (draft.headlines ?? []).entries()) {
@@ -698,8 +698,20 @@ class WriteChecker {
       return !out[id] && filed.length > FIT.eventHeadline.chars;
     });
     if (long.length > 0) {
-      this.errors.push(
-        `headlines: ${long.map((id) => this.keyOf(id)).join(", ")} appear in a timeline with filed headlines over ${FIT.eventHeadline.chars} characters; give each a shorter one in headlines`
+      // A long filed headline costs a timeline its event, not the story its edition: on 8 Dec the
+      // lead story's editor resent one submission four times without headlines and the edition
+      // failed (writing.md §7). The events stay in the story's account.
+      const left = new Set(long);
+      for (const [i, b] of blocks.entries()) {
+        if (b.kind === "timeline") {
+          blocks[i] = {
+            ...b,
+            eventIds: b.eventIds.filter((id) => !left.has(id)),
+          };
+        }
+      }
+      this.notes.push(
+        `left ${long.map((id) => this.keyOf(id)).join(", ")} out of the timeline: their filed headlines run past ${FIT.eventHeadline.chars} characters and none shorter was given in headlines`
       );
     }
     return out;
@@ -891,6 +903,10 @@ export const checkWrite = (
     return built ? [built] : [];
   });
   const eventHeadlines = checker.headlines(draft, blocks);
+  // A timeline left without events by the step above has nothing to draw.
+  const drawn = blocks.filter(
+    (b) => b.kind !== "timeline" || b.eventIds.length > 0
+  );
   const topics = checker.topics(draft);
   const topicRenames = checker.renames(draft);
   const topicSummaries = checker.summaries(draft, topics);
@@ -910,7 +926,7 @@ export const checkWrite = (
         status: draft.status,
         significance: draft.significance,
         standfirst,
-        blocks,
+        blocks: drawn,
         eventHeadlines,
       },
       topics,
