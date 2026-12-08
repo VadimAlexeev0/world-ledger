@@ -118,12 +118,13 @@ export const DisputeCard = ({
     <Link
       to="/stories/$id"
       params={{ id: item.storyId }}
-      className="group rd-focus rounded-rd-tile block"
+      className="group rd-focus rounded-rd-tile flex flex-col"
     >
+      {/* Tall enough for its question and sides, never cut; a row's two cards share a height. */}
       <TileFrame
         label={tileLabel(item.tile)}
         action="go"
-        className={phone ? undefined : "h-56"}
+        className={phone ? undefined : "min-h-56 flex-1"}
       >
         <TileContentView tile={item.tile} size={phone ? "L" : "M"} />
       </TileFrame>
