@@ -49,7 +49,10 @@ export const Sheet = ({
           onPress={onClose}
           style={{
             position: "absolute",
-            inset: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
             backgroundColor: colors["rd-scrim"],
           }}
         />
@@ -61,6 +64,11 @@ export const Sheet = ({
             borderTopLeftRadius: radius.sheet,
             borderTopRightRadius: radius.sheet,
             paddingBottom: insets.bottom + 8,
+            // One shadow for everything that floats (design.md §2.5).
+            elevation: 24,
+            shadowColor: "#000",
+            shadowOpacity: 0.12,
+            shadowRadius: 20,
           }}
         >
           <View className="items-center pt-2.5 pb-1">

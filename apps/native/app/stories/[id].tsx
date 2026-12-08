@@ -61,7 +61,7 @@ const Header = ({ story }: { story: StoryView }) => {
         {story.title}
       </Txt>
       {story.edited ? (
-        <Prose sentences={story.standfirst} t="lede" />
+        <Prose sentences={story.standfirst} t="lede" color="rd-ink-2" />
       ) : (
         // Before its first edition a story has a working title and its records, and says so.
         <Txt t="callout" color="rd-ink-3">

@@ -13,7 +13,7 @@ import { GUTTER, radius, type, useColors } from "@/lib/theme";
 import { PressRow, Rows, joinParts } from "@/reading/detail";
 import { hrefOf } from "@/reading/links";
 import { StandingGlyph } from "@/reading/marks";
-import { EmptyLine } from "@/reading/page";
+import { EmptyLine, StatusShade } from "@/reading/page";
 import { orpc } from "@/utils/orpc";
 
 // Search (design.md §5.2), as the web's results page groups it (apps/web/src/reading/pages/
@@ -94,47 +94,50 @@ const Search = () => {
     placeholderData: keepPreviousData,
   });
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors["rd-bg"] }}
-      contentContainerStyle={{
-        paddingHorizontal: GUTTER,
-        paddingTop: insets.top + 12,
-        paddingBottom: 48,
-        gap: 20,
-      }}
-      keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
-    >
-      <Txt t="title-1" accessibilityRole="header">
-        Search
-      </Txt>
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        maxLength={MAX_QUERY}
-        placeholder="Stories, people, places, claims"
-        placeholderTextColor={colors["rd-ink-3"]}
-        accessibilityLabel="Search stories, people, places and claims"
-        returnKeyType="search"
-        autoCorrect={false}
-        clearButtonMode="while-editing"
-        style={[
-          type.headline,
-          {
-            color: colors["rd-ink"],
-            backgroundColor: colors["rd-tile"],
-            borderRadius: radius.panel,
-            paddingHorizontal: 16,
-            minHeight: 48,
-          },
-        ]}
-      />
-      {q.length > 0 && query.isPending && <ActivityIndicator />}
-      {query.isError && (
-        <EmptyLine>Search could not be reached. Try again.</EmptyLine>
-      )}
-      {q.length > 0 && query.data && <Results view={query.data} />}
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: colors["rd-bg"] }}
+        contentContainerStyle={{
+          paddingHorizontal: GUTTER,
+          paddingTop: insets.top + 12,
+          paddingBottom: 48,
+          gap: 20,
+        }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        <Txt t="title-1" accessibilityRole="header">
+          Search
+        </Txt>
+        <TextInput
+          value={text}
+          onChangeText={setText}
+          maxLength={MAX_QUERY}
+          placeholder="Stories, people, places, claims"
+          placeholderTextColor={colors["rd-ink-3"]}
+          accessibilityLabel="Search stories, people, places and claims"
+          returnKeyType="search"
+          autoCorrect={false}
+          clearButtonMode="while-editing"
+          style={[
+            type.headline,
+            {
+              color: colors["rd-ink"],
+              backgroundColor: colors["rd-tile"],
+              borderRadius: radius.panel,
+              paddingHorizontal: 16,
+              minHeight: 48,
+            },
+          ]}
+        />
+        {q.length > 0 && query.isPending && <ActivityIndicator />}
+        {query.isError && (
+          <EmptyLine>Search could not be reached. Try again.</EmptyLine>
+        )}
+        {q.length > 0 && query.data && <Results view={query.data} />}
+      </ScrollView>
+      <StatusShade />
+    </View>
   );
 };
 

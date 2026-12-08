@@ -1,9 +1,3 @@
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-} from "@expo-google-fonts/inter";
 import { darkColors, lightColors } from "@world-ledger/ui/tokens/colors";
 import type { ColorToken } from "@world-ledger/ui/tokens/colors";
 import {
@@ -24,14 +18,22 @@ const VAR = /^var\(--(?<name>[\w-]+)\)$/u;
 
 export type Colors = Record<ColorToken, string>;
 
-// A token may name another ("var(--rd-ink-3)"); native styles need the value itself.
+// CSS's space-separated colour, "rgb(0 0 0 / 14%)", which React Native on Android does not parse.
+const SPACED_RGB = /^rgb\((?<r>\d+) (?<g>\d+) (?<b>\d+) \/ (?<a>[\d.]+)%\)$/u;
+const PERCENT = 100;
+
+const nativeColour = (value: string): string => {
+  const m = SPACED_RGB.exec(value)?.groups;
+  return m ? `rgba(${m.r}, ${m.g}, ${m.b}, ${Number(m.a) / PERCENT})` : value;
+};
+
+// A token may name another ("var(--rd-ink-3)"); native styles need the value itself, in a syntax
+// both platforms read.
 const resolve = (palette: Record<ColorToken, string>): Colors => {
   const out = { ...palette };
   for (const key of Object.keys(out) as ColorToken[]) {
     const name = VAR.exec(out[key])?.groups?.name as ColorToken | undefined;
-    if (name && name in palette) {
-      out[key] = palette[name];
-    }
+    out[key] = nativeColour(name && name in palette ? palette[name] : out[key]);
   }
   return out;
 };
@@ -44,26 +46,29 @@ export const useColors = (): Colors => {
   return isDark ? DARK : LIGHT;
 };
 
-export const fonts = {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-};
+// Inter is built into the app (app.json, the expo-font plugin) as one family with four weights,
+// so a style names the family and its weight, as CSS does.
+export const FAMILY = "Inter";
 
-// Inter's static cuts stand in for its weight axis.
-const familyOf = (weight: number): string => {
+type Weight = "400" | "500" | "600" | "700";
+
+const weightOf = (weight: number): Weight => {
   if (weight >= 700) {
-    return "Inter_700Bold";
+    return "700";
   }
   if (weight >= 600) {
-    return "Inter_600SemiBold";
+    return "600";
   }
   if (weight >= 500) {
-    return "Inter_500Medium";
+    return "500";
   }
-  return "Inter_400Regular";
+  return "400";
 };
+
+export const face = (weight: number): TextStyle => ({
+  fontFamily: FAMILY,
+  fontWeight: weightOf(weight),
+});
 
 const UNITS = /(?:rem|px|em)$/u;
 const numberOf = (value: string): number => Number(value.replace(UNITS, ""));
@@ -93,7 +98,7 @@ const styleOf = (name: TypeName): TextStyle => {
   // A phone is the native app's only size: the largest titles take their phone step.
   const size = px(phoneType[key]?.size ?? base.size);
   return {
-    fontFamily: familyOf(base.weight),
+    ...face(base.weight),
     fontSize: size,
     lineHeight: Math.round(size * base.line),
     letterSpacing: numberOf(base.tracking) * size,
@@ -120,7 +125,7 @@ export type FigureSize = keyof typeof figureSizes;
 export const figure = (size: FigureSize): TextStyle => {
   const value = px(figureSizes[size]);
   return {
-    fontFamily: "Inter_700Bold",
+    ...face(700),
     fontSize: value,
     lineHeight: Math.round(value * 1.05),
     letterSpacing: -0.03 * value,

@@ -15,11 +15,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, G, Line, Text as SvgText } from "react-native-svg";
 
 import { Txt } from "@/components/txt";
-import { GUTTER, type, useColors } from "@/lib/theme";
+import { FAMILY, GUTTER, useColors } from "@/lib/theme";
 import { PressRow, QuietButton, Rows } from "@/reading/detail";
 import { entityHref } from "@/reading/links";
 import { StandingGlyph } from "@/reading/marks";
-import { Button, Centered } from "@/reading/page";
+import { Button, Centered, StatusShade } from "@/reading/page";
 import { usePeek } from "@/reading/peek";
 import { orpc } from "@/utils/orpc";
 
@@ -100,9 +100,8 @@ const Web = ({
               x={p.x}
               y={p.y + (main ? CENTRE : NODE) + 13}
               fontSize={11}
-              fontFamily={
-                main ? type.label.fontFamily : type.footnote.fontFamily
-              }
+              fontFamily={FAMILY}
+              fontWeight={main ? "600" : "400"}
               fill={colors[main ? "rd-ink" : "rd-ink-2"]}
               textAnchor="middle"
             >
@@ -198,27 +197,33 @@ const Graph = () => {
   }
   const graph = query.data;
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: colors["rd-bg"] }}
-      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: 48 }}
-    >
-      <View style={{ paddingHorizontal: GUTTER }}>
-        <Txt t="title-1" accessibilityRole="header">
-          Graph
-        </Txt>
-        <Txt t="footnote" color="rd-ink-3">
-          Tap an entity to centre the web on it.
-        </Txt>
-      </View>
-      <Web
-        graph={graph}
-        width={width}
-        height={Math.round(height * BOX_SHARE)}
-        onPick={(id) => setPicked({ from: params.center, id })}
-      />
-      {query.isFetching && <ActivityIndicator style={{ marginBottom: 8 }} />}
-      <Panel graph={graph} />
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: colors["rd-bg"] }}
+        contentContainerStyle={{
+          paddingTop: insets.top + 12,
+          paddingBottom: 48,
+        }}
+      >
+        <View style={{ paddingHorizontal: GUTTER }}>
+          <Txt t="title-1" accessibilityRole="header">
+            Graph
+          </Txt>
+          <Txt t="footnote" color="rd-ink-3">
+            Tap an entity to centre the web on it.
+          </Txt>
+        </View>
+        <Web
+          graph={graph}
+          width={width}
+          height={Math.round(height * BOX_SHARE)}
+          onPick={(id) => setPicked({ from: params.center, id })}
+        />
+        {query.isFetching && <ActivityIndicator style={{ marginBottom: 8 }} />}
+        <Panel graph={graph} />
+      </ScrollView>
+      <StatusShade />
+    </View>
   );
 };
 

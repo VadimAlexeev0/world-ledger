@@ -1,8 +1,10 @@
+import type { ColorToken } from "@world-ledger/ui/tokens/colors";
 import { isException } from "@world-ledger/views/standing";
 import type { SentenceView } from "@world-ledger/views/views/base";
 import { Text, View } from "react-native";
 
 import { Txt } from "@/components/txt";
+import { useColors } from "@/lib/theme";
 import type { TypeName } from "@/lib/theme";
 
 import { StandingGlyph } from "./marks";
@@ -15,8 +17,17 @@ import { usePeek } from "./peek";
 // The most claims one sentence peek may ask for (packages/views/src/views/peek.ts).
 const MAX_SENTENCE_CLAIMS = 24;
 
-const Sentence = ({ sentence, t }: { sentence: SentenceView; t: TypeName }) => {
+const Sentence = ({
+  sentence,
+  t,
+  color,
+}: {
+  sentence: SentenceView;
+  t: TypeName;
+  color: ColorToken;
+}) => {
   const peek = usePeek();
+  const colors = useColors();
   const claimIds = sentence.claimIds.slice(0, MAX_SENTENCE_CLAIMS);
   const onPress =
     claimIds.length > 0
@@ -31,7 +42,12 @@ const Sentence = ({ sentence, t }: { sentence: SentenceView; t: TypeName }) => {
             // oxlint-disable-next-line react/no-array-index-key
             key={i}
             t={t}
-            weight={500}
+            color={color}
+            // A name reads at text weight with a faint underline, as on the web (design.md §6).
+            style={{
+              textDecorationLine: "underline",
+              textDecorationColor: colors["rd-hair-2"],
+            }}
             accessibilityRole="link"
             onPress={() => peek({ type: s.ref.type, id: s.ref.id })}
           >
@@ -39,7 +55,7 @@ const Sentence = ({ sentence, t }: { sentence: SentenceView; t: TypeName }) => {
           </Txt>
         ) : (
           // oxlint-disable-next-line react/no-array-index-key
-          <Txt key={i} t={t}>
+          <Txt key={i} t={t} color={color}>
             {s.text}
           </Txt>
         )
@@ -61,14 +77,16 @@ const Sentence = ({ sentence, t }: { sentence: SentenceView; t: TypeName }) => {
 export const Prose = ({
   sentences,
   t = "body",
+  color = "rd-ink",
 }: {
   sentences: readonly SentenceView[];
   t?: TypeName;
+  color?: ColorToken;
 }) => (
-  <Txt t={t}>
+  <Txt t={t} color={color}>
     {sentences.map((s, i) => (
       // oxlint-disable-next-line react/no-array-index-key
-      <Sentence key={i} sentence={s} t={t} />
+      <Sentence key={i} sentence={s} t={t} color={color} />
     ))}
   </Txt>
 );

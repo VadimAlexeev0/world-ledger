@@ -55,7 +55,7 @@ const Body = ({
           {topic.name}
         </Txt>
         {topic.summary.length > 0 && (
-          <Prose sentences={topic.summary} t="lede" />
+          <Prose sentences={topic.summary} t="lede" color="rd-ink-2" />
         )}
         <Txt t="footnote" color="rd-ink-3">
           {`Updated ${formatAgo(topic.updatedAt, topic.now)} · ${plural(count, "story", "stories")}`}

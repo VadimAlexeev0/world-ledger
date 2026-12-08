@@ -72,6 +72,25 @@ export const Button = ({
   );
 };
 
+/** A tab screen's cover for the status bar, so the page scrolls beneath it, not through the clock. */
+export const StatusShade = () => {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        height: insets.top,
+        backgroundColor: colors["rd-bg"],
+      }}
+    />
+  );
+};
+
 /** A scrolling page that pulls to refresh. */
 export const Scroll = ({
   children,
@@ -98,24 +117,27 @@ export const Scroll = ({
     setRefreshing(false);
   };
   return (
-    <ScrollView
-      ref={ref}
-      style={{ flex: 1, backgroundColor: colors["rd-bg"] }}
-      contentContainerStyle={{
-        paddingHorizontal: GUTTER,
-        paddingTop: bare ? insets.top + 12 : 8,
-        paddingBottom: insets.bottom + BOTTOM_SPACE,
-      }}
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-      refreshControl={
-        refetch ? (
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        ) : undefined
-      }
-    >
-      {children}
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        ref={ref}
+        style={{ flex: 1, backgroundColor: colors["rd-bg"] }}
+        contentContainerStyle={{
+          paddingHorizontal: GUTTER,
+          paddingTop: bare ? insets.top + 12 : 8,
+          paddingBottom: insets.bottom + BOTTOM_SPACE,
+        }}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          refetch ? (
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          ) : undefined
+        }
+      >
+        {children}
+      </ScrollView>
+      {bare && <StatusShade />}
+    </View>
   );
 };
 

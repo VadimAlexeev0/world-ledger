@@ -1,5 +1,4 @@
 import "@/global.css";
-import { useFonts } from "@expo-google-fonts/inter";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { SplashScreen, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -11,7 +10,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { AppThemeProvider, useAppTheme } from "@/contexts/app-theme-context";
 import { useFeed } from "@/hooks/use-feed";
 import { authClient } from "@/lib/auth-client";
-import { fonts, type, useColors } from "@/lib/theme";
+import { type, useColors } from "@/lib/theme";
 import { PeekProvider } from "@/reading/peek";
 import { queryClient } from "@/utils/orpc";
 
@@ -25,13 +24,12 @@ const RootStack = () => {
   const signedIn = Boolean(session?.user);
   const colors = useColors();
   const { isDark } = useAppTheme();
-  const [fontsLoaded, fontError] = useFonts(fonts);
   // Live pings are for signed-in readers: a reader with no account holds no socket
   // (apps/server/src/index.ts). Everyone else pulls to refresh.
   useFeed(signedIn);
 
-  // Hold the splash until the session is read and Inter is in, so nothing redraws on first paint.
-  const ready = !isPending && (fontsLoaded || fontError !== null);
+  // Hold the splash until the stored session is read, so nothing redraws on first paint.
+  const ready = !isPending;
   useEffect(() => {
     if (ready) {
       SplashScreen.hideAsync();

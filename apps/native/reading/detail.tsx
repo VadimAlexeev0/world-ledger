@@ -79,7 +79,11 @@ export const QuietButton = ({
     hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
     className="active:opacity-50"
   >
-    <Txt t="footnote" color="rd-ink-2" weight={500}>
+    <Txt
+      t="footnote"
+      color={kind === "link" ? "rd-accent" : "rd-ink-2"}
+      weight={500}
+    >
       {label}
     </Txt>
   </Pressable>

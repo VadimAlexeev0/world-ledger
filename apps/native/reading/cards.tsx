@@ -10,14 +10,14 @@ import { useState } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 
 import { Txt } from "@/components/txt";
-import { GUTTER, radius, useColors } from "@/lib/theme";
+import { GUTTER, useColors } from "@/lib/theme";
 
-import { TileFace, captionOf } from "./blocks";
 import { QuietButton, Rows } from "./detail";
 import { storyHref, topicHref } from "./links";
 import { STANDING_TEXT } from "./marks";
 import { usePeek } from "./peek";
 import { Prose } from "./prose";
+import { TileView } from "./tiles";
 
 // Stories on a front page (product.md §3.2, design.md §9: home cards go one per row on a phone),
 // as the web draws them (apps/web/src/reading/home/cards.tsx).
@@ -71,28 +71,15 @@ export const TopicLabel = ({
   );
 };
 
-/** A tile drawn as a story's picture: it shows, it does not open a sheet. */
-export const StillTile = ({ tile, height }: { tile: Tile; height: number }) => {
-  const colors = useColors();
+/** A tile drawn as a story's picture: it leads to the story, it does not open a sheet. */
+export const StillTile = ({ tile }: { tile: Tile }) => {
   const { width } = useWindowDimensions();
-  const inner = width - GUTTER * 2 - 32;
   return (
     <View
-      style={{
-        height,
-        padding: 16,
-        borderRadius: radius.tile,
-        backgroundColor: colors["rd-tile"],
-        overflow: "hidden",
-        gap: 8,
-      }}
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
     >
-      <Txt t="label" color="rd-ink-3" numberOfLines={1}>
-        {captionOf(tile.content)}
-      </Txt>
-      <TileFace content={tile.content} width={inner} />
+      <TileView tile={tile} width={width - GUTTER * 2} glyph="→" />
     </View>
   );
 };
@@ -108,7 +95,7 @@ export const LeadStory = ({ card, now }: { card: StoryCard; now: number }) => {
           onPress={() => router.push(storyHref(card.id))}
           accessible={false}
         >
-          <StillTile tile={card.cover} height={210} />
+          <StillTile tile={card.cover} />
         </Pressable>
       )}
       <TopicLabel story={card} linked />
@@ -120,7 +107,7 @@ export const LeadStory = ({ card, now }: { card: StoryCard; now: number }) => {
       >
         <Txt t="sheet-title">{card.title}</Txt>
       </Pressable>
-      {card.lead && <Prose sentences={[card.lead]} t="body" />}
+      {card.lead && <Prose sentences={[card.lead]} t="body" color="rd-ink-2" />}
       {card.latest && (
         <View
           style={{
@@ -165,8 +152,8 @@ export const StoryCardView = ({
     onPress={() => router.push(storyHref(card.id))}
     className="active:opacity-70"
   >
-    <View className="gap-1.5">
-      {card.smallCover && <StillTile tile={card.smallCover} height={150} />}
+    <View className="gap-3">
+      {card.smallCover && <StillTile tile={card.smallCover} />}
       <View className="gap-1 px-1 pt-2">
         <TopicLabel story={card} />
         <Txt t="headline">{card.title}</Txt>
