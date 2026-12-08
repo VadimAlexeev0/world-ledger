@@ -9,7 +9,6 @@ build
 *.tsbuildinfo
 
 # Generated files
-apps/web/src/routeTree.gen.ts
 # Varlock's typed env accessor, written on install (the apps ignore their own)
 packages/db/src/env.ts
 local.db
