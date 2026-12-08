@@ -163,9 +163,18 @@ const COVER_KINDS: readonly TileKind[] = [
   "whats_next",
 ];
 
-// A figure is a story's own news only when its standfirst states it (design.md §6).
-const standsFor = (tile: Tile, lead: ReadonlySet<string>): boolean =>
-  tile.content.kind !== "figure" || lead.has(tile.content.claim.id);
+// A figure is a story's own news only when its standfirst states it, and a timeline only when it
+// has a sequence to show: one event is a line the card's own headline already gives (design.md §6).
+const standsFor = (tile: Tile, lead: ReadonlySet<string>): boolean => {
+  const { content } = tile;
+  if (content.kind === "figure") {
+    return lead.has(content.claim.id);
+  }
+  if (content.kind === "timeline") {
+    return content.entries.length > 1;
+  }
+  return true;
+};
 
 /** The tile that stands for a story on its card; `lead` holds the claims its standfirst cites. */
 export const coverOf = (

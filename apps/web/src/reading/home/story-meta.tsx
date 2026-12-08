@@ -38,13 +38,16 @@ export const StoryMeta = ({
 export const TopicLabel = ({
   story,
   linked = false,
+  besides,
   className,
 }: {
   story: Pick<StoryGist, "topics">;
   linked?: boolean;
+  // A topic the page already names: on a topic's own page its cards name another or none.
+  besides?: string;
   className?: string;
 }) => {
-  const [topic] = story.topics;
+  const topic = story.topics.find((t) => t.id !== besides);
   if (!topic) {
     return null;
   }

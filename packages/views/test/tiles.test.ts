@@ -150,3 +150,26 @@ describe("a topic's key actors", () => {
     }
   });
 });
+
+describe("a card's timeline cover", () => {
+  // design.md §6: one event is a line the card's own headline already gives.
+  it("needs two events or more", () => {
+    const timeline = fixtureReader
+      .storyIds()
+      .flatMap((id) => fixtureReader.story(id)?.glance ?? [])
+      .find((t) => t.content.kind === "timeline");
+    expect(timeline?.content.kind).toBe("timeline");
+    if (timeline?.content.kind !== "timeline") {
+      return;
+    }
+    const single = {
+      ...timeline,
+      content: {
+        ...timeline.content,
+        entries: timeline.content.entries.slice(0, 1),
+      },
+    };
+    expect(coverOf([single], new Set())).toBeNull();
+    expect(coverOf([timeline], new Set())).toBe(timeline);
+  });
+});

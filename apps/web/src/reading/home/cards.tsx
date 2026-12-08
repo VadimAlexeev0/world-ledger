@@ -69,7 +69,14 @@ export const LeadStory = ({ card }: { card: StoryCard }) => (
 );
 
 /** A story under the lead: a small picture, headline, its first lines. The whole card is one link. */
-export const StoryCardView = ({ card }: { card: StoryCard }) => (
+export const StoryCardView = ({
+  card,
+  besidesTopic,
+}: {
+  card: StoryCard;
+  // The topic whose page holds the card, which its label need not repeat.
+  besidesTopic?: string;
+}) => (
   <Link
     to="/stories/$id"
     params={{ id: card.id }}
@@ -79,7 +86,7 @@ export const StoryCardView = ({ card }: { card: StoryCard }) => (
       <StillTile tile={card.smallCover} size="M" action="go" className="h-40" />
     )}
     <div className="px-1 pt-4">
-      <TopicLabel story={card} />
+      <TopicLabel story={card} besides={besidesTopic} />
       <h3 className="rd-headline mt-1 text-balance group-hover:underline">
         {card.title}
       </h3>

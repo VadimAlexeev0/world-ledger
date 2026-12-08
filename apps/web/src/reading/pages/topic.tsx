@@ -46,10 +46,16 @@ const TopicHeader = ({ topic }: { topic: TopicView }) => {
   );
 };
 
-const StoryCards = ({ cards }: { cards: TopicView["stories"] }) => (
+const StoryCards = ({
+  cards,
+  topicId,
+}: {
+  cards: TopicView["stories"];
+  topicId: string;
+}) => (
   <div className="tablet:grid-cols-2 grid gap-x-4 gap-y-12">
     {cards.map((card) => (
-      <StoryCardView key={card.id} card={card} />
+      <StoryCardView key={card.id} card={card} besidesTopic={topicId} />
     ))}
   </div>
 );
@@ -82,7 +88,7 @@ const TopicBody = ({
       <div className="tablet:mt-20 mt-14">
         <Part label="Stories" note="Most significant first">
           {topic.stories.length > 0 ? (
-            <StoryCards cards={topic.stories} />
+            <StoryCards cards={topic.stories} topicId={topic.id} />
           ) : (
             <EmptyLine>No story in this topic is developing now.</EmptyLine>
           )}
@@ -97,7 +103,7 @@ const TopicBody = ({
               )}
             >
               <div className="mt-8">
-                <StoryCards cards={topic.ended} />
+                <StoryCards cards={topic.ended} topicId={topic.id} />
               </div>
             </Fold>
           )}
