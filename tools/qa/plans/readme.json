@@ -1,0 +1,32 @@
+{
+  "signedOut": true,
+  "axe": false,
+  "shots": [
+    {
+      "path": "/",
+      "name": "readme-home",
+      "height": 1000,
+      "wait": 800
+    },
+    {
+      "path": "/stories/st_houthi_strikes",
+      "name": "readme-evidence",
+      "height": 1000,
+      "hover": "header p > span:nth-child(2) .rd-mark",
+      "wait": 900
+    },
+    {
+      "path": "/stories/st_houthi_strikes",
+      "name": "readme-sheet",
+      "height": 1000,
+      "click": "button[aria-label^='Open How many died']",
+      "wait": 900
+    },
+    {
+      "path": "/graph",
+      "name": "readme-graph",
+      "height": 1000,
+      "wait": 1500
+    }
+  ]
+}

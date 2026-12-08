@@ -1,13 +1,8 @@
 // Exports captured documents from a stage, with their sources and bodies, as a local corpus for
-// agent trials (ARCHITECTURE.md §9). Documents go to .local/corpus/<name>/<id>.json.
+// the reader benchmark (docs/development.md §7). Documents go to .local/corpus/<name>/<id>.json.
 //
 // usage:
 //   pnpm --filter @world-ledger/qa corpus <name> [--stage prod] [--hours 72] [--limit 60] [--match regex]
-//   pnpm --filter @world-ledger/qa corpus <name> --clusters 8
-//
-// --clusters picks the classic ledger's most widely reported events and exports every report of
-// each, so trials can check that reports of one happening converge. It works only while the
-// classic tables still exist on the stage.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -20,19 +15,11 @@ interface Options {
   hours: number;
   limit: number;
   match: string | null;
-  clusters: number;
 }
 
 const DEFAULT_HOURS = 72;
 const DEFAULT_LIMIT = 60;
-const MIN_CLUSTER_SOURCES = 3;
-const DOCS_PER_CLUSTER = 8;
 const HOUR_MS = 3_600_000;
-
-// Canary was torn down on 21 Oct 2026 (owner); production's bucket holds what it captures.
-const buckets: Record<string, string> = {
-  prod: "world-ledger-documents-prod-4sdgbypnzqfljzow",
-};
 
 const parseArgs = (args: string[]): Options => {
   const options: Options = {
@@ -41,7 +28,6 @@ const parseArgs = (args: string[]): Options => {
     hours: DEFAULT_HOURS,
     limit: DEFAULT_LIMIT,
     match: null,
-    clusters: 0,
   };
   for (let i = 1; i < args.length; i += 1) {
     const flag = args[i];
@@ -55,8 +41,6 @@ const parseArgs = (args: string[]): Options => {
       options.limit = Number(value);
     } else if (flag === "--match") {
       options.match = value;
-    } else if (flag === "--clusters") {
-      options.clusters = Number(value);
     }
   }
   return options;
@@ -88,8 +72,6 @@ const DOCUMENT_COLUMNS = `d.id, d.url, d.title, d.language, d.published_at, d.di
   s.id as source_id, s.name as source_name, s.kind as source_kind, s.bloc, s.origin_group,
   s.country as source_country, s.language as source_language`;
 
-const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
-
 type Row = Record<string, unknown>;
 
 const recentDocuments = (database: string, options: Options): Row[] => {
@@ -104,39 +86,17 @@ const recentDocuments = (database: string, options: Options): Row[] => {
   const match = options.match ? new RegExp(options.match, "iu") : null;
   return rows
     .filter((row) => !match || match.test(String(row.title ?? "")))
-    .slice(0, options.limit)
-    .map((row) => ({ ...row, cluster: null }));
-};
-
-const clusterDocuments = (database: string, options: Options): Row[] => {
-  const events = queryD1(
-    database,
-    `select e.id, e.title, count(distinct d.source_id) as sources from event e
-     join event_document ed on ed.event_id = e.id join document d on d.id = ed.document_id
-     where e.background = 0 group by e.id having sources >= ${MIN_CLUSTER_SOURCES}
-     order by sources desc limit ${options.clusters}`
-  );
-  return events.flatMap((event) =>
-    queryD1(
-      database,
-      `select ${DOCUMENT_COLUMNS} from event_document ed join document d on d.id = ed.document_id
-       join source s on s.id = d.source_id where ed.event_id = ${quote(String(event.id))}
-       and d.body_key is not null group by d.id order by d.discovered_at limit ${DOCS_PER_CLUSTER}`
-    ).map((row) => ({ ...row, cluster: String(event.title) }))
-  );
+    .slice(0, options.limit);
 };
 
 const main = async () => {
   const options = parseArgs(process.argv.slice(2));
   const stage = stageOf(options.stage);
-  const bucket = buckets[options.stage];
+  const { bucket } = stage;
   if (!bucket) {
     throw new Error(`No documents bucket known for ${options.stage}`);
   }
-  const rows =
-    options.clusters > 0
-      ? clusterDocuments(stage.database, options)
-      : recentDocuments(stage.database, options);
+  const rows = recentDocuments(stage.database, options);
   const dir = path.join(localDir, "corpus", options.name);
   mkdirSync(dir, { recursive: true });
   for (const row of rows) {
@@ -148,7 +108,6 @@ const main = async () => {
       language: row.language,
       publishedAt: row.published_at,
       discoveredAt: row.discovered_at,
-      cluster: row.cluster,
       source: {
         id: row.source_id,
         name: row.source_name,

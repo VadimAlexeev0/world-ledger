@@ -1,0 +1,127 @@
+{
+  "owner": true,
+  "shots": [
+    {
+      "path": "/console?tab=quality",
+      "name": "console-flag-confirm",
+      "click": ["button::-p-text(Confirm…)"],
+      "wait": 1200
+    },
+    {
+      "path": "/console",
+      "name": "console-chart-tip",
+      "hover": "figure button",
+      "wait": 600
+    },
+    {
+      "path": "/console?tab=queue",
+      "name": "console-queue-picked",
+      "click": "tbody input[type=checkbox]",
+      "wait": 600
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-playground-new",
+      "click": "button::-p-text(New run)",
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-playground-new-picked",
+      "click": ["button::-p-text(New run)", "li[role=option]"],
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-playground-new-change",
+      "click": [
+        "button::-p-text(New run)",
+        "li[role=option]",
+        "button[aria-expanded='false']::-p-text(Change)"
+      ],
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-playground-new-search",
+      "click": "button::-p-text(New run)",
+      "type": "Saudi",
+      "wait": 2000
+    },
+    {
+      "path": "/console?tab=playground&run=pg_0mvimyp2ma615d41731",
+      "name": "console-playground-run",
+      "full": true,
+      "wait": 2500
+    },
+    {
+      "path": "/console?tab=playground&run=pg_0mvimyp2ma615d41731",
+      "name": "console-playground-sessions",
+      "click": "button::-p-text(Sessions)",
+      "full": true,
+      "wait": 2000
+    },
+    {
+      "path": "/console?tab=playground&run=pg_0mvimyp2ma615d41731",
+      "name": "console-playground-advise",
+      "click": "button::-p-text(Tune a prompt)",
+      "full": true,
+      "wait": 2000
+    },
+    {
+      "path": "/console?tab=playground&run=pg_0mvimyp2ma615d41731",
+      "name": "console-playground-advisor",
+      "click": "button::-p-text(Search variant names)",
+      "full": true,
+      "wait": 2500
+    },
+    {
+      "path": "/console?tab=playground&run=pg_0mvioximv00d891a969",
+      "name": "console-playground-advisor-run",
+      "full": true,
+      "wait": 2500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-playground-prompts",
+      "click": "button::-p-text(Prompts)",
+      "full": true,
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-prompts-revision",
+      "click": [
+        "button::-p-text(Prompts)",
+        "button::-p-text(Show 3 drafts)",
+        "button::-p-text(Search variant names)"
+      ],
+      "full": true,
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-prompts-why",
+      "click": [
+        "button::-p-text(Prompts)",
+        "button::-p-text(Show 3 drafts)",
+        "button::-p-text(Search variant names)",
+        "button::-p-text(Make live)"
+      ],
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=playground",
+      "name": "console-prompts-draft",
+      "click": ["button::-p-text(Prompts)", "button::-p-text(New draft)"],
+      "full": true,
+      "wait": 1500
+    },
+    {
+      "path": "/console?tab=sources",
+      "name": "console-sources-why",
+      "click": ["button::-p-text(Pause)"],
+      "wait": 1200
+    }
+  ]
+}

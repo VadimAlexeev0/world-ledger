@@ -9,6 +9,7 @@
     "check-types": "tsc -b ../../packages/db && tsc --noEmit",
     "corpus": "tsx src/corpus.ts",
     "seed": "tsx src/seed.ts",
+    "demo": "tsx src/demo.ts",
     "bundle": "tsx src/bundle.ts",
     "playground": "tsx src/playground.ts",
     "test": "vitest run"
