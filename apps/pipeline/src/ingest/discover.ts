@@ -3,6 +3,7 @@ import { BASELINE_REASON } from "@world-ledger/db/reasons";
 import { document, ingestRun } from "@world-ledger/db/schema/ingest";
 import { eq, lt } from "drizzle-orm";
 
+import { BROWSER_RENDERING_OFF } from "./capture";
 import type { RenderPage } from "./capture";
 import { parseFeed, parseListing } from "./feed";
 import type { FeedItem } from "./feed";
@@ -98,12 +99,16 @@ const readFeed = async (
   src: SourceDefinition,
   feedUrl: string,
   now: Date,
-  renderPage: RenderPage
+  renderPage: RenderPage | null
 ): Promise<{ items: number; rows: (typeof document.$inferInsert)[] }> => {
   const listing = listingPages[src.id];
-  const body = listing?.render
-    ? await renderPage(feedUrl)
-    : await fetchFeed(feedUrl);
+  if (listing?.render && !renderPage) {
+    throw new FetchFailureError(BROWSER_RENDERING_OFF, false);
+  }
+  const body =
+    listing?.render && renderPage
+      ? await renderPage(feedUrl)
+      : await fetchFeed(feedUrl);
   const items = listing
     ? parseListing(body, feedUrl, listing)
     : parseFeed(body);
@@ -134,7 +139,7 @@ const readFeed = async (
 /** Reads a source's feeds and records unseen articles. Returns the IDs of new documents. */
 export const discoverSource = async (
   db: Database,
-  renderPage: RenderPage,
+  renderPage: RenderPage | null,
   src: SourceDefinition
 ): Promise<string[]> => {
   const startedAt = new Date();

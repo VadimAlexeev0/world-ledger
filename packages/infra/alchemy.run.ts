@@ -130,6 +130,11 @@ export const pipeline = Cloudflare.Worker(
         TASK_QUEUE: taskQueue,
         // The local emulator lacks quick actions; dev uses the live Browser Run service.
         BROWSER: Cloudflare.Browser("BROWSER").pipe(Alchemy.remote()),
+        // "on" reads the sources that need a rendered page through Browser Run, which bills for
+        // browser time; the binding costs nothing while this is off.
+        BROWSER_RENDERING: Config.String("BROWSER_RENDERING").pipe(
+          Config.withDefault("off")
+        ),
         FEED_HUB: Cloudflare.DurableObject<FeedHubRpc>("FeedHub"),
         // The single ledger writer (ARCHITECTURE.md §4), with its scheduling state in SQLite.
         LEDGER: Cloudflare.DurableObject<LedgerRpc>("Ledger"),

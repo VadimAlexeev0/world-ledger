@@ -14,10 +14,14 @@ import { sha256 } from "./url";
 
 export type RenderPage = (url: string) => Promise<string>;
 
+// What a page that only a browser can read fails with while browser rendering is off.
+export const BROWSER_RENDERING_OFF = "browser_rendering_off";
+
 export interface CaptureDeps {
   db: Database;
   bodies: R2Bucket;
-  renderPage: RenderPage;
+  // Null while browser rendering is off (the default): nothing is then read through Browser Run.
+  renderPage: RenderPage | null;
 }
 
 export type CaptureResult = "fetched" | "scrape_failed" | "skipped";
@@ -46,7 +50,7 @@ const fetchFromApi = async (
 export const fetchArticle = async (
   url: string,
   mode: "direct" | "browser",
-  renderPage: RenderPage,
+  renderPage: RenderPage | null,
   trim: SourceTrim = {}
 ): Promise<ExtractedArticle> => {
   if (trim.articleApi) {
@@ -62,6 +66,17 @@ export const fetchArticle = async (
     } catch (error) {
       directFailure = error;
     }
+  }
+  // With browser rendering off, a direct fetch's failure stands as it is, and a page only a
+  // browser can read is not read.
+  if (!renderPage) {
+    throw (
+      directFailure ??
+      new FetchFailureError(
+        mode === "direct" ? "no_body" : BROWSER_RENDERING_OFF,
+        false
+      )
+    );
   }
   // Some origins refuse Worker subrequests (e.g. Cloudflare 52x) but serve a real browser.
   try {

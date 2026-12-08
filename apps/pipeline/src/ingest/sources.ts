@@ -15,6 +15,10 @@ export type SourceDefinition = Omit<
 // The bar for a source: original reporting, full article text without a paywall, and a distinct
 // viewpoint. Feeds are home desks where possible, because a regional outlet's world desk mostly
 // relays wire copy. Sources that fell short (paywall teasers, agency relays) were removed.
+//
+// A source whose pages or listing only a rendered browser can read (`fetchMode: "browser"`, or a
+// listing page with `render`) stays in the registry but is read only while browser rendering is
+// on (`isActive`); it is off by default, because Browser Run bills for browser time.
 export const sources: SourceDefinition[] = [
   // Reuters publishes no RSS; its Google News sitemap lists the latest articles, which sit
   // behind a bot wall that Browser Run passes for most pages. AP refuses both paths.
@@ -1299,3 +1303,19 @@ export const listingPages: Record<string, ListingPage> = {
   },
   iranmfa: { articlePath: /^\/portal\/newsview\/\d+$/u, render: true },
 };
+
+/** Whether only a rendered browser can read the source: its articles, or the page that lists them. */
+export const needsBrowser = (definition: SourceDefinition): boolean =>
+  definition.fetchMode === "browser" ||
+  listingPages[definition.id]?.render === true;
+
+/**
+ * Whether the pipeline reads a source: switched on in the registry and, where it needs a rendered
+ * page, only while browser rendering is on.
+ */
+export const isActive = (
+  definition: SourceDefinition,
+  browserRendering: boolean
+): boolean =>
+  definition.active !== false &&
+  (browserRendering || !needsBrowser(definition));

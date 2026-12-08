@@ -12,13 +12,14 @@ import { isPaced } from "./budget";
 import { editAgain } from "./editor/again";
 import { redo } from "./editor/redo";
 import { captureDocument, markScrapeFailed } from "./ingest/capture";
+import type { RenderPage } from "./ingest/capture";
 import { discoverSource, pruneIngestRuns } from "./ingest/discover";
 import { MAX_FETCH_ATTEMPTS } from "./ingest/fetch-queue";
 import type { FetchMessage } from "./ingest/fetch-queue";
 import { mirrorDocuments } from "./ingest/mirror";
 import { pruneSketches } from "./ingest/near-duplicate";
 import { createRenderPage } from "./ingest/render-page";
-import { listingPages, sources } from "./ingest/sources";
+import { isActive, listingPages, sources } from "./ingest/sources";
 import type { SourceDefinition } from "./ingest/sources";
 import {
   findStrandedDocuments,
@@ -55,13 +56,20 @@ export { WikidataGate } from "./wikidata/gate";
 const SEND_BATCH_LIMIT = 100;
 const FETCH_RETRY_SECONDS = 60;
 
+// Browser Run bills for browser time, so nothing is read through it unless the stage sets
+// BROWSER_RENDERING=on (owner, 8 Dec 2026). While it is off, a source that needs a rendered page
+// is not read, and a direct fetch that fails is not tried again in the browser.
+const browserRendering = (env: Env): RenderPage | null =>
+  env.BROWSER_RENDERING === "on" ? createRenderPage(env.BROWSER) : null;
+
 const syncSources = async (env: Env) => {
   const db = createDb(env);
+  const rendering = browserRendering(env) !== null;
   for (const definition of sources) {
     // oxlint-disable-next-line no-await-in-loop -- upsert sources one at a time; D1 serialises writes anyway
     await db
       .insert(source)
-      .values(definition)
+      .values({ ...definition, active: isActive(definition, rendering) })
       .onConflictDoUpdate({
         target: source.id,
         set: {
@@ -153,7 +161,7 @@ const runIngest = async (env: Env, scheduledTime?: number) => {
     await sweepReaders(env, db);
     return;
   }
-  const renderPage = createRenderPage(env.BROWSER);
+  const renderPage = browserRendering(env);
   const pausedRows = await db
     .select({ id: source.id })
     .from(source)
@@ -161,7 +169,7 @@ const runIngest = async (env: Env, scheduledTime?: number) => {
   const paused = new Set(pausedRows.map((row) => row.id));
   const due = sources.filter(
     (definition) =>
-      definition.active !== false &&
+      isActive(definition, renderPage !== null) &&
       !paused.has(definition.id) &&
       isDue(definition, scheduledTime)
   );
@@ -182,7 +190,7 @@ const handleFetch = async (env: Env, message: Message<FetchMessage>) => {
   const deps = {
     db: createDb(env),
     bodies: env.DOCUMENTS,
-    renderPage: createRenderPage(env.BROWSER),
+    renderPage: browserRendering(env),
   };
   const { documentId } = message.body;
   try {
