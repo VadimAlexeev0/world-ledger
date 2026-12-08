@@ -51,9 +51,11 @@ export const checkJudge = (
   ctx: StoryContext,
   results: Record<string, unknown>
 ): Verdict => {
-  const sofar =
-    (results.judge as JudgeResult | undefined) ?? emptyJudgeResult();
-  const checked = checkJudgePart(input, ctx, sofar);
+  const checked = checkJudgePart(
+    input,
+    ctx,
+    results.judge as JudgeResult | undefined
+  );
   if (!checked.ok) {
     return { ok: false, errors: checked.errors };
   }

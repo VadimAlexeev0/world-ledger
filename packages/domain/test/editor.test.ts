@@ -156,6 +156,25 @@ describe("judge phase", () => {
     expect(last.ok && last.result.judgements).toHaveLength(6);
   });
 
+  it("refuses a later part that adds nothing, naming the claims still owed", () => {
+    const ctx = judgeContext();
+    const first = checkJudgePart(
+      { judgements: [judgement("cl1"), judgement("cl2")] },
+      ctx
+    );
+    // A submission sent inside an "arguments" object reaches the check as an empty part.
+    const empty = checkJudgePart(
+      { judgements: [] },
+      ctx,
+      first.ok ? first.result : undefined
+    );
+    expect(empty.ok ? [] : empty.errors).toEqual([
+      "this part judged no new claim and changed nothing; send done and judgements as the submission's own fields, not inside another object, and judge the next ones: cl3, cl4, cl5, cl6",
+    ]);
+    // The first part may judge nothing: it is for duplicates.
+    expect(checkJudgePart({ judgements: [] }, ctx).ok).toBe(true);
+  });
+
   it("refuses a count of the enemy's losses judged self-attested (rules-6)", () => {
     const verdict = checkJudgePart(
       {

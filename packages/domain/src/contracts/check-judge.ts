@@ -406,11 +406,19 @@ const owed = (
 const keyNumber = (key: string) => Number(key.replaceAll(/\D/gu, ""));
 
 /** One part of the judge phase, added to the parts before it. */
+const progressed = (before: JudgeResult, after: JudgeResult): boolean =>
+  after.judgements.length > before.judgements.length ||
+  after.relinks.length > before.relinks.length ||
+  after.merges.length > before.merges.length ||
+  after.moves.length > before.moves.length;
+
+/** One part of the judge phase, added to the parts before it (`earlier`, absent for the first). */
 export const checkJudgePart = (
   part: JudgePart,
   ctx: JudgeContext,
-  sofar: JudgeResult = emptyJudgeResult()
+  earlier?: JudgeResult
 ): JudgeVerdict => {
+  const sofar = earlier ?? emptyJudgeResult();
   const checker = new JudgeChecker(ctx);
   const judgements = checker.judgements(part);
   const relinks = (part.relinks ?? []).flatMap((r, i) => {
@@ -434,6 +442,7 @@ export const checkJudgePart = (
   if (errors.length > 0) {
     return { ok: false, errors };
   }
+  const moved = progressed(sofar, result);
   // A claim merged away needs no label of its own.
   result.judgements = result.judgements.filter(
     (j) => !mergedAway.has(j.claimId)
@@ -441,6 +450,17 @@ export const checkJudgePart = (
   const remaining = owed(result, ctx.due, mergedAway)
     .map(keyOf)
     .toSorted((a, b) => keyNumber(a) - keyNumber(b));
+  // A later part that adds nothing is refused, not kept: answered "accepted" with no progress, one
+  // editor sent the same part, its fields inside an "arguments" object, until its turns ran out
+  // (8 Dec 2026, 22:03).
+  if (earlier && remaining.length > 0 && !moved) {
+    return {
+      ok: false,
+      errors: [
+        `this part judged no new claim and changed nothing; send done and judgements as the submission's own fields, not inside another object, and judge the next ones: ${listKeys(remaining)}`,
+      ],
+    };
+  }
   if (part.done === true && remaining.length > 0) {
     return {
       ok: false,

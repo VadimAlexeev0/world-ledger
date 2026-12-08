@@ -223,6 +223,23 @@ describe("runSession", () => {
     expect(turns[1]?.outcome).toBe("accepted");
   });
 
+  it("opens a submission sent inside a lone wrapper object", async () => {
+    const { turns } = await run([
+      call("submit_scope", { inScope: true, reason: "x" }),
+      // DeepSeek V4.1 Flash's form (8 Dec 2026): the whole submission one level down.
+      call("submit_read", { arguments: { claims: ["a"] } }),
+    ]);
+    expect(turns[1]?.outcome).toBe("accepted");
+  });
+
+  it("opens a wrapper sent as JSON text", async () => {
+    const { turns } = await run([
+      call("submit_scope", { inScope: true, reason: "x" }),
+      call("submit_read", { input: '{"claims": ["b"]}' }),
+    ]);
+    expect(turns[1]?.outcome).toBe("accepted");
+  });
+
   it("stops early when a phase says so", async () => {
     const { state } = await run([
       call("submit_scope", { inScope: false, reason: "sport" }),

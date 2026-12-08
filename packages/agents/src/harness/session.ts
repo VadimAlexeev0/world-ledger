@@ -201,6 +201,36 @@ const unspill = (value: unknown): unknown => {
   return lifted;
 };
 
+// Names a model wraps a whole submission in. No tool's schema has a field by these names.
+const WRAPPERS: ReadonlySet<string> = new Set([
+  "arguments",
+  "args",
+  "input",
+  "parameters",
+  "params",
+]);
+
+/**
+ * DeepSeek V4.1 Flash sometimes sends a submission inside one more object: `{"arguments": {"done":
+ * true, "judgements": […]}}` (8 Dec 2026, 22:03: a story editor sent it 16 times and spent its
+ * turns). A schema whose fields all have defaults reads that as an empty submission, so a lone
+ * wrapper is opened first, sent as an object or as JSON text.
+ */
+const unwrap = (value: unknown): unknown => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const entries = Object.entries(value);
+  const [only] = entries;
+  if (entries.length !== 1 || !only || !WRAPPERS.has(only[0])) {
+    return value;
+  }
+  const inner = typeof only[1] === "string" ? parseLooseJson(only[1]) : only[1];
+  return inner && typeof inner === "object" && !Array.isArray(inner)
+    ? inner
+    : value;
+};
+
 /** Top-level fields sent as JSON text that does not parse, even with its brackets balanced. */
 const unparsedFields = (value: unknown): string[] =>
   value && typeof value === "object" && !Array.isArray(value)
@@ -227,9 +257,10 @@ type Lenient =
  */
 const parseLenient = (
   schema: z.ZodType,
-  value: unknown,
+  sent: unknown,
   prepare: (v: unknown) => unknown = (v) => v
 ): Lenient => {
+  const value = unwrap(sent);
   const first = schema.safeParse(prepare(value));
   if (first.success) {
     return { success: true, data: first.data };
