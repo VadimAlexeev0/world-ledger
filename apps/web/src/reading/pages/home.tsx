@@ -10,7 +10,12 @@ import { orpc } from "@/utils/orpc";
 
 import { useNow } from "../data/now";
 import { useHomeView, useLedgerStatus } from "../data/views";
-import { LeadStory, MoreStories, StoryCardView } from "../home/cards";
+import {
+  DisputeCard,
+  LeadStory,
+  MoreStories,
+  StoryCardView,
+} from "../home/cards";
 import { ComingUp, Feed } from "../home/feed";
 import { PageUpdates } from "../new-updates";
 import { SkeletonLines, SkeletonTile, ViewState } from "../states";
@@ -85,6 +90,16 @@ const HomeBody = ({ home }: { home: HomeView }) => {
           {beside.map((card) => (
             <StoryCardView key={card.id} card={card} />
           ))}
+        </section>
+      )}
+      {home.disputes.length > 0 && (
+        <section className="mt-20">
+          <h2 className="rd-title-2 mb-4">Where accounts differ</h2>
+          <div className="tablet:grid-cols-2 grid gap-x-4 gap-y-10">
+            {home.disputes.map((item) => (
+              <DisputeCard key={item.storyId} item={item} />
+            ))}
+          </div>
         </section>
       )}
       {home.more.length > 0 && (

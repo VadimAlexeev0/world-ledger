@@ -355,3 +355,19 @@ describe("home's coming up", () => {
     expect(upcoming.every((u) => Date.parse(u.at) <= horizon)).toBe(true);
   });
 });
+
+describe("home's disputes", () => {
+  // design.md §5.2: up to four, one per story, each with two sides or more.
+  it("draws one dispute from each of the heaviest stories that has one", () => {
+    const { disputes } = fixtureReader.home();
+    expect(disputes.length).toBeGreaterThan(0);
+    expect(disputes.length).toBeLessThanOrEqual(4);
+    expect(new Set(disputes.map((d) => d.storyId)).size).toBe(disputes.length);
+    for (const { tile } of disputes) {
+      expect(tile.content.kind).toBe("dispute");
+      expect(
+        tile.content.kind === "dispute" && tile.content.accounts.length
+      ).toBeGreaterThan(1);
+    }
+  });
+});

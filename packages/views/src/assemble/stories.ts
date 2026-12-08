@@ -2,7 +2,7 @@ import type { Sentence, StoryEditorial } from "../contract";
 import type { EventRecord } from "../records";
 import { plainText } from "../text";
 import { coverOf, smallCoverOf, tilesOf } from "../tiles";
-import type { BlockOf, BlockView } from "../views/blocks";
+import type { BlockOf, BlockView, Tile } from "../views/blocks";
 import type {
   EventSection,
   StoryCard,
@@ -130,6 +130,12 @@ const leadClaims = (ix: LedgerIndex, id: string): ReadonlySet<string> =>
  * A story on a card, its picture drawn from what the editor chose. A story without an edition has
  * no picture: its card is its working title, its latest development and its coverage line.
  */
+/** A story's first dispute as its page draws it, for home's "Where accounts differ" (design.md §5.2). */
+export const firstDispute = (ix: LedgerIndex, id: string): Tile | null =>
+  tilesOf(chosenBlocks(ix, id)).find(
+    (t) => t.content.kind === "dispute" && t.content.accounts.length > 1
+  ) ?? null;
+
 export const storyCard = (ix: LedgerIndex, id: string): StoryCard | null => {
   const gist = storyGist(ix, id);
   if (!gist) {

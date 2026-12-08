@@ -12,7 +12,7 @@ import type {
 import { chipOf, claimStanding } from "./claims";
 import { hasPage, storyIdsOf, storyTitle, unique } from "./ledger-index";
 import type { LedgerIndex } from "./ledger-index";
-import { FEED_WINDOW_MS, storyCard } from "./stories";
+import { FEED_WINDOW_MS, firstDispute, storyCard } from "./stories";
 
 const DAY_MS = 86_400_000;
 const TOP_STORIES = 5;
@@ -255,6 +255,21 @@ export const rankedCards = (ix: LedgerIndex): StoryCard[] =>
     })
     .toSorted((a, b) => b.weight - a.weight);
 
+// Disputes home shows: enough to show the ledger's work, few enough to stay a front page.
+const HOME_DISPUTES = 4;
+
+/** One dispute from each of the heaviest stories that has one. */
+const disputesOf = (
+  ix: LedgerIndex,
+  cards: readonly StoryCard[]
+): HomeView["disputes"] =>
+  cards
+    .flatMap((card) => {
+      const tile = firstDispute(ix, card.id);
+      return tile ? [{ storyId: card.id, storyTitle: card.title, tile }] : [];
+    })
+    .slice(0, HOME_DISPUTES);
+
 export const homeView = (ix: LedgerIndex): HomeView => {
   const cards = rankedCards(ix);
   return {
@@ -263,6 +278,7 @@ export const homeView = (ix: LedgerIndex): HomeView => {
     more: cards.slice(TOP_STORIES),
     ...feedOf(ix, writtenUp(ix)),
     upcoming: upcomingOf(ix),
+    disputes: disputesOf(ix, cards),
     day: null,
   };
 };

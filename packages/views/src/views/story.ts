@@ -165,6 +165,10 @@ export const homeViewSchema = z.object({
   // Where an older page of the feed starts.
   feedNext: feedCursorSchema,
   upcoming: z.array(upcomingItemSchema),
+  // Disputes from the heaviest stories, one each: where accounts differ (design.md §5.2).
+  disputes: z.array(
+    z.object({ storyId: z.string(), storyTitle: z.string(), tile: tileSchema })
+  ),
   // Null where the ledger's own records cannot say, as on a fixture ledger.
   day: dayWorkSchema.nullable(),
 });

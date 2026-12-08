@@ -1,11 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import type { StoryCard } from "@world-ledger/views/views/story";
+import { tileLabel } from "@world-ledger/views/tiles";
+import type { HomeView, StoryCard } from "@world-ledger/views/views/story";
 import { useState } from "react";
 
 import { RefLink } from "../peek/ref-link";
 import { plainText } from "../plain";
 import { Prose } from "../prose";
-import { StillTile } from "../tiles/tile";
+import { TileFrame } from "../tiles/frame";
+import { StillTile, TileContentView } from "../tiles/tile";
 import { StoryMeta, TopicLabel } from "./story-meta";
 
 /** The lead: the day's most significant story, its text first and its picture beside it. */
@@ -96,6 +98,29 @@ export const StoryCardView = ({
         </p>
       )}
       <StoryMeta story={card} className="mt-2" />
+    </div>
+  </Link>
+);
+
+/**
+ * A dispute as its story's page draws it, each side in its own words, with the story's title
+ * beneath (design.md §5.2). The whole card is one link to the story.
+ */
+export const DisputeCard = ({
+  item,
+}: {
+  item: HomeView["disputes"][number];
+}) => (
+  <Link
+    to="/stories/$id"
+    params={{ id: item.storyId }}
+    className="group rd-focus rounded-rd-tile block"
+  >
+    <TileFrame label={tileLabel(item.tile)} action="go" className="h-56">
+      <TileContentView tile={item.tile} size="M" />
+    </TileFrame>
+    <div className="rd-callout text-rd-ink-2 mt-3 px-1 group-hover:underline">
+      {item.storyTitle}
     </div>
   </Link>
 );
