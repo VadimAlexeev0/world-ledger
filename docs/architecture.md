@@ -145,6 +145,7 @@ Each call validates against current state, writes one D1 batch, appends a `chang
   - a roster ID or an `existing` decision is that entity;
   - a new entity whose QID the ledger holds, or with one exact match of name and type, is that entity, and an entity without a QID learns the new one;
   - an exact match holding a different QID is a namesake and stays apart;
+  - a ledger entity the reader was shown for a mention and passed over, filing it as new, stays apart however the names match: the reader judged it another thing. On the first night live (8 December 2026) Israel's party The Democrats matched the US Democratic Party's Wikidata alias "Democrats", and the ledger said Yair Golan leads the US party;
   - several matches file under the oldest and raise a flag.
 - One D1 batch writes the rest: stories, events and participants, claims and assertions, claim relations, relations and their backing, feed entries, flags, search rows, the document's `processed` status and the `change` row.
 

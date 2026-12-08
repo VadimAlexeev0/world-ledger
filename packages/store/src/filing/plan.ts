@@ -243,10 +243,17 @@ class FilingPlanner {
       return byQid;
     }
     const key = identityKey(filedName(e.name));
+    // The reader was shown these for this mention and filed it as new: each is another thing,
+    // however the names match (architecture.md §4).
+    const declined = this.filing.result.declined?.[e.key];
     // An entity with another QID, held or learned in this filing, is another thing of that name.
     const fits = (k: KnownEntity) => {
       const held = this.qidOf(k);
-      return k.type === e.type && !(qid && held && held !== qid);
+      return (
+        k.type === e.type &&
+        !(qid && held && held !== qid) &&
+        !declined?.includes(k.id)
+      );
     };
     const matches = [
       ...(this.view.byKey.get(key) ?? []),

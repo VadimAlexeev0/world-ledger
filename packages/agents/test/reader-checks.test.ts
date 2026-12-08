@@ -5,7 +5,7 @@ import type { ReadSubmission } from "@world-ledger/domain/contracts/reader";
 import { splitSentences } from "@world-ledger/domain/sentences";
 import { describe, expect, it } from "vitest";
 
-import { checkReadPart } from "../src/reader/checks";
+import { checkReadPart, declinedOf } from "../src/reader/checks";
 import type {
   ReaderContext,
   ReaderDocument,
@@ -98,5 +98,49 @@ describe("submit_read", () => {
       relations: fixture.read.relations.slice(1),
     });
     expect(verdict.ok ? [] : verdict.errors).toEqual([]);
+  });
+});
+
+// A ledger entity the roster search showed for a mention.
+const shown = (id: string, name: string) => ({
+  id,
+  name,
+  type: "organization" as const,
+  description: null,
+  matched: [name],
+});
+
+describe("declinedOf", () => {
+  it("records the ledger entities shown for an entity filed as new, and nothing else", () => {
+    const memory = {
+      candidates: {
+        events: {},
+        stories: [],
+        relations: [],
+        newEntities: {
+          e1: {
+            ledger: [shown("ent_us_party", "Democratic Party")],
+            wikidata: [],
+          },
+          e2: { ledger: [shown("ent_likud", "Likud")], wikidata: [] },
+          e3: { ledger: [], wikidata: [] },
+        },
+        clock: 1,
+      },
+    };
+    const declined = declinedOf(
+      {
+        entities: [
+          { key: "e1", decision: "new", qid: null },
+          { key: "e2", decision: "existing", ref: "ent_likud" },
+          { key: "e3", decision: "new", qid: null },
+        ],
+        occurrences: [],
+        claims: [],
+        relations: [],
+      },
+      memory
+    );
+    expect(declined).toEqual({ e1: ["ent_us_party"] });
   });
 });

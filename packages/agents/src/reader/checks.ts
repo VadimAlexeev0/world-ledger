@@ -34,7 +34,24 @@ export interface ReaderResult {
   revised: string | null;
   // The ledger clock the candidates were read at.
   clock: number;
+  // By entity key, the ledger entities the reader was shown for an entity it filed as new: it
+  // judged each another thing, so filing never reuses one by name or alias (architecture.md §4).
+  declined?: Record<string, string[]>;
 }
+
+/** The ledger candidates passed over for each entity filed as new: code's record, not the model's. */
+export const declinedOf = (
+  file: FileSubmission,
+  memory: Memory
+): Record<string, string[]> => {
+  const found = readerMemory(memory).candidates?.newEntities ?? {};
+  return Object.fromEntries(
+    file.entities.flatMap((d) => {
+      const shown = (found[d.key]?.ledger ?? []).map((l) => l.id);
+      return d.decision === "new" && shown.length > 0 ? [[d.key, shown]] : [];
+    })
+  );
+};
 
 // How close to the last sentence a part must cite to be taken as the last part.
 const END_SLACK = 3;
@@ -163,7 +180,13 @@ export const checkReview = (
   if (input.verdict === "confirm") {
     return {
       ok: true,
-      result: { read, file, revised: null, clock } satisfies ReaderResult,
+      result: {
+        read,
+        file,
+        revised: null,
+        clock,
+        declined: declinedOf(file, memory),
+      } satisfies ReaderResult,
     };
   }
   if (!patchChanges(input.read, input.file)) {
@@ -208,6 +231,7 @@ export const checkReview = (
       file: filed.file,
       revised: input.reason,
       clock,
+      declined: declinedOf(filed.file, memory),
     } satisfies ReaderResult,
   };
 };

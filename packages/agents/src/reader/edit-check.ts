@@ -8,6 +8,7 @@ import { zoneOf } from "@world-ledger/domain/local-time";
 
 import type { Memory } from "../harness/session";
 import type { Verdict } from "../harness/tools";
+import { declinedOf } from "./checks";
 import type { ReaderResult } from "./checks";
 import { applyEdits } from "./edits";
 import type { EditInput, Working } from "./edits";
@@ -141,6 +142,7 @@ export const finishCheck = (
       file: verified.file,
       revised: edited ? (input.reason ?? "edited in the self-check") : null,
       clock: m.candidates?.clock ?? 0,
+      declined: declinedOf(verified.file, memory),
     } satisfies ReaderResult,
   };
 };

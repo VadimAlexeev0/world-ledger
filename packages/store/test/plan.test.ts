@@ -61,6 +61,46 @@ describe("planning a filing", () => {
     ).toMatchObject({ name: "Hesham Badawy", qid: "Q2" });
   });
 
+  it("keeps apart a ledger entity the reader was shown and passed over, however the names match", () => {
+    // The first night live: Israel's The Democrats met the US party's alias "Democrats".
+    const fixture = loadFixture("anadolu-haiku");
+    const { read, file } = fixture.result;
+    const party = read.entities.find((x) => x.key === "e1");
+    const decision = file.entities.find((x) => x.key === "e1");
+    if (!(party && decision?.decision === "new")) {
+      throw new Error("expected e1 filed as a new entity");
+    }
+    party.name = "The Democrats";
+    party.type = "organization";
+    decision.qid = null;
+    const view = emptyView();
+    view.byKey = new Map([
+      [
+        identityKey("The Democrats"),
+        [{ id: "ent_us_party", type: "organization", qid: "Q29552" }],
+      ],
+    ]);
+    const filed = (declined?: Record<string, string[]>) => {
+      const planned = planFiling(
+        filingOf({ ...fixture, result: { ...fixture.result, declined } }),
+        view,
+        counter()
+      );
+      if (!planned.ok) {
+        throw new Error(planned.errors.join("; "));
+      }
+      return planned.plan;
+    };
+    // Not shown to the reader: the exact match is reused, as before.
+    expect(filed().ids["e1"]).toBe("ent_us_party");
+    // Shown and passed over: a new entity of its own.
+    const apart = filed({ e1: ["ent_us_party"] });
+    expect(apart.ids["e1"]).not.toBe("ent_us_party");
+    expect(
+      apart.rows.entities.find((e) => e.id === apart.ids["e1"])
+    ).toMatchObject({ name: "The Democrats", qid: null });
+  });
+
   it("refuses a decision whose ledger record is gone, naming it", () => {
     const fixture = loadFixture("anadolu-haiku");
     const [first] = fixture.result.file.occurrences;
