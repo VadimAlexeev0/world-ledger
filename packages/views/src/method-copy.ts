@@ -27,6 +27,10 @@ export const JUDGED: { name: string; says: string }[] = [
     says: "How precise the claim is, and how likely on what is already known.",
   },
   {
+    name: "War losses",
+    says: "Whether the claim is one side’s count of its enemy’s losses in a war it is fighting.",
+  },
+  {
     name: "Chain of sources",
     says: "Whether the claim can be traced from its speaker to the outlet. Code checks this; the editor does not.",
   },
@@ -34,7 +38,7 @@ export const JUDGED: { name: string; says: string }[] = [
 
 export const RULES: string[] = [
   "A claim whose chain of sources is broken is not yet corroborated, whatever else is true of it.",
-  "It is doubtful when its speaker gains by it, it is implausible and nothing across blocs supports it; or when a party with reason to agree contradicts it.",
+  "It is doubtful when its speaker gains by it, it is implausible and nothing across blocs supports it; or when a party with reason to agree contradicts it; or when it is one side’s count of its enemy’s losses that nothing independent supports and the side that took them has not admitted.",
   "It is disputed when credible accounts materially conflict.",
   "It is established when independent sources in more than one bloc support it, or when a party placed to know admits it against its own interest.",
   "It is within one bloc when independent sources support it but all of them sit in one bloc.",
