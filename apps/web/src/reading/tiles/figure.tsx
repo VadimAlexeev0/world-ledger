@@ -2,23 +2,21 @@ import { cn } from "@world-ledger/ui/lib/utils";
 import { figureText } from "@world-ledger/views/format";
 import { isAlarm } from "@world-ledger/views/standing";
 import type { TileOf } from "@world-ledger/views/views/blocks";
+import type { CSSProperties } from "react";
 
 import { usePhone } from "../data/columns";
 import { StandingGlyph } from "../marks";
 import { TileBody } from "./frame";
 import type { TileProps } from "./frame";
 
-// A long figure steps down a size rather than break: "500k–600k" split over two lines and pushed
-// its label under the footer on a phone (9 Dec, design.md §6).
-const LONG_FIGURE = 6;
-const LONGER_FIGURE = 8;
+// A figure fits its tile's width on one line: "500k–600k" broke over two lines on a phone and
+// pushed its label under the footer (9 Dec, design.md §6). A tabular digit is about 0.55em, so
+// n of them fit in 100cqi at 180/n cqi; 165/n leaves a margin.
+const FIT_WIDTH = 165;
 
-const figureSize = (text: string): string => {
-  if (text.length > LONGER_FIGURE) {
-    return "text-figure-s";
-  }
-  return text.length > LONG_FIGURE ? "text-figure-m" : "text-figure-l";
-};
+const fittedSize = (text: string): CSSProperties => ({
+  fontSize: `min(var(--text-figure-l), ${(FIT_WIDTH / Math.max(1, text.length)).toFixed(1)}cqi)`,
+});
 
 const whoGives = (claim: TileOf<"figure">["claim"]) =>
   claim.asserters[0]?.label ?? claim.sources[0]?.name ?? "";
@@ -78,14 +76,18 @@ export const FigureTile = ({
   }
   return (
     <TileBody footer={footer} footerLines={footerLines}>
-      <div
-        className={cn(
-          "rd-figure text-rd-ink",
-          compact ? "text-figure-s" : figureSize(text)
-        )}
-      >
-        {text}
-      </div>
+      {compact ? (
+        <div className="rd-figure text-rd-ink text-figure-s">{text}</div>
+      ) : (
+        <div className="@container">
+          <div
+            className="rd-figure text-rd-ink whitespace-nowrap"
+            style={fittedSize(text)}
+          >
+            {text}
+          </div>
+        </div>
+      )}
       <p
         className={
           compact
