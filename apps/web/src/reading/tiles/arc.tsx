@@ -8,7 +8,9 @@ import { RefLink } from "../peek/ref-link";
 import { TileBody } from "./frame";
 import type { TileProps } from "./frame";
 
-const SHOWN = { S: 2, M: 2, L: 6, W: 3, XL: 7 } as const;
+// A wide tile holds four rows: with three, a four-story arc took the double-height tile and sat in its
+// middle (9 Dec).
+const SHOWN = { S: 2, M: 2, L: 6, W: 4, XL: 7 } as const;
 const COMPACT_SHOWN = 2;
 
 /**

@@ -14,7 +14,8 @@ const BUSY_SERIES_POINTS = 6;
 const BUSY_MAP_PLACES = 4;
 const BUSY_NETWORK_NODES = 9;
 const BUSY_NEWS = 3;
-const BUSY_ARC_STORIES = 4;
+// More stories than a wide arc tile's four rows (tiles/arc.tsx).
+const BUSY_ARC_STORIES = 5;
 
 /** Columns and rows a size covers on a grid of `columns`. */
 export const extentOf = (size: TileSize, columns: number): [number, number] => {
