@@ -56,14 +56,15 @@ const whole = (
 ): Omit<Tile, "block">[] => [{ id, sizes, content }];
 
 // A few faces in a line fill one wide row: across two full rows three of them sat in an empty
-// band (9 Dec, a story's derived web of Trump, the United States and Saudi Arabia).
+// band (9 Dec, a story's derived web of Trump, the United States and Saudi Arabia). The wide row
+// goes first, since on a phone a tall tile is two full rows too (9 Dec, the Ukraine losses page).
 const SMALL_NETWORK_NODES = 4;
 
 const networkSizes = (nodes: number): TileSize[] => {
   if (nodes >= BUSY_NETWORK_NODES) {
     return ["XL", "L"];
   }
-  return nodes <= SMALL_NETWORK_NODES ? ["L", "W"] : ["L", "XL"];
+  return nodes <= SMALL_NETWORK_NODES ? ["W", "L"] : ["L", "XL"];
 };
 
 const actorTiles = (

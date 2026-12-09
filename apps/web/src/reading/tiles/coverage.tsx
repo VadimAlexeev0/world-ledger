@@ -7,6 +7,9 @@ import { blocName } from "@world-ledger/views/vocabulary";
 import { TileBody } from "./frame";
 import type { TileProps } from "./frame";
 
+// As many outlets as a small tile names one under another.
+const NAMED_OUTLETS = 3;
+
 /** Who is reporting: how many outlets, from which blocs, and who is silent. */
 export const CoverageTile = ({
   content,
@@ -16,6 +19,26 @@ export const CoverageTile = ({
   const groups = outletsByBloc(content.outlets);
   const silent = content.silentBlocs.map(blocName).join(", ");
   const footer = silent ? `Not heard from: ${silent}` : undefined;
+  if ((size === "S" || compact) && content.outlets.length <= NAMED_OUTLETS) {
+    // A few outlets are names, not a count: "2 outlets in 2 regions" in a large figure told less
+    // than the two names (9 Dec, design.md §6).
+    return (
+      <TileBody title="Who’s reporting">
+        <ul className="flex flex-1 flex-col justify-center gap-2">
+          {content.outlets.map((outlet) => (
+            <li key={outlet.source.id}>
+              <span className="rd-callout text-rd-ink line-clamp-1 font-semibold">
+                {outlet.source.name}
+              </span>
+              <span className="rd-footnote text-rd-ink-3">
+                {blocName(outlet.source.bloc)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </TileBody>
+    );
+  }
   if (size === "S" || compact) {
     return (
       <TileBody title="Who’s reporting" footer={compact ? undefined : footer}>

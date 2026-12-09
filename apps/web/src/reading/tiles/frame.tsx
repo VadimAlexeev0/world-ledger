@@ -92,11 +92,13 @@ export const TileTitle = ({
 export const TileBody = ({
   title,
   footer,
+  footerLines = 1,
   className,
   children,
 }: {
   title?: ReactNode;
   footer?: ReactNode;
+  footerLines?: 1 | 2;
   className?: string;
   children: ReactNode;
 }) => (
@@ -104,7 +106,12 @@ export const TileBody = ({
     {title && <TileTitle className="mb-2">{title}</TileTitle>}
     <div className="flex min-h-0 flex-1 flex-col">{children}</div>
     {footer && (
-      <div className="rd-tile-foot rd-footnote text-rd-ink-3 mt-3 line-clamp-1 shrink-0">
+      <div
+        className={cn(
+          "rd-tile-foot rd-footnote text-rd-ink-3 mt-3 shrink-0",
+          footerLines === 2 ? "line-clamp-2" : "line-clamp-1"
+        )}
+      >
         {footer}
       </div>
     )}

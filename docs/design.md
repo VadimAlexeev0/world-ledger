@@ -382,15 +382,15 @@ The shared parts. Build new screens from these; extend these instead of writing 
 
 | Kind | S | M | L | W / XL |
 | --- | --- | --- | --- | --- |
-| Figure | Number, label, who gives it | Number beside label and the claim | — | — |
+| Figure | Number, label, who gives it (up to two lines: on a phone "Per General …" hid who) | Number beside label and the claim | — | — |
 | Figures over time | — | Chart with legend | Chart, axis, measure | Chart, wide |
 | Timeline | — | Three steps, a line each; two of up to two lines (card covers only) | Six steps, vertical; fewer than four read from the top; fewer than three steps draw no tile | Five steps on a rail |
 | What's next | Next date large, its label | Up to three dates | Up to six | — |
 | Dispute | — | Question; two accounts side by side | Accounts stacked | Up to three accounts |
 | Quote | — | Quote, speaker, outlet | Quote large | Quote large, one line of meta |
 | Map | — | Map, three labels | Map, all labels that fit | — |
-| Network | — | — | Faces and lines | Faces and lines, wide; four faces or fewer take one wide row, not two |
-| Coverage | Count and regions | Region bars; one outlet a region, its name; one outlet in all, a sentence | Region bars with outlets; the same exceptions | — |
+| Network | — | — | Faces and lines | Faces and lines, wide; four faces or fewer take one wide row, not two, on a phone too |
+| Coverage | Count and regions; three outlets or fewer, their names and regions | Region bars; one outlet a region, its name; one outlet in all, a sentence | Region bars with outlets; the same exceptions | — |
 | Arc (topic) | — | — | — | Stories as bars on one time axis, three (W) or seven (XL) |
 | In the news (entity) | — | Three stories, each with role and time | Up to six | Three, wide |
 | Track record (entity) | — | Count, standing bar and the standings spelled out | — | The same, with what the count means |
