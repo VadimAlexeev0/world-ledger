@@ -480,6 +480,12 @@ class FilingPlanner {
 
   // Claims --------------------------------------------------------------------------------------
 
+  /** The outlet's entity, for an assertion with no actor made in the outlet's own name. */
+  outletOf(label: string): string | null {
+    const { outlet } = this.view;
+    return outlet && identityKey(label) === outlet.key ? outlet.id : null;
+  }
+
   /** The ledger entity a relay is, when the document names it as one of its entities. */
   relayEntity(label: string): string | null {
     const key = identityKey(label);
@@ -574,7 +580,9 @@ class FilingPlanner {
           claimId,
           documentId: doc.id,
           sourceId: doc.sourceId,
-          actorEntityId: a.actor ? (this.entityOf.get(a.actor) ?? null) : null,
+          actorEntityId: a.actor
+            ? (this.entityOf.get(a.actor) ?? null)
+            : this.outletOf(a.actor_label),
           actorLabel: a.actor_label,
           relayChain: a.via.map((label) => ({
             label,

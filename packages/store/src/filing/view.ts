@@ -35,6 +35,9 @@ export interface LedgerView {
   relations: ReadonlyMap<string, string>;
   // The names and aliases of the live entities the filing refers to by ID.
   names: ReadonlyMap<string, string[]>;
+  // The live organisation named as the document's source, and the identity key of that name: an
+  // assertion in the outlet's own voice is its (architecture.md §4, owner 9 Dec 2026).
+  outlet: { id: string; key: string } | null;
 }
 
 // A two-way tie is one relation whichever way a filing states it: Ansar Allah at war with the
@@ -229,17 +232,26 @@ export const loadView = async (
     [...new Set(ids.map((id) => live.get(id)))].filter(
       (id): id is string => typeof id === "string"
     );
-  const [byQid, byKey, storyOfEvent, eventOfClaim, names] = await Promise.all([
-    entitiesByQid(db, [...new Set(qids)]),
-    entitiesByKey(db, [
-      ...new Set(
-        fresh.map((e) => identityKey(filedName(e.name))).filter(Boolean)
-      ),
-    ]),
-    parentsOf(db, "event", liveOf(referenced(filing).event)),
-    parentsOf(db, "claim", liveOf(referenced(filing).claim)),
-    namesOf(db, liveOf(referenced(filing).entity)),
-  ]);
+  const source = await db.get<{ name: string }>(
+    sql`select name from source where id = ${filing.doc.sourceId}`
+  );
+  const outletKey = source ? identityKey(source.name) : "";
+  const [byQid, byKey, storyOfEvent, eventOfClaim, names, outlets] =
+    await Promise.all([
+      entitiesByQid(db, [...new Set(qids)]),
+      entitiesByKey(db, [
+        ...new Set(
+          fresh.map((e) => identityKey(filedName(e.name))).filter(Boolean)
+        ),
+      ]),
+      parentsOf(db, "event", liveOf(referenced(filing).event)),
+      parentsOf(db, "claim", liveOf(referenced(filing).claim)),
+      namesOf(db, liveOf(referenced(filing).entity)),
+      entitiesByKey(db, outletKey ? [outletKey] : []),
+    ]);
+  const outlet = (outlets.get(outletKey) ?? []).find(
+    (e) => e.type === "organization"
+  );
   const entities = new Set([
     ...liveOf(referenced(filing).entity),
     ...[...byQid.values()].map((e) => e.id),
@@ -253,5 +265,6 @@ export const loadView = async (
     eventOfClaim,
     relations: await relationsAmong(db, [...entities]),
     names,
+    outlet: outlet ? { id: outlet.id, key: outletKey } : null,
   };
 };

@@ -101,9 +101,25 @@ describe("prompt sets", () => {
 
 describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
   // sources.md §2 and writing.md §5: each version carries the rule its failure prompted.
+  it("reader-15 files the outlet as an asserter, sport crime as court news, and stories by parties and cause", () => {
+    // architecture.md §4 and sources.md §2 (owner, 9 Dec).
+    expect(READER_PROMPT_VERSION).toBe("reader-15");
+    expect(READER_SYSTEM).toContain(
+      "List the outlet among your entities (an organization) and give its key as actor"
+    );
+    expect(READER_SYSTEM).toContain(
+      "its actor is the outlet, which vouches for it"
+    );
+    expect(READER_SYSTEM).toContain(
+      "a criminal probe or trial in sport (betting, match-fixing, doping) is court news and in scope"
+    );
+    expect(FILE_RULES).toContain(
+      "a story with the same parties and the same cause: a shared country is not enough"
+    );
+  });
+
   it("reader-14 files blame and motive as allegations", () => {
     // product.md §5: the White House's blame for a police chief's death was filed as a view.
-    expect(READER_PROMPT_VERSION).toBe("reader-14");
     expect(READER_SYSTEM).toContain(
       "including blame for harm and a claimed motive"
     );

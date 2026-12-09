@@ -257,6 +257,27 @@ describe("a second document about the same happenings", () => {
     expect(perClaim.every((row) => row.n === 2)).toBe(true);
   });
 
+  // architecture.md §4 (owner, 9 Dec): the outlet is the asserter of its own voice. Since go-live
+  // 2,489 of 4,214 such assertions had no entity, though the ledger held the outlet's.
+  it("files an assertion in the outlet's own name under the outlet's entity", async () => {
+    const base = loadFixture("anadolu-haiku");
+    const first = receiptOf(await file(base));
+    const next = attaching(base, first, "outlet-voice");
+    for (const c of next.result.read.claims) {
+      for (const a of c.assertions) {
+        if (a.actor_label === "Anadolu Agency") {
+          a.actor = null;
+        }
+      }
+    }
+    receiptOf(await file(next));
+    const rows = await local.db.all<{ actor: string | null }>(sql`
+      select actor_entity_id as actor from assertion
+      where document_id = ${next.doc.id} and actor_label = 'Anadolu Agency'`);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.actor === first.ids["e7"])).toBe(true);
+  });
+
   it("is refused when a claim it calls the same belongs to another event", async () => {
     const base = loadFixture("anadolu-haiku");
     const first = receiptOf(await file(base));
