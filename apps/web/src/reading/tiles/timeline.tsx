@@ -13,6 +13,9 @@ import type { TileProps } from "./frame";
 const WIDE_STEPS = 5;
 const TALL_STEPS = 6;
 const SHORT_STEPS = 3;
+// A card's 10rem cover (design.md §6): two steps told whole say more than three cut to a line
+// ("US announces new phase of Ira…" above the headline it shortened, 9 Dec).
+const COVER_STEPS = 2;
 
 const Step = ({ entry, still }: { entry: TimelineEntry; still?: boolean }) => {
   const now = useNow();
@@ -49,11 +52,17 @@ const Step = ({ entry, still }: { entry: TimelineEntry; still?: boolean }) => {
 const DOT = "absolute size-[9px] rounded-full ring-4 ring-[var(--rd-tile)]";
 
 /** Three steps, a line each, newest first: a timeline one row tall. */
-const ShortTimeline = ({ entries }: { entries: TimelineEntry[] }) => {
+const ShortTimeline = ({
+  entries,
+  cover,
+}: {
+  entries: TimelineEntry[];
+  cover: boolean;
+}) => {
   const now = useNow();
   return (
     <ol className="flex flex-1 flex-col justify-around">
-      {latestSteps(entries, SHORT_STEPS)
+      {latestSteps(entries, cover ? COVER_STEPS : SHORT_STEPS)
         .toReversed()
         .map((entry) => (
           <li
@@ -63,7 +72,12 @@ const ShortTimeline = ({ entries }: { entries: TimelineEntry[] }) => {
             <span className="rd-footnote text-rd-ink-3">
               {formatWhen(entry.when, now)}
             </span>
-            <span className="rd-callout text-rd-ink line-clamp-1 font-semibold tracking-[-0.01em]">
+            <span
+              className={cn(
+                "rd-callout text-rd-ink font-semibold tracking-[-0.01em]",
+                cover ? "line-clamp-2" : "line-clamp-1"
+              )}
+            >
               {entry.headline}
             </span>
           </li>
@@ -112,7 +126,10 @@ export const TimelineTile = ({
   if (size === "M" || size === "W") {
     return (
       <TileBody title={content.caption}>
-        <ShortTimeline entries={content.entries} />
+        <ShortTimeline
+          entries={content.entries}
+          cover={Boolean(still) && size === "M"}
+        />
       </TileBody>
     );
   }

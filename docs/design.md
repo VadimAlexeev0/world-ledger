@@ -384,7 +384,7 @@ The shared parts. Build new screens from these; extend these instead of writing 
 | --- | --- | --- | --- | --- |
 | Figure | Number, label, who gives it | Number beside label and the claim | — | — |
 | Figures over time | — | Chart with legend | Chart, axis, measure | Chart, wide |
-| Timeline | — | Three steps, a line each (covers only) | Six steps, vertical | Five steps on a rail |
+| Timeline | — | Three steps, a line each (covers only; two of up to two lines on a card) | Six steps, vertical | Five steps on a rail |
 | What's next | Next date large, its label | Up to three dates | Up to six | — |
 | Dispute | — | Question; two accounts side by side | Accounts stacked | Up to three accounts |
 | Quote | — | Quote, speaker, outlet | Quote large | Quote large, one line of meta |
@@ -397,7 +397,7 @@ The shared parts. Build new screens from these; extend these instead of writing 
 
 A timeline tells what has happened. Where the story also has a "Coming up", an event still to come is left to that block, so one date is not shown twice (8 Dec: the Eisenkot story listed the 14 December confidence vote in both).
 
-Card covers use quieter variants. A dispute shows its question large with the sides as chips; a timeline shows three one-line steps; a figure shows its number and what it counts, centred, without the claim the card's own text gives. A cover shows the story's own news, so a figure stands for a story only when its standfirst states it (8 Dec: "47 votes for Eisenkot's government" and a plan's "~75 armed American personnel" led home cards for stories about neither); otherwise the next kind serves. A timeline stands for a story only with two events or more: one is a line the card's headline already gives (8 Dec, a topic page's card for the Artas raid).
+Card covers use quieter variants. A dispute shows its question large with the sides as chips; a timeline shows three one-line steps, and on a card's 10rem cover two steps of up to two lines (9 Dec: three cut to a line told "US announces new phase of Ira…", less than the headline beneath); a figure shows its number and what it counts, centred, without the claim the card's own text gives. A cover shows the story's own news, so a figure stands for a story only when its standfirst states it (8 Dec: "47 votes for Eisenkot's government" and a plan's "~75 armed American personnel" led home cards for stories about neither); otherwise the next kind serves. A timeline stands for a story only with two events or more: one is a line the card's headline already gives (8 Dec, a topic page's card for the Artas raid).
 
 **Owner controls** sit on the reading pages themselves, for the owner alone:
 
