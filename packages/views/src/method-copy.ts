@@ -39,7 +39,7 @@ export const JUDGED: { name: string; says: string }[] = [
 export const RULES: string[] = [
   "A claim whose chain of sources is broken is not yet corroborated, whatever else is true of it.",
   "It is doubtful when its speaker gains by it, it is implausible and nothing across blocs supports it; or when a party with reason to agree contradicts it; or when it is one side’s count of its enemy’s losses that nothing independent supports and the side that took them has not admitted.",
-  "It is disputed when credible accounts materially conflict.",
+  "It is disputed when credible accounts materially conflict. A view, or a claim that a party said or did something, is disputed only when an account says it was not said or done: rival views stand beside it instead.",
   "It is established when independent sources in more than one bloc support it, or when a party placed to know admits it against its own interest.",
   "It is within one bloc when independent sources support it but all of them sit in one bloc.",
   "Otherwise it is not yet corroborated: one origin so far.",
@@ -49,7 +49,7 @@ export const METHOD_INTRO =
   "Every claim carries a standing: how far the record lets us trust it. An editor answers the same questions of each claim, and fixed rules, not the editor, turn the answers into its standing.";
 
 export const METHOD_PARTY_NOTE =
-  "That a party said or did something counts as established only through independent reporters who carried it. A party’s own statement is the best evidence that it was made, and no evidence that it is true.";
+  "That a party said or did something counts as established only through independent reporters who carried it. A party’s own statement is the best evidence that it was made, and no evidence that it is true. A view, such as that a deal is safe, is always its speaker’s own: its standing says whether it was said, and those who see it otherwise appear beside it.";
 
 export const METHOD_BLOCS =
   "Each source belongs to a bloc: outlets that answer to the same state or camp. Agreement inside one bloc is shown as such, because one camp repeating itself is not independent support.";

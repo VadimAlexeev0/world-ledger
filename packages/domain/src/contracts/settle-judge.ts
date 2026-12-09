@@ -93,6 +93,50 @@ const evidenceAfter = (view: StoryView, judge: JudgeResult) => {
 
 const UNJUDGED: TrustLabel = "unverified";
 
+/**
+ * Claims not judged this time whose judgement stands, read again under the current rules: when the
+ * rules change only how code reads a judgement (rules-7), a story's next edit brings its labels up to
+ * date at no model cost. Only a label that changes is written, with the judgement's own reasons.
+ */
+const derivedAgain = (
+  view: StoryView,
+  judge: JudgeResult,
+  labels: Map<string, TrustLabel>,
+  after: ReturnType<typeof evidenceAfter>
+): Assessment[] => {
+  const judgedNow = new Set(judge.judgements.map((j) => j.claimId));
+  const evidence = evidenceByClaim(view);
+  return view.claims.flatMap((c): Assessment[] => {
+    const why = c.judgedWhy;
+    if (!(c.judged && why && labels.has(c.id)) || judgedNow.has(c.id)) {
+      return [];
+    }
+    const key = evidenceKey(c, evidence.get(c.id) ?? [], c.rivals);
+    if (c.judgedKey !== key) {
+      return [];
+    }
+    const { label, dimensions } = labelOf(
+      c.judged,
+      after.assertions.get(c.id) ?? [],
+      { modality: c.modality, rivals: after.rivals.get(c.id) ?? [] }
+    );
+    if (label === (c.label ?? UNJUDGED)) {
+      return [];
+    }
+    labels.set(c.id, label);
+    return [
+      {
+        claimId: c.id,
+        dimensions,
+        incentives: why.incentives,
+        rationale: why.rationale,
+        label,
+        evidenceKey: key,
+      },
+    ];
+  });
+};
+
 /** Labels, assessments and relation labels once the judge phase's result applies. */
 export const settleJudgements = (
   view: StoryView,
@@ -115,7 +159,10 @@ export const settleJudgements = (
       return [];
     }
     const backing = assertions.get(j.claimId) ?? [];
-    const { label, dimensions } = labelOf(j.dimensions, backing);
+    const { label, dimensions } = labelOf(j.dimensions, backing, {
+      modality: claim.modality,
+      rivals: rivals.get(j.claimId) ?? [],
+    });
     labels.set(j.claimId, label);
     return [
       {
@@ -128,6 +175,9 @@ export const settleJudgements = (
       },
     ];
   });
+  assessments.push(
+    ...derivedAgain(view, judge, labels, { assertions, rivals })
+  );
   const relations = view.relations.flatMap((r) => {
     const label = deriveRelationLabel(
       r.claims.map((c) => ({

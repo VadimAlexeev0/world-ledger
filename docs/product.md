@@ -247,17 +247,17 @@ Analysis in World Ledger uses one stated method, offensive realism, and keeps it
 
 ## 5. Trust model
 
-A claim's standing is not a score and not a model's opinion. The editor judges a fixed set of dimensions for each claim, and a pure, versioned function derives the label from them (`packages/domain/src/trust.ts`, rules-6).
+A claim's standing is not a score and not a model's opinion. The editor judges a fixed set of dimensions for each claim, and a pure, versioned function derives the label from them (`packages/domain/src/trust.ts`, rules-7).
 
 ### 5.1 The judged dimensions
 
 | Dimension | Values | Meaning |
 | --- | --- | --- |
-| Self-attested | yes / no | The claim is that the asserting party itself said, announced, decided or did something ("the ministry reported 40 cases"), as opposed to a fact about the world sourced to it |
+| Self-attested | yes / no | The claim is that the asserting party itself said, announced, decided or did something ("the ministry reported 40 cases"), as opposed to a fact about the world sourced to it. Code treats every view (an evaluation) as self-attested |
 | Independent corroboration | none / single bloc / cross bloc | How many independent origins support the claim. Syndicated copies count as one |
 | Evidence proximity | primary / direct witness / official / secondary / unknown | The best assertion's closeness to what happened, following the chain of who relayed it |
 | Incentive alignment | against interest / neutral / self-serving | For the strongest asserting party |
-| Contestation | none / minor / material / high | How strongly the claim is disputed by parties able to know |
+| Contestation | none / minor / material / high | How strongly the claim is disputed by parties able to know. For a self-attested claim, code holds it to minor unless a claim that cannot stand beside it is linked |
 | Specificity | low / medium / high | Whether it is checkable. A vague claim is never confirmed by repetition |
 | Plausibility | low / medium / high | Given capabilities, patterns and context, with a rationale |
 | Contradicted against interest | yes / no | A party able to know has said the opposite, against its own interest |
@@ -283,6 +283,7 @@ How widely a claim was covered is stored and never feeds trust.
 | Corroborated | Independent support otherwise; or a credible statement against interest | ● Established |
 
 - **A self-attested claim** asks whether a statement or act happened, not whether its content is true. Independent reporters stand in for speakers, and the party's own statement counts as primary evidence with neutral incentive. It is never more than corroborated, since a party's own record is not independent confirmation; the figures inside it stay a separate, sourced claim. It is exempt from "within one bloc", because any reporter can check that a party said something.
+- **A view is its speaker's own, and rival views do not dispute it** (rules-7, owner, 9 December 2026). On the first night live a story on the US–Saudi nuclear deal showed Senator Risch's _"safe, transparent"_ and the IAEA chief's _"very satisfactory"_ as ◐ Disputed, beside Menton's and Merkley's doubts: the editor had judged the contestation of all six such views material or high because others disagreed, though its prompt said disagreement with what was said does not count. Nobody disputed that Risch said it. Code now treats every evaluation as self-attested, so its standing says whether it was said, and holds a self-attested claim's contestation to minor unless a claim that contradicts it is linked (a rival view only competes). The clash of views is what "Where accounts differ" shows. rules-7 asks the judge nothing new, so judgements keep their rules-6 key and code derives their labels again at a story's next edit.
 - **A belligerent's count of its enemy's losses starts doubtful** (rules-6, owner, 8 December 2026). The go-live trial filed _Russia has lost 1,674,637 troops in Ukraine since 24 February 2022_ from Ukraine's General Staff as self-attested and uncontested, so it read as the record's own figure. Such a count carries a built-in incentive to inflate, nobody can check it while the fighting goes on, and its precision to the soldier is not specificity anyone could verify. So it is never self-attested (code refuses the pair), it is doubtful until another speaker supports it, and independent support lifts it by the same rules as any claim, with no ceiling. An admission by the side that took the losses counts as a statement against interest. The rule holds for every side alike: Kyiv's count of Russian losses, Moscow's of Ukrainian losses, Israel's of Hamas fighters killed. A party's toll of its own people, such as Gaza's health ministry's, is judged like any claim.
 - **A relation's label follows its claims:** established backing with no established dispute holds; established claims on both sides contest it; an established dispute outweighs weaker backing.
 - **A claim nobody has judged yet shows as "not yet judged" (◌),** which is not a standing: it takes one when the story is next edited.

@@ -1,4 +1,5 @@
 import type { Database } from "@world-ledger/db";
+import type { ResolvedJudgement } from "@world-ledger/domain/contracts/check-judge";
 import type {
   Edition,
   OutsideClaim,
@@ -171,8 +172,13 @@ const loadClaims = async (db: Database, eventIds: string[]) => {
     order by created_at, id`);
   const ids = rows.map((r) => r.id);
   const [judged, relations] = await Promise.all([
-    db.all<{ claimId: string; dimensions: string }>(sql`
-      select a.claim_id as claimId, a.dimensions from assessment a
+    db.all<{
+      claimId: string;
+      dimensions: string;
+      rationale: string;
+      incentives: string | null;
+    }>(sql`
+      select a.claim_id as claimId, a.dimensions, a.rationale, a.incentives from assessment a
       where a.claim_id in ${inList(ids)}
         and a.created_at = (select max(b.created_at) from assessment b where b.claim_id = a.claim_id)`),
     db.all<{ claimId: string; otherId: string; kind: ClaimRelationKind }>(sql`
@@ -181,6 +187,18 @@ const loadClaims = async (db: Database, eventIds: string[]) => {
   ]);
   const dimensions = new Map(
     judged.map((j) => [j.claimId, JSON.parse(j.dimensions) as JudgedDimensions])
+  );
+  const reasons = new Map(
+    judged.map((j) => [
+      j.claimId,
+      {
+        rationale: j.rationale,
+        // Stored as JSON, and null for judgements that named none.
+        incentives: (j.incentives
+          ? (JSON.parse(j.incentives) ?? [])
+          : []) as ResolvedJudgement["incentives"],
+      },
+    ])
   );
   const claims: StoryClaim[] = rows.map((r) => ({
     id: r.id,
@@ -198,6 +216,7 @@ const loadClaims = async (db: Database, eventIds: string[]) => {
     label: r.label,
     judgedKey: r.judgedKey,
     judged: dimensions.get(r.id) ?? null,
+    judgedWhy: reasons.get(r.id) ?? null,
     createdAt: r.createdAt,
     rivals: relations.flatMap((x) => {
       if (x.claimId === r.id) {

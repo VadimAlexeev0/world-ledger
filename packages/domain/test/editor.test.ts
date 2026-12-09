@@ -87,7 +87,8 @@ describe("evidence", () => {
           evidence_proximity: "primary",
         }),
       },
-      evidence
+      evidence,
+      { modality: "fact", rivals: [] }
     );
     expect(dimensions.independent_corroboration).toBe("none");
     expect(label).toBe("unverified");
@@ -123,6 +124,7 @@ describe("evidence", () => {
     });
     expect(settled.labels.get("cl_postponed")).toBe("corroborated");
     expect(settled.labels.has("cl_struck2")).toBe(false);
+    // rules-7 asks the judge nothing new, so judgements keep their rules-6 key.
     expect(settled.assessments[0]?.evidenceKey).toMatch(/^rules-6:/u);
     expect(settled.relations).toEqual([
       { relationId: "rel_1", label: "unverified" },
@@ -1154,5 +1156,78 @@ describe("a sentence written with its links inline", () => {
     expect(checkWrite(draft, writeContext()).errors.join(" ")).toContain(
       "write plain text and give names to link in links"
     );
+  });
+});
+
+// A view judged contested by rival views under rules-6, as prod stored it on 9 Dec 2026.
+const storedView = (id: string, judgedKey: string | null) => ({
+  modality: "evaluation" as const,
+  label: "contested" as const,
+  judged: { ...judgement("cl3", { contestation: "high" }) },
+  judgedWhy: { rationale: `Rival views of ${id}`, incentives: [] },
+  judgedKey,
+});
+
+const tollEvidence = () => evidenceByClaim(storyView()).get("cl_toll") ?? [];
+
+describe("a view is the speaker's own (rules-7)", () => {
+  it("is not disputed by rival views, only by a claim that cannot stand beside it", () => {
+    // 9 Dec 2026: Risch's "safe, transparent" read Disputed because Menton doubted the deal.
+    const judged = { ...judgement("cl3", { contestation: "high" }) };
+    const rivalViews = labelOf(judged, tollEvidence(), {
+      modality: "evaluation",
+      rivals: [{ kind: "competes" }],
+    });
+    expect(rivalViews.dimensions.self_attested).toBe(true);
+    expect(rivalViews.dimensions.contestation).toBe("minor");
+    expect(rivalViews.label).toBe("unverified");
+    const denied = labelOf(judged, tollEvidence(), {
+      modality: "evaluation",
+      rivals: [{ kind: "contradicts" }],
+    });
+    expect(denied.label).toBe("contested");
+  });
+
+  it("leaves a claim about the world disputed by its rivals", () => {
+    const { label } = labelOf(
+      { ...judgement("cl3", { contestation: "high" }) },
+      tollEvidence(),
+      { modality: "fact", rivals: [{ kind: "competes" }] }
+    );
+    expect(label).toBe("contested");
+  });
+
+  it("derives a standing judgement again at the next edit, keeping its reasons", () => {
+    const view = storyView();
+    const byClaim = evidenceByClaim(view);
+    view.claims = view.claims.map((c) => {
+      if (c.id === "cl_hub") {
+        const key = evidenceKey(
+          { ...c, modality: "evaluation" },
+          byClaim.get(c.id) ?? [],
+          c.rivals
+        );
+        return { ...c, ...storedView(c.id, key) };
+      }
+      // Evidence changed since its judgement: the judge sees it again, code does not.
+      return c.id === "cl_struck"
+        ? { ...c, ...storedView(c.id, "rules-6:stale") }
+        : c;
+    });
+    const settled = settleJudgements(view, {
+      judgements: [],
+      relinks: [],
+      merges: [],
+      moves: [],
+    });
+    expect(settled.labels.get("cl_hub")).toBe("unverified");
+    expect(settled.labels.get("cl_struck")).toBe("contested");
+    expect(settled.assessments).toEqual([
+      expect.objectContaining({
+        claimId: "cl_hub",
+        label: "unverified",
+        rationale: "Rival views of cl_hub",
+      }),
+    ]);
   });
 });

@@ -7,7 +7,13 @@ import type { RelationStance, TrustLabel } from "./vocabulary";
 // independent support all comes from one bloc, and relation labels derived from their claims.
 // rules-6 (owner, 8 Dec 2026): rules-5, plus a belligerent's count of its enemy's losses starts
 // doubtful and is never self-attested (product.md §5.2).
-export const TRUST_RULES_VERSION = "rules-6";
+// rules-7 (owner, 9 Dec 2026): rules-6, plus a view is always the speaker's own claim, and a claim of
+// what a party said or did is disputed only by a claim that cannot stand beside it, never by a rival
+// view (product.md §5.2). It changes only how code reads a judgement.
+export const TRUST_RULES_VERSION = "rules-7";
+// What the judge is asked, so when a stored judgement must be made again. rules-7 asks nothing new:
+// judgements made under rules-6 stand, and code derives their labels again for free.
+export const JUDGEMENT_VERSION = "rules-6";
 
 export const corroborationValues = [
   "none",

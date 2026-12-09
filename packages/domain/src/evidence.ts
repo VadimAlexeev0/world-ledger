@@ -1,6 +1,6 @@
 import { nameKey } from "./keys";
 import {
-  TRUST_RULES_VERSION,
+  JUDGEMENT_VERSION,
   clampCorroboration,
   deriveTrustLabel,
   reporterKey,
@@ -96,25 +96,56 @@ export const evidenceKey = (
     ),
     rivals: sortedUnique(rivals.map((r) => `${r.claimId}|${r.kind}`)),
   };
-  return `${TRUST_RULES_VERSION}:${fingerprint(JSON.stringify(basis))}`;
+  return `${JUDGEMENT_VERSION}:${fingerprint(JSON.stringify(basis))}`;
 };
 
+/** What code reads of a claim beside its judgement: its kind and the claims it rivals. */
+export interface LabelledClaim {
+  modality: Modality;
+  rivals: { kind: ClaimRelationKind }[];
+}
+
+const CONTESTED_GRADES: ReadonlySet<JudgedDimensions["contestation"]> = new Set(
+  ["material", "high"]
+);
+
 /**
- * The label rules give a judgement, with corroboration held to what the backing allows. Every
- * citation is checked by code before it is filed, so provenance is complete.
+ * Whether a party said or did it, which is all a claim of its own statement asserts. A view is
+ * always the speaker's own: "the deal is safe" is Risch's, true or not (rules-7). A count of the
+ * enemy's losses never is (rules-6).
+ */
+const selfAttestedOf = (judged: JudgedDimensions, claim: LabelledClaim) =>
+  !judged.enemy_losses &&
+  (judged.self_attested || claim.modality === "evaluation");
+
+/**
+ * The label rules give a judgement, with what code can check held to the record. Corroboration is
+ * held to what the backing allows. A claim of what a party said or did is disputed only when a claim
+ * that cannot stand beside it is linked: on 9 Dec 2026 the judge counted Menton's doubts as
+ * disputing Risch's "safe, transparent" in all six such views, though its prompt says rival views
+ * do not dispute that a view was held (product.md §5.2, rules-7). Every citation is checked by code
+ * before it is filed, so provenance is complete.
  */
 export const labelOf = (
   judged: JudgedDimensions,
-  assertions: EvidenceAssertion[]
+  assertions: EvidenceAssertion[],
+  claim: LabelledClaim
 ): { label: TrustLabel; dimensions: Dimensions } => {
   const backing = assertions.filter(isBacking).map(backingOf);
+  const selfAttested = selfAttestedOf(judged, claim);
+  const contradicted = claim.rivals.some((r) => r.kind === "contradicts");
   const dimensions: Dimensions = {
     ...judged,
+    self_attested: selfAttested,
     independent_corroboration: clampCorroboration(
       judged.independent_corroboration,
       backing,
-      judged.self_attested
+      selfAttested
     ),
+    contestation:
+      selfAttested && !contradicted && CONTESTED_GRADES.has(judged.contestation)
+        ? "minor"
+        : judged.contestation,
     provenance_health: "complete",
   };
   return { label: deriveTrustLabel(dimensions), dimensions };

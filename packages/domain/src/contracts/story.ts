@@ -15,6 +15,7 @@ import type {
   TimePrecision,
   TrustLabel,
 } from "../vocabulary";
+import type { ResolvedJudgement } from "./check-judge";
 
 // The story as its editor sees it (architecture.md §6): every live record of the story, the source
 // behind each assertion, the last edition, and what surrounds it. The store loads it once per
@@ -74,6 +75,11 @@ export interface StoryClaim {
   judgedKey: string | null;
   // Its last judgement, which stands until the evidence changes.
   judged: JudgedDimensions | null;
+  // That judgement's reasons, kept when code derives its label again under newer rules.
+  judgedWhy?: {
+    rationale: string;
+    incentives: ResolvedJudgement["incentives"];
+  } | null;
   createdAt: number;
   // Claim relations, either way round; the other claim may sit in another story.
   rivals: { claimId: string; kind: ClaimRelationKind }[];

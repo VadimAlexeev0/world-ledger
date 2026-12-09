@@ -198,7 +198,11 @@ export const labelReason = (label: TrustLabel, d: StoredDimensions): string => {
       return "Independent sources support it, but all of them are in one bloc. Support from one camp only is shown as such.";
     }
     case "contested": {
-      return `The dispute over it is ${d.contestation === "high" ? "high" : "material"}: credible accounts conflict.`;
+      // A claim of what a party said or did is disputed only by an account that it was not
+      // (rules-7): disagreement with what was said is shown beside it, not as a dispute.
+      return d.self_attested
+        ? "An account placed to know says it was not said or done."
+        : `The dispute over it is ${d.contestation === "high" ? "high" : "material"}: credible accounts conflict.`;
     }
     case "doubtful": {
       if (d.contradicted_against_interest) {
@@ -213,7 +217,7 @@ export const labelReason = (label: TrustLabel, d: StoredDimensions): string => {
         return "The chain from the speaker to the outlet is broken, so nothing can be said for it yet.";
       }
       return d.self_attested
-        ? "No independent reporter carries it yet: only the speaker’s own account attests it."
+        ? "One reporter carries it so far. A second, or the speaker’s own channel, would establish that it was said or done."
         : "No independent source supports it yet.";
     }
   }
