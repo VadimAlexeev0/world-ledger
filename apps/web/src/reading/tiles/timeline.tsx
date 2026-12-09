@@ -61,7 +61,8 @@ const ShortTimeline = ({
 }) => {
   const now = useNow();
   return (
-    <ol className="flex flex-1 flex-col justify-around">
+    // A cover's second lines reach the corner, where the card's arrow sits.
+    <ol className={cn("flex flex-1 flex-col justify-around", cover && "pr-8")}>
       {latestSteps(entries, cover ? COVER_STEPS : SHORT_STEPS)
         .toReversed()
         .map((entry) => (
