@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { describedKind, misdescribed } from "../src/entity-kinds";
+import { describedKind, misdescribed, shownLine } from "../src/entity-kinds";
 
 describe("describedKind", () => {
   it("reads the head noun before the rest of the phrase", () => {
@@ -48,5 +48,18 @@ describe("misdescribed", () => {
         "head of state of Russia (office established in 1991)"
       )
     ).toBeNull();
+  });
+});
+
+describe("the line a page shows", () => {
+  it("shows none that names another kind of thing, and keeps the rest", () => {
+    expect(shownLine("person", "US political party")).toBeNull();
+    expect(
+      shownLine("place", "Chief of Police in Elko New Market, Minnesota")
+    ).toBeNull();
+    expect(shownLine("person", "Governor of Minnesota")).toBe(
+      "Governor of Minnesota"
+    );
+    expect(shownLine("organization", null)).toBeNull();
   });
 });

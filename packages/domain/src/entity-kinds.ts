@@ -203,3 +203,15 @@ export const misdescribed = (
   const kind = describedKind(description);
   return kind && WRONG[type].includes(kind) ? kind : null;
 };
+
+/**
+ * The line a page may show under an entity: none when it names another kind of thing. Only an
+ * edit writes a new line, and an entity with too few claims for a profile is never edited, so "US
+ * political party" stayed under Tim Walz (first night live, findings.md §10). The page falls back
+ * to Wikidata's line or the entity's type instead.
+ */
+export const shownLine = (
+  type: EntityType,
+  description: string | null | undefined
+): string | null =>
+  description && !misdescribed(type, description) ? description : null;

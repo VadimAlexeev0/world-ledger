@@ -9,6 +9,7 @@ import type {
   story,
   topic,
 } from "@world-ledger/db/schema/ledger";
+import { shownLine } from "@world-ledger/domain/entity-kinds";
 import { diedOf, tieFacts } from "@world-ledger/domain/reference-ties";
 import type {
   AssertionRecord,
@@ -123,7 +124,8 @@ export const entityRecord = (
   name: row.name,
   type: row.type,
   qid: row.qid,
-  description: row.description,
+  // A line naming another kind of thing is not shown (entity-kinds.ts).
+  description: shownLine(row.type, row.description),
   wikidataDescription: row.wikidataDescription,
   country: row.country,
   image: row.image,
