@@ -1,6 +1,7 @@
 import type {
   ResolvedMerge,
   ResolvedMove,
+  ResolvedRegroup,
   ResolvedRelink,
 } from "@world-ledger/domain/contracts/check-judge";
 import type { WriteResult } from "@world-ledger/domain/contracts/check-write";
@@ -24,6 +25,8 @@ export interface StoryEdit {
   relinks: ResolvedRelink[];
   merges: ResolvedMerge[];
   moves: ResolvedMove[];
+  // Events of this story that follow another situation, moved out (owner, 9 Dec 2026).
+  regroups?: ResolvedRegroup[];
   write: WriteResult;
   // Why the self-check changed the edition, if it did.
   revised: string | null;

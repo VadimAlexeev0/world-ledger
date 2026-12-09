@@ -75,6 +75,21 @@ export type AppliedAuditEdit =
       assessmentId: string;
       before: { label: string | null; judgedKey: string | null };
       after: string;
+    }
+  // A story editor's reorganisation (owner, 9 Dec 2026): an event moved to another story, perhaps
+  // one opened for it, and a story merged into the one edited, with the events it brought.
+  | {
+      fix: "regroup";
+      eventId: string;
+      fromStoryId: string;
+      toStoryId: string;
+      newStory: boolean;
+    }
+  | {
+      fix: "story_merge";
+      fromStoryId: string;
+      intoStoryId: string;
+      eventIds: string[];
     };
 
 const REASON_WORDS = 12;

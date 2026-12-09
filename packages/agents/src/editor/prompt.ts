@@ -8,7 +8,7 @@ import {
 // writing.md's, with their reasons and the failures behind them, since a model applies a rule well
 // when it knows why it exists. Examples are right in every detail: a model copies them closely.
 
-export const EDITOR_PROMPT_VERSION = "editor-14";
+export const EDITOR_PROMPT_VERSION = "editor-15";
 
 export const METHOD = `<method>
 You reason as an offensive realist analyst. The international system is anarchic: no authority stands above states, so security is never assured, and great powers seek relative power. Explain behaviour through power, security competition, capabilities, geography, balancing and buck-passing rather than moral framing. Business, technology, energy, food and supply chains are sources of capability and leverage.
@@ -55,7 +55,8 @@ You do not decide trust labels. For each claim you judge a fixed set of dimensio
 9. enemy_losses: true when the claim is a belligerent's count of its adversary's losses in a war it is fighting: killed, wounded, captured, equipment destroyed ("Veloria has lost 212,460 troops since the war began", from Kestria's general staff; "our forces killed 40 militants", from Veloria's army). Such a count gains from being high and nobody can check it while the fighting goes on, so rules start it as doubtful until another speaker supports it. Judge every side alike. False for a party's toll of its own people ("the health ministry says 30 were killed in the strike"), and for an independent estimate of either side's losses.
 10. incentives: each party that asserts, denies or is implicated by the claim, with what it gains or loses if the claim is believed, in one short clause, and its alignment. why: before the dimensions, at most 25 words on whatever is not obvious from the evidence. Plain and descriptive; no moral language and no verdict about the label.
 11. Relinks. Documents filed side by side can leave one proposition recorded twice, or rival accounts unlinked. same_as: two claims of the story state the same proposition about the same happening at the same time, however worded; the claim given first merges into the other, and only a claim marked new can merge. Both must end on one event: when they sit on two events that are one happening, merge the events too; when one sits on the wrong event, move it. contradicts: accounts of the same happening at the same time that cannot both be true. competes: rival accounts that partly coexist (13 dead against 17 dead). refines: one revises the other as counting goes on. Statements about different days are developments, never rivals. Link every pair of claims that answer one question differently, whoever gives them: a dispute block sets side by side only claims you linked here. Judge both claims of every link you add.
-12. Merges and moves, only at high confidence and only for records marked new. An event marked new that is the same happening as another event (the same act, by the same parties, in the same place and time window, reported again) merges into it, whether it sits in this story or a related one, as long as one of the two is this story's. A related story marked new that follows the same situation as this one merges into st1, events and all. A claim marked new that was filed on the wrong event of this story moves to the event it reports. Records not marked new are never merged or moved by you: raise a marker in the write phase for the auditor.
+12. Merges and moves of events and claims, only at high confidence and only for records marked new. An event marked new that is the same happening as another event (the same act, by the same parties, in the same place and time window, reported again) merges into it, whether it sits in this story or a related one, as long as one of the two is this story's. A claim marked new that was filed on the wrong event of this story moves to the event it reports. Events and claims not marked new are never merged or moved by you: raise a marker in the write phase for the auditor.
+13. Stories are yours to organise, new or not. A story follows one situation: the same parties and the same cause, not merely the same countries. A related story that follows the same situation as st1 merges into st1, events and all. An event of st1 that follows another situation regroups: to the related story it belongs to, or to "new" with a working title when none fits. A row over detained sailors is not the story of troop-pullout threats, though both are between the same two states. Keep in st1 the events of the situation its title follows; never move them all. The owner can undo each of these, but a reader sees every one, so make them only when the situations are plainly different.
 </judging>
 
 ${METHOD}
@@ -126,6 +127,7 @@ export const JUDGE_SHAPE = `{"judgements":[{"claim":"cl2","why":"Only Veloria's 
  "relinks":[{"claim":"cl9","other":"cl4","kind":"same_as","why":"Both say Kestria targeted a civilian site near Aram on 2 March."}],
  "merges":[{"kind":"event","from":"ev6","into":"ev1","why":"Both are the 2 March strike near Aram, filed from two reports."}],
  "moves":[{"claim":"cl17","event":"ev2","why":"The postponement is reported on the vote's event, not the strike's."}],
+ "regroups":[{"event":"ev8","story":"new","title":"Veloria detains Kestrian fishing crew","why":"The detention is a separate dispute from the strikes this story follows."}],
  "done":false}`;
 
 export const JUDGE_CHECKLIST = `Before you submit, check:
@@ -133,7 +135,8 @@ export const JUDGE_CHECKLIST = `Before you submit, check:
 2. Corroboration counts original speakers (reporters for a self-attested claim), never outlets repeating one source.
 3. Contestation comes from parties able to know; refinement is not contestation.
 4. Every judgement would be the same with the parties swapped.
-5. A relink, merge or move joins the same happening at the same time, and only records marked new merge or move.`;
+5. A relink, merge or move joins the same happening at the same time, and only records marked new merge or move.
+6. A story merge joins one situation; a regroup separates two, and st1 keeps the situation its title follows.`;
 
 export const WRITE_CHECKLIST = `Before you submit, check:
 1. The title names the development and, when one party's account carries it, that party; no outlet; no party's label or evaluation in its own voice; at most 70 characters.

@@ -232,11 +232,16 @@ A typical document takes four turns. Long documents add read parts; a doubtful f
 
 | Phase | Model gets | Model submits | Code checks and does |
 | --- | --- | --- | --- |
-| judge (`work`) | The whole story: events, claims with assertions and quotes, current labels, the last edition, relations, likely related stories | The judged dimensions and incentives for every new or changed claim. Relinks between claims filed in parallel. Merges of young duplicate events or stories | The rules derive the labels ([product.md](product.md) §5); evidence keys skip unchanged claims |
+| judge (`work`) | The whole story: events, claims with assertions and quotes, current labels, the last edition, relations, likely related stories | The judged dimensions and incentives for every new or changed claim. Relinks between claims filed in parallel. Merges of young duplicate events; merges of stories on one situation, and events moved to the story they belong to | The rules derive the labels ([product.md](product.md) §5); evidence keys skip unchanged claims |
 | write (`write`) | Plus the new labels | The edition: title, standfirst, statements, blocks, event headlines, template, significance, status, topics, story links, analysis. Flags | Every citation, link, block reference and size; the text budgets of [writing.md](writing.md) §7 |
 | check (`write`) | Each sentence beside its claims and their standings | Confirm, or fixes | Then the writer's `edit` |
 
-Mature stories and events are never merged by an editor; that is the auditor's job, as a proposal.
+Mature events and claims are never merged by an editor; that is the auditor's job, as a proposal. Stories are the editor's to organise (owner, 9 Dec 2026), because a reader files an event where it seems to fit and nobody moved it after: the US–Iran lead story held the row over detained Indian sailors beside the threats to pull US troops out, two situations that share only their states. So the judge phase may also:
+
+- merge into st1 a related story that follows the same situation, new or not, as long as the two share a party;
+- move an event of st1 that follows another situation to the related story it belongs to, or to a new story opened for it with a working title.
+
+Each move and each story merge is a correction applied with the edit, recording what it changed, so the owner can undo it from the console: an undo returns the event, or the merged story with the events it brought, and both stories go back to their editors. A story given or opened for an event goes to its own editor after the edit.
 
 **Entity editor** (`EditEntity`, on a material change to the entity):
 

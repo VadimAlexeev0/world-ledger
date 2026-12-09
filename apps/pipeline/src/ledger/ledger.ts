@@ -534,7 +534,8 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
 
   /**
    * After an edition: the story is free; stories merged into it leave the queue, and since their
-   * events are new to it, it goes dirty again for its next editor.
+   * events are new to it, it goes dirty again for its next editor, as does each story given or
+   * opened for an event moved out.
    */
   private async afterEdit(edit: StoryEdit, touched: string[]) {
     const { sql } = this.ctx.storage;
@@ -543,30 +544,38 @@ export class Ledger extends DurableObject<Env> implements LedgerRpc {
       edit.storyId,
       edit.revision
     );
-    const merged = touched.filter((id) => id !== edit.storyId);
-    for (const id of merged) {
+    const mergedAway = new Set(
+      edit.merges.filter((m) => m.kind === "story").map((m) => m.fromId)
+    );
+    for (const id of mergedAway) {
       sql.exec("delete from dirty where kind = 'story' and id = ?", id);
       sql.exec("delete from ready where kind = 'story' and id = ?", id);
     }
-    if (edit.merges.some((m) => m.kind === "story")) {
+    // A story that merged others writes them in; one that took a moved event, or was opened for
+    // it, writes it in too (owner, 9 Dec 2026: the editor reorganises stories).
+    const again = [
+      ...(mergedAway.size > 0 ? [edit.storyId] : []),
+      ...touched.filter((id) => id !== edit.storyId && !mergedAway.has(id)),
+    ];
+    if (again.length > 0) {
       const now = Date.now();
-      const existing = this.dirtyRows().find(
-        (r) => r.kind === "story" && r.id === edit.storyId
-      );
-      const row = markDirty(
-        existing,
-        { kind: "story", id: edit.storyId, impact: "medium" },
-        now
-      );
-      sql.exec(
-        `insert into dirty (kind, id, since, last, impact) values (?, ?, ?, ?, ?)
-         on conflict (kind, id) do update set last = excluded.last, impact = excluded.impact`,
-        row.kind,
-        row.id,
-        row.since,
-        row.last,
-        row.impact
-      );
+      const rows = this.dirtyRows();
+      for (const id of again) {
+        const row = markDirty(
+          rows.find((r) => r.kind === "story" && r.id === id),
+          { kind: "story", id, impact: "medium" },
+          now
+        );
+        sql.exec(
+          `insert into dirty (kind, id, since, last, impact) values (?, ?, ?, ?, ?)
+           on conflict (kind, id) do update set last = excluded.last, impact = excluded.impact`,
+          row.kind,
+          row.id,
+          row.since,
+          row.last,
+          row.impact
+        );
+      }
       const { next } = quietRows(this.dirtyRows(), now);
       if (next !== null) {
         await this.ctx.storage.setAlarm(next);

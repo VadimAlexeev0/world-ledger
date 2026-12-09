@@ -86,9 +86,14 @@ export const goneAfter = (
       .filter((m) => m.kind === "event" && !story.has(m.intoId))
       .map((m) => m.fromId)
   );
+  // An event moved to another story leaves with its claims (architecture.md §6).
+  for (const r of judge.regroups) {
+    leaving.add(r.eventId);
+  }
   return new Set([
     ...judge.relinks.filter((r) => r.kind === "same_as").map((r) => r.claimId),
     ...judge.merges.map((m) => m.fromId),
+    ...judge.regroups.map((r) => r.eventId),
     ...ctx.view.claims
       .filter(
         (c) =>

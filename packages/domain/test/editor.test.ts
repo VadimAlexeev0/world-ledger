@@ -46,6 +46,31 @@ const judgeContext = (view = storyView()): JudgeContext => ({
   due: dueClaims(view),
 });
 
+// A regroup part's errors, joined; empty when it is accepted.
+const regroupErrors = (
+  regroups: { event: string; story: string; title?: string }[]
+) => {
+  const verdict = checkJudgePart(
+    { judgements: [], regroups: regroups.map((r) => ({ ...r, why: "x" })) },
+    judgeContext()
+  );
+  return verdict.ok ? "" : verdict.errors.join(" ");
+};
+
+// The fixture's related story as an older one, a day past its edition, sharing these parties.
+const olderRelated = (shared: string[]) => {
+  const view = storyView();
+  return {
+    ...view,
+    related: view.related.map((r) => ({
+      ...r,
+      revision: 3,
+      editedAt: view.loadedAt - 86_400_000,
+      shared,
+    })),
+  };
+};
+
 describe("keys", () => {
   it("keys events oldest first, claims by event and assertions by claim", () => {
     const keys = keyStory(storyView());
@@ -273,6 +298,67 @@ describe("judge phase", () => {
       expect(verdict.errors[0]).toContain("not marked new");
       expect(verdict.errors[1]).toContain('give into "st1"');
     }
+  });
+
+  // architecture.md §6 (owner, 9 Dec 2026): the editor organises stories.
+  it("regroups an event of this story to a related story or a new one", () => {
+    const verdict = checkJudgePart(
+      {
+        judgements: [],
+        regroups: [
+          {
+            event: "ev2",
+            story: "new",
+            title: "Veloria's parliament votes on the war",
+            why: "another situation",
+          },
+        ],
+      },
+      judgeContext()
+    );
+    expect(verdict.ok && verdict.result.regroups).toEqual([
+      {
+        eventId: "ev_vote",
+        storyId: null,
+        title: "Veloria's parliament votes on the war",
+        rationale: "another situation",
+      },
+    ]);
+    const toRelated = checkJudgePart(
+      { judgements: [], regroups: [{ event: "ev2", story: "st2", why: "x" }] },
+      judgeContext()
+    );
+    expect(toRelated.ok && toRelated.result.regroups[0]?.storyId).toBe("st_b");
+  });
+
+  it("refuses a regroup of another story's event, of every event, or without a title", () => {
+    expect(
+      regroupErrors([{ event: "ev3", story: "new", title: "A working title" }])
+    ).toContain("is not an event of this story");
+    expect(
+      regroupErrors([
+        { event: "ev1", story: "st2" },
+        { event: "ev2", story: "st2" },
+      ])
+    ).toContain("every event of this story would move out");
+    expect(regroupErrors([{ event: "ev2", story: "new" }])).toContain(
+      "working title"
+    );
+    expect(regroupErrors([{ event: "ev2", story: "st1" }])).toContain(
+      "is this story"
+    );
+  });
+
+  it("merges an older related story only when it shares a party", () => {
+    const merge = {
+      judgements: [],
+      merges: [{ kind: "story" as const, from: "st2", into: "st1", why: "x" }],
+    };
+    expect(checkJudgePart(merge, judgeContext(olderRelated(["Aram"]))).ok).toBe(
+      true
+    );
+    const apart = checkJudgePart(merge, judgeContext(olderRelated([])));
+    expect(apart.ok ? "" : apart.errors.join(" ")).toContain("shares no party");
   });
 });
 

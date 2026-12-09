@@ -117,7 +117,7 @@ const judgeInstructions = (
       : "Code found no likely pairs; look all the same.";
   return `Phase 1 of 3: judge, in two steps.
 
-First, duplicates. Documents read side by side can file one claim, event or story twice. Go through the story event by event, with its related stories in view, and find each record marked new that is the same as another (rules 10 and 11): a claim that says the same thing as another about the same happening, however worded; an event that is the same happening as another; a related story that follows the same situation as this one. Find too each claim marked new that sits on the wrong event. Submit what you find as your first part: relinks, merges and moves, with judgements empty.
+First, duplicates. Documents read side by side can file one claim, event or story twice. Go through the story event by event, with its related stories in view, and find each record marked new that is the same as another (rules 11 and 12): a claim that says the same thing as another about the same happening, however worded; an event that is the same happening as another. Find too each claim marked new that sits on the wrong event. Then look at the stories (rule 13): a related story that follows the same situation as this one, and an event of this story that follows another situation. Submit what you find as your first part: relinks, merges, moves and regroups, with judgements empty.
 ${pairs}
 
 ${task}
@@ -152,7 +152,7 @@ const judgePhase = (prompts: EditorPrompts): Phase<StoryContext> => ({
   submit: submitTool({
     name: "submit_judge",
     description:
-      "Submit a part of your judgements, with any relinks, merges and moves; done on the last part.",
+      "Submit a part of your judgements, with any relinks, merges, moves and regroups; done on the last part.",
     schema: judgePartSchema,
     check: (input, ctx: StoryContext, results) =>
       Promise.resolve(checkJudge(input, ctx, results)),

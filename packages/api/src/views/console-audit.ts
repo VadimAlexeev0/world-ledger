@@ -57,6 +57,13 @@ export const diffSchema = z.discriminatedUnion("kind", [
     into: refSchema,
   }),
   z.object({ kind: z.literal("move"), claim: refSchema, event: refSchema }),
+  // An event a story editor moved to another story (owner, 9 Dec 2026).
+  z.object({
+    kind: z.literal("regroup"),
+    event: refSchema,
+    from: refSchema,
+    to: refSchema,
+  }),
   z.object({ kind: z.literal("hide"), subject: refSchema }),
   // A topic renamed by the owner or a story editor.
   z.object({
@@ -128,6 +135,17 @@ const appliedSchema = z.discriminatedUnion("fix", [
     claimId: z.string(),
     otherId: z.string(),
     relation: z.string(),
+  }),
+  z.object({
+    fix: z.literal("regroup"),
+    eventId: z.string(),
+    fromStoryId: z.string(),
+    toStoryId: z.string(),
+  }),
+  z.object({
+    fix: z.literal("story_merge"),
+    fromStoryId: z.string(),
+    intoStoryId: z.string(),
   }),
 ]);
 
@@ -235,6 +253,21 @@ export const appliedDiff = (payload: unknown): Diff | null => {
         kind: "rename",
         before: edit.before ?? "(no line)",
         after: edit.after,
+      };
+    }
+    case "regroup": {
+      return {
+        kind: "regroup",
+        event: ref("event", edit.eventId),
+        from: ref("story", edit.fromStoryId),
+        to: ref("story", edit.toStoryId),
+      };
+    }
+    case "story_merge": {
+      return {
+        kind: "merge",
+        from: ref("story", edit.fromStoryId),
+        into: ref("story", edit.intoStoryId),
       };
     }
     default: {

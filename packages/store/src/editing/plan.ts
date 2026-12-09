@@ -1,8 +1,10 @@
 import type {
   assessment,
   claimRelation,
+  correction,
   edition,
   marker,
+  story,
   storyLink,
   storyTopic,
   topic,
@@ -31,6 +33,8 @@ export interface EditState {
   // Topics the ledger holds by slug, and each topic's latest edition revision.
   topics: ReadonlyMap<string, string>;
   topicRevisions: ReadonlyMap<string, number>;
+  // The live events of each story merged into this one, kept so the merge can be undone.
+  storyEvents?: ReadonlyMap<string, string[]>;
 }
 
 export interface EditPlan {
@@ -47,6 +51,12 @@ export interface EditPlan {
   storyMerges: string[];
   moves: { claimId: string; eventId: string }[];
   eventMerges: { fromId: string; intoId: string }[];
+  // Stories opened for events moved out, then the moves themselves.
+  newStories: Insert<typeof story>[];
+  regroups: { eventId: string; fromStoryId: string; toStoryId: string }[];
+  // The merges of stories and the regroups, each a correction the owner can undo; decided when
+  // written.
+  corrections: Omit<Insert<typeof correction>, "decidedAt">[];
   topics: Insert<typeof topic>[];
   storyTopics: Insert<typeof storyTopic>[];
   storyLinks: Insert<typeof storyLink>[];
@@ -152,12 +162,65 @@ export const planEdit = (
     return [{ claimId: r.claimId, otherClaimId: r.otherId, kind: r.kind }];
   });
 
-  const storyMerges = edit.merges
-    .filter((m) => m.kind === "story" && holds(m.fromId, "the merge of story"))
-    .map((m) => {
-      touchedStories.add(m.fromId);
-      return m.fromId;
+  const corrections: EditPlan["corrections"] = [];
+  const mergedStories = edit.merges.filter(
+    (m) => m.kind === "story" && holds(m.fromId, "the merge of story")
+  );
+  const storyMerges = mergedStories.map((m) => {
+    touchedStories.add(m.fromId);
+    // Recorded on the story it joined, which stays itself, so an undo can find it (owner, 9 Dec
+    // 2026: the editor reorganises stories, and each reorganisation can be undone).
+    corrections.push({
+      id: idOf("cor"),
+      subjectKind: "story",
+      subjectId: edit.storyId,
+      action: "audit_edit",
+      payload: {
+        fix: "story_merge",
+        fromStoryId: m.fromId,
+        intoStoryId: edit.storyId,
+        eventIds: state.storyEvents?.get(m.fromId) ?? [],
+      },
+      status: "applied",
+      author: edit.sessionId,
+      reason: m.rationale,
     });
+    return m.fromId;
+  });
+  const newStories: EditPlan["newStories"] = [];
+  const regroups = (edit.regroups ?? [])
+    .filter(
+      (r) =>
+        holds(r.eventId, "the regroup of event") &&
+        (r.storyId === null || holds(r.storyId, "the regroup into story"))
+    )
+    .map((r) => {
+      let toStoryId = r.storyId;
+      if (toStoryId === null) {
+        toStoryId = idOf("st");
+        newStories.push({ id: toStoryId, title: r.title ?? "" });
+      }
+      touchedEvents.add(r.eventId);
+      touchedStories.add(toStoryId);
+      corrections.push({
+        id: idOf("cor"),
+        subjectKind: "event",
+        subjectId: r.eventId,
+        action: "audit_edit",
+        payload: {
+          fix: "regroup",
+          eventId: r.eventId,
+          fromStoryId: edit.storyId,
+          toStoryId,
+          newStory: r.storyId === null,
+        },
+        status: "applied",
+        author: edit.sessionId,
+        reason: r.rationale,
+      });
+      return { eventId: r.eventId, fromStoryId: edit.storyId, toStoryId };
+    });
+  const leaving = new Set(regroups.map((r) => r.eventId));
   const moves = edit.moves.filter(
     (m) => holds(m.claimId, "the move of") && holds(m.eventId, "the move to")
   );
@@ -230,7 +293,7 @@ export const planEdit = (
     }),
   ];
   const headlines = Object.entries(write.edition.eventHeadlines)
-    .filter(([id]) => holds(id, "the headline of event"))
+    .filter(([id]) => !leaving.has(id) && holds(id, "the headline of event"))
     .map(([eventId, headline]) => {
       touchedEvents.add(eventId);
       return { eventId, headline };
@@ -247,6 +310,11 @@ export const planEdit = (
   }));
   const search: SearchRow[] = [
     { kind: "story", id: edit.storyId, text: write.edition.title },
+    ...newStories.map((s) => ({
+      kind: "story" as const,
+      id: s.id ?? "",
+      text: s.title,
+    })),
     ...headlines.map((h) => ({
       kind: "event" as const,
       id: h.eventId,
@@ -267,6 +335,9 @@ export const planEdit = (
       storyMerges,
       moves,
       eventMerges,
+      newStories,
+      regroups,
+      corrections,
       topics,
       storyTopics,
       storyLinks,

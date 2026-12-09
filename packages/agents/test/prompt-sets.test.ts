@@ -146,9 +146,19 @@ describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
     );
   });
 
+  it("editor-15 organises stories: merges one situation, regroups another", () => {
+    // architecture.md §6 (owner, 9 Dec): the US–Iran lead held the sailors row and the pullout
+    // threats, two situations of the same two states.
+    expect(EDITOR_PROMPT_VERSION).toBe("editor-15");
+    expect(EDITOR_SYSTEM).toContain(
+      "Stories are yours to organise, new or not"
+    );
+    expect(EDITOR_SYSTEM).toContain("not merely the same countries");
+    expect(JUDGE_SHAPE).toContain('"regroups":[{"event":"ev8","story":"new"');
+  });
+
   it("editor-14 links rival accounts and sets only linked rivals side by side", () => {
     // writing.md §3 (9 Dec): 8 of 14 disputes on prod paired claims the judge never linked.
-    expect(EDITOR_PROMPT_VERSION).toBe("editor-14");
     expect(EDITOR_SYSTEM).toContain(
       "Link every pair of claims that answer one question differently"
     );

@@ -22,6 +22,7 @@ export const storyEditOf = (
     relinks: result.judge.relinks,
     merges: result.judge.merges,
     moves: result.judge.moves,
+    regroups: result.judge.regroups,
     write: result.write,
     revised: result.revised,
   };

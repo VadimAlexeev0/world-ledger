@@ -88,6 +88,23 @@ export const moveSchema = z.object({
 });
 export type Move = z.infer<typeof moveSchema>;
 
+// An event of this story that belongs to another situation, moved to a related story or to a new
+// one (owner, 9 Dec 2026: the US–Iran lead held the detained sailors row and the pullout threats).
+export const regroupSchema = z.object({
+  event: eventRef.describe("An event of this story, st1"),
+  story: z
+    .string()
+    .describe('The related story it belongs to (an st… key), or "new"'),
+  title: z
+    .string()
+    .nullish()
+    .describe(
+      "A new story's working title, as a news headline; null otherwise"
+    ),
+  why: z.string().min(1).describe("One short sentence"),
+});
+export type Regroup = z.infer<typeof regroupSchema>;
+
 export const judgePartSchema = z.object({
   // The first part carries duplicates only, and the model is told to leave out what is empty:
   // an omitted list is an empty one (findings.md §10, the first night live).
@@ -95,6 +112,7 @@ export const judgePartSchema = z.object({
   relinks: z.array(relinkSchema).nullish(),
   merges: z.array(mergeSchema).nullish(),
   moves: z.array(moveSchema).nullish(),
+  regroups: z.array(regroupSchema).nullish(),
   done: z.boolean().nullish().describe("True on the last part"),
 });
 export type JudgePart = z.infer<typeof judgePartSchema>;

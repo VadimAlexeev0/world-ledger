@@ -70,11 +70,13 @@ const referenced = (edit: StoryEdit): Record<MergeableKind, string[]> => ({
     ),
     ...edit.moves.map((m) => m.eventId),
     ...Object.keys(edit.write.edition.eventHeadlines),
+    ...(edit.regroups ?? []).map((r) => r.eventId),
   ],
   story: [
     edit.storyId,
     ...edit.merges.filter((m) => m.kind === "story").map((m) => m.fromId),
     ...edit.write.storyLinks.map((l) => l.toStoryId),
+    ...(edit.regroups ?? []).flatMap((r) => (r.storyId ? [r.storyId] : [])),
   ],
   entity: [],
   relation: [],
@@ -109,8 +111,19 @@ const loadState = async (db: Database, edit: StoryEdit): Promise<EditState> => {
     select subject_id as id, max(revision) as revision from edition
     where subject_kind = 'topic' and subject_id in ${inList(topicIds)}
     group by subject_id`);
+  const merged = edit.merges
+    .filter((m) => m.kind === "story")
+    .map((m) => m.fromId);
+  const mergedEvents = await db.all<{ id: string; story: string }>(sql`
+    select id, story_id as story from event
+    where story_id in ${inList(merged)} and merged_into is null`);
+  const storyEvents = new Map<string, string[]>();
+  for (const e of mergedEvents) {
+    storyEvents.set(e.story, [...(storyEvents.get(e.story) ?? []), e.id]);
+  }
   const [row] = current;
   return {
+    storyEvents,
     revision:
       row &&
       row.visibility !== "deleted" &&
@@ -184,6 +197,30 @@ export const storyMergeStatements = (
   run(db, sql`delete from search where kind = 'story' and id = ${fromId}`),
 ];
 
+/**
+ * An event moved to another story, with its lines in the feed (owner, 9 Dec 2026: the editor
+ * reorganises stories). Only from the story named, so a replay or an undo never moves it twice.
+ */
+export const regroupStatements = (
+  db: Database,
+  {
+    eventId,
+    fromStoryId,
+    toStoryId,
+  }: { eventId: string; fromStoryId: string; toStoryId: string }
+): Statement[] => [
+  run(
+    db,
+    sql`update event set story_id = ${toStoryId}
+      where id = ${eventId} and story_id = ${fromStoryId}`
+  ),
+  run(
+    db,
+    sql`update feed_entry set story_id = ${toStoryId}
+      where event_id = ${eventId} and story_id = ${fromStoryId}`
+  ),
+];
+
 /** An event merged into another: its claims, participants and feed move to it. */
 export const eventMergeStatements = (
   db: Database,
@@ -249,6 +286,13 @@ export const editStatements = (
         .where(eq(claim.id, m.claimId)) as Statement
   ),
   ...plan.eventMerges.flatMap((m) => eventMergeStatements(db, m)),
+  ...insertRows(db, story, plan.newStories),
+  ...plan.regroups.flatMap((r) => regroupStatements(db, r)),
+  ...insertRows(
+    db,
+    correction,
+    plan.corrections.map((c) => ({ ...c, decidedAt: now }))
+  ),
   ...insertRows(db, topic, plan.topics, { ignore: true }),
   db
     .delete(storyTopic)

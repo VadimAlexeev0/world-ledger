@@ -5,9 +5,11 @@ import { kindOfKey } from "./story";
 import type { StoryKeys, StoryView } from "./story";
 
 // Code's half of the judge phase: every judgement names a claim of the story, every relink, move
-// and merge joins records the model was shown, and only young records are merged or moved
-// (architecture.md §6: the editor merges only minutes-old duplicates; merging mature records is
-// the auditor's job). The phase ends when every claim whose evidence changed has a judgement.
+// and merge joins records the model was shown, and only young events and claims are merged or
+// moved (architecture.md §6: merging mature ones is the auditor's job). Stories are the editor's
+// to organise: a related story on the same situation merges in, and an event of another situation
+// regroups out, each a correction the owner can undo. The phase ends when every claim whose
+// evidence changed has a judgement.
 
 // A record is young when no edition has shown it yet and it was filed within this long.
 export const YOUNG_MS = 6 * 3_600_000;
@@ -40,11 +42,20 @@ export interface ResolvedMove {
   rationale: string;
 }
 
+export interface ResolvedRegroup {
+  eventId: string;
+  // A related story's ID, or null for a new story with `title`.
+  storyId: string | null;
+  title: string | null;
+  rationale: string;
+}
+
 export interface JudgeResult {
   judgements: ResolvedJudgement[];
   relinks: ResolvedRelink[];
   merges: ResolvedMerge[];
   moves: ResolvedMove[];
+  regroups: ResolvedRegroup[];
 }
 
 export interface JudgeContext {
@@ -63,7 +74,12 @@ export const emptyJudgeResult = (): JudgeResult => ({
   relinks: [],
   merges: [],
   moves: [],
+  regroups: [],
 });
+
+// A new story's working title, as the reader's new_story gives one.
+const TITLE_MIN = 8;
+const TITLE_MAX = 120;
 
 /** Filed since its story's last edition, and recently: no reader has been shown it as settled. */
 export const isYoung = (
@@ -245,11 +261,54 @@ class JudgeChecker {
       this.errors.push(`${where}: ${m.from} is this story; it cannot merge`);
       return null;
     }
-    if (from.revision > 0 || !this.young(from.createdAt, from.editedAt)) {
-      this.errors.push(`${where}: ${m.from} is not marked new, ${NOT_YOUNG}`);
+    // An older story merges only when it shares a party with this one (owner, 9 Dec 2026: the
+    // editor reorganises stories); a new one may merge on its own.
+    const young =
+      from.revision === 0 && this.young(from.createdAt, from.editedAt);
+    if (!young && from.shared.length === 0) {
+      this.errors.push(
+        `${where}: ${m.from} shares no party with this story, and is not new; stories that follow one situation share its parties`
+      );
       return null;
     }
     return { fromId, intoId: this.ctx.view.story.id };
+  }
+
+  regroups(part: JudgePart): ResolvedRegroup[] {
+    return (part.regroups ?? []).flatMap((r, i): ResolvedRegroup[] => {
+      const where = `regroups[${i}]`;
+      const eventId = this.idOf(r.event, "event", where);
+      if (!eventId) {
+        return [];
+      }
+      if (this.events.get(eventId)?.storyId !== this.ctx.view.story.id) {
+        this.errors.push(
+          `${where}: ${r.event} is not an event of this story; only this story's events move out`
+        );
+        return [];
+      }
+      if (r.story === "new") {
+        const title = r.title?.trim() ?? "";
+        if (title.length < TITLE_MIN || title.length > TITLE_MAX) {
+          this.errors.push(
+            `${where}: a new story needs a working title of ${TITLE_MIN} to ${TITLE_MAX} characters`
+          );
+          return [];
+        }
+        return [{ eventId, storyId: null, title, rationale: r.why }];
+      }
+      const storyId = this.idOf(r.story, "story", where);
+      if (!storyId) {
+        return [];
+      }
+      if (!this.related.has(storyId)) {
+        this.errors.push(
+          `${where}: ${r.story} is this story; give a related story's key or "new"`
+        );
+        return [];
+      }
+      return [{ eventId, storyId, title: null, rationale: r.why }];
+    });
   }
 
   merges(part: JudgePart): ResolvedMerge[] {
@@ -405,12 +464,39 @@ const owed = (
 
 const keyNumber = (key: string) => Number(key.replaceAll(/\D/gu, ""));
 
+/** Regroups that clash with a merge, or that would leave this story with no event. */
+const regroupConflicts = (
+  result: JudgeResult,
+  view: StoryView,
+  keyOf: (id: string) => string
+): string[] => {
+  const merged = new Set(
+    result.merges.flatMap((m) =>
+      m.kind === "event" ? [m.fromId, m.intoId] : []
+    )
+  );
+  const errors = result.regroups
+    .filter((r) => merged.has(r.eventId))
+    .map(
+      (r) =>
+        `${keyOf(r.eventId)} is both merged and moved to another story; keep one`
+    );
+  const leaving = new Set(result.regroups.map((r) => r.eventId));
+  if (view.events.length > 0 && view.events.every((e) => leaving.has(e.id))) {
+    errors.push(
+      "every event of this story would move out; keep the events of the situation this story follows, and move only those of another"
+    );
+  }
+  return errors;
+};
+
 /** One part of the judge phase, added to the parts before it. */
 const progressed = (before: JudgeResult, after: JudgeResult): boolean =>
   after.judgements.length > before.judgements.length ||
   after.relinks.length > before.relinks.length ||
   after.merges.length > before.merges.length ||
-  after.moves.length > before.moves.length;
+  after.moves.length > before.moves.length ||
+  after.regroups.length > before.regroups.length;
 
 /** One part of the judge phase, added to the parts before it (`earlier`, absent for the first). */
 export const checkJudgePart = (
@@ -427,6 +513,7 @@ export const checkJudgePart = (
   });
   const merges = checker.merges(part);
   const moves = checker.moves(part);
+  const regroups = checker.regroups(part);
   if (checker.errors.length > 0) {
     return { ok: false, errors: checker.errors };
   }
@@ -435,10 +522,12 @@ export const checkJudgePart = (
     relinks: byKey(sofar.relinks, relinks, pairKey),
     merges: byKey(sofar.merges, merges, (m) => m.fromId),
     moves: byKey(sofar.moves, moves, (m) => m.claimId),
+    regroups: byKey(sofar.regroups, regroups, (r) => r.eventId),
   };
   const keyOf = (id: string) => ctx.keys.key.get(id) ?? id;
   const eventOf = new Map(ctx.view.claims.map((c) => [c.id, c.eventId]));
   const { errors, mergedAway } = consistency(result, keyOf, eventOf);
+  errors.push(...regroupConflicts(result, ctx.view, keyOf));
   if (errors.length > 0) {
     return { ok: false, errors };
   }

@@ -50,6 +50,9 @@ const namedIn = (diff: Diff | null): string[] => {
     case "move": {
       return [diff.claim.id, diff.event.id];
     }
+    case "regroup": {
+      return [diff.event.id, diff.from.id, diff.to.id];
+    }
     case "hide": {
       return [diff.subject.id];
     }
@@ -157,6 +160,21 @@ export const DiffView = ({
           </Line>
           <Line term="To">
             <RefName subject={diff.event} />
+          </Line>
+        </dl>
+      );
+    }
+    case "regroup": {
+      return (
+        <dl className="bg-rd-bg mt-2 space-y-1.5 rounded-lg p-3">
+          <Line term="Move">
+            <RefName subject={diff.event} />
+          </Line>
+          <Line term="From">
+            <RefName subject={diff.from} />
+          </Line>
+          <Line term="To">
+            <RefName subject={diff.to} />
           </Line>
         </dl>
       );

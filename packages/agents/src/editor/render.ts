@@ -378,6 +378,10 @@ export const renderJudgeChanges = (
       (m) => `${k(m.fromId)} merged into ${k(m.intoId)}: use ${k(m.intoId)}`
     ),
     ...judge.moves.map((m) => `${k(m.claimId)} moved to ${k(m.eventId)}`),
+    ...judge.regroups.map(
+      (r) =>
+        `${k(r.eventId)} moved out to ${r.storyId ? k(r.storyId) : `a new story, "${r.title}"`}: leave it and its claims out of this edition`
+    ),
   ];
 };
 

@@ -181,6 +181,8 @@ type Planned =
       visibility: Visibility;
       payload: Before | Undoes | Renamed;
       statements?: Statement[];
+      // Stories the correction changed beside its subject's, which go back to their editors.
+      stories?: string[];
     }
   | { invalid: string[] };
 
@@ -267,6 +269,7 @@ const planUndo = async (
           visibility: current,
           payload: { undoes: latest.id },
           statements: undo.statements,
+          ...(undo.stories ? { stories: undo.stories } : {}),
         };
   }
   const undone = latest?.payload as Partial<Before> | null;
@@ -334,9 +337,15 @@ export const correct = async (
     return planned;
   }
   const story = await storyOf(db, kind, id);
+  const stories = [
+    ...new Set([
+      ...(story && kind !== "story" ? [story] : []),
+      ...(planned.stories ?? []),
+    ]),
+  ].filter((s) => !(kind === "story" && s === id));
   const touched: Partial<Record<SubjectKind, string[]>> = {
-    [kind]: [id],
-    ...(story && kind !== "story" ? { story: [story] } : {}),
+    [kind]: kind === "story" ? [id, ...stories] : [id],
+    ...(kind !== "story" && stories.length > 0 ? { story: stories } : {}),
   };
   const correctionId = newId("cor");
   const statements: Statement[] = [

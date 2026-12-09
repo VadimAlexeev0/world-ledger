@@ -3,6 +3,7 @@ import type { Edition } from "@world-ledger/domain/contracts/story";
 import { sql } from "drizzle-orm";
 
 import { withdrawLine } from "../correction-lines";
+import { regroupStatements } from "../editing/edit";
 import type { Statement } from "../statements";
 import type { AppliedAuditEdit } from "./apply";
 
@@ -54,10 +55,53 @@ const undoProse = async (
   };
 };
 
+/** An event moved back to the story it left; a story opened only for it is hidden again. */
+const undoRegroup = (
+  db: Database,
+  edit: Extract<AppliedAuditEdit, { fix: "regroup" }>
+): { statements: Statement[]; stories: string[] } => ({
+  statements: [
+    ...regroupStatements(db, {
+      eventId: edit.eventId,
+      fromStoryId: edit.toStoryId,
+      toStoryId: edit.fromStoryId,
+    }),
+    ...(edit.newStory
+      ? [
+          db.run(sql`update story set visibility = 'hidden'
+            where id = ${edit.toStoryId} and not exists (select 1 from event
+              where story_id = ${edit.toStoryId} and merged_into is null)`) as Statement,
+        ]
+      : []),
+  ],
+  stories: [edit.fromStoryId, edit.toStoryId],
+});
+
+/** A merged story stands again, with the events it brought; its topics return on its next edit. */
+const undoStoryMerge = (
+  db: Database,
+  edit: Extract<AppliedAuditEdit, { fix: "story_merge" }>
+): { statements: Statement[]; stories: string[] } => ({
+  statements: [
+    db.run(sql`update story set merged_into = null
+      where id = ${edit.fromStoryId} and merged_into = ${edit.intoStoryId}`) as Statement,
+    ...edit.eventIds.flatMap((eventId) =>
+      regroupStatements(db, {
+        eventId,
+        fromStoryId: edit.intoStoryId,
+        toStoryId: edit.fromStoryId,
+      })
+    ),
+  ],
+  stories: [edit.fromStoryId, edit.intoStoryId],
+});
+
 export const undoAuditEdit = async (
   db: Database,
   payload: unknown
-): Promise<{ statements: Statement[] } | { invalid: string[] }> => {
+): Promise<
+  { statements: Statement[]; stories?: string[] } | { invalid: string[] }
+> => {
   const edit = payload as AppliedAuditEdit | null;
   switch (edit?.fix) {
     case "prose": {
@@ -94,6 +138,12 @@ export const undoAuditEdit = async (
             actor_label = ${edit.before.actorLabel} where id = ${edit.assertionId}`) as Statement,
         ],
       };
+    }
+    case "regroup": {
+      return undoRegroup(db, edit);
+    }
+    case "story_merge": {
+      return undoStoryMerge(db, edit);
     }
     case "rejudge": {
       return {
