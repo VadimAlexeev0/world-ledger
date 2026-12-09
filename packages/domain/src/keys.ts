@@ -13,8 +13,9 @@ export const nameKey = (name: string): string =>
 const POSSESSIVE = /['’]s\b/gu;
 // The dots of an acronym: "U.S." is "US".
 const ACRONYM_DOT = /(?<=(?:^|[^\p{L}])(?:\p{Lu}\.)*\p{Lu})\./gu;
-// Words a name carries or drops without naming something else: "the", and "of" in "Ministry of Defence".
-const FILLER = new Set(["the", "of"]);
+// Words a name carries or drops without naming something else: "the", "of" in "Ministry of
+// Defence", and "party": "Yashar party" and "Yashar" were kept as two entities (owner, 9 Dec 2026).
+const FILLER = new Set(["the", "of", "party"]);
 // British and American spellings of one word.
 const SPELLINGS: Record<string, string> = {
   defence: "defense",

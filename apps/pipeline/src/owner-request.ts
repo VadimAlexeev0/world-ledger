@@ -91,6 +91,19 @@ const requestSchema = z.strictObject({
     )
     .max(MAX_HIDES)
     .default([]),
+  // Duplicates a development session merges through the owner's precise fix (owner, 9 Dec 2026:
+  // the name key's change left entities such as "Yashar party" and "Yashar" to merge).
+  merge: z
+    .array(
+      z.object({
+        record: z.enum(["claim", "event", "story", "entity"]),
+        fromId: z.string().min(1).max(64),
+        intoId: z.string().min(1).max(64),
+        reason: z.string().min(1).max(500),
+      })
+    )
+    .max(MAX_HIDES)
+    .default([]),
   // The teacher on the trial cases: a trial run, which reads only them.
   teach: z.object({ reason: z.string().min(1).max(500) }).optional(),
 });
@@ -137,6 +150,35 @@ const hide = async (
           reason: h.reason,
         })
         .catch((error: unknown) => ({ id: h.id, failed: stoppedBy(error) }))
+    );
+  }
+  return done;
+};
+
+/** Each merge in turn through the writer, as the owner's own fix; a failure is reported. */
+const merge = async (
+  env: Env,
+  merges: z.infer<typeof requestSchema>["merge"],
+  at: number
+) => {
+  const writer = env.LEDGER.getByName("global", EUROPE);
+  const done: unknown[] = [];
+  for (const m of merges) {
+    done.push(
+      // oxlint-disable-next-line no-await-in-loop -- the writer applies one correction at a time
+      await writer
+        .fix({
+          key: `session:${at}:merge:${m.fromId}`,
+          author: "session",
+          fix: {
+            kind: "merge",
+            record: m.record,
+            fromId: m.fromId,
+            intoId: m.intoId,
+          },
+          reason: m.reason,
+        })
+        .catch((error: unknown) => ({ id: m.fromId, failed: stoppedBy(error) }))
     );
   }
   return done;
@@ -226,6 +268,10 @@ export const runOwnerRequest = async (env: Env): Promise<void> => {
         hide:
           request.data.hide.length > 0
             ? await hide(env, request.data.hide, Date.now())
+            : null,
+        merge:
+          request.data.merge.length > 0
+            ? await merge(env, request.data.merge, Date.now())
             : null,
         teach: request.data.teach
           ? await startTeacher(env, {

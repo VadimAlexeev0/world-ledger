@@ -57,6 +57,12 @@ describe("identityKey", () => {
     );
   });
 
+  // Owner, 9 Dec 2026: "Yashar party" and "Yashar" were kept as two entities.
+  it("matches a party named with or without the word", () => {
+    expect(identityKey("Yashar party")).toBe(identityKey("Yashar"));
+    expect(identityKey("the Likud Party")).toBe(identityKey("Likud"));
+  });
+
   it("keeps names that differ in a word apart", () => {
     expect(identityKey("Party for Freedom")).not.toBe(
       identityKey("Freedom Party")
