@@ -147,6 +147,10 @@ export const profileContext = (
         /^(?:ent|ev|st|cl)_/u.test(id)
       )
     ),
+    current: {
+      type: dossier.entity.type,
+      description: dossier.entity.description,
+    },
   };
 };
 

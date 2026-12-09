@@ -1,7 +1,13 @@
 import type { Database } from "@world-ledger/db";
+import { misdescribed } from "@world-ledger/domain/entity-kinds";
 import { sql } from "drizzle-orm";
 
-import { isLive, loadEntity, WIKIDATA_KEPT_MS } from "./dossier";
+import {
+  isLive,
+  loadEntity,
+  namesWithdrawnCountry,
+  WIKIDATA_KEPT_MS,
+} from "./dossier";
 
 // Whether an entity the writer marked dirty needs its editor (architecture.md §6: "on a material
 // change"). Every filing touches a dozen entities, most in passing, and a session costs a model's
@@ -92,9 +98,15 @@ export const materialChange = async (
   }
   const stale =
     entity.qid !== null &&
-    (entity.enrichedAt === null || now - entity.enrichedAt >= WIKIDATA_KEPT_MS);
+    (entity.enrichedAt === null ||
+      now - entity.enrichedAt >= WIKIDATA_KEPT_MS ||
+      namesWithdrawnCountry(entity));
   const fallback: Materiality = stale
-    ? { mode: "enrich", reason: "its Wikidata item is missing or a month old" }
+    ? {
+        mode: "enrich",
+        reason:
+          "its Wikidata item is missing, a month old or names a country that no longer exists",
+      }
     : { mode: "skip", reason: "nothing material" };
   const [edition] = await db.all<EditionRow>(sql`
     select revision, created_at as createdAt, body from edition
@@ -112,6 +124,7 @@ export const materialChange = async (
           reason: `${fallback.reason}; ${plural(all.claims, "claim")} about it, ${MIN_CLAIMS_FOR_PROFILE} needed for a profile`,
         };
   }
+  const wrongKind = misdescribed(entity.type, entity.description);
   const [since, cited] = await Promise.all([
     countsSince(db, id, edition.createdAt + SAME_WRITE_MS),
     changedCitations(db, edition),
@@ -120,6 +133,11 @@ export const materialChange = async (
     since.claims > 0 ? `${plural(since.claims, "new claim")} about it` : null,
     since.relations > 0 ? plural(since.relations, "new relation") : null,
     cited > 0 ? `${plural(cited, "cited claim")} changed` : null,
+    // A line filed before the reader's check names another kind of thing ("US political party"
+    // under Tim Walz, first night live): only an edit writes a new one (findings.md §10).
+    wrongKind
+      ? `its line names ${wrongKind} and its type is ${entity.type}`
+      : null,
   ].filter(Boolean);
   return changes.length > 0
     ? {

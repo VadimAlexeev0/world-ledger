@@ -414,3 +414,38 @@ describe("facts", () => {
     );
   });
 });
+
+describe("a line that names another kind of thing", () => {
+  // "US political party" stood under Tim Walz from the first night live (findings.md §10).
+  const wrongLine: ProfileContext = {
+    ...profileCtx,
+    current: { type: "person", description: "Velorian political party" },
+  };
+  const sentences = [
+    {
+      text: "Mara Venn asked [parliament](ent_parliament) to authorise troops.",
+      cites: ["cl_ask"],
+    },
+  ];
+
+  it("is refused when the profile keeps it", () => {
+    const kept = checkProfile(
+      profileSchema.parse({ profile: sentences }),
+      wrongLine
+    );
+    expect(errorsOf(kept).join(" ")).toContain(
+      'the current line "Velorian political party" names a'
+    );
+  });
+
+  it("is replaced when the profile gives a line", () => {
+    const replaced = checkProfile(
+      profileSchema.parse({
+        profile: sentences,
+        description: "President of Veloria",
+      }),
+      wrongLine
+    );
+    expect(replaced.ok).toBe(true);
+  });
+});

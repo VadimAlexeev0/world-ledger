@@ -149,6 +149,40 @@ describe("materiality", () => {
       reason: "since revision 1: 1 cited claim changed",
     });
   });
+
+  // The first night live left "US political party" under Tim Walz and the USSR as five Russian
+  // officials' country; neither healed, for nothing else about them changed (findings.md §10).
+  it("wants an edit for a line that names another kind of thing, and a new read for a dead country", async () => {
+    await applied(
+      write({
+        edition: {
+          profile: [
+            {
+              text: "Benjamin Netanyahu is Israel's prime minister.",
+              cites: [ids.c11 ?? ""],
+              check: { status: "confirmed" },
+            },
+          ],
+        },
+        item,
+        upkeep: { ...emptyUpkeep(), qid: NETANYAHU_QID },
+      })
+    );
+    const unchanged = await materialChange(local.db, ids.e2 ?? "");
+    expect(unchanged.mode).toBe("skip");
+    await local.db.run(
+      sql`update entity set description = 'Israeli political party' where id = ${ids.e2}`
+    );
+    expect(await materialChange(local.db, ids.e2 ?? "")).toEqual({
+      mode: "edit",
+      reason: "since revision 1: its line names a body and its type is person",
+    });
+    await local.db.run(
+      sql`update entity set description = 'Prime minister of Israel', wikidata = json_set(wikidata, '$.country', 'SU') where id = ${ids.e2}`
+    );
+    const deadCountry = await materialChange(local.db, ids.e2 ?? "");
+    expect(deadCountry.mode).toBe("enrich");
+  });
 });
 
 const leadsRelation = async (): Promise<string> => {

@@ -3,6 +3,7 @@ import type {
   ProfileSentence,
   ProfileSubmission,
 } from "@world-ledger/domain/contracts/entity-editor";
+import { misdescribed } from "@world-ledger/domain/entity-kinds";
 import { standingOfLabel } from "@world-ledger/domain/vocabulary";
 import type { Standing, TrustLabel } from "@world-ledger/domain/vocabulary";
 import { factText } from "@world-ledger/domain/wikidata";
@@ -122,6 +123,12 @@ ${dossier.wikidataHits.map(hitLine).join("\n") || NONE}
 </wikidata_matches>`;
 };
 
+/** Says so when the line names another kind of thing than the entity is (findings.md §10). */
+const wrongLine = (entity: EntityDossier["entity"]): string => {
+  const kind = misdescribed(entity.type, entity.description);
+  return kind ? ` (this names ${kind} and its type is ${entity.type})` : "";
+};
+
 /** The opening message: everything the ledger holds about the entity. */
 export const renderOpening = (dossier: EntityDossier): string => {
   const { entity } = dossier;
@@ -129,7 +136,7 @@ export const renderOpening = (dossier: EntityDossier): string => {
   const others = entity.aliases.filter((a) => a !== entity.name);
   return `<entity>
 ${entity.id}: ${escape(entity.name)} [${entity.type}]
-Current line: ${entity.description ? escape(entity.description) : "none"}
+Current line: ${entity.description ? escape(entity.description) : "none"}${wrongLine(entity)}
 Wikidata: ${entity.qid ? `${entity.qid}${entity.wikidataDescription ? `, "${escape(entity.wikidataDescription)}"` : ""}` : "no ID"}
 Also known as: ${others.length > 0 ? others.map(escape).join(", ") : "no other names"}
 ${profileLines(dossier).join("\n")}

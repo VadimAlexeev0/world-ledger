@@ -1,6 +1,7 @@
+import { misdescribed } from "../entity-kinds";
 import { splitSentences } from "../sentences";
 import { standingOfLabel } from "../vocabulary";
-import type { Standing, TrustLabel } from "../vocabulary";
+import type { EntityType, Standing, TrustLabel } from "../vocabulary";
 import { factText, isFactId } from "../wikidata";
 import type { WikidataFact } from "../wikidata";
 import type {
@@ -29,6 +30,8 @@ export interface ProfileContext {
   facts: ReadonlyMap<string, WikidataFact>;
   // Records a sentence may link to: entities, events, stories and claims shown to the editor.
   linkable: ReadonlySet<string>;
+  // The line under the entity's name now, which a profile keeps unless it gives another.
+  current?: { type: EntityType; description: string | null };
 }
 
 export interface CheckedProfile {
@@ -247,6 +250,17 @@ export const checkProfile = (
     profile.push({ text, cites });
   }
   const description = tidyDescription(submission.description, state.errors);
+  // A line filed before the reader's check can name another kind of thing ("US political party"
+  // under Tim Walz, findings.md §10); keeping it would leave it under the name.
+  const wrongKind =
+    description === null && ctx.current
+      ? misdescribed(ctx.current.type, ctx.current.description)
+      : null;
+  if (wrongKind && ctx.current) {
+    state.errors.push(
+      `description: the current line "${ctx.current.description}" names ${wrongKind} and its type is ${ctx.current.type}; give a line that says what it is`
+    );
+  }
   if (state.errors.length > 0) {
     return { ok: false, errors: state.errors };
   }

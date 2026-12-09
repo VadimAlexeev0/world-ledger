@@ -210,16 +210,30 @@ export const currentProfile = async (
   };
 };
 
+/**
+ * Whether the item held for an entity names a country that no longer exists. One read before
+ * withdrawn codes were passed over names the USSR as a Russian official's country (findings.md
+ * §10), and it is read again rather than kept for a month.
+ */
+export const namesWithdrawnCountry = (row: Pick<EntityRow, "wikidata">) => {
+  if (!row.wikidata) {
+    return false;
+  }
+  const { country } = JSON.parse(row.wikidata) as WikidataItem;
+  return (
+    country !== null && country !== undefined && WITHDRAWN_CODES.has(country)
+  );
+};
+
 const storedItem = (row: EntityRow, now: number): WikidataItem | null => {
   if (
     !(row.wikidata && row.enrichedAt && now - row.enrichedAt < WIKIDATA_KEPT_MS)
   ) {
     return null;
   }
-  const item = JSON.parse(row.wikidata) as WikidataItem;
-  // An item read before withdrawn codes were passed over names the USSR as a Russian official's
-  // country (findings.md §10): read it again rather than keep that for a month.
-  return item.country && WITHDRAWN_CODES.has(item.country) ? null : item;
+  return namesWithdrawnCountry(row)
+    ? null
+    : (JSON.parse(row.wikidata) as WikidataItem);
 };
 
 /** Its Wikidata item: as stored when fresh, else read again; the stored one if reading fails. */
