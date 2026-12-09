@@ -14,6 +14,10 @@ import type { WikidataRpc } from "../rpc";
 
 const USER_AGENT = "WorldLedgerBot/0.1 (https://worldledger.co.uk)";
 const KEPT_MS = 30 * 86_400_000;
+// An item is kept as the client read it, so a change to how items are read bumps this. Items kept
+// before the client passed over countries that no longer exist still named the USSR as five
+// Russian officials' country after the fix: every "read again" got the kept item (findings.md §10).
+const ITEM_VERSION = 2;
 // Between the starts of two requests, on top of waiting for the answer to the last: at most 150 a
 // minute.
 const SPACING_MS = 400;
@@ -78,7 +82,7 @@ export class WikidataGate extends DurableObject<Env> implements WikidataRpc {
 
   /** An item's facts for the entity editor: two or three requests, kept for a month. */
   item(qid: string): Promise<WikidataItem | null> {
-    const key = `item:${qid}`;
+    const key = `item:v${ITEM_VERSION}:${qid}`;
     const kept = this.keptJson<WikidataItem | null>(key);
     if (kept !== undefined) {
       return Promise.resolve(kept);
