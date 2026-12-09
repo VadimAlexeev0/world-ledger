@@ -14,8 +14,8 @@ import type { TileProps } from "./frame";
 // n of them fit in 100cqi at 180/n cqi; 165/n leaves a margin.
 const FIT_WIDTH = 165;
 
-const fittedSize = (text: string): CSSProperties => ({
-  fontSize: `min(var(--text-figure-l), ${(FIT_WIDTH / Math.max(1, text.length)).toFixed(1)}cqi)`,
+const fittedSize = (text: string, compact: boolean): CSSProperties => ({
+  fontSize: `min(var(${compact ? "--text-figure-s" : "--text-figure-l"}), ${(FIT_WIDTH / Math.max(1, text.length)).toFixed(1)}cqi)`,
 });
 
 const whoGives = (claim: TileOf<"figure">["claim"]) =>
@@ -76,18 +76,15 @@ export const FigureTile = ({
   }
   return (
     <TileBody footer={footer} footerLines={footerLines}>
-      {compact ? (
-        <div className="rd-figure text-rd-ink text-figure-s">{text}</div>
-      ) : (
-        <div className="@container">
-          <div
-            className="rd-figure text-rd-ink whitespace-nowrap"
-            style={fittedSize(text)}
-          >
-            {text}
-          </div>
+      {/* A phone's grid draws figures compact, so the fit holds there too. */}
+      <div className="@container">
+        <div
+          className="rd-figure text-rd-ink whitespace-nowrap"
+          style={fittedSize(text, Boolean(compact))}
+        >
+          {text}
         </div>
-      )}
+      </div>
       <p
         className={
           compact
