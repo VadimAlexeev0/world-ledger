@@ -192,6 +192,43 @@ describe("search over FTS5", () => {
   });
 });
 
+describe("a story edited again, loaded from D1", () => {
+  // 9 Dec: Russia's page titled a story "test", its first edition's placeholder, though its second
+  // had replaced it. The title subquery compared the edition's revision with itself.
+  const ID = "st_houthi_strikes";
+  const RETITLED = "Houthis strike Saudi Arabia again";
+  let edited: LocalD1;
+
+  beforeAll(async () => {
+    edited = await localD1();
+    await seedLedger(edited, 0);
+    await edited.d1.batch([
+      edited.d1
+        .prepare(
+          `insert into edition (subject_kind, subject_id, revision, body, created_at)
+           select subject_kind, subject_id, revision + 1, json_set(body, '$.title', ?), created_at + 1
+           from edition where subject_kind = 'story' and subject_id = ?`
+        )
+        .bind(RETITLED, ID),
+      edited.d1
+        .prepare("update story set revision = revision + 1 where id = ?")
+        .bind(ID),
+    ]);
+  }, 60_000);
+
+  afterAll(async () => {
+    await edited.dispose();
+  });
+
+  it("titles it from its current edition on an entity's page", async () => {
+    const view = await loadEntityView(edited.db, SAUDI, { now: capturedAt });
+    const titles = new Set(
+      view?.timeline.filter((e) => e.storyId === ID).map((e) => e.storyTitle)
+    );
+    expect([...titles]).toEqual([RETITLED]);
+  });
+});
+
 describe("a story before its first edition, loaded from D1", () => {
   // The Egypt story as the reader files it: its records and a working title, no edition yet.
   const ID = "st_egypt_saudi";

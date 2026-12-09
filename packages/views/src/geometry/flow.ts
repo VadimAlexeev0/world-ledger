@@ -456,6 +456,12 @@ const pathOf = (
     const level = { x: name - m.stub, y: to.y };
     return `${move(from)} ${curve(from, level)} H ${round(name - LABEL_CLEAR)} ${move({ x: name + labelWidth + LABEL_CLEAR, y: to.y })} H ${round(to.x)}`;
   }
+  // A level line breaks around a name at its middle too: a line passing a column ran straight
+  // through "at war with" (9 Dec).
+  if (from.y === to.y && labelWidth > 0) {
+    const middle = (from.x + to.x) / 2;
+    return `${move(from)} H ${round(middle - labelWidth / 2 - LABEL_CLEAR)} ${move({ x: middle + labelWidth / 2 + LABEL_CLEAR, y: to.y })} H ${round(to.x)}`;
+  }
   return `${move(from)} ${curve(from, to)}`;
 };
 

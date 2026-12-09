@@ -23,11 +23,14 @@ const headlinesOf = (json: string | null): Record<string, string> => {
   return parsed.success ? parsed.data : {};
 };
 
-// The editor's title and event headlines, read out of the current edition without the rest.
+// The editor's title and event headlines, read out of the current edition without the rest. The
+// story's columns are written out in full: in a select from one table drizzle drops the table name
+// from a selected subquery's columns, and a bare "revision" is the edition's own, so every edition
+// matched and the first one's title showed (9 Dec, a story titled "test" on Russia's page).
 const fromEdition = (path: string) =>
   sql<
     string | null
-  >`(select json_extract(e.body, ${path}) from edition e where e.subject_kind = 'story' and e.subject_id = ${story.id} and e.revision = ${story.revision})`;
+  >`(select json_extract(e.body, ${path}) from edition e where e.subject_kind = 'story' and e.subject_id = "story"."id" and e.revision = "story"."revision")`;
 
 /** Every source: a few hundred rows at most, and coverage names the blocs no one heard from. */
 export const loadSources = async (state: ViewState): Promise<void> => {

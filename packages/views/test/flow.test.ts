@@ -206,6 +206,38 @@ describe("the flow in pixels", () => {
     expect(party("forces")?.faceLast).toBe(false);
   });
 
+  it("breaks a level line around a name at its middle", () => {
+    // 9 Dec: the line passing a column ran straight through its "at war with".
+    const threeWay = layoutFlow(
+      ["sa", "aa", "sc"],
+      [
+        edge("war", "sa", "aa"),
+        edge("leads", "sa", "sc"),
+        edge("fights", "sc", "aa"),
+      ]
+    );
+    const placed = placeFlow(
+      threeWay,
+      new Map([
+        ["sa", "Saudi Arabia"],
+        ["aa", "Ansar Allah"],
+        ["sc", "Saudi-led coalition"],
+      ]),
+      new Map([
+        ["war", "at war with"],
+        ["leads", "leads"],
+        ["fights", "at war with"],
+      ]),
+      900,
+      METRICS
+    );
+    const middle = placed?.lines.filter((l) => l.align === "middle") ?? [];
+    expect(middle.length).toBeGreaterThan(0);
+    for (const line of middle) {
+      expect(line.path.match(/M /gu)).toHaveLength(2);
+    }
+  });
+
   it("gives up where no relation's name fits between the columns", () => {
     expect(placeFlow(groups, names, labels, 260, METRICS)).toBeNull();
   });
