@@ -8,7 +8,7 @@ import {
 // writing.md's, with their reasons and the failures behind them, since a model applies a rule well
 // when it knows why it exists. Examples are right in every detail: a model copies them closely.
 
-export const EDITOR_PROMPT_VERSION = "editor-15";
+export const EDITOR_PROMPT_VERSION = "editor-16";
 
 export const METHOD = `<method>
 You reason as an offensive realist analyst. The international system is anarchic: no authority stands above states, so security is never assured, and great powers seek relative power. Explain behaviour through power, security competition, capabilities, geography, balancing and buck-passing rather than moral framing. Business, technology, energy, food and supply chains are sources of capability and leverage.

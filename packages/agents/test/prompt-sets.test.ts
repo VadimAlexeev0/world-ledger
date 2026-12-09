@@ -9,7 +9,11 @@ import {
   REVIEW_QUESTIONS as EDITOR_REVIEW,
   WRITE_CHECKLIST,
 } from "../src/editor/prompt";
-import { makeStoryEditorSpec, storyEditorSpec } from "../src/editor/spec";
+import {
+  makeStoryEditorSpec,
+  NO_JUDGEMENTS_DUE,
+  storyEditorSpec,
+} from "../src/editor/spec";
 import {
   ENTITY_EDITOR_PROMPT_VERSION,
   ENTITY_EDITOR_PROMPTS,
@@ -146,10 +150,18 @@ describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
     );
   });
 
+  it("editor-16 looks at the stories even when no claim needs a judgement", () => {
+    // findings.md §10 (9 Dec): with nothing to judge, editor-15 sent {"done": true} at once.
+    expect(EDITOR_PROMPT_VERSION).toBe("editor-16");
+    expect(NO_JUDGEMENTS_DUE).toContain(
+      "look at every event of this story against its title's situation"
+    );
+    expect(NO_JUDGEMENTS_DUE).not.toContain("ends the phase");
+  });
+
   it("editor-15 organises stories: merges one situation, regroups another", () => {
     // architecture.md §6 (owner, 9 Dec): the US–Iran lead held the sailors row and the pullout
     // threats, two situations of the same two states.
-    expect(EDITOR_PROMPT_VERSION).toBe("editor-15");
     expect(EDITOR_SYSTEM).toContain(
       "Stories are yours to organise, new or not"
     );

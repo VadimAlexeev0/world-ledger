@@ -99,6 +99,12 @@ export const READ_TOOLS: ReadTool<StoryContext>[] = [
   }),
 ];
 
+// With nothing to judge, the phase still looks at duplicates and stories: told only that its
+// first part ends the phase, an editor sent {"done": true} at once and kept the US–Iran lead's
+// two situations together (9 Dec 2026, editor-15).
+export const NO_JUDGEMENTS_DUE =
+  "No claim's evidence changed, so none needs a judgement. Your one part carries what the first step found, any relinks, merges, moves and regroups, with done true; look at every event of this story against its title's situation before you send it.";
+
 const judgeInstructions = (
   ctx: StoryContext,
   prompts: EditorPrompts
@@ -109,7 +115,7 @@ const judgeInstructions = (
   const task =
     due.length > 0
       ? `Then judge. ${due.length} claims need your judgement, marked JUDGE in the story: ${describeRemaining(due)}. Judge them in key order, in parts of about 40 claims, with done true on the last part. A claim you merged away needs none.`
-      : "No claim's evidence changed, so none needs a judgement: your first part, with done true, ends the phase.";
+      : NO_JUDGEMENTS_DUE;
   const suspects = describeSuspects(ctx.suspects, ctx.view, ctx.keys);
   const pairs =
     suspects.length > 0
