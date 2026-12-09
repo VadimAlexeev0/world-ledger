@@ -1,3 +1,4 @@
+import { resolveJob } from "@world-ledger/agents/jobs";
 import type { Database } from "@world-ledger/db";
 import {
   isLiveProcessing,
@@ -13,17 +14,35 @@ import {
 import type { Budget } from "@world-ledger/store/budget";
 
 import { stageBudget } from "../budget";
-import { hasModelKey } from "./context";
+import { hasModelKey, loadChoices, providerAccess } from "./context";
+import { commandCodeHold } from "./meters";
 
 // Whether new reader sessions may start (architecture.md §4). They need a model key, the owner's
-// live-processing switch on, and the day's budget unspent. A closed gate leaves documents fetched:
-// they wait, and the sweep starts them once it opens, at the latest on the next UTC day.
+// live-processing switch on, the day's budget unspent, and room on the plan that reads them. A
+// closed gate leaves documents fetched: they wait, and the sweep starts them once it opens.
+
+const PLAN_SPENT = "the model plan's limit is reached";
+
+/** Whether the plan readers run on holds them back: Command Code meters its own windows. */
+const planHeld = async (env: Env, db: Database): Promise<boolean> => {
+  const read = resolveJob("reader.read", await loadChoices(db));
+  const key = providerAccess(env).commandcode?.apiKey;
+  if (read.provider !== "commandcode" || key === undefined) {
+    return false;
+  }
+  const hold = await commandCodeHold(key);
+  return hold.held;
+};
 
 export type ReadingGate =
   | { open: true; since: Date | null }
   | {
       open: false;
-      reason: "no model key" | "live processing is off" | "daily budget spent";
+      reason:
+        | "no model key"
+        | "live processing is off"
+        | "daily budget spent"
+        | typeof PLAN_SPENT;
       budget: Budget | null;
     };
 
@@ -42,12 +61,18 @@ export const readingGate = async (
   if (budget.reached) {
     return { open: false, reason: "daily budget spent", budget };
   }
+  if (await planHeld(env, db)) {
+    return { open: false, reason: PLAN_SPENT, budget: null };
+  }
   return { open: true, since: await liveSince(db) };
 };
 
 export type OwnerReadGate =
   | { open: true }
-  | { open: false; reason: "no model key" | "daily budget spent" };
+  | {
+      open: false;
+      reason: "no model key" | "daily budget spent" | typeof PLAN_SPENT;
+    };
 
 /**
  * Whether the owner's own requests (Read now, Edit again, Redo) may start: a model key and the
@@ -64,8 +89,12 @@ export const ownerReadGate = async (
     return { open: false, reason: "no model key" };
   }
   const day = await budgetToday(db, dailyCap(env.DAILY_BUDGET_USD), now);
-  return day.reached
-    ? { open: false, reason: "daily budget spent" }
+  if (day.reached) {
+    return { open: false, reason: "daily budget spent" };
+  }
+  // The plan's own limit binds the owner too: a request started past it only fails.
+  return (await planHeld(env, db))
+    ? { open: false, reason: PLAN_SPENT }
     : { open: true };
 };
 

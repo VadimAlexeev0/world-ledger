@@ -7,7 +7,7 @@ import {
   readNowUntil,
   setLiveProcessing,
 } from "@world-ledger/db/settings";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { settleStuckProcessing } from "../src/ingest/sweep";
 import {
@@ -16,6 +16,7 @@ import {
   ownerReadGate,
   readingGate,
 } from "../src/reader/gate";
+import { forgetMeters } from "../src/reader/meters";
 import { readNow } from "../src/reader/read-now";
 import { findUnreadDocuments, readerInstanceId } from "../src/reader/start";
 
@@ -73,13 +74,36 @@ const spend = async (costUsd: number, at: Date, model = "m") => {
   });
 };
 
+// Command Code's meters, as its account endpoint reports them; room on both windows unless a test
+// spends one.
+const meters = (fiveHourUsed = 0.3, monthly = 43) => ({
+  credits: { monthlyCredits: monthly, purchasedCredits: 0, freeCredits: 0 },
+  windowLimits: {
+    limited: true,
+    exceeded: null,
+    fiveHour: { used: fiveHourUsed, cap: 14, exceeded: false, resetAt: 1 },
+    weekly: { used: 5, cap: 35, exceeded: false, resetAt: 2 },
+  },
+});
+let reported: unknown = meters();
+
 beforeEach(async () => {
   local = await localD1();
   sent = [];
   failSend = false;
+  reported = meters();
+  forgetMeters();
+  vi.stubGlobal("fetch", () =>
+    Promise.resolve(
+      reported === null
+        ? new Response("down", { status: 503 })
+        : Response.json(reported)
+    )
+  );
 });
 
 afterEach(async () => {
+  vi.unstubAllGlobals();
   await local.dispose();
 });
 
@@ -187,6 +211,24 @@ describe("the reading gate", () => {
       open: false,
       reason: "daily budget spent",
     });
+  });
+
+  it("holds readers and the owner's requests while Command Code's window is spent", async () => {
+    // operations.md: past its window the plan refuses every call, so a reader started then fails.
+    await setLiveProcessing(local.db, true);
+    reported = meters(13.5);
+    expect(await readingGate(env("5"), local.db)).toMatchObject({
+      open: false,
+      reason: "the model plan's limit is reached",
+    });
+    expect(await ownerReadGate(env("5"), local.db)).toEqual({
+      open: false,
+      reason: "the model plan's limit is reached",
+    });
+    // Unreadable meters hold nothing: the day's budget still binds.
+    reported = null;
+    forgetMeters();
+    expect(await readingGate(env("5"), local.db)).toMatchObject({ open: true });
   });
 
   it("tells the owner once a day, and again if the first mail failed", async () => {
