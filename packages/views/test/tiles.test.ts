@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { fixtureEditorial, fixtureReader } from "../fixtures/reader";
 import type { TileSize } from "../src/contract";
 import { holesIn, packTiles } from "../src/pack";
-import { coverOf, extentOf } from "../src/tiles";
+import { coverOf, extentOf, tilesOf } from "../src/tiles";
 import type { Tile } from "../src/tiles";
 
 const tile = (id: string, ...sizes: TileSize[]): Tile => ({
@@ -171,5 +171,32 @@ describe("a card's timeline cover", () => {
     };
     expect(coverOf([single], new Set())).toBeNull();
     expect(coverOf([timeline], new Set())).toBe(timeline);
+  });
+});
+
+const timelineEntry = (eventId: string) => ({
+  eventId,
+  storyId: "st_1",
+  when: { at: Date.UTC(2026, 0, 12), precision: "month" as const },
+  headline: "Somalia's cabinet cancels defence and port agreements",
+  place: null,
+  background: false,
+  scheduled: false,
+  standing: "uncorroborated" as const,
+  sources: 1,
+});
+
+const timelineOf = (steps: number) => ({
+  kind: "timeline" as const,
+  caption: "The wider dispute",
+  size: null,
+  entries: Array.from({ length: steps }, (_, i) => timelineEntry(`ev_${i}`)),
+});
+
+describe("a timeline of one step", () => {
+  // design.md §6: one step tells no sequence ("The wider dispute", 9 Dec).
+  it("draws no tile, where two steps draw one", () => {
+    expect(tilesOf([timelineOf(1)])).toEqual([]);
+    expect(tilesOf([timelineOf(2)])).toHaveLength(1);
   });
 });

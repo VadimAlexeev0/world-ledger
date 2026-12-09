@@ -86,6 +86,11 @@ const blockTiles = (block: BlockView, index: number): Omit<Tile, "block">[] => {
       return whole(id, preferring(sizes, block.size), block);
     }
     case "timeline": {
+      // One step tells no sequence: "The wider dispute" drew a single January date across a wide
+      // tile (9 Dec). Its event is told in the page's prose (design.md §6).
+      if (block.entries.length < 2) {
+        return [];
+      }
       return whole(id, preferring(["W", "L"], block.size), block);
     }
     case "whats_next": {
