@@ -12,64 +12,70 @@ import { StillTile, TileContentView } from "../tiles/tile";
 import { StoryMeta, TopicLabel } from "./story-meta";
 
 /** The lead: the day's most significant story, its text first and its picture beside it. */
-export const LeadStory = ({ card }: { card: StoryCard }) => (
-  <section className="tablet:grid-cols-5 tablet:gap-4 grid gap-6">
-    {/* Without a picture the text keeps its three parts and still leads. */}
-    <div className="tablet:col-span-3 tablet:py-4 tablet:pr-12 flex flex-col justify-center">
-      <TopicLabel story={card} linked />
-      <Link
-        to="/stories/$id"
-        params={{ id: card.id }}
-        className="rd-focus mt-3 rounded"
-      >
-        <h2 className="rd-sheet-title text-balance hover:underline hover:decoration-2 hover:underline-offset-4">
-          {card.title}
-        </h2>
-      </Link>
-      {card.lead && (
-        <Prose
-          sentences={[card.lead]}
-          className="rd-body text-rd-ink-2 mt-3 text-pretty"
-        />
+export const LeadStory = ({ card }: { card: StoryCard }) => {
+  const phone = usePhone();
+  // A phone's 14rem picture takes a card's cover, not the tall one: six steps spread down it were
+  // cut mid-line and hid the newest, the news (9 Dec, design.md §6).
+  const size = !phone && card.cover?.sizes.includes("L") ? "L" : "M";
+  return (
+    <section className="tablet:grid-cols-5 tablet:gap-4 grid gap-6">
+      {/* Without a picture the text keeps its three parts and still leads. */}
+      <div className="tablet:col-span-3 tablet:py-4 tablet:pr-12 flex flex-col justify-center">
+        <TopicLabel story={card} linked />
+        <Link
+          to="/stories/$id"
+          params={{ id: card.id }}
+          className="rd-focus mt-3 rounded"
+        >
+          <h2 className="rd-sheet-title text-balance hover:underline hover:decoration-2 hover:underline-offset-4">
+            {card.title}
+          </h2>
+        </Link>
+        {card.lead && (
+          <Prose
+            sentences={[card.lead]}
+            className="rd-body text-rd-ink-2 mt-3 text-pretty"
+          />
+        )}
+        {card.latest && (
+          <div className="border-rd-hair mt-6 border-t pt-4">
+            <div className="rd-label text-rd-ink-3">Latest</div>
+            <RefLink
+              target={{
+                type: "event",
+                id: card.latest.eventId,
+                storyId: card.id,
+              }}
+              plain
+              className="rd-callout mt-1 block font-medium hover:underline"
+            >
+              {card.latest.headline}
+            </RefLink>
+          </div>
+        )}
+        <StoryMeta story={card} className="mt-4" />
+      </div>
+      {card.cover && (
+        <Link
+          to="/stories/$id"
+          params={{ id: card.id }}
+          // The picture repeats the title's link for the pointer; keyboards and screen readers
+          // take the title.
+          tabIndex={-1}
+          aria-hidden="true"
+          className="rounded-rd-tile tablet:order-none tablet:col-span-2 tablet:h-72 desktop:h-[22rem] -order-1 block h-56"
+        >
+          <StillTile
+            tile={card.cover}
+            size={size}
+            action="go"
+            className="h-full"
+          />
+        </Link>
       )}
-      {card.latest && (
-        <div className="border-rd-hair mt-6 border-t pt-4">
-          <div className="rd-label text-rd-ink-3">Latest</div>
-          <RefLink
-            target={{
-              type: "event",
-              id: card.latest.eventId,
-              storyId: card.id,
-            }}
-            plain
-            className="rd-callout mt-1 block font-medium hover:underline"
-          >
-            {card.latest.headline}
-          </RefLink>
-        </div>
-      )}
-      <StoryMeta story={card} className="mt-4" />
-    </div>
-    {card.cover && (
-      <Link
-        to="/stories/$id"
-        params={{ id: card.id }}
-        // The picture repeats the title's link for the pointer; keyboards and screen readers
-        // take the title.
-        tabIndex={-1}
-        aria-hidden="true"
-        className="rounded-rd-tile tablet:order-none tablet:col-span-2 tablet:h-72 desktop:h-[22rem] -order-1 block h-56"
-      >
-        <StillTile
-          tile={card.cover}
-          size={card.cover.sizes.includes("L") ? "L" : "M"}
-          action="go"
-          className="h-full"
-        />
-      </Link>
-    )}
-  </section>
-);
+    </section>
+  );
+};
 
 /** A story under the lead: a small picture, headline, its first lines. The whole card is one link. */
 export const StoryCardView = ({

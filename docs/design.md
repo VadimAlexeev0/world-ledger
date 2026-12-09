@@ -306,7 +306,7 @@ A sheet is a block in full (`sheets/sheet.tsx`, with one module per block kind i
 | Content | 70rem max, 24px gutters | Fluid, 24px | Fluid, 16px |
 | Glance tiles | 4 columns, 15rem rows, 16px gap | 4 columns, 13rem rows | 2 columns, rows as tall as a column is wide |
 | Reading parts | Label column + 42.5rem content (1 : 2.6), label sticky | Same | Label above content |
-| Home | Lead text (3 of 5 parts) beside its cover (2 parts, 22rem tall); four cards, 2 across, each with a 10rem cover; six more stories in 2 columns, six more at a time; latest (2 parts) beside coming up (1 part) | The same, the lead's cover 18rem; coming up below latest | One column; the lead's cover 14rem, cards' 10rem |
+| Home | Lead text (3 of 5 parts) beside its cover (2 parts, 22rem tall); four cards, 2 across, each with a 10rem cover; six more stories in 2 columns, six more at a time; latest (2 parts) beside coming up (1 part) | The same, the lead's cover 18rem; coming up below latest | One column; the lead's cover 14rem, drawn as a card's cover (a tall timeline cut mid-line there and hid its newest step, 9 Dec), cards' 10rem |
 
 Tiles come from blocks in `packages/views/src/tiles.ts`; the packer (`packages/views/src/pack.ts`) takes the column count, so the same tiles pack for 4 or 2 columns with no holes.
 
