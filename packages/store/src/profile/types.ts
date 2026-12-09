@@ -62,6 +62,8 @@ export interface ProfileView {
     type: string;
     qid: string | null;
     description: string | null;
+    // The owner set its line (a describe fix not undone): the editor's own line is not written.
+    lineByOwner: boolean;
   } | null;
   // The live entity already holding the Wikidata ID the write gives, if any.
   qidHolder: string | null;

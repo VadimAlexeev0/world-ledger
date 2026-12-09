@@ -11,6 +11,8 @@ import type { WikidataItem } from "@world-ledger/domain/wikidata";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { ownerFix } from "../src/audit/owner-fix";
+import { correct } from "../src/correct";
 import { fileDocument } from "../src/filing/file";
 import { applyProfile } from "../src/profile/apply";
 import { loadDossier } from "../src/profile/dossier";
@@ -89,6 +91,55 @@ const applied = async (w: ProfileWrite): Promise<ProfileReceipt> => {
   }
   return outcome.receipt;
 };
+
+const lineOf = async (id: string | undefined) => {
+  const row = await local.db.get<{ description: string | null }>(
+    sql`select description from entity where id = ${id ?? ""}`
+  );
+  return row?.description;
+};
+
+// The owner's line (9 Dec): set from the entity's menu, kept by the entity editor until undone.
+describe("an entity's line set by the owner", () => {
+  it("stands against the editor's line until the owner undoes it", async () => {
+    const before = await lineOf(ids.e2);
+    const set = await ownerFix(local.db, {
+      key: "line-1",
+      author: "owner",
+      fix: {
+        kind: "describe",
+        entityId: ids.e2 ?? "",
+        line: " Prime Minister of Israel since 2022. ",
+      },
+      reason: "Wikidata's line read as ours",
+    });
+    expect("receipt" in set).toBe(true);
+    expect(await lineOf(ids.e2)).toBe("Prime Minister of Israel since 2022");
+    await applied(write({ description: "Israeli politician" }));
+    expect(await lineOf(ids.e2)).toBe("Prime Minister of Israel since 2022");
+    const undone = await correct(local.db, {
+      key: "line-undo",
+      author: "owner",
+      subject: { kind: "entity", id: ids.e2 ?? "" },
+      action: "undo",
+      reason: "back",
+    });
+    expect("receipt" in undone).toBe(true);
+    expect(await lineOf(ids.e2)).toBe(before);
+    await applied(write({ revision: 2, description: "Israeli politician" }));
+    expect(await lineOf(ids.e2)).toBe("Israeli politician");
+  });
+
+  it("refuses a line longer than one line", async () => {
+    const long = await ownerFix(local.db, {
+      key: "line-long",
+      author: "owner",
+      fix: { kind: "describe", entityId: ids.e2 ?? "", line: "x".repeat(81) },
+      reason: "too long",
+    });
+    expect("invalid" in long).toBe(true);
+  });
+});
 
 describe("the dossier", () => {
   it("gathers what the ledger holds about an entity, the claims about it first", async () => {

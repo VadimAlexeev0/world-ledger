@@ -71,6 +71,14 @@ export const undoAuditEdit = async (
         ],
       };
     }
+    case "describe": {
+      return {
+        statements: [
+          db.run(sql`update entity set description = ${edit.before}
+            where id = ${edit.entityId}`) as Statement,
+        ],
+      };
+    }
     case "relink": {
       return {
         statements: [

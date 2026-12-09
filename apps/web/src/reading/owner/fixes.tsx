@@ -47,6 +47,7 @@ export type FixKey =
   | "move"
   | "prose"
   | "retype"
+  | "line"
   | "rejudge"
   | "speaker"
   | "redo";
@@ -56,8 +57,9 @@ export interface FixTarget {
   kind: CorrectableKind;
   id: string;
   what: string;
-  // An entity's type, a claim's event, an assertion's speaker.
+  // An entity's type and line, a claim's event, an assertion's speaker.
   entityType?: string;
+  line?: string;
   eventId?: string;
   speaker?: string;
 }
@@ -96,7 +98,7 @@ export const fixesOf = (kind: CorrectableKind): FixKey[] => {
       return ["rejudge", "move", "merge", "hide", "delete"];
     }
     case "entity": {
-      return ["redo", "retype", "merge", "hide", "delete"];
+      return ["redo", "line", "retype", "merge", "hide", "delete"];
     }
     case "assertion": {
       return ["speaker", "hide", "delete"];
@@ -116,6 +118,7 @@ export const ITEM_WORDS: Record<FixKey, { label: string; hint?: string }> = {
   move: { label: "Move to another event…" },
   prose: { label: "Fix a sentence…", hint: "Rewrite or drop one" },
   retype: { label: "Change its type…" },
+  line: { label: "Change its line…", hint: "The words under its name" },
   rejudge: { label: "Re-judge its standing…" },
   speaker: { label: "Fix who said it…" },
   redo: {
@@ -213,6 +216,13 @@ const SHEETS: Record<FixKey, (t: FixTarget) => Sheet> = {
     action: "Correct it",
     mode: "fault",
     fault: "prose",
+  }),
+  line: () => ({
+    title: "Change the line under this entity's name",
+    note: "The entity editor keeps your line until you undo it in the console.",
+    action: "Change it",
+    mode: "fault",
+    fault: "wrong_name",
   }),
   retype: () => ({
     title: "Change this entity's type",
@@ -398,6 +408,33 @@ const ProseEdit = ({
   );
 };
 
+// An entity's line is one line under its name, as the entity editor writes it (writing.md §2).
+const LINE_MAX = 80;
+
+const LineEdit = ({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) => {
+  const field = useId();
+  return (
+    <div className="space-y-1">
+      <label htmlFor={field} className="text-rd-ink-3 block text-[12px]">
+        The line under its name, in the ledger&rsquo;s plain voice
+      </label>
+      <input
+        id={field}
+        value={value}
+        maxLength={LINE_MAX}
+        onChange={(e) => onChange(e.target.value)}
+        className={cn(CONTROL, "w-full")}
+      />
+    </div>
+  );
+};
+
 const SpeakerEdit = ({
   label,
   onLabel,
@@ -454,6 +491,7 @@ interface Chosen {
   text: string | null;
   speaker: string;
   speakerEntity: Option | null;
+  line: string;
 }
 
 type MergeRecord = "claim" | "event" | "story" | "entity";
@@ -476,6 +514,13 @@ const fixBody = (fix: FixKey, target: FixTarget, c: Chosen) => {
       return c.other
         ? { kind: "move" as const, claimId: target.id, eventId: c.other.id }
         : null;
+    }
+    case "line": {
+      return {
+        kind: "describe" as const,
+        entityId: target.id,
+        line: c.line.trim(),
+      };
     }
     case "retype": {
       return c.type
@@ -521,6 +566,7 @@ const useChoice = (fix: FixKey, target: FixTarget) => {
   const [text, setText] = useState<string | null>(null);
   const [speaker, setSpeaker] = useState(target.speaker ?? "");
   const [speakerEntity, setSpeakerEntity] = useState<Option | null>(null);
+  const [line, setLine] = useState(target.line ?? "");
 
   const choices: Partial<Record<FixKey, { node: ReactNode; ready: boolean }>> =
     {
@@ -555,6 +601,13 @@ const useChoice = (fix: FixKey, target: FixTarget) => {
           />
         ),
         ready: type !== null,
+      },
+      line: {
+        node: <LineEdit value={line} onChange={setLine} />,
+        ready:
+          line.trim().length > 0 &&
+          line.trim().length <= LINE_MAX &&
+          line.trim() !== (target.line ?? ""),
       },
       rejudge: {
         node: (
@@ -602,6 +655,7 @@ const useChoice = (fix: FixKey, target: FixTarget) => {
     text,
     speaker,
     speakerEntity,
+    line,
   };
   return { chosen, choice: choices[fix] };
 };

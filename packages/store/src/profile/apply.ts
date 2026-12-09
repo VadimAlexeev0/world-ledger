@@ -127,7 +127,7 @@ export const loadProfileView = async (
           select id from entity where qid = ${write.upkeep.qid} and id != ${id}
             and merged_into is null and visibility != 'deleted'`)
       : [];
-  const [aliases, relations, liveClaims, liveEntities, open, taken] =
+  const [aliases, relations, liveClaims, liveEntities, open, taken, owned] =
     await Promise.all([
       db.all<{ key: string }>(
         sql`select alias_key as key from entity_alias where entity_id = ${id}`
@@ -139,6 +139,14 @@ export const loadProfileView = async (
       db.get<{ revision: number }>(sql`
         select coalesce(max(revision), 0) as revision from edition
         where subject_kind = 'entity' and subject_id = ${id}`),
+      db.get<{ id: string }>(sql`
+        select c.id from correction c
+        where c.subject_kind = 'entity' and c.subject_id = ${id}
+          and c.action = 'audit_edit' and c.status = 'applied'
+          and json_extract(c.payload, '$.fix') = 'describe'
+          and not exists (select 1 from correction u where u.action = 'undo'
+            and json_extract(u.payload, '$.undoes') = c.id)
+        limit 1`),
     ]);
   const backing = [...relations.values()].flatMap((r) => [...r.backing.keys()]);
   const added = [...liveClaims.values()].filter((c): c is string => c !== null);
@@ -149,6 +157,7 @@ export const loadProfileView = async (
           type: live.type,
           qid: live.qid,
           description: live.description,
+          lineByOwner: owned !== undefined,
         }
       : null,
     qidHolder: holder?.id ?? null,

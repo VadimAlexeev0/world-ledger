@@ -142,6 +142,8 @@ export interface EntityRecord {
   qid: string | null;
   description: string | null;
   wikidataDescription: string | null;
+  // The owner set its line, which then shows whatever its kind.
+  lineByOwner?: boolean;
   country: string | null;
   image: { url: string; file: string } | null;
   // Longitude, latitude.

@@ -72,8 +72,9 @@ Bookkeeping is exempt from "why": provider top-ups and reader invites teach noth
   - relink two claims;
   - retype an entity;
   - hide.
-- **Two are the owner's own:**
+- **Three are the owner's own:**
   - **fix an attribution:** an assertion's speaker;
+  - **set an entity's line:** shown whatever the entity's kind, and kept by the entity editor until the owner undoes it (9 Dec 2026: the stored lines of Tim Walz and Elko New Market named the wrong kind of thing, and no correction could replace them);
   - **re-judge a claim's trust label:** recorded as the owner's assessment, which editors keep unless new reporting changes the claim.
 - **Where they are offered:** in the owner's "⋯" menu on record pages and in the console, each through the "Why" step.
 - **Flags get verdicts.** Each open flag can be confirmed, with the correction it calls for, or dismissed as not a problem. Both carry the why.

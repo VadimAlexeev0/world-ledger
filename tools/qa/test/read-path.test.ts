@@ -229,6 +229,47 @@ describe("a story edited again, loaded from D1", () => {
   });
 });
 
+describe("an entity's line set by the owner, loaded from D1", () => {
+  // 9 Dec: a state's page shows Wikidata's line, so a line the owner set showed nowhere unless pages
+  // knew it was the owner's. An undo puts Wikidata's line back.
+  const LINE = "Kingdom on the Arabian Peninsula";
+  let lined: LocalD1;
+
+  beforeAll(async () => {
+    lined = await localD1();
+    await seedLedger(lined, 0);
+    await lined.d1.batch([
+      lined.d1
+        .prepare("update entity set description = ? where id = ?")
+        .bind(LINE, SAUDI),
+      lined.d1
+        .prepare(
+          `insert into correction (id, subject_kind, subject_id, action, payload, status, author, decided_at)
+           values ('cor_line', 'entity', ?, 'audit_edit', json_object('fix', 'describe', 'entityId', ?, 'before', 'country in West Asia', 'after', ?), 'applied', 'owner', 1)`
+        )
+        .bind(SAUDI, SAUDI, LINE),
+    ]);
+  }, 60_000);
+
+  afterAll(async () => {
+    await lined.dispose();
+  });
+
+  it("shows the owner's line on a state's page, and Wikidata's again once undone", async () => {
+    const view = await loadEntityView(lined.db, SAUDI, { now: capturedAt });
+    expect(view?.line).toBe(LINE);
+    await lined.d1
+      .prepare(
+        `insert into correction (id, subject_kind, subject_id, action, payload, status, author, decided_at)
+         values ('cor_undo', 'entity', ?, 'undo', json_object('undoes', 'cor_line'), 'applied', 'owner', 2)`
+      )
+      .bind(SAUDI)
+      .run();
+    const undone = await loadEntityView(lined.db, SAUDI, { now: capturedAt });
+    expect(undone?.line).toBe("country in West Asia");
+  });
+});
+
 describe("a story before its first edition, loaded from D1", () => {
   // The Egypt story as the reader files it: its records and a working title, no edition yet.
   const ID = "st_egypt_saudi";

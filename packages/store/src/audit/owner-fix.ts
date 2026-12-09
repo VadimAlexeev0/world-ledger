@@ -4,6 +4,7 @@ import type {
   ResolvedFix,
   SentencePlace,
 } from "@world-ledger/domain/contracts/audit";
+import { DESCRIPTION_MAX_CHARS } from "@world-ledger/domain/contracts/check-profile";
 import type { RelinkKind } from "@world-ledger/domain/contracts/editor";
 import { evidenceByClaim } from "@world-ledger/domain/contracts/settle-judge";
 import type { EditionSentence } from "@world-ledger/domain/contracts/story";
@@ -41,6 +42,8 @@ export type OwnerFix =
   | { kind: "move"; claimId: string; eventId: string }
   | { kind: "relink"; claimId: string; otherId: string; relation: RelinkKind }
   | { kind: "retype"; entityId: string; after: EntityType }
+  // An entity's line set by the owner (9 Dec): the entity editor leaves it alone until it is undone.
+  | { kind: "describe"; entityId: string; line: string }
   // A sentence of the story's current edition rewritten, or dropped when `text` is null; `seen`
   // is its plain text as the owner saw it, so a place that moved since is refused.
   | {
@@ -123,6 +126,48 @@ const retype = async (
       run(
         db,
         sql`update entity set type = ${fix.after} where id = ${fix.entityId}`
+      ),
+    ],
+    touched: { entity: [fix.entityId] },
+    subject: { kind: "entity", id: fix.entityId },
+    payload: edit,
+  };
+};
+
+const describe = async (
+  db: Database,
+  fix: Extract<OwnerFix, { kind: "describe" }>
+): Promise<Plan> => {
+  const line = fix.line.trim().replaceAll(/\s+/gu, " ").replace(/\.$/u, "");
+  if (line.length === 0 || line.length > DESCRIPTION_MAX_CHARS) {
+    return {
+      invalid: [
+        `an entity's line runs 1 to ${DESCRIPTION_MAX_CHARS} characters, without a full stop`,
+      ],
+    };
+  }
+  const row = await db.get<{
+    description: string | null;
+    merged: string | null;
+  }>(sql`
+    select description, merged_into as merged from entity where id = ${fix.entityId}`);
+  if (!row || row.merged !== null) {
+    return { invalid: [`entity ${fix.entityId} is gone`] };
+  }
+  if (row.description === line) {
+    return { invalid: [`entity ${fix.entityId} already reads "${line}"`] };
+  }
+  const edit: AppliedAuditEdit = {
+    fix: "describe",
+    entityId: fix.entityId,
+    before: row.description,
+    after: line,
+  };
+  return {
+    statements: [
+      run(
+        db,
+        sql`update entity set description = ${line} where id = ${fix.entityId}`
       ),
     ],
     touched: { entity: [fix.entityId] },
@@ -368,6 +413,9 @@ const planOf = async (
     }
     case "retype": {
       return retype(db, fix);
+    }
+    case "describe": {
+      return describe(db, fix);
     }
     case "prose": {
       return prose(db, fix, reason, now.getTime());

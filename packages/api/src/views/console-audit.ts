@@ -118,6 +118,12 @@ const appliedSchema = z.discriminatedUnion("fix", [
     after: z.string(),
   }),
   z.object({
+    fix: z.literal("describe"),
+    entityId: z.string(),
+    before: z.string().nullable(),
+    after: z.string(),
+  }),
+  z.object({
     fix: z.literal("relink"),
     claimId: z.string(),
     otherId: z.string(),
@@ -220,6 +226,14 @@ export const appliedDiff = (payload: unknown): Diff | null => {
         kind: "retype",
         entity: ref("entity", edit.entityId),
         before: edit.before,
+        after: edit.after,
+      };
+    }
+    // An entity's line reads as a rename does: what it was, what it is now.
+    case "describe": {
+      return {
+        kind: "rename",
+        before: edit.before ?? "(no line)",
         after: edit.after,
       };
     }

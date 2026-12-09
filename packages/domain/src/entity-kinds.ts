@@ -227,8 +227,10 @@ export const entityLine = (entity: {
   type: string;
   description: string | null;
   wikidataDescription: string | null;
+  // The owner set the line: it is shown whatever the kind (owner, 9 Dec).
+  lineByOwner?: boolean;
 }): string | null =>
-  ACTOR_KINDS.has(entity.type)
+  ACTOR_KINDS.has(entity.type) || (entity.lineByOwner && entity.description)
     ? (entity.description ?? entity.wikidataDescription)
     : (entity.wikidataDescription ?? entity.description);
 

@@ -118,7 +118,8 @@ export const documentRecord = (
 });
 
 export const entityRecord = (
-  row: typeof entity.$inferSelect
+  row: typeof entity.$inferSelect,
+  lineByOwner = false
 ): EntityRecord => ({
   id: row.id,
   name: row.name,
@@ -127,6 +128,7 @@ export const entityRecord = (
   // A line naming another kind of thing is not shown (entity-kinds.ts).
   description: shownLine(row.type, row.description),
   wikidataDescription: row.wikidataDescription,
+  ...(lineByOwner ? { lineByOwner } : {}),
   country: row.country,
   image: row.image,
   coords:

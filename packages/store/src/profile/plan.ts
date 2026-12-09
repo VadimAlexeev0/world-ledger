@@ -241,7 +241,12 @@ class ProfilePlanner {
     }
     const set: Partial<InferInsertModel<typeof entity>> = {};
     const { description, upkeep, item } = this.write;
-    if (description && description !== current.description) {
+    // An owner-set line stands until the owner undoes it (9 Dec).
+    if (
+      description &&
+      description !== current.description &&
+      !current.lineByOwner
+    ) {
       set.description = description;
     }
     if (upkeep.qid && !current.qid) {

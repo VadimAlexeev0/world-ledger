@@ -63,7 +63,7 @@ On a story or entity page, the "⋯" beside a claim, quote, event or entity (sho
 
 - **Hide… / Delete…**
 - **Merge into another…** (it is the same as another) and **Move to another event…**
-- **Change its type…**, **Fix a sentence…** (rewrite or drop one), **Fix who said it…**, **Re-judge its standing…**
+- **Change its type…**, **Change its line…** (the words under an entity's name), **Fix a sentence…** (rewrite or drop one), **Fix who said it…**, **Re-judge its standing…**
 - **Edit again…** (the editor rewrites the story now) and **Audit this…** (the auditor rereads it)
 - **Redo with my note…**: the agent redoes the work with your note in its prompt, and your note becomes the case.
 

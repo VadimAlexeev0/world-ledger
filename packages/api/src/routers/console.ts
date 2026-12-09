@@ -123,6 +123,12 @@ const ownerFixSchema = z.discriminatedUnion("kind", [
     entityId: id,
     after: z.enum(entityTypes),
   }),
+  // The Ledger writer checks the line's length; a full stop at its end is dropped.
+  z.object({
+    kind: z.literal("describe"),
+    entityId: id,
+    line: z.string().trim().min(1).max(MAX_LABEL),
+  }),
   z.object({
     kind: z.literal("prose"),
     storyId: id,
@@ -148,6 +154,7 @@ const FIX_ACTION = {
   move: "move",
   relink: "relink",
   retype: "retype",
+  describe: "describe",
   prose: "rewrite",
   attribution: "fix_attribution",
   rejudge: "rejudge",
@@ -164,7 +171,8 @@ const fixSubject = (fix: OwnerFix): { kind: string; id: string } => {
     case "rejudge": {
       return { kind: "claim", id: fix.claimId };
     }
-    case "retype": {
+    case "retype":
+    case "describe": {
       return { kind: "entity", id: fix.entityId };
     }
     case "prose": {

@@ -1,5 +1,9 @@
-import { entity, eventEntity } from "@world-ledger/db/schema/ledger";
-import { and, inArray, isNull, or } from "drizzle-orm";
+import {
+  correction,
+  entity,
+  eventEntity,
+} from "@world-ledger/db/schema/ledger";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { loadEntityEditions } from "./load-editions";
 import { entityRecord } from "./rows";
@@ -20,17 +24,37 @@ export const loadEntities = async (
   if (list.length === 0) {
     return;
   }
-  const rows = await state.db
-    .select()
-    .from(entity)
-    .where(
-      and(
-        inArray(entity.id, inList(list)),
-        shown(state, entity.visibility, entity.id),
-        isNull(entity.mergedInto)
-      )
-    );
-  state.records.entities.push(...rows.map(entityRecord));
+  const [rows, owned] = await Promise.all([
+    state.db
+      .select()
+      .from(entity)
+      .where(
+        and(
+          inArray(entity.id, inList(list)),
+          shown(state, entity.visibility, entity.id),
+          isNull(entity.mergedInto)
+        )
+      ),
+    // Lines the owner set and has not undone: they show whatever the entity's kind (9 Dec).
+    state.db
+      .select({ id: correction.subjectId })
+      .from(correction)
+      .where(
+        and(
+          eq(correction.subjectKind, "entity"),
+          inArray(correction.subjectId, inList(list)),
+          eq(correction.action, "audit_edit"),
+          eq(correction.status, "applied"),
+          sql`json_extract(${correction.payload}, '$.fix') = 'describe'`,
+          sql`not exists (select 1 from correction u where u.action = 'undo'
+            and json_extract(u.payload, '$.undoes') = ${correction.id})`
+        )
+      ),
+  ]);
+  const byOwner = new Set(owned.map((o) => o.id));
+  state.records.entities.push(
+    ...rows.map((row) => entityRecord(row, byOwner.has(row.id)))
+  );
 };
 
 /** Who took part in some events, or every event some entities took part in. */

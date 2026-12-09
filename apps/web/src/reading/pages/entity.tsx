@@ -156,6 +156,7 @@ const EntityHeader = ({
                 id={entity.id}
                 what="entity"
                 entityType={entity.type}
+                {...(line ? { line } : {})}
                 className="mt-3"
               />
             )}

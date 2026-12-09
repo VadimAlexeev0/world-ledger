@@ -55,6 +55,12 @@ export type AppliedAuditEdit =
       feedEntryId?: string;
     }
   | { fix: "retype"; entityId: string; before: string; after: string }
+  | {
+      fix: "describe";
+      entityId: string;
+      before: string | null;
+      after: string;
+    }
   | { fix: "relink"; claimId: string; otherId: string; relation: string }
   // The owner's own (learning.md §4): an assertion's speaker, and a claim's trust label.
   | {

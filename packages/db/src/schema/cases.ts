@@ -32,6 +32,7 @@ export const caseActions = [
   "move",
   "relink",
   "retype",
+  "describe",
   "rewrite",
   "fix_attribution",
   "rejudge",
