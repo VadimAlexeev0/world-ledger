@@ -25,7 +25,39 @@ export interface WriteContext {
   keys: StoryKeys;
   // Records the judge phase merged away: nothing may cite or show them.
   gone: ReadonlySet<string>;
+  // Claims linked as rivals (contradicts or competes), stored or added by this edit's judge phase,
+  // each pair keyed both ways round by rivalKey. Absent, disputes are not checked for links.
+  rivals?: ReadonlySet<string>;
 }
+
+export const rivalKey = (a: string, b: string): string => `${a}|${b}`;
+
+const DISPUTE_KINDS: ReadonlySet<string> = new Set(["contradicts", "competes"]);
+
+/** Every rival pair of a story, both ways round, with the judge phase's new links. */
+export const rivalPairs = (
+  view: StoryView,
+  added: readonly { claimId: string; otherId: string; kind: string }[] = []
+): Set<string> => {
+  const pairs = new Set<string>();
+  const link = (a: string, b: string) => {
+    pairs.add(rivalKey(a, b));
+    pairs.add(rivalKey(b, a));
+  };
+  for (const c of view.claims) {
+    for (const r of c.rivals) {
+      if (DISPUTE_KINDS.has(r.kind)) {
+        link(c.id, r.claimId);
+      }
+    }
+  }
+  for (const r of added) {
+    if (DISPUTE_KINDS.has(r.kind)) {
+      link(r.claimId, r.otherId);
+    }
+  }
+  return pairs;
+};
 
 export type TopicChoice = { id: string } | { name: string; slug: string };
 
@@ -584,6 +616,7 @@ class WriteChecker {
                 `${at}: a dispute sets at least two different claims side by side`
               );
             }
+            this.linkedSides(accounts, at);
             return { question: d.question, accounts };
           }),
         };
@@ -597,6 +630,27 @@ class WriteChecker {
       default: {
         return this.actors(block, where);
       }
+    }
+  }
+
+  // writing.md §3 (9 Dec): a dispute's sides are claims the judge linked as rivals. 8 of 14 disputes
+  // on prod paired unlinked claims, some no disagreement at all. The write phase cannot add links,
+  // so the fix is to set linked claims side by side or to drop the dispute.
+  linkedSides(accounts: { claimId: string }[], at: string): void {
+    const { rivals } = this.ctx;
+    if (!rivals) {
+      return;
+    }
+    const ids = [...new Set(accounts.map((a) => a.claimId))];
+    const unlinked = ids.filter(
+      (id) =>
+        !ids.some((other) => other !== id && rivals.has(rivalKey(id, other)))
+    );
+    if (ids.length >= 2 && unlinked.length > 0) {
+      const keys = unlinked.map((id) => this.ctx.keys.key.get(id) ?? id);
+      this.errors.push(
+        `${at}: ${keys.join(", ")} ${keys.length === 1 ? "is" : "are"} not linked as a rival of another side; a dispute sets side by side only claims linked as contradicts or competes, so choose linked claims or drop this dispute`
+      );
     }
   }
 

@@ -54,6 +54,29 @@ export const storyClaims = (ix: LedgerIndex, storyId: string): ClaimRecord[] =>
     (e) => ix.claimsByEvent.get(e.id) ?? []
   );
 
+// writing.md §3 (9 Dec): a dispute's sides are claims linked as rivals. Editions written before
+// editor-14 paired unlinked claims, some no disagreement at all (a president's "no issue with
+// Hezbollah as a party" against his own "the issue is its weapons"), so pages draw only linked ones.
+const DISPUTE_KINDS: ReadonlySet<string> = new Set(["contradicts", "competes"]);
+
+const linkedSides = (
+  ix: LedgerIndex,
+  accounts: readonly { claimId: string }[]
+): boolean => {
+  const ids = [...new Set(accounts.map((a) => a.claimId))];
+  return (
+    ids.length >= 2 &&
+    ids.every((id) =>
+      (ix.rivalsByClaim.get(id) ?? []).some(
+        (r) =>
+          DISPUTE_KINDS.has(r.kind) &&
+          r.claimId !== id &&
+          ids.includes(r.claimId)
+      )
+    )
+  );
+};
+
 /** One block of a story's edition as the reader sees it. */
 export const blockView = (
   ix: LedgerIndex,
@@ -104,18 +127,23 @@ export const blockView = (
       };
     }
     case "rival_accounts": {
-      return {
-        kind: block.kind,
-        caption: block.caption,
-        size: block.size ?? null,
-        disputes: block.disputes.map((dispute) => ({
+      const disputes = block.disputes
+        .filter((dispute) => linkedSides(ix, dispute.accounts))
+        .map((dispute) => ({
           question: dispute.question,
           accounts: dispute.accounts.flatMap((account) => {
             const claim = claimById(ix, account.claimId);
             return claim ? [{ party: headingCase(account.party), claim }] : [];
           }),
-        })),
-      };
+        }));
+      return disputes.length > 0
+        ? {
+            kind: block.kind,
+            caption: block.caption,
+            size: block.size ?? null,
+            disputes,
+          }
+        : null;
     }
     case "quotes": {
       return quotesBlock(ix, block);

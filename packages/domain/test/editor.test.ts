@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { checkJudgePart } from "../src/contracts/check-judge";
 import type { JudgeContext } from "../src/contracts/check-judge";
-import { checkWrite } from "../src/contracts/check-write";
+import { checkWrite, rivalPairs } from "../src/contracts/check-write";
 import { judgePartSchema } from "../src/contracts/editor";
 import type { ClaimJudgement, WriteSubmission } from "../src/contracts/editor";
 import { noticeWrite } from "../src/contracts/notice-write";
@@ -362,6 +362,52 @@ describe("write phase", () => {
     );
     const joined = checkWrite(withActors(["ent_kestria", "ent_mod"]), ctx);
     expect(joined.ok ? [] : joined.errors).toEqual([]);
+  });
+
+  // writing.md §3 (9 Dec): 8 of 14 disputes on prod paired claims the judge never linked.
+  it("sets side by side only claims linked as rivals, stored or linked by this edit", () => {
+    const ctx = writeContext();
+    const keyOf = (id: string) => ctx.keys.key.get(id) ?? id;
+    const withDispute = (): WriteSubmission => ({
+      ...goodDraft(),
+      blocks: [
+        ...goodDraft().blocks,
+        {
+          kind: "rival_accounts",
+          caption: "Where accounts differ",
+          disputes: [
+            {
+              question: "What did Kestria hit near Aram?",
+              accounts: [
+                { claim: keyOf("cl_hub"), party: "Kestria's military" },
+                { claim: keyOf("cl_civilian"), party: "Veloria" },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+    const unlinked = checkWrite(withDispute(), {
+      ...ctx,
+      rivals: rivalPairs(ctx.view),
+    });
+    expect(unlinked.ok ? [] : unlinked.errors.join(" ")).toContain(
+      "not linked as a rival of another side"
+    );
+    const linked = checkWrite(withDispute(), {
+      ...ctx,
+      rivals: rivalPairs(ctx.view, [
+        { claimId: "cl_civilian", otherId: "cl_hub", kind: "contradicts" },
+      ]),
+    });
+    expect(linked.ok ? [] : linked.errors).toEqual([]);
+    const refined = checkWrite(withDispute(), {
+      ...ctx,
+      rivals: rivalPairs(ctx.view, [
+        { claimId: "cl_civilian", otherId: "cl_hub", kind: "refines" },
+      ]),
+    });
+    expect(refined.ok).toBe(false);
   });
 
   it("refuses a placeholder for a title or a sentence", () => {

@@ -33076,6 +33076,61 @@
   ],
   "claimRelations": [
     {
+      "claimId": "cl_0mve9cqa7489c60f733",
+      "otherClaimId": "cl_0mve9cqa7f7c87a7c8e",
+      "kind": "contradicts"
+    },
+    {
+      "claimId": "cl_0mve934bj82b76e626c",
+      "otherClaimId": "cl_0mvedl5z29d853f5bee",
+      "kind": "contradicts"
+    },
+    {
+      "claimId": "cl_0mvedd06w9598600b1c",
+      "otherClaimId": "cl_0mvedd06wa7b8ef3a64",
+      "kind": "competes"
+    },
+    {
+      "claimId": "cl_0mvedd06w9598600b1c",
+      "otherClaimId": "cl_0mveddavce50e58dfec",
+      "kind": "competes"
+    },
+    {
+      "claimId": "cl_0mve9a06s3da77e7dc8",
+      "otherClaimId": "cl_0mve9a06s58f01a00f7",
+      "kind": "contradicts"
+    },
+    {
+      "claimId": "cl_0mvedmmul38b2c4e874",
+      "otherClaimId": "cl_0mve9bq0yf8236645f0",
+      "kind": "contradicts"
+    },
+    {
+      "claimId": "cl_0mvedcueb0e54fb3da5",
+      "otherClaimId": "cl_0mvedcueb5e1a24f12c",
+      "kind": "contradicts"
+    },
+    {
+      "claimId": "cl_0mvgercyz0c106a422c",
+      "otherClaimId": "cl_0mve9axgu3c2b287a01",
+      "kind": "contradicts"
+    },
+    {
+      "claimId": "cl_0mve9ef8d1787ac3805",
+      "otherClaimId": "cl_0mve9ef8d302fa5a61b",
+      "kind": "contradicts"
+    },
+    {
+      "claimId": "cl_0mvfxy97veb4acc7383",
+      "otherClaimId": "cl_0mve9806zf394e36b6c",
+      "kind": "contradicts"
+    },
+    {
+      "claimId": "cl_0mve92p1e02951ce299",
+      "otherClaimId": "cl_0mvfeeeoy2a26cc2ecb",
+      "kind": "competes"
+    },
+    {
       "claimId": "cl_0mveddavce50e58dfec",
       "otherClaimId": "cl_0mvedd06wa7b8ef3a64",
       "kind": "contradicts"

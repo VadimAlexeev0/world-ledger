@@ -191,6 +191,46 @@ export const sentenceView = (
   };
 };
 
+// A disagreement is the disputed claims on one event, joined across events where claims are linked
+// as rivals. Counting claims read "18 points disputed" on a story whose 13 were the terms of one
+// leaked draft its parties denied (9 Dec, design.md §3).
+const RIVAL_KINDS = new Set(["contradicts", "competes"]);
+
+export const disagreementsOf = (
+  ix: LedgerIndex,
+  claimList: readonly ClaimRecord[]
+): number => {
+  const disputed = claimList.filter((c) => standingOf(c.label) === "disputed");
+  const parent = new Map<string, string>();
+  const find = (key: string): string => {
+    let root = key;
+    while (parent.get(root) !== root) {
+      root = parent.get(root) ?? root;
+    }
+    parent.set(key, root);
+    return root;
+  };
+  const join = (a: string, b: string) => {
+    parent.set(find(a), find(b));
+  };
+  for (const c of disputed) {
+    for (const key of [c.id, `event:${c.eventId}`]) {
+      if (!parent.has(key)) {
+        parent.set(key, key);
+      }
+    }
+    join(c.id, `event:${c.eventId}`);
+  }
+  for (const c of disputed) {
+    for (const rival of ix.rivalsByClaim.get(c.id) ?? []) {
+      if (RIVAL_KINDS.has(rival.kind) && parent.has(rival.claimId)) {
+        join(c.id, rival.claimId);
+      }
+    }
+  }
+  return new Set(disputed.map((c) => find(c.id))).size;
+};
+
 /** How a set of claims stands, and how widely they are reported. */
 export const stripOf = (
   ix: LedgerIndex,
@@ -209,6 +249,7 @@ export const stripOf = (
   }
   return {
     counts,
+    disputes: disagreementsOf(ix, claimList),
     blocs: [...blocCounts]
       .map(([bloc, n]) => ({ bloc, sources: n }))
       .toSorted((a, b) => b.sources - a.sources),

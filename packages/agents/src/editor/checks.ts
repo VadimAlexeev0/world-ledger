@@ -4,7 +4,10 @@ import {
   emptyJudgeResult,
 } from "@world-ledger/domain/contracts/check-judge";
 import type { JudgeResult } from "@world-ledger/domain/contracts/check-judge";
-import { checkWrite } from "@world-ledger/domain/contracts/check-write";
+import {
+  checkWrite,
+  rivalPairs,
+} from "@world-ledger/domain/contracts/check-write";
 import type { WriteResult } from "@world-ledger/domain/contracts/check-write";
 import type {
   JudgePart,
@@ -122,6 +125,7 @@ export const checkEdition = (
     view: ctx.view,
     keys: ctx.keys,
     gone: goneAfter(ctx, judge),
+    rivals: rivalPairs(ctx.view, judge.relinks),
   });
   if (!checked.ok) {
     return { ok: false, errors: checked.errors };
@@ -168,6 +172,7 @@ export const checkReview = (
     view: ctx.view,
     keys: ctx.keys,
     gone: goneAfter(ctx, judge),
+    rivals: rivalPairs(ctx.view, judge.relinks),
   });
   if (!checked.ok) {
     return { ok: false, errors: checked.errors };

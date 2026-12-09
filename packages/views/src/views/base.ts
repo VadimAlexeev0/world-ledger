@@ -133,6 +133,8 @@ export type SentenceView = z.infer<typeof sentenceViewSchema>;
 
 export const standingStripSchema = z.object({
   counts: z.record(standingSchema, z.number()),
+  // Disagreements, not disputed claims: the terms of one denied document are one point (design.md §3).
+  disputes: z.number(),
   blocs: z.array(z.object({ bloc: z.string(), sources: z.number() })),
   sources: z.number(),
   documents: z.number(),

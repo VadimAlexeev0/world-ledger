@@ -172,7 +172,7 @@ What the reader sees about how sure a statement is: the product's core promise, 
 | Peek title for a sentence | The word, always: it's what the peek is about. |
 | Sheets with glyphs | A key to the glyphs at the foot (`StandingKey`), the dotted one included when the sheet shows it. |
 
-**Coverage in words, not charts:** "10 outlets in 6 regions" and "2 points disputed". The disputed count is the only coloured meta.
+**Coverage in words, not charts:** "10 outlets in 6 regions" and "2 points disputed". The disputed count is the only coloured meta. It counts disagreements, not claims: the disputed claims on one event are one point, and claims linked as rivals join theirs. Counting claims read "18 points disputed" on a story whose 13 were the terms of one leaked draft its parties denied (9 Dec).
 
 **The self-check is visible.** A revised sentence's peek shows "Revised on review", with the reason and the earlier wording struck through. The story's "How this was checked" part lists every revision.
 

@@ -76,6 +76,7 @@ The failures are from the project's own trials in October 2026. Names such as dr
 
 - The question each side's claim answers, phrased so neither answer is presumed: _Was there an energy ceasefire?_, _How many died at Riyadh airport?_, _Is Iran behind the escalation?_
 - Each side is given in its own words, with the party named.
+- The sides are claims the judge linked as rivals (contradicts or competes). Two claims merely set side by side are no dispute: on 8 December, 8 of the 14 disputes on prod paired unlinked claims, and some were no disagreement at all. Lebanon's president saying he had "no issue with Hezbollah as a party" was set against his own "the issue is its weapons". Real oppositions were also left unlinked. So the judge links every pair of claims that answer one question differently, and the write check refuses a dispute whose sides it did not link.
 
 **Key figures**
 

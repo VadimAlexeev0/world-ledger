@@ -371,8 +371,8 @@ export const coverageLine = (strip: StandingStrip): string =>
   `${plural(strip.sources, "outlet", "outlets")} in ${plural(strip.blocs.length, "region", "regions")}`;
 
 export const disputedLine = (strip: StandingStrip): string | null =>
-  strip.counts.disputed > 0
-    ? `${plural(strip.counts.disputed, "point", "points")} disputed`
+  strip.disputes > 0
+    ? `${plural(strip.disputes, "point", "points")} disputed`
     : null;
 
 /** An entity type as a reader reads it: "armed group", not "armed_group". */

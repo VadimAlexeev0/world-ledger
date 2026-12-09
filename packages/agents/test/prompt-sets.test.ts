@@ -130,9 +130,19 @@ describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
     );
   });
 
+  it("editor-14 links rival accounts and sets only linked rivals side by side", () => {
+    // writing.md §3 (9 Dec): 8 of 14 disputes on prod paired claims the judge never linked.
+    expect(EDITOR_PROMPT_VERSION).toBe("editor-14");
+    expect(EDITOR_SYSTEM).toContain(
+      "Link every pair of claims that answer one question differently"
+    );
+    expect(EDITOR_SYSTEM).toContain(
+      "the sides are claims linked as rivals (contradicts or competes)"
+    );
+  });
+
   it("editor-13 draws no timeline of fewer than three events", () => {
     // design.md §6: on 9 Dec 53 of 55 stories opened on a timeline, most of two dates.
-    expect(EDITOR_PROMPT_VERSION).toBe("editor-13");
     expect(EDITOR_SYSTEM).toContain("A timeline needs three or more events");
   });
 
