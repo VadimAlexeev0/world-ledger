@@ -330,6 +330,27 @@ describe("entities at write time", () => {
     expect(alias?.entityId).toBe(first.ids["e1"]);
   });
 
+  // A key drops "party", so India's "Congress Party" and the US "Congress" share one (9 Dec 2026).
+  it("files a name two entities share a key for under the one carrying that very name", async () => {
+    const base = loadFixture("anadolu-haiku");
+    const first = receiptOf(await file(base));
+    await local.db.run(sql`insert into entity (id, type, name, name_key)
+      values ('ent_a_us_congress', 'organization', 'United States Congress', ${identityKey("United States Congress")}),
+        ('ent_b_inc', 'organization', 'Indian National Congress', ${identityKey("Indian National Congress")})`);
+    await local.db
+      .run(sql`insert into entity_alias (alias_key, entity_id, alias)
+      values (${identityKey("Congress")}, 'ent_a_us_congress', 'Congress'),
+        (${identityKey("Congress Party")}, 'ent_b_inc', 'Congress Party')`);
+    const next = asDocument(base, "indian-express");
+    next.result.clock = first.seq;
+    const court = next.result.read.entities.find((e) => e.key === "e10");
+    if (court) {
+      court.name = "Congress party";
+    }
+    const second = receiptOf(await file(next));
+    expect(second.ids["e10"]).toBe("ent_b_inc");
+  });
+
   it("keeps entities apart when their QIDs differ", async () => {
     const base = loadFixture("anadolu-haiku");
     const first = receiptOf(await file(base));

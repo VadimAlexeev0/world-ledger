@@ -16,7 +16,7 @@ import type { ResolvedRead } from "@world-ledger/domain/contracts/check-read";
 import type { FileSubmission } from "@world-ledger/domain/contracts/reader";
 import { isProperSurface, splitName } from "@world-ledger/domain/entity-names";
 import { newId } from "@world-ledger/domain/ids";
-import { identityKey } from "@world-ledger/domain/keys";
+import { identityKey, nameKey } from "@world-ledger/domain/keys";
 import { recognisedName } from "@world-ledger/domain/places";
 import { SPLITTER_VERSION } from "@world-ledger/domain/sentences";
 import { impacts, relationTypes } from "@world-ledger/domain/vocabulary";
@@ -255,10 +255,15 @@ class FilingPlanner {
         !declined?.includes(k.id)
       );
     };
-    const matches = [
+    const keyed = [
       ...(this.view.byKey.get(key) ?? []),
       ...(this.byKey.get(key) ?? []),
     ].filter(fits);
+    // A key drops words such as "party", so it can join two things: "Congress Party" (India's)
+    // and "Congress" (the US). The one carrying the very name filed comes first (9 Dec 2026).
+    const plain = nameKey(filedName(e.name));
+    const exact = keyed.filter((k) => k.names?.includes(plain));
+    const matches = exact.length > 0 ? exact : keyed;
     const [first] = matches;
     if (first && matches.length > 1 && !this.flagged.has(first.id)) {
       this.flagged.add(first.id);

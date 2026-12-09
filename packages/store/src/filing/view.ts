@@ -1,6 +1,6 @@
 import type { Database } from "@world-ledger/db";
 import { relationTriple } from "@world-ledger/domain/contracts/check-upkeep";
-import { identityKey } from "@world-ledger/domain/keys";
+import { identityKey, nameKey } from "@world-ledger/domain/keys";
 import type { EntityType } from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
 
@@ -18,6 +18,8 @@ export interface KnownEntity {
   id: string;
   type: EntityType;
   qid: string | null;
+  // The plain keys (`nameKey`) of the names it was found by, when found by a name key.
+  names?: string[];
 }
 
 export interface LedgerView {
@@ -78,6 +80,7 @@ const followAll = async (
 
 interface KeyRow extends KnownEntity {
   key: string;
+  name: string;
 }
 
 const knownEntities = async (
@@ -128,20 +131,24 @@ const entitiesByKey = async (
     return new Map();
   }
   const rows = await db.all<KeyRow>(sql`
-    select k.key, e.id, e.type, e.qid
+    select k.key, k.name, e.id, e.type, e.qid
     from (
-      select alias_key as key, entity_id as id from entity_alias where alias_key in ${inList(keys)}
+      select alias_key as key, alias as name, entity_id as id from entity_alias
+      where alias_key in ${inList(keys)}
       union
-      select name_key, id from entity where name_key in ${inList(keys)}
+      select name_key, name, id from entity where name_key in ${inList(keys)}
     ) k
     join entity e on e.id = k.id
     where e.merged_into is null and e.visibility != 'deleted'
     order by e.created_at, e.id`);
   const byKey = new Map<string, KnownEntity[]>();
-  for (const { key, ...entity } of rows) {
+  for (const { key, name, ...entity } of rows) {
     const list = byKey.get(key) ?? [];
-    if (!list.some((e) => e.id === entity.id)) {
-      list.push(entity);
+    const known = list.find((e) => e.id === entity.id);
+    if (known) {
+      known.names = [...(known.names ?? []), nameKey(name)];
+    } else {
+      list.push({ ...entity, names: [nameKey(name)] });
     }
     byKey.set(key, list);
   }
