@@ -29,6 +29,9 @@ const PAD = 3;
 const overlaps = (a: Rect, b: Rect) =>
   a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
+// Dots nearer than this mark one spot: a city and the tower in it are drawn as one dot.
+const SAME_SPOT = 3;
+
 export const placeLabels = (
   names: readonly string[],
   points: readonly Point[],
@@ -49,27 +52,48 @@ export const placeLabels = (
     if (!point || labels.length >= max) {
       continue;
     }
+    // A dot on the same spot is this place's own: on 9 Dec Riyadh, the Kingdom Tower and the
+    // Faisaliah Tower each blocked the others' names, and the story's city went unnamed.
+    const others = dots.filter((_, j) => {
+      const q = points[j];
+      return (
+        j !== i &&
+        q !== undefined &&
+        Math.hypot(q.x - point.x, q.y - point.y) > SAME_SPOT
+      );
+    });
     const w = name.length * CHAR_WIDTH;
-    const right = point.x + LABEL_GAP + w < width - EDGE;
-    const x0 = right ? point.x + LABEL_GAP : point.x - LABEL_GAP - w;
-    const box: Rect = {
-      x0: x0 - PAD,
-      x1: x0 + w + PAD,
-      y0: point.y - LABEL_HEIGHT / 2 - 1,
-      y1: point.y + LABEL_HEIGHT / 2 + 1,
+    const boxAt = (right: boolean): Rect => {
+      const x0 = right ? point.x + LABEL_GAP : point.x - LABEL_GAP - w;
+      return {
+        x0: x0 - PAD,
+        x1: x0 + w + PAD,
+        y0: point.y - LABEL_HEIGHT / 2 - 1,
+        y1: point.y + LABEL_HEIGHT / 2 + 1,
+      };
     };
-    const clash =
-      placed.some((b) => overlaps(b, box)) ||
-      dots.some((d, j) => j !== i && overlaps(d, box));
-    if (!clash) {
-      placed.push(box);
-      labels.push({
-        text: name,
-        x: right ? point.x + LABEL_GAP : point.x - LABEL_GAP,
-        y: point.y,
-        anchor: right ? "start" : "end",
-      });
+    const fits = (right: boolean) => {
+      const box = boxAt(right);
+      return (
+        box.x0 >= EDGE - PAD &&
+        box.x1 <= width - EDGE + PAD &&
+        !placed.some((b) => overlaps(b, box)) &&
+        !others.some((d) => overlaps(d, box))
+      );
+    };
+    // Right of the dot where it fits, else left: on 9 Dec Komyshuvakha's name, blocked on the
+    // right by Mariupol's dot, was left off though the left was clear.
+    const side = [true, false].find(fits);
+    if (side === undefined) {
+      continue;
     }
+    placed.push(boxAt(side));
+    labels.push({
+      text: name,
+      x: side ? point.x + LABEL_GAP : point.x - LABEL_GAP,
+      y: point.y,
+      anchor: side ? "start" : "end",
+    });
   }
   return labels;
 };

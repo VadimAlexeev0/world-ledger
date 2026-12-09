@@ -60,9 +60,10 @@ export const CoverageTile = ({
       <TileBody title="Who’s reporting">
         <div className="flex flex-1 flex-col justify-center">
           <p className="rd-title-3 text-rd-ink">{only.source.name}</p>
-          <p className="rd-callout text-rd-ink-2 mt-1">
-            The only outlet reporting this so far, from {blocName(onlyGroup[0])}
-            .
+          {/* Its region under it, as in the list of a few: "from West" read wrongly (9 Dec). */}
+          <p className="rd-footnote text-rd-ink-3">{blocName(onlyGroup[0])}</p>
+          <p className="rd-callout text-rd-ink-2 mt-2">
+            The only outlet reporting this so far.
           </p>
           {silent && (
             <p className="rd-footnote text-rd-ink-3 mt-3 line-clamp-2">

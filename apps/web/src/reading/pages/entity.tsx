@@ -4,10 +4,11 @@ import {
   relationOrigin,
   relationSpan,
   formatWhen,
-  relationName,
+  plural,
   typeName,
 } from "@world-ledger/views/format";
-import type { RelationView } from "@world-ledger/views/views/base";
+import { relationGroups } from "@world-ledger/views/relation-groups";
+import type { RelationRow } from "@world-ledger/views/relation-groups";
 import type { EntityView } from "@world-ledger/views/views/entity";
 import { ArrowUpRightIcon } from "lucide-react";
 
@@ -52,46 +53,39 @@ const storyRuns = (
   return runs;
 };
 
-// A relation as a sentence, the other party linked: "Iran offers mediation to Saudi Arabia". The
-// type opens the claims behind it.
-const RelationLine = ({
-  relation,
-  self,
-}: {
-  relation: RelationView;
-  self: string;
-}) => {
-  const other =
-    relation.subject.id === self ? relation.object : relation.subject;
-  const name = (id: string, label: string) =>
-    id === self ? (
-      label
-    ) : (
-      <RefLink target={{ type: "entity", id }}>{label}</RefLink>
-    );
+// One tie in its group, read from the page's side: the other party's face and name, which
+// recentre, and below it when the tie held and what backs it, which opens the claims behind it.
+const RelationRowItem = ({ row }: { row: RelationRow }) => {
+  const { relation, other } = row;
+  const backing =
+    relationOrigin(relation) ??
+    (relation.claimIds.length > 0
+      ? plural(relation.claimIds.length, "claim", "claims")
+      : null);
+  const detail = joinParts([relationSpan(relation), backing]);
   return (
     <li className="border-rd-hair flex items-center gap-3 border-b py-3 first:border-t">
       <Avatar name={other.name} image={other.image} size={32} />
       <div className="min-w-0 flex-1">
         <div className="rd-callout">
-          {name(relation.subject.id, relation.subject.name)}{" "}
-          <RefLink
-            target={{
-              type: "relation",
-              id: relation.id,
-              subjectId: relation.subject.id,
-            }}
-            // Faintly underlined like the names beside it: in a sentence a link is never told
-            // apart by colour alone (axe, link-in-text-block).
-            className="text-rd-ink-2"
-          >
-            {relationName(relation.type)}
-          </RefLink>{" "}
-          {name(relation.object.id, relation.object.name)}
+          <RefLink target={{ type: "entity", id: other.id }}>
+            {other.name}
+          </RefLink>
         </div>
-        {(relationSpan(relation) ?? relationOrigin(relation)) && (
-          <div className="rd-footnote text-rd-ink-3">
-            {joinParts([relationSpan(relation), relationOrigin(relation)])}
+        {detail && (
+          <div className="rd-footnote">
+            <RefLink
+              target={{
+                type: "relation",
+                id: relation.id,
+                subjectId: relation.subject.id,
+              }}
+              // Faintly underlined like the names above it: a link is never told apart by colour
+              // alone (axe, link-in-text-block).
+              className="text-rd-ink-3"
+            >
+              {detail}
+            </RefLink>
           </div>
         )}
       </div>
@@ -102,6 +96,22 @@ const RelationLine = ({
     </li>
   );
 };
+
+/** The entity's relations by what ties them, its own name said once in each label (design.md §3). */
+const RelationList = ({ entity }: { entity: EntityView }) => (
+  <div className="space-y-8">
+    {relationGroups(entity.relations, entity).map((group) => (
+      <section key={group.key} aria-label={group.label}>
+        <h3 className="rd-callout mb-2 font-semibold">{group.label}</h3>
+        <ul>
+          {group.rows.map((row) => (
+            <RelationRowItem key={row.relation.id} row={row} />
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+);
 
 const EntityHeader = ({
   entity,
@@ -222,14 +232,14 @@ const EntityBody = ({
         )}
         {entity.relations.length + hiddenRelations.length > 0 && (
           <Part label="Relations">
-            <ul>
-              {entity.relations.map((r) => (
-                <RelationLine key={r.id} relation={r} self={entity.id} />
-              ))}
-              {hiddenRelations.map((r) => (
-                <HiddenRelationRow key={r.id} relation={r} self={entity.id} />
-              ))}
-            </ul>
+            <RelationList entity={entity} />
+            {hiddenRelations.length > 0 && (
+              <ul className="mt-8">
+                {hiddenRelations.map((r) => (
+                  <HiddenRelationRow key={r.id} relation={r} self={entity.id} />
+                ))}
+              </ul>
+            )}
           </Part>
         )}
         <Part label="Appearances" note="Newest first">

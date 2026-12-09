@@ -18,6 +18,11 @@ import {
   sourcesBlock,
 } from "./visuals";
 
+// A side's name heads its column, so it opens with a capital whatever the editor's sentence did:
+// "the UN" over its account (9 Dec).
+const headingCase = (name: string): string =>
+  name.charAt(0).toUpperCase() + name.slice(1);
+
 // The editor chooses blocks and their items by ID; code computes everything they display.
 
 /** An event's headline: the editor's shorter one where there is one. */
@@ -107,7 +112,7 @@ export const blockView = (
           question: dispute.question,
           accounts: dispute.accounts.flatMap((account) => {
             const claim = claimById(ix, account.claimId);
-            return claim ? [{ party: account.party, claim }] : [];
+            return claim ? [{ party: headingCase(account.party), claim }] : [];
           }),
         })),
       };

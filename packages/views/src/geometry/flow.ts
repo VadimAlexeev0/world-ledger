@@ -243,6 +243,48 @@ const orderColumns = (
   return ordered;
 };
 
+/** A stand-in line for ordering and rows only: it carries no relation. */
+const link = (source: string, target: string): FlowLine => ({
+  id: `${source}\u0000${target}`,
+  source,
+  target,
+  edges: [],
+  label: "middle",
+});
+
+/**
+ * Room for a line that passes a column on its way: a stand-in party in each column it crosses,
+ * chained between its ends, so ordering and rows keep a slot clear for it and the column's own
+ * parties sit off its path. Only for placing rows; the stand-ins are never drawn. On 9 Dec "Saudi
+ * Arabia leads the coalition" ran from the first column to the third straight through Ansar
+ * Allah, its relation's name on top of his.
+ */
+const roomForPassing = (
+  lines: readonly FlowLine[],
+  column: ReadonlyMap<string, number>,
+  byColumn: readonly string[][]
+): { byColumn: string[][]; lines: FlowLine[] } => {
+  const columns = byColumn.map((c) => [...c]);
+  const chained: FlowLine[] = [];
+  for (const line of lines) {
+    const from = column.get(line.source) ?? 0;
+    const to = column.get(line.target) ?? 0;
+    if (to - from < 2) {
+      chained.push(line);
+      continue;
+    }
+    let previous = line.source;
+    for (let c = from + 1; c < to; c += 1) {
+      const standIn = `\u0000${line.id}\u0000${c}`;
+      columns[c]?.push(standIn);
+      chained.push(link(previous, standIn));
+      previous = standIn;
+    }
+    chained.push(link(previous, line.target));
+  }
+  return { byColumn: columns, lines: chained };
+};
+
 /** Rows: the fullest column evenly, the others beside their neighbours, outward from it. */
 const rowsOf = (
   ordered: readonly string[][],
@@ -302,7 +344,13 @@ export const layoutFlow = (
     const byColumn = Array.from({ length: columns }, (_, c) =>
       members.filter((id) => column.get(id) === c)
     );
-    const row = rowsOf(orderColumns(byColumn, lines), lines);
+    const room = roomForPassing(lines, column, byColumn);
+    const placed = rowsOf(orderColumns(room.byColumn, room.lines), room.lines);
+    const row = new Map(members.map((id) => [id, placed.get(id) ?? 0]));
+    const top = Math.min(...row.values());
+    for (const [id, r] of row) {
+      row.set(id, r - top);
+    }
     return {
       columns,
       rows: Math.max(...row.values()) + 1,

@@ -114,6 +114,28 @@ describe("the flow's layout", () => {
     const rowOf = (id: string) => at(joined, id)?.row ?? -1;
     expect(rowOf("a") < rowOf("b")).toBe(rowOf("y") < rowOf("x"));
   });
+
+  it("moves a party off the row of a line that passes its column", () => {
+    // 9 Dec: "Saudi Arabia leads the coalition" ran from the first column to the third, straight
+    // through Ansar Allah's face and name, its label on top of the name.
+    const [group] = layoutFlow(
+      ["sa", "aa", "sc"],
+      [
+        edge("war", "sa", "aa"),
+        edge("leads", "sa", "sc"),
+        edge("fights", "aa", "sc"),
+      ]
+    );
+    const rowOf = (id: string) => at(group, id)?.row ?? -1;
+    expect([
+      at(group, "sa")?.column,
+      at(group, "aa")?.column,
+      at(group, "sc")?.column,
+    ]).toEqual([0, 1, 2]);
+    expect(rowOf("sa")).toBe(rowOf("sc"));
+    expect(Math.abs(rowOf("aa") - rowOf("sa"))).toBeGreaterThanOrEqual(0.5);
+    expect(Math.min(...(group?.nodes ?? []).map((n) => n.row))).toBe(0);
+  });
 });
 
 describe("rows spread to their wishes", () => {

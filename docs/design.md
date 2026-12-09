@@ -328,7 +328,7 @@ The full scope; status is tracked in the plan's §3.13.
 - **Entity:**
   - face, name, Wikidata line, type, Wikidata and graph links;
   - tiles: relations network, in the news, track record, timeline;
-  - parts: profile, relations as sentences, appearances.
+  - parts: profile, relations grouped by what ties them and read from the entity's side ("Allied with: North Korea, China", "Holds office in Russia: Vladimir Putin"), each row the other party's face and name, which recentres, over when the tie held and what backs it, which opens its claims; appearances. As sentences, every row of Russia's page ended "…Russia" (9 Dec).
 - **Topic:**
   - title, arc summary and status (developing while any story is; else settled);
   - tiles: the arc (the topic's stories on one time axis, drawn from two stories up), topic figures over time (merged by measure and party, at most three series a chart), key actors' network (only when at least two ties the topic's reporting states join them; a tie from reference data, "the Israel Defense Forces in Israel", tells a reader of the topic nothing: 8 Dec), who's reporting;
@@ -444,6 +444,7 @@ A web is read before it is explored. In a story's, entity's or topic's tile and 
   - Each relation runs from its subject on the left to its object on the right, so it reads as its sentence: _Majed Abdullah al-Nuzayli — holds office in → Yemeni Government Forces_.
   - Parties are placed in columns by a layered layout. A party that is both a subject and an object sits in a middle column. Each column is ordered by its neighbours, so lines rarely cross. A party appears once, and a hub gathers its lines.
   - Separate groups of relations are laid out apart. They sit side by side when the tile has room, and otherwise one above another.
+  - A line that passes a column on its way keeps its path clear: the column's parties sit off its row. On 9 Dec "Saudi Arabia leads the coalition" ran from the first column to the third straight through Ansar Allah, its relation's name over his.
   - The drawing takes the size it needs and is centred: a web of two relations is not stretched across a wide tile.
 - **Parties:**
   - A 24px face (initials without an image) beside the name, in `rd-label`, up to two lines.

@@ -69,13 +69,20 @@ const ShortTimeline = ({
   const roomy = steps.length <= COVER_STEPS;
   return (
     // Second lines reach the corner, where a card's arrow or a tile's button sits.
-    <ol className={cn("flex flex-1 flex-col justify-around", roomy && "pr-8")}>
+    // One date column as wide as its widest date, shared by the rows: "Week of 9 Dec" broke over
+    // two lines in a fixed 4rem (9 Dec).
+    <ol
+      className={cn(
+        "grid flex-1 grid-cols-[minmax(3rem,max-content)_1fr] content-around gap-x-3",
+        roomy && "pr-8"
+      )}
+    >
       {steps.toReversed().map((entry) => (
         <li
           key={entry.eventId}
-          className="grid grid-cols-[4rem_1fr] items-baseline gap-3"
+          className="col-span-2 grid grid-cols-subgrid items-baseline"
         >
-          <span className="rd-footnote text-rd-ink-3">
+          <span className="rd-footnote text-rd-ink-3 whitespace-nowrap">
             {formatWhen(entry.when, now)}
           </span>
           <span
