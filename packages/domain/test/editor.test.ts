@@ -752,6 +752,36 @@ describe("a judge part", () => {
   });
 });
 
+describe("a sentence of mixed standing in a full section", () => {
+  // Told to split a two-sentence standfirst, the editor was refused for a third (9 Dec).
+  it("is told to cite less, where a section with room is told it may split", () => {
+    const view = storyView();
+    const ctx = { view, keys: keyStory(view) };
+    const labels = new Map<string, TrustLabel>([
+      ["cl_toll", "unverified"],
+      ["cl_postponed", "corroborated"],
+    ]);
+    const draft = goodDraft();
+    draft.standfirst = [
+      {
+        text: "Parliament refused to vote as the strike killed two workers.",
+        cites: ["cl6", "cl5"],
+      },
+      {
+        text: "Reuters says the site was a military logistics hub.",
+        cites: ["cl2"],
+      },
+    ];
+    const full = noticeWrite(draft, { ...ctx, labels }).notices.join("\n");
+    expect(full).toContain(
+      "its section holds no more sentences, so cite only what it says"
+    );
+    draft.standfirst = draft.standfirst.slice(0, 1);
+    const roomy = noticeWrite(draft, { ...ctx, labels }).notices.join("\n");
+    expect(roomy).toContain("so split it or cite only what it says");
+  });
+});
+
 describe("notices", () => {
   it("notices mixed standings, a party's claim told as fact, a stronger verb and an outlet named", () => {
     const view = storyView();

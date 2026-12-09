@@ -1,8 +1,10 @@
+import { FIT } from "../fit";
 import { nameKey } from "../keys";
 import type { JudgedDimensions } from "../trust";
 import { standingOfLabel } from "../vocabulary";
 import type { Standing, TrustLabel } from "../vocabulary";
 import { proseSlots } from "./check-write";
+import type { ProseSlot } from "./check-write";
 import type { WriteSubmission } from "./editor";
 import type { StoryAssertion, StoryKeys, StoryView } from "./story";
 
@@ -157,7 +159,7 @@ class Noticer {
     return [a.actorLabel, entity?.name ?? ""].filter(Boolean);
   }
 
-  mixed(p: string, cited: string[]): string | null {
+  mixed(p: string, cited: string[], room: boolean): string | null {
     const standings = new Map<Standing, string[]>();
     for (const id of cited) {
       const s = this.standing(id);
@@ -169,7 +171,12 @@ class Noticer {
     const parts = [...standings].map(
       ([s, keys]) => `${keys.join(", ")} ${STANDING_WORDS[s]}`
     );
-    return `${p} joins claims of different standing (${parts.join("; ")}): one standing per sentence, so split it or cite only what it says.`;
+    // Told to split a standfirst already two sentences long, the editor was then refused for a
+    // third (9 Dec, three times in half an hour): a full section can only lose words.
+    const fix = room
+      ? "split it or cite only what it says"
+      : "its section holds no more sentences, so cite only what it says and drop the rest";
+    return `${p} joins claims of different standing (${parts.join("; ")}): one standing per sentence, so ${fix}.`;
   }
 
   /**
@@ -530,6 +537,25 @@ export interface WriteNotices {
   unused: string[];
 }
 
+/** Whether a sentence's section can take one more, as a split would need (fit.ts). */
+const hasRoom = (draft: WriteSubmission, slot: ProseSlot): boolean => {
+  if (slot.list === "standfirst") {
+    return draft.standfirst.length < FIT.standfirst.sentences;
+  }
+  if (slot.list === "summary") {
+    const summary = draft.topic_summaries?.[slot.index];
+    return (summary?.sentences.length ?? 0) < FIT.topicSummary.max;
+  }
+  const block = draft.blocks[slot.index];
+  if (block?.kind === "facts") {
+    return block.sentences.length < FIT.statement.perBlock;
+  }
+  if (block?.kind === "analysis") {
+    return block.sentences.length < FIT.analysis.max;
+  }
+  return true;
+};
+
 /** What code notices in a draft, each line ready to show the model. */
 export const noticeWrite = (
   draft: WriteSubmission,
@@ -547,7 +573,7 @@ export const noticeWrite = (
       return id ? [id] : [];
     });
     const { text } = slot.prose;
-    const mixed = n.mixed(slot.p, cited);
+    const mixed = n.mixed(slot.p, cited, hasRoom(draft, slot));
     notices.push(
       ...(mixed ? [mixed] : []),
       ...n.toldAsFact(slot.p, text, links, cited),
