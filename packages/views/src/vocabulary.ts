@@ -34,9 +34,10 @@ export const sortBlocs = (blocs: readonly string[]): string[] =>
   });
 
 // An entity's part in a story, as its "In the news" rows say it: the ledger's role names are its own
-// terms, and "target · 11m ago" read as a label, not a part (8 Dec, Israel's page).
+// terms, and "target · 11m ago" read as a label, not a part (8 Dec, Israel's page). "Acting" read
+// as a title on a politician's page ("Acting · 2h ago" under Gadi Eisenkot, 9 Dec).
 const ROLE_WORDS: Record<string, string> = {
-  actor: "Acting",
+  actor: "Acts in it",
   target: "Targeted",
   location: "Where it happens",
   affected: "Affected",

@@ -78,7 +78,7 @@ describe("dayWorkLine", () => {
 describe("roleWord", () => {
   it("says an entity's part in a story in plain words", () => {
     expect(roleWord("target")).toBe("Targeted");
-    expect(roleWord("actor")).toBe("Acting");
+    expect(roleWord("actor")).toBe("Acts in it");
     expect(roleWord("new_role")).toBe("new role");
   });
 });

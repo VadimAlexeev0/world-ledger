@@ -644,7 +644,9 @@ export const RelationFlow = ({
         <div
           className={cn(
             "flex h-full flex-col items-center",
-            !natural && "justify-center"
+            // A drawing is centred (design.md §6); rows of sentences read from the top, as the
+            // news tile does, where centring left a band of empty tile above four rows (9 Dec).
+            !natural && drawn.placed && "justify-center"
           )}
         >
           {drawn.placed ? (
