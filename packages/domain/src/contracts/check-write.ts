@@ -150,6 +150,21 @@ const LINKABLE: ReadonlySet<KeyKind> = new Set(["entity", "event", "story"]);
 const BIG_SIZES = new Set(["L", "W", "XL"]);
 const SHOWN = 8;
 
+/**
+ * A word limit's error that says how far over the text runs and where: on 9 Dec the story editor
+ * sent the same 78-word topic summary twice against a limit of 77, told only the total.
+ */
+const overWords = (
+  where: string,
+  sentences: readonly Prose[],
+  limit: number,
+  scope = ""
+): string => {
+  const counts = sentences.map((p) => wordCount(p.text));
+  const total = counts.reduce((n, c) => n + c, 0);
+  return `${where}: ${total} words${scope}; at most about ${limit}, so cut at least ${total - limit} (its sentences run to ${counts.join(", ")})`;
+};
+
 class WriteChecker {
   readonly errors: string[] = [];
   readonly notes: string[] = [];
@@ -346,9 +361,7 @@ class WriteChecker {
     }
     const total = list.reduce((n, p) => n + wordCount(p.text), 0);
     if (total > words) {
-      this.errors.push(
-        `standfirst: ${total} words; at most about ${words} in all`
-      );
+      this.errors.push(overWords("standfirst", list, words, " in all"));
     }
     const first = wordCount(list[0]?.text ?? "");
     if (first > firstWords) {
@@ -417,7 +430,7 @@ class WriteChecker {
           );
         }
         if (total > words) {
-          this.errors.push(`${where}: ${total} words; at most about ${words}`);
+          this.errors.push(overWords(where, block.sentences, words));
         }
         return {
           kind: "analysis",
@@ -814,7 +827,7 @@ class WriteChecker {
         );
       }
       if (total > words) {
-        this.errors.push(`${where}: ${total} words; at most about ${words}`);
+        this.errors.push(overWords(where, s.sentences, words));
       }
       return [
         {

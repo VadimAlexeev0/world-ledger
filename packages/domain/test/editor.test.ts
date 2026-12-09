@@ -1056,3 +1056,19 @@ describe("a fix and the sentence after it", () => {
     ).toEqual([]);
   });
 });
+
+describe("a word limit's error", () => {
+  // The story editor sent one 78-word summary twice against 77, told only the total (9 Dec).
+  it("says how many words to cut and how long each sentence runs", () => {
+    const draft = goodDraft();
+    const long = Array.from({ length: 40 }, () => "word").join(" ");
+    draft.standfirst = [
+      { ...draft.standfirst[0], text: `${long}.` },
+      { ...draft.standfirst[1], text: `${long}.` },
+    ];
+    const { errors } = checkWrite(draft, writeContext());
+    expect(errors).toContain(
+      "standfirst: 80 words in all; at most about 66, so cut at least 14 (its sentences run to 40, 40)"
+    );
+  });
+});
