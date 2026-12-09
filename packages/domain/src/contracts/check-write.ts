@@ -132,6 +132,28 @@ const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b|\bweek of\b/iu;
 const PLACEHOLDER =
   /^\W*(?:test|testing|placeholder|lorem ipsum|todo|tbd|x+|title|headline|standfirst|sentence)(?:\s+(?:test|text|title|standfirst|sentence|here|\d+))*\W*$/iu;
 const MARKUP = /\[[^\]]+\]\([^)]+\)/u;
+const INLINE_LINK = /\[(?<words>[^\][]+)\]\((?<ref>[a-z]{2}\d+)\)/gu;
+
+/**
+ * A sentence written with its links inline, "[Aram](en1) says", is the plain sentence with those
+ * links: code adds the markup either way (AGENTS.md rule 1). On 8 Dec the story editor wrote 152
+ * links inline and lost 85 writes to the refusal that asked it to move them.
+ */
+export const liftLinks = (prose: Prose): Prose => {
+  const found = [...prose.text.matchAll(INLINE_LINK)];
+  if (found.length === 0) {
+    return prose;
+  }
+  const given = prose.links ?? [];
+  const lifted = found
+    .map((m) => ({ text: m.groups?.words ?? "", ref: m.groups?.ref ?? "" }))
+    .filter((l) => !given.some((g) => g.ref === l.ref));
+  return {
+    ...prose,
+    text: prose.text.replace(INLINE_LINK, "$<words>"),
+    links: [...given, ...lifted],
+  };
+};
 const REPORTING =
   /\b(?:reports?|reported|says|said|according to|cites?|cited)\b/iu;
 const ISO_DAY = /^\d{4}-\d{2}(?:-\d{2})?$/u;
@@ -255,10 +277,11 @@ class WriteChecker {
 
   /** One sentence: plain text, one sentence long, its claims and links resolved. */
   sentence(
-    prose: Prose,
+    written: Prose,
     where: string,
     linked: Set<string>
   ): EditionSentence | null {
+    const prose = liftLinks(written);
     const text = prose.text.trim();
     if (MARKUP.test(text)) {
       this.errors.push(

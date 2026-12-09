@@ -1072,3 +1072,33 @@ describe("a word limit's error", () => {
     );
   });
 });
+
+describe("a sentence written with its links inline", () => {
+  // On 8 Dec the story editor wrote 152 links as "[Aram](en1)" and lost 85 writes to the refusal.
+  it("is the plain sentence with those links", () => {
+    const draft = goodDraft();
+    draft.standfirst[0] = {
+      text: "Two workers were killed when Kestrian forces struck a fuel depot near [Aram](en1), [Veloria's defence ministry](en3) says.",
+      cites: ["cl3", "cl5"],
+    };
+    const inline = checkWrite(draft, writeContext());
+    const plain = checkWrite(goodDraft(), writeContext());
+    if (!(inline.ok && plain.ok)) {
+      throw new Error("expected both drafts to pass the write check");
+    }
+    expect(inline.result.edition.standfirst[0]?.text).toBe(
+      plain.result.edition.standfirst[0]?.text
+    );
+  });
+
+  it("is still refused when the link is not to a key", () => {
+    const draft = goodDraft();
+    draft.standfirst[0] = {
+      ...draft.standfirst[0],
+      text: "Two workers were killed near [Aram](https://example.com), Veloria's defence ministry says.",
+    };
+    expect(checkWrite(draft, writeContext()).errors.join(" ")).toContain(
+      "write plain text and give names to link in links"
+    );
+  });
+});
