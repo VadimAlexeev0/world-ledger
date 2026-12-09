@@ -391,16 +391,21 @@ export default {
   },
 
   async scheduled(controller, env) {
-    // The owner's request first: it is quick, and a failing source must not hold it back.
+    // The deployed prompts first, so a request made just after a deploy runs them: on 9 Dec 2026
+    // eighteen re-edits ran the previous editor prompt, synced a second after they started.
     try {
-      await runOwnerRequest(env);
-    } finally {
       await syncPrompts(env);
-      // The learning loop does not wait on capture: a failing source must not hold it back.
-      await Promise.all([
-        runIngest(env, controller.scheduledTime),
-        learningTick(env),
-      ]);
+    } finally {
+      // Then the owner's request: it is quick, and a failing source must not hold it back.
+      try {
+        await runOwnerRequest(env);
+      } finally {
+        // The learning loop does not wait on capture: a failing source must not hold it back.
+        await Promise.all([
+          runIngest(env, controller.scheduledTime),
+          learningTick(env),
+        ]);
+      }
     }
   },
 
