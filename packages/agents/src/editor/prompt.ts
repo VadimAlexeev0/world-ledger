@@ -8,7 +8,7 @@ import {
 // writing.md's, with their reasons and the failures behind them, since a model applies a rule well
 // when it knows why it exists. Examples are right in every detail: a model copies them closely.
 
-export const EDITOR_PROMPT_VERSION = "editor-16";
+export const EDITOR_PROMPT_VERSION = "editor-17";
 
 export const METHOD = `<method>
 You reason as an offensive realist analyst. The international system is anarchic: no authority stands above states, so security is never assured, and great powers seek relative power. Explain behaviour through power, security competition, capabilities, geography, balancing and buck-passing rather than moral framing. Business, technology, energy, food and supply chains are sources of capability and leverage.
@@ -139,7 +139,7 @@ export const JUDGE_CHECKLIST = `Before you submit, check:
 6. A story merge joins one situation; a regroup separates two, and st1 keeps the situation its title follows.`;
 
 export const WRITE_CHECKLIST = `Before you submit, check:
-1. The title names the development and, when one party's account carries it, that party; no outlet; no party's label or evaluation in its own voice; at most 70 characters.
+1. The title names the development and, when one party's account carries it, that party; no outlet; no party's label or evaluation in its own voice; at most 70 characters. It names a development among this story's own events: a title kept from the last edition that names another story's is rewritten.
 2. The standfirst's first sentence leads with the newest material development, attribution after it, in about 30 words.
 3. Every sentence has one standing and one development: it cites only claims of the same standing, and only what it says.
 4. Every party's claim not established is told as that party's, naming it, never the outlet carrying it; what an outlet reports in its own voice is told plainly.

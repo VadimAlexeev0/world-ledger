@@ -150,9 +150,16 @@ describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
     );
   });
 
+  it("editor-17 titles a story from its own events", () => {
+    // writing.md §3 (9 Dec): the US–Iran lead kept a title naming another story's threat.
+    expect(EDITOR_PROMPT_VERSION).toBe("editor-17");
+    expect(WRITE_CHECKLIST).toContain(
+      "a title kept from the last edition that names another story's is rewritten"
+    );
+  });
+
   it("editor-16 looks at the stories even when no claim needs a judgement", () => {
     // findings.md §10 (9 Dec): with nothing to judge, editor-15 sent {"done": true} at once.
-    expect(EDITOR_PROMPT_VERSION).toBe("editor-16");
     expect(NO_JUDGEMENTS_DUE).toContain(
       "look at every event of this story against its title's situation"
     );
