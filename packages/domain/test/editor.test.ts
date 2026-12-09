@@ -459,6 +459,30 @@ describe("write phase", () => {
     );
   });
 
+  it("refuses a sentence that quotes its party only by a term", () => {
+    const ctx = writeContext();
+    const keyOf = (id: string) => ctx.keys.key.get(id) ?? id;
+    const said = ctx.view.assertions.find((a) => a.id === "as_5");
+    if (!said) {
+      throw new Error("expected the fixture's as_5");
+    }
+    said.text =
+      "Kestria's military described the strike reports as a “smear campaign” on Tuesday.";
+    const draft = goodDraft();
+    draft.blocks = [
+      ...draft.blocks,
+      {
+        kind: "quotes",
+        caption: "What Kestria said",
+        assertions: [keyOf("as_5")],
+      },
+    ];
+    const verdict = checkWrite(draft, ctx);
+    expect(verdict.ok ? "" : verdict.errors.join("\n")).toContain(
+      `${keyOf("as_5")} quotes its speaker only by a term ("smear campaign")`
+    );
+  });
+
   it("refuses a claim given twice as a figure: it carries one number", () => {
     const draft = goodDraft();
     draft.blocks = [

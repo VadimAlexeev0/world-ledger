@@ -1,3 +1,4 @@
+import { spokenRuns } from "@world-ledger/domain/quotation";
 import type { StoryLinkType } from "@world-ledger/domain/vocabulary";
 
 import type { ClaimQuantity } from "./records";
@@ -122,19 +123,13 @@ export const figureText = (claim: Pick<ClaimView, "quantity">): string => {
 
 const QUOTE_EDGES = /^["“”]+|["“”]+$/gu;
 const LOWER_START = /^\p{Ll}/u;
-// A quotation inside a sentence that reports it: the words between double marks.
-const QUOTATION = /[“"](?<words>[^“”"]+)[”"]/gu;
-// Shorter quoted runs are a party's term inside reporting ("a 'witch hunt'"), not its speech.
-const MIN_QUOTED_WORDS = 4;
 
 /**
  * The speaker's own words in a sentence that reports them, joined where there are several; the
  * sentence itself where it quotes none (writing.md §3, quotes).
  */
 export const spokenWords = (text: string): string => {
-  const runs = [...text.matchAll(QUOTATION)]
-    .map((m) => (m.groups?.words ?? "").trim())
-    .filter((run) => run.split(/\s+/u).length >= MIN_QUOTED_WORDS);
+  const runs = spokenRuns(text);
   return runs.length > 0 ? runs.join(" … ") : text;
 };
 

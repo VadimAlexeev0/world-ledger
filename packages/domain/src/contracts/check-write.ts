@@ -1,5 +1,6 @@
 import { FIT, wordCount } from "../fit";
 import { slugify } from "../keys";
+import { quotedRuns, quotesOnlyATerm } from "../quotation";
 import { splitSentences } from "../sentences";
 import type { StoryLinkType, SubjectKind } from "../vocabulary";
 import { RELATIVE_TIME } from "./check-read";
@@ -644,7 +645,19 @@ class WriteChecker {
           `${where}: ${this.keyOf(id)} is ${outlet}'s own reporting, not a party's words; a quote shows what a party said, so choose an assertion that party is the speaker of`
         );
       }
-      const { length } = a?.textEnglish ?? a?.text ?? "";
+      const said = a?.textEnglish ?? a?.text ?? "";
+      if (quotesOnlyATerm(said)) {
+        this.errors.push(
+          `${where}: ${this.keyOf(id)} quotes its speaker only by a term (${quotedRuns(
+            said
+          )
+            .map((r) => `"${r}"`)
+            .join(
+              ", "
+            )}); the rest of its sentence is the outlet's reporting, so choose an assertion that quotes the party at length or is the party's own statement`
+        );
+      }
+      const { length } = said;
       if (length > FIT.quote.large) {
         this.errors.push(
           `${where}: ${this.keyOf(id)} runs to ${length} characters; a quote is never trimmed, so choose one of at most ${FIT.quote.large}`

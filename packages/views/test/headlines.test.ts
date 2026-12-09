@@ -1,3 +1,4 @@
+import { quotesOnlyATerm } from "@world-ledger/domain/quotation";
 import { describe, expect, it } from "vitest";
 
 import { dayWorkLine, quotation, quoted, sameHeadline } from "../src/format";
@@ -103,11 +104,22 @@ describe("quotation", () => {
     ).toBe("“…if we do not stop for a moment now, it will happen again.”");
   });
 
-  it("keeps a sentence whole where it quotes only a term", () => {
-    expect(quotation("He called the inquiry a “witch hunt” on Tuesday.")).toBe(
-      "“He called the inquiry a “witch hunt” on Tuesday.”"
-    );
+  it("keeps a party's own statement, with no marks, whole", () => {
+    expect(quotation("We will not resign.")).toBe("“We will not resign.”");
     expect(quotation("“We don’t resign.”")).toBe("“We don’t resign.”");
+  });
+
+  // writing.md §3, quotes: a sentence giving its speaker only a term is the outlet's reporting.
+  it("takes a sentence quoting only a term for reporting, not a quote", () => {
+    expect(
+      quotesOnlyATerm("He called the inquiry a “witch hunt” on Tuesday.")
+    ).toBe(true);
+    expect(
+      quotesOnlyATerm(
+        "Karadi warned that “if we do not stop for a moment now, it will happen again.”"
+      )
+    ).toBe(false);
+    expect(quotesOnlyATerm("We will not resign.")).toBe(false);
   });
 
   it("leaves the evidence beneath a claim whole", () => {

@@ -91,7 +91,8 @@ The failures are from the project's own trials in October 2026. Names such as dr
 **Quotes**
 
 - A quote is a party's own words. On 8 December 2026 a tile captioned "What Netanyahu said" showed _"We don't resign."_ filed as RT's own reporting, so its face and name were RT's. An outlet's own sentence is reporting, told in the facts; code refuses it in a quotes block.
-- A quote shows only the words inside the source's quotation marks. The same night a tile showed _"The next Yigal Amir is out there… an entire group," Karadi warned, referring to Rabin's assassin."_: the cited sentence reported the quotation, and the reporter's attribution read as the speaker's words. The speaker is named beneath the quote; code draws the quoted words, verbatim, and keeps a sentence with no quotation of four words or more whole.
+- A quote shows only the words inside the source's quotation marks. The same night a tile showed _"The next Yigal Amir is out there… an entire group," Karadi warned, referring to Rabin's assassin."_: the cited sentence reported the quotation, and the reporter's attribution read as the speaker's words. The speaker is named beneath the quote; code draws the quoted words, verbatim, and keeps a sentence with no quotation marks whole, as a party's own statement.
+- A sentence that quotes its speaker only by a term is reporting, not a quote. On 9 December 2026 a tile showed _"Younes Ouayouch, founder of Baseline Solving, described the difference between financing infrastructure and retaining decision-making power over it as an "Authority Gap"."_ as his words: its marks gave him two of them, and the rest was the outlet's. Code refuses such a sentence in a quotes block and draws no tile for it.
 
 **Analysis**
 

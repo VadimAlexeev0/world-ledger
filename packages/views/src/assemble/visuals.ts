@@ -1,3 +1,5 @@
+import { quotesOnlyATerm } from "@world-ledger/domain/quotation";
+
 import type { Block } from "../contract";
 import type { ClaimRecord } from "../records";
 import type { RelationView } from "../views/base";
@@ -74,7 +76,12 @@ export const quotesBlock = (
     const event = assertion
       ? ix.events.get(ix.claims.get(assertion.claimId)?.eventId ?? "")
       : undefined;
-    if (!(assertion && evidence && event)) {
+    // A sentence quoting its speaker only by a term is reporting, not a quote (writing.md §3);
+    // editions written before code refused it still name such sentences.
+    if (
+      !(assertion && evidence && event) ||
+      quotesOnlyATerm(evidence.translation ?? evidence.quote)
+    ) {
       return [];
     }
     return [
