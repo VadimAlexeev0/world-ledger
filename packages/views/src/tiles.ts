@@ -55,6 +55,17 @@ const whole = (
   content: TileContent
 ): Omit<Tile, "block">[] => [{ id, sizes, content }];
 
+// A few faces in a line fill one wide row: across two full rows three of them sat in an empty
+// band (9 Dec, a story's derived web of Trump, the United States and Saudi Arabia).
+const SMALL_NETWORK_NODES = 4;
+
+const networkSizes = (nodes: number): TileSize[] => {
+  if (nodes >= BUSY_NETWORK_NODES) {
+    return ["XL", "L"];
+  }
+  return nodes <= SMALL_NETWORK_NODES ? ["L", "W"] : ["L", "XL"];
+};
+
 const actorTiles = (
   id: string,
   block: Extract<BlockView, { kind: "actors" }>
@@ -64,9 +75,11 @@ const actorTiles = (
   if (block.edges.length === 0) {
     return [];
   }
-  const sizes: TileSize[] =
-    block.nodes.length >= BUSY_NETWORK_NODES ? ["XL", "L"] : ["L", "XL"];
-  return whole(id, preferring(sizes, block.size), block);
+  return whole(
+    id,
+    preferring(networkSizes(block.nodes.length), block.size),
+    block
+  );
 };
 
 const blockTiles = (block: BlockView, index: number): Omit<Tile, "block">[] => {

@@ -122,16 +122,20 @@ class Packer {
     return room;
   }
 
-  // A gap nothing else closes takes the next tile at a strip size, though it would rather be two
-  // rows tall: on 9 Dec a story's one date sat beside an empty half-row while its map waited
-  // below for a band of its own (design.md §6).
+  // A gap nothing else closes takes the first queued tile that fits it at a strip size, though it
+  // would rather be two rows tall or come later: on 9 Dec a story's one date sat beside an empty
+  // half-row while its map, and on another its coverage, waited below (design.md §6).
   private shrinkNext(slots: Slot[], left: number): number {
-    const [next] = this.queue;
-    const fits = next ? this.stripSizeWithin(next, 0, left) : undefined;
-    if (!(next && fits) || left === 0) {
+    if (left === 0) {
       return left;
     }
-    this.queue.shift();
+    const at = this.queue.findIndex((t) => this.stripSizeWithin(t, 0, left));
+    const next = this.queue[at];
+    const fits = next ? this.stripSizeWithin(next, 0, left) : undefined;
+    if (!(next && fits)) {
+      return left;
+    }
+    this.queue.splice(at, 1);
     slots.push({ tile: next, size: fits });
     return left - this.widthOf(fits);
   }
@@ -166,10 +170,11 @@ class Packer {
     const slots: Slot[] = [];
     let left = this.grow(slots, this.take(this.queue, slots, width));
     left = this.grow(slots, left);
-    left = this.grow(slots, this.shrinkNext(slots, left));
     if (useSpare && left > 0) {
-      this.grow(slots, this.take(this.spare, slots, left));
+      left = this.grow(slots, this.take(this.spare, slots, left));
     }
+    // Only a gap no filler closes takes a tile out of its place.
+    this.grow(slots, this.shrinkNext(slots, left));
     let x = column;
     for (const slot of slots) {
       this.place(slot, x, row);

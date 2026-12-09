@@ -389,7 +389,7 @@ The shared parts. Build new screens from these; extend these instead of writing 
 | Dispute | — | Question; two accounts side by side | Accounts stacked | Up to three accounts |
 | Quote | — | Quote, speaker, outlet | Quote large | Quote large, one line of meta |
 | Map | — | Map, three labels | Map, all labels that fit | — |
-| Network | — | — | Faces and lines | Faces and lines, wide |
+| Network | — | — | Faces and lines | Faces and lines, wide; four faces or fewer take one wide row, not two |
 | Coverage | Count and regions | Region bars; one outlet named in a sentence | Region bars with outlets; one outlet named in a sentence | — |
 | Arc (topic) | — | — | — | Stories as bars on one time axis, three (W) or seven (XL) |
 | In the news (entity) | — | Three stories, each with role and time | Up to six | Three, wide |

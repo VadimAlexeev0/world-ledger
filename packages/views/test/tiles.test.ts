@@ -76,6 +76,16 @@ describe("packTiles", () => {
     ]);
   });
 
+  it("with no filler, pulls forward the first tile that closes a gap", () => {
+    // 9 Dec: a story's one date sat beside an empty half-row while its web and coverage waited.
+    const placed = packTiles(
+      [tile("next", "M"), tile("web", "L", "W"), tile("cov", "M", "W")],
+      4,
+      []
+    ).map((p) => `${p.tile.id}:${p.size}@${p.row},${p.column}`);
+    expect(placed).toEqual(["next:M@0,0", "cov:M@0,2", "web:W@1,0"]);
+  });
+
   it("maps sizes onto a phone grid", () => {
     expect(extentOf("L", 2)).toEqual([2, 2]);
     expect(extentOf("W", 2)).toEqual([2, 1]);
