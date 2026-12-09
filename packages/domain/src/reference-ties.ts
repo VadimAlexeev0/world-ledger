@@ -61,7 +61,37 @@ interface Rule {
   objects: readonly EntityType[];
   // A value makes a tie only once Wikidata dates its end.
   endedOnly?: boolean;
+  // Holders of these kinds tie only on a dated value. An undated job, membership or office read as
+  // current: "member of UFC", "employer American Express" (owner, 9 Dec 2026).
+  datedFor?: readonly EntityType[];
 }
+
+// Seats held for a fixed term, which Wikidata often leaves open: the tie ends when the term does.
+// Rwanda's 2013 Security Council seat read as current; the five permanent members hold theirs with
+// no end (owner, 9 Dec 2026).
+const FIXED_TERMS: Readonly<
+  Record<string, { years: number; permanent: ReadonlySet<string> }>
+> = {
+  Q37470: {
+    years: 2,
+    permanent: new Set(["Q30", "Q142", "Q145", "Q148", "Q159"]),
+  },
+};
+
+/** When a fixed-term seat begun at `start` ends: the last day of its final year. */
+const termEnd = (holderQid: string, value: TieValue): string | null => {
+  const term = value.qid ? FIXED_TERMS[value.qid] : undefined;
+  const year = value.start ? Number(value.start.slice(0, 4)) : Number.NaN;
+  if (
+    !term ||
+    value.end ||
+    term.permanent.has(holderQid) ||
+    Number.isNaN(year)
+  ) {
+    return null;
+  }
+  return `${year + term.years - 1}-12-31`;
+};
 
 const BODY: readonly EntityType[] = ["organization", "armed_group"];
 
@@ -79,6 +109,7 @@ export const TIE_RULES: Readonly<Record<string, Rule>> = {
     reversed: false,
     subjects: ["person", "state", ...BODY],
     objects: BODY,
+    datedFor: ["person"],
   },
   // A military branch names where a person once served, mostly with no end: undated, the Israel
   // Defense Forces' page drew Netanyahu, Bennett, Smotrich, Rabin and his assassin as its members
@@ -95,12 +126,14 @@ export const TIE_RULES: Readonly<Record<string, Rule>> = {
     reversed: false,
     subjects: ["person"],
     objects: ["organization"],
+    datedFor: ["person"],
   },
   P39: {
     type: "holds_office",
     reversed: false,
     subjects: ["person"],
     objects: ["organization", "state"],
+    datedFor: ["person"],
   },
   P35: {
     type: "holds_office",
@@ -171,6 +204,13 @@ const fits = (
 ): boolean =>
   type !== undefined && (allowed as readonly string[]).includes(type);
 
+/** Whether a rule turns this value away before its ends are looked at. */
+const turnedAway = (rule: Rule, holder: TieEntity, value: TieValue): boolean =>
+  (rule.endedOnly === true && value.end === null) ||
+  (value.start === null &&
+    value.end === null &&
+    fits(holder.type, rule.datedFor ?? []));
+
 /** The ties an entity's Wikidata facts state with other entities of the ledger. */
 export const wikidataTies = (
   entities: readonly TieEntity[]
@@ -189,7 +229,7 @@ export const wikidataTies = (
     const other = value.qid ? byQid.get(value.qid) : undefined;
     if (
       !(other && other.id !== holder.id && holder.qid) ||
-      (rule.endedOnly && value.end === null)
+      turnedAway(rule, holder, value)
     ) {
       return;
     }
@@ -213,7 +253,12 @@ export const wikidataTies = (
         type: rule.type,
         objectId: object.id,
         validFrom: kept.start,
-        validTo: kept.end ?? subject.died ?? object.died ?? null,
+        validTo:
+          kept.end ??
+          termEnd(holder.qid, kept) ??
+          subject.died ??
+          object.died ??
+          null,
         basis: "wikidata",
         factId: factId(holder.qid, property),
       },
