@@ -111,7 +111,7 @@ const EntityHeader = ({
   // The entity's own state when the owner opens it out of readers' view.
   hidden: HiddenOnPage["self"];
 }) => {
-  const line = entity.wikidataDescription ?? entity.description;
+  const { line } = entity;
   return (
     <header className="tablet:pt-8 tablet:pb-14 pt-6 pb-10">
       <BackLink className="tablet:mb-8 mb-6 -ml-1" />

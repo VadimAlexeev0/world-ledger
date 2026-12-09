@@ -1,3 +1,5 @@
+import { entityLine } from "@world-ledger/domain/entity-kinds";
+
 import { settleGraph } from "../geometry/graph";
 import type { GraphView } from "../views/entity";
 import { entityChip } from "./claims";
@@ -73,7 +75,7 @@ export const graphView = (
   return {
     center: {
       ...entityChip(entity),
-      line: entity.wikidataDescription ?? entity.description,
+      line: entityLine(entity),
     },
     depth: steps,
     nodes,

@@ -1,3 +1,5 @@
+import { entityLine } from "@world-ledger/domain/entity-kinds";
+
 import { matchesWords, queryWords } from "../search";
 import type { SearchMatch } from "../search";
 import { standingOf } from "../standing";
@@ -35,10 +37,7 @@ const entityRow = (ix: LedgerIndex, id: string): Row | null => {
   }
   return {
     title: entity.name,
-    subtitle:
-      entity.wikidataDescription ??
-      entity.description ??
-      entity.type.replaceAll("_", " "),
+    subtitle: entityLine(entity) ?? entity.type.replaceAll("_", " "),
     image: entity.image?.url ?? null,
     standing: null,
     when: null,

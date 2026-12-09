@@ -210,6 +210,28 @@ export const misdescribed = (
  * political party" stayed under Tim Walz (first night live, findings.md §10). The page falls back
  * to Wikidata's line or the entity's type instead.
  */
+// Kinds whose line says their part in the news now. A state's, a place's or an instrument's line is
+// what it is, which Wikidata gives without tying it to one report (writing.md §2).
+const ACTOR_KINDS: ReadonlySet<string> = new Set<EntityType>([
+  "person",
+  "organization",
+  "armed_group",
+]);
+
+/**
+ * The line under an entity's name, in the ledger's voice: the ledger's own for an actor, Wikidata's
+ * for anything else, each falling back on the other. `description` is already the shown line.
+ */
+export const entityLine = (entity: {
+  // A record's kind as stored, which may be wider than today's kinds.
+  type: string;
+  description: string | null;
+  wikidataDescription: string | null;
+}): string | null =>
+  ACTOR_KINDS.has(entity.type)
+    ? (entity.description ?? entity.wikidataDescription)
+    : (entity.wikidataDescription ?? entity.description);
+
 export const shownLine = (
   type: EntityType,
   description: string | null | undefined

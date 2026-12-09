@@ -17,6 +17,8 @@ export const entityViewSchema = entityChipSchema.extend({
   qid: z.string().nullable(),
   description: z.string().nullable(),
   wikidataDescription: z.string().nullable(),
+  // The line under the name, picked by kind (writing.md §2).
+  line: z.string().nullable(),
   coords: z.tuple([z.number(), z.number()]).nullable(),
   profile: z.array(sentenceViewSchema),
   stories: z.array(newsItemSchema),

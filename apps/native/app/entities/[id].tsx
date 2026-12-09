@@ -117,7 +117,7 @@ const RelationLine = ({
 };
 
 const Header = ({ entity }: { entity: EntityView }) => {
-  const line = entity.wikidataDescription ?? entity.description;
+  const { line } = entity;
   return (
     <View className="gap-2 pb-8">
       <Txt t="display" accessibilityRole="header">

@@ -1,3 +1,5 @@
+import { entityLine } from "@world-ledger/domain/entity-kinds";
+
 import { standingOf } from "../standing";
 import { tilesOf } from "../tiles";
 import type { BlockView, TrackRecord } from "../views/blocks";
@@ -151,6 +153,7 @@ export const entityView = (ix: LedgerIndex, id: string): EntityView | null => {
     qid: entity.qid,
     description: entity.description,
     wikidataDescription: entity.wikidataDescription,
+    line: entityLine(entity),
     coords: entity.coords,
     profile:
       ix.entityEditions.get(id)?.profile.map((s) => sentenceView(ix, s)) ?? [],

@@ -1,3 +1,5 @@
+import { entityLine } from "@world-ledger/domain/entity-kinds";
+
 import type { ClaimView } from "../views/base";
 import type { Peek, PeekTarget } from "../views/peek";
 import { claimById, entityChip } from "./claims";
@@ -35,7 +37,7 @@ export const peekOf = (ix: LedgerIndex, target: PeekTarget): Peek | null => {
       return {
         type: "entity",
         entity: entityChip(entity),
-        line: entity.wikidataDescription ?? entity.description,
+        line: entityLine(entity),
         stories: stories.size,
         relations: relationsOf(ix, id).slice(0, PEEK_RELATIONS),
       };

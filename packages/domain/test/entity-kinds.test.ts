@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { describedKind, misdescribed, shownLine } from "../src/entity-kinds";
+import {
+  describedKind,
+  entityLine,
+  misdescribed,
+  shownLine,
+} from "../src/entity-kinds";
 
 describe("describedKind", () => {
   it("reads the head noun before the rest of the phrase", () => {
@@ -61,5 +66,54 @@ describe("the line a page shows", () => {
       "Governor of Minnesota"
     );
     expect(shownLine("organization", null)).toBeNull();
+  });
+});
+
+describe("entityLine", () => {
+  it("gives an actor the ledger's line, which says its part in the news now", () => {
+    expect(
+      entityLine({
+        type: "armed_group",
+        description:
+          "Lebanese Shia Islamist party and armed group backed by Iran",
+        wikidataDescription:
+          "Iranian-backed Shia Islamist political party and terrorist organization in Lebanon",
+      })
+    ).toBe("Lebanese Shia Islamist party and armed group backed by Iran");
+  });
+
+  it("gives a state or place Wikidata's line, not one report's", () => {
+    expect(
+      entityLine({
+        type: "place",
+        description: "Palestinian territory where the flooding occurred",
+        wikidataDescription:
+          "self-governing Palestinian territory next to Egypt and Israel",
+      })
+    ).toBe("self-governing Palestinian territory next to Egypt and Israel");
+  });
+
+  it("falls back on the other line, and on nothing", () => {
+    expect(
+      entityLine({
+        type: "person",
+        description: null,
+        wikidataDescription: "Israeli politician (born 1949)",
+      })
+    ).toBe("Israeli politician (born 1949)");
+    expect(
+      entityLine({
+        type: "state",
+        description: "Country",
+        wikidataDescription: null,
+      })
+    ).toBe("Country");
+    expect(
+      entityLine({
+        type: "state",
+        description: null,
+        wikidataDescription: null,
+      })
+    ).toBeNull();
   });
 });
