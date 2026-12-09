@@ -16,7 +16,8 @@ export const NewsTile = ({
   compact,
 }: TileProps<TileOf<"news">>) => (
   <TileBody title={content.caption}>
-    <ul className="flex flex-1 flex-col justify-around gap-2">
+    {/* Read from the top like any list: spread over a tall tile, two stories sat far apart. */}
+    <ul className="flex flex-1 flex-col gap-4">
       {content.stories.slice(0, compact ? 2 : SHOWN[size]).map((s) => (
         <li key={s.id} className="min-w-0">
           <div className="rd-callout line-clamp-1 font-semibold">
