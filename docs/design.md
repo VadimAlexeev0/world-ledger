@@ -384,7 +384,7 @@ The shared parts. Build new screens from these; extend these instead of writing 
 | --- | --- | --- | --- | --- |
 | Figure | Number, label, who gives it | Number beside label and the claim | — | — |
 | Figures over time | — | Chart with legend | Chart, axis, measure | Chart, wide |
-| Timeline | — | Three steps, a line each (covers only; two of up to two lines on a card) | Six steps, vertical | Five steps on a rail |
+| Timeline | — | Three steps, a line each (covers only; two of up to two lines on a card) | Six steps, vertical; fewer than four read from the top | Five steps on a rail |
 | What's next | Next date large, its label | Up to three dates | Up to six | — |
 | Dispute | — | Question; two accounts side by side | Accounts stacked | Up to three accounts |
 | Quote | — | Quote, speaker, outlet | Quote large | Quote large, one line of meta |

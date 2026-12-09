@@ -12,6 +12,9 @@ import type { TileProps } from "./frame";
 
 const WIDE_STEPS = 5;
 const TALL_STEPS = 6;
+// Fewer steps than this read from the top of a tall tile instead of spreading down it: two steps
+// at its top and bottom edges left an empty band on the home page's lead (9 Dec, design.md §6).
+const SPREAD_STEPS = 4;
 const SHORT_STEPS = 3;
 // A card's 10rem cover (design.md §6): two steps told whole say more than three cut to a line
 // ("US announces new phase of Ira…" above the headline it shortened, 9 Dec).
@@ -140,7 +143,12 @@ export const TimelineTile = ({
   );
   return (
     <TileBody title={content.caption}>
-      <ol className="relative flex flex-1 flex-col justify-between">
+      <ol
+        className={cn(
+          "relative flex flex-col",
+          steps.length < SPREAD_STEPS ? "gap-6" : "flex-1 justify-between"
+        )}
+      >
         <span
           aria-hidden="true"
           className="bg-rd-hair-2 absolute top-2 bottom-2 left-[4px] w-px"
