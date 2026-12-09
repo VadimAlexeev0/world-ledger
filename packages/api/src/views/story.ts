@@ -18,10 +18,42 @@ import type { ViewState } from "./state";
  * Everything drawing some stories' cards or pages takes: their editions, events, claims with their
  * evidence, and whatever the editions name (entities, quotes, relations among their actors).
  */
+// Parties, not places or instruments, make up a story's web; places make its map.
+const PARTY_TYPES = new Set(["state", "organization", "armed_group", "person"]);
+const ACTING_ROLES = new Set(["actor", "target"]);
+
+/**
+ * What the record can draw for some events beyond what their editions name (design.md §6): their
+ * parties and places, and the ties among the parties, for the map and web code adds.
+ */
+const loadDrawable = async (
+  state: ViewState,
+  eventIds: readonly string[]
+): Promise<void> => {
+  await loadRoles(state, { eventIds });
+  const wanted = new Set(eventIds);
+  const roles = state.records.roles.filter(
+    (r) =>
+      wanted.has(r.eventId) &&
+      (ACTING_ROLES.has(r.role) || r.role === "location")
+  );
+  const places = state.records.events.flatMap((e) =>
+    wanted.has(e.id) && e.placeEntityId ? [e.placeEntityId] : []
+  );
+  await loadEntities(state, [...roles.map((r) => r.entityId), ...places]);
+  const types = new Map(state.records.entities.map((e) => [e.id, e.type]));
+  const parties = roles.flatMap((r) =>
+    ACTING_ROLES.has(r.role) && PARTY_TYPES.has(types.get(r.entityId) ?? "")
+      ? [r.entityId]
+      : []
+  );
+  await loadRelations(state, { among: [...new Set(parties)] });
+};
+
 export const loadStoriesToDraw = async (
   state: ViewState,
   storyIds: readonly string[],
-  { roles = false, extraClaims = [] as readonly string[] } = {}
+  { extraClaims = [] as readonly string[] } = {}
 ): Promise<void> => {
   await loadSources(state);
   await loadStories(state, storyIds, { editions: true });
@@ -39,9 +71,7 @@ export const loadStoriesToDraw = async (
     ids: [...refs.claims, ...extraClaims],
   });
   await loadAssertionsById(state, refs.assertions);
-  if (roles) {
-    await loadRoles(state, { eventIds });
-  }
+  await loadDrawable(state, eventIds);
   await loadEntities(state, refs.entities);
   await loadStories(state, refs.stories);
   await Promise.all([
@@ -62,7 +92,7 @@ export const loadStoryView = async (
   { now = Date.now(), owner = false } = {}
 ): Promise<StoryView | null> => {
   const state = viewState(db, now, owner ? [id] : []);
-  await loadStoriesToDraw(state, [id], { roles: true });
+  await loadStoriesToDraw(state, [id]);
   await loadStoryLinks(state, [id]);
   return readerOf(state).story(id);
 };

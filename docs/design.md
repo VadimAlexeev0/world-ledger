@@ -384,16 +384,18 @@ The shared parts. Build new screens from these; extend these instead of writing 
 | --- | --- | --- | --- | --- |
 | Figure | Number, label, who gives it | Number beside label and the claim | — | — |
 | Figures over time | — | Chart with legend | Chart, axis, measure | Chart, wide |
-| Timeline | — | Three steps, a line each; two or fewer of up to two lines (covers only; two on a card) | Six steps, vertical; fewer than four read from the top; one step draws no tile | Five steps on a rail |
+| Timeline | — | Three steps, a line each; two of up to two lines (card covers only) | Six steps, vertical; fewer than four read from the top; fewer than three steps draw no tile | Five steps on a rail |
 | What's next | Next date large, its label | Up to three dates | Up to six | — |
 | Dispute | — | Question; two accounts side by side | Accounts stacked | Up to three accounts |
 | Quote | — | Quote, speaker, outlet | Quote large | Quote large, one line of meta |
 | Map | — | Map, three labels | Map, all labels that fit | — |
 | Network | — | — | Faces and lines | Faces and lines, wide |
-| Coverage | Count and regions | Region bars | Region bars with outlets | — |
+| Coverage | Count and regions | Region bars; one outlet named in a sentence | Region bars with outlets; one outlet named in a sentence | — |
 | Arc (topic) | — | — | — | Stories as bars on one time axis, three (W) or seven (XL) |
 | In the news (entity) | — | Three stories, each with role and time | Up to six | Three, wide |
 | Track record (entity) | — | Count, standing bar and the standings spelled out | — | The same, with what the count means |
+
+**The record draws what the editor did not.** A timeline needs three steps to be a picture: on 9 December, the first night live, 53 of 55 stories opened on one, most of two dates, while not one drew a map and seven drew their parties. Fewer steps are told in the page's events. Code then adds, ahead of who is reporting, what the record supports and the editor's blocks lack: a map of where it happened ("Where it happened"), for two or more places, or for one in a conflict or disaster, where the place is the news; and the web of the story's parties ("Who is involved"), when two or more ties join them, including reference ties of who is whose but never of where a party sits. A map marks places only: a dot in a country's middle says nothing its name does not. A card keeps the editor's own picture; a derived one takes the card only where the editor chose none, and before any text.
 
 A timeline tells what has happened. Where the story also has a "Coming up", an event still to come is left to that block, so one date is not shown twice (8 Dec: the Eisenkot story listed the 14 December confidence vote in both).
 

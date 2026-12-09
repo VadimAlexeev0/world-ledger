@@ -136,7 +136,8 @@ export const DisputeCard = ({
           size={phone ? "L" : "M"}
         />
       </TileFrame>
-      <div className="rd-callout text-rd-ink-2 mt-3 px-1 group-hover:underline">
+      {/* The story the dispute is from, as a headline: in grey it read as a stray caption. */}
+      <div className="rd-headline text-rd-ink mt-3 px-1 group-hover:underline">
         {item.storyTitle}
       </div>
     </Link>

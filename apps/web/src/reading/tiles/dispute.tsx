@@ -73,7 +73,8 @@ export const DisputeTile = ({
             key={account.claim.id}
             className="border-rd-hair-2 flex min-w-0 flex-col border-l pl-3"
           >
-            <div className="rd-label text-rd-ink line-clamp-1">
+            {/* A party is named with its office: "Mike Waltz, US ambassador to the UN" cut at one line. */}
+            <div className="rd-label text-rd-ink line-clamp-2">
               {account.party}
             </div>
             <p
@@ -84,9 +85,10 @@ export const DisputeTile = ({
             >
               {account.claim.proposition}
             </p>
+            {/* The mark belongs to its account's words: pinned to the tile's foot it sat apart. */}
             <StandingLabel
               standing={account.claim.standing}
-              className="rd-footnote mt-auto pt-2"
+              className="rd-footnote mt-2"
             />
           </div>
         ))}

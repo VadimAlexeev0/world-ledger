@@ -35,7 +35,7 @@ export const loadTopicView = async (
     .where(eq(storyTopic.topicId, id));
   const storyIds = members.map((m) => m.storyId);
   await loadFeed(state, storyIds);
-  await loadStoriesToDraw(state, storyIds, { roles: true });
+  await loadStoriesToDraw(state, storyIds);
   // The key actors are chosen from the parties in the topic's events; load the relations among
   // them all, so the assembler can draw the web of the ones it picks.
   const cast = await db

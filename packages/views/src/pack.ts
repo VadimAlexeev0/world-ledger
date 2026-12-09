@@ -122,6 +122,20 @@ class Packer {
     return room;
   }
 
+  // A gap nothing else closes takes the next tile at a strip size, though it would rather be two
+  // rows tall: on 9 Dec a story's one date sat beside an empty half-row while its map waited
+  // below for a band of its own (design.md §6).
+  private shrinkNext(slots: Slot[], left: number): number {
+    const [next] = this.queue;
+    const fits = next ? this.stripSizeWithin(next, 0, left) : undefined;
+    if (!(next && fits) || left === 0) {
+      return left;
+    }
+    this.queue.shift();
+    slots.push({ tile: next, size: fits });
+    return left - this.widthOf(fits);
+  }
+
   // Grows tiles in the strip, last first, to close a gap of `left` columns.
   private grow(slots: Slot[], left: number): number {
     let room = left;
@@ -152,6 +166,7 @@ class Packer {
     const slots: Slot[] = [];
     let left = this.grow(slots, this.take(this.queue, slots, width));
     left = this.grow(slots, left);
+    left = this.grow(slots, this.shrinkNext(slots, left));
     if (useSpare && left > 0) {
       this.grow(slots, this.take(this.spare, slots, left));
     }

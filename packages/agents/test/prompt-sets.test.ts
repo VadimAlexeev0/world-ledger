@@ -101,9 +101,16 @@ describe("prompt sets", () => {
 
 describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
   // sources.md §2 and writing.md §5: each version carries the rule its failure prompted.
+  it("reader-14 files blame and motive as allegations", () => {
+    // product.md §5: the White House's blame for a police chief's death was filed as a view.
+    expect(READER_PROMPT_VERSION).toBe("reader-14");
+    expect(READER_SYSTEM).toContain(
+      "including blame for harm and a claimed motive"
+    );
+  });
+
   it("reader-13 dates a tie by its start and end, not a moment within it", () => {
     // architecture.md §6: Eisenkot "since 2008" read as current; it ended in 2011.
-    expect(READER_PROMPT_VERSION).toBe("reader-13");
     expect(READER_SYSTEM).toContain(
       "since and until are when the tie began and ended"
     );
@@ -123,8 +130,13 @@ describe("the go-live trial's prompt changes (8 Dec 2026)", () => {
     );
   });
 
+  it("editor-13 draws no timeline of fewer than three events", () => {
+    // design.md §6: on 9 Dec 53 of 55 stories opened on a timeline, most of two dates.
+    expect(EDITOR_PROMPT_VERSION).toBe("editor-13");
+    expect(EDITOR_SYSTEM).toContain("A timeline needs three or more events");
+  });
+
   it("editor-12 picks the story's own figures and captions written for their blocks", () => {
-    expect(EDITOR_PROMPT_VERSION).toBe("editor-12");
     // editor-12 (8 Dec): a plan's detail and a figure the standfirst never gave led home cards.
     expect(EDITOR_SYSTEM).toContain(
       "so it is one the standfirst states, and a story with no such number has no key figures"

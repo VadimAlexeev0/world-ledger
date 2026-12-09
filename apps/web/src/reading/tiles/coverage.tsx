@@ -29,6 +29,27 @@ export const CoverageTile = ({
       </TileBody>
     );
   }
+  const [only] = content.outlets;
+  const [onlyGroup] = groups;
+  if (content.outlets.length === 1 && only && onlyGroup) {
+    // One outlet is a sentence, not a chart: a single bar of 1 told nothing (design.md §6).
+    return (
+      <TileBody title="Who’s reporting">
+        <div className="flex flex-1 flex-col justify-center">
+          <p className="rd-title-3 text-rd-ink">{only.source.name}</p>
+          <p className="rd-callout text-rd-ink-2 mt-1">
+            The only outlet reporting this so far, from {blocName(onlyGroup[0])}
+            .
+          </p>
+          {silent && (
+            <p className="rd-footnote text-rd-ink-3 mt-3 line-clamp-2">
+              Not heard from: {silent}
+            </p>
+          )}
+        </div>
+      </TileBody>
+    );
+  }
   // Regions as bars: who is heard, and how loudly, before the names.
   const most = Math.max(1, ...groups.map(([, list]) => list.length));
   const rows = groups.slice(0, size === "M" ? 5 : 6);

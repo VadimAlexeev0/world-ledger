@@ -10,6 +10,7 @@ export type { Tile, TileContent, TileKind } from "./views/blocks";
 
 const MAX_FIGURES = 4;
 const MAX_QUOTES = 2;
+export const MIN_TIMELINE_STEPS = 3;
 const BUSY_SERIES_POINTS = 6;
 const BUSY_MAP_PLACES = 4;
 const BUSY_NETWORK_NODES = 9;
@@ -86,9 +87,9 @@ const blockTiles = (block: BlockView, index: number): Omit<Tile, "block">[] => {
       return whole(id, preferring(sizes, block.size), block);
     }
     case "timeline": {
-      // One step tells no sequence: "The wider dispute" drew a single January date across a wide
-      // tile (9 Dec). Its event is told in the page's prose (design.md §6).
-      if (block.entries.length < 2) {
+      // Fewer than three steps tell no sequence worth a picture: on 9 Dec 53 of 55 stories opened
+      // on a timeline, most of two dates. Their events are told in the page's prose (design.md §6).
+      if (block.entries.length < MIN_TIMELINE_STEPS) {
         return [];
       }
       return whole(id, preferring(["W", "L"], block.size), block);
@@ -177,7 +178,7 @@ const standsFor = (tile: Tile, lead: ReadonlySet<string>): boolean => {
     return lead.has(content.claim.id);
   }
   if (content.kind === "timeline") {
-    return content.entries.length > 1;
+    return content.entries.length >= MIN_TIMELINE_STEPS;
   }
   return true;
 };
@@ -185,7 +186,9 @@ const standsFor = (tile: Tile, lead: ReadonlySet<string>): boolean => {
 /** The tile that stands for a story on its card; `lead` holds the claims its standfirst cites. */
 export const coverOf = (
   all: readonly Tile[],
-  lead: ReadonlySet<string>
+  lead: ReadonlySet<string>,
+  // Whether a tile of another kind may stand in when no picture does.
+  anyKind = true
 ): Tile | null => {
   const tiles = all.filter((t) => standsFor(t, lead));
   for (const kind of COVER_KINDS) {
@@ -194,7 +197,7 @@ export const coverOf = (
       return found;
     }
   }
-  return tiles[0] ?? null;
+  return anyKind ? (tiles[0] ?? null) : null;
 };
 
 // A web of faces needs room: in a card's short picture its names run into each other.
@@ -203,11 +206,13 @@ const CROWDED_SMALL: ReadonlySet<TileKind> = new Set<TileKind>(["actors"]);
 /** The tile a card shows small (design.md §5.1, 10rem): the cover, unless it needs room. */
 export const smallCoverOf = (
   tiles: readonly Tile[],
-  lead: ReadonlySet<string>
+  lead: ReadonlySet<string>,
+  anyKind = true
 ): Tile | null =>
   coverOf(
     tiles.filter((t) => !CROWDED_SMALL.has(t.content.kind)),
-    lead
+    lead,
+    anyKind
   );
 
 /** A tile's name, for the button that opens it and the sheet it opens. */

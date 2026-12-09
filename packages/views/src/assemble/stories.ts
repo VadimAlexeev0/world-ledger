@@ -11,6 +11,7 @@ import type {
 } from "../views/story";
 import { blockViews, headlineOf, storyClaims } from "./blocks";
 import { claimView, sentenceView, stripOf } from "./claims";
+import { derivedBlocks } from "./derived";
 import { storyTitle } from "./ledger-index";
 import type { LedgerIndex } from "./ledger-index";
 import { sourcesBlock } from "./visuals";
@@ -122,9 +123,48 @@ const chosenBlocks = (ix: LedgerIndex, id: string): BlockView[] => {
   return story ? blockViews(ix, story) : [];
 };
 
+/**
+ * What the story's page draws: the editor's blocks, then what the record supports that they lack
+ * (design.md §6), ahead of who is reporting, which closes the grid.
+ */
+const drawnBlocks = (ix: LedgerIndex, id: string): BlockView[] => {
+  const chosen = chosenBlocks(ix, id);
+  const story = ix.stories.get(id);
+  if (!story) {
+    return chosen;
+  }
+  const extra = derivedBlocks(ix, id, story.template, chosen);
+  const at = chosen.findIndex((b) => b.kind === "sources");
+  return at === -1
+    ? [...chosen, ...extra]
+    : [...chosen.slice(0, at), ...extra, ...chosen.slice(at)];
+};
+
 /** The claims a story's standfirst cites: what its card may put up as the news. */
 const leadClaims = (ix: LedgerIndex, id: string): ReadonlySet<string> =>
   new Set((ix.stories.get(id)?.standfirst ?? []).flatMap((s) => s.cites));
+
+/**
+ * A card's picture: the editor's own picture first, then one the record supports, and only then
+ * the editor's text (design.md §5.1: pictures first, text last).
+ */
+const coverFrom = (
+  ix: LedgerIndex,
+  id: string,
+  pick: (
+    tiles: readonly Tile[],
+    lead: ReadonlySet<string>,
+    anyKind: boolean
+  ) => Tile | null
+): Tile | null => {
+  const lead = leadClaims(ix, id);
+  const chosen = tilesOf(chosenBlocks(ix, id));
+  return (
+    pick(chosen, lead, false) ??
+    pick(tilesOf(drawnBlocks(ix, id)), lead, false) ??
+    pick(chosen, lead, true)
+  );
+};
 
 /**
  * A story on a card, its picture drawn from what the editor chose. A story without an edition has
@@ -141,13 +181,11 @@ export const storyCard = (ix: LedgerIndex, id: string): StoryCard | null => {
   if (!gist) {
     return null;
   }
-  const tiles = tilesOf(chosenBlocks(ix, id));
-  const lead = leadClaims(ix, id);
   return {
     ...gist,
     template: ix.stories.get(id)?.template ?? null,
-    cover: coverOf(tiles, lead),
-    smallCover: smallCoverOf(tiles, lead),
+    cover: coverFrom(ix, id, coverOf),
+    smallCover: coverFrom(ix, id, smallCoverOf),
     weight: storyWeight(ix, id),
   };
 };
@@ -235,7 +273,7 @@ export const storyView = (ix: LedgerIndex, id: string): StoryView | null => {
   }
   const story = ix.stories.get(id);
   const prose = proseOf(story);
-  const blocks = chosenBlocks(ix, id);
+  const blocks = drawnBlocks(ix, id);
   // Who is reporting is part of every story's glance; its tile also closes gaps in the packing.
   if (!blocks.some((b) => b.kind === "sources")) {
     blocks.push(sourcesBlock(ix, storyClaims(ix, id)));
@@ -247,7 +285,7 @@ export const storyView = (ix: LedgerIndex, id: string): StoryView | null => {
   return {
     ...card,
     now: ix.now,
-    cover: coverOf(glance, leadClaims(ix, id)),
+    cover: coverFrom(ix, id, coverOf),
     standfirst: (story?.standfirst ?? []).map((s) => sentenceView(ix, s)),
     blocks,
     glance,

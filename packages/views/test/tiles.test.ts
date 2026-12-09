@@ -193,10 +193,12 @@ const timelineOf = (steps: number) => ({
   entries: Array.from({ length: steps }, (_, i) => timelineEntry(`ev_${i}`)),
 });
 
-describe("a timeline of one step", () => {
-  // design.md §6: one step tells no sequence ("The wider dispute", 9 Dec).
-  it("draws no tile, where two steps draw one", () => {
+describe("a short timeline", () => {
+  // design.md §6: fewer than three steps tell no sequence worth a picture (9 Dec: 53 of 55
+  // stories opened on a timeline, most of two dates).
+  it("draws no tile under three steps, where three draw one", () => {
     expect(tilesOf([timelineOf(1)])).toEqual([]);
-    expect(tilesOf([timelineOf(2)])).toHaveLength(1);
+    expect(tilesOf([timelineOf(2)])).toEqual([]);
+    expect(tilesOf([timelineOf(3)])).toHaveLength(1);
   });
 });
