@@ -382,7 +382,7 @@ The shared parts. Build new screens from these; extend these instead of writing 
 
 | Kind | S | M | L | W / XL |
 | --- | --- | --- | --- | --- |
-| Figure | Number, label, who gives it (up to two lines: on a phone "Per General …" hid who) | Number beside label and the claim | — | — |
+| Figure | Number, label, who gives it (two lines where there is room: "Per General …" hid who; one on a phone, where the label says whose count); a figure over six characters a size smaller, over eight two ("500k–600k" broke over two lines) | Number beside label and the claim | — | — |
 | Figures over time | — | Chart with legend | Chart, axis, measure | Chart, wide |
 | Timeline | — | Three steps, a line each; two of up to two lines (card covers only) | Six steps, vertical; fewer than four read from the top; fewer than three steps draw no tile | Five steps on a rail |
 | What's next | Next date large, its label | Up to three dates | Up to six | — |
