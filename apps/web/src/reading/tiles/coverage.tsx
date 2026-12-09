@@ -72,16 +72,23 @@ export const CoverageTile = ({
             <span className="rd-footnote text-rd-ink truncate font-medium">
               {blocName(bloc)}
             </span>
-            <span className="flex items-center gap-2">
-              <span
-                className="bg-rd-ink-3/60 h-1.5 rounded-full"
-                style={{ width: `${(list.length / most) * 100}%` }}
-              />
-              <span className="rd-footnote text-rd-ink-2 rd-num">
-                {list.length}
+            {/* Bars of one each compare nothing: one outlet a region is named instead. */}
+            {most === 1 ? (
+              <span className="rd-footnote text-rd-ink-2 truncate">
+                {list.map((o) => o.source.name).join(", ")}
               </span>
-            </span>
-            {size !== "M" && (
+            ) : (
+              <span className="flex items-center gap-2">
+                <span
+                  className="bg-rd-ink-3/60 h-1.5 rounded-full"
+                  style={{ width: `${(list.length / most) * 100}%` }}
+                />
+                <span className="rd-footnote text-rd-ink-2 rd-num">
+                  {list.length}
+                </span>
+              </span>
+            )}
+            {size !== "M" && most > 1 && (
               <span className="rd-footnote text-rd-ink-3 truncate">
                 {list.map((o) => o.source.name).join(", ")}
               </span>

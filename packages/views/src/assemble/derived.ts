@@ -17,6 +17,9 @@ const PLACE_STORIES: ReadonlySet<StoryTemplate> = new Set<StoryTemplate>([
   "disaster",
 ]);
 const MIN_PLACES = 2;
+// Two parties and their ties are a sentence the page already gives: on 9 Dec Israel and Lebanon
+// alone filled a wide tile.
+const MIN_WEB = 3;
 
 /**
  * The places a story's events happened in, most eventful first. Only places: a country's dot in
@@ -105,7 +108,10 @@ export const derivedBlocks = (
   if (!has.has("actors")) {
     // A story's own web may lean on reference data for who is whose ("Fathali holds office in
     // Iran"), where a topic's may not: within one story it says who speaks for whom.
-    const actors = keyActorsOf(ix, [storyId], { reference: true });
+    const actors = keyActorsOf(ix, [storyId], {
+      reference: true,
+      minActors: MIN_WEB,
+    });
     if (actors) {
       out.push({ ...actors, caption: "Who is involved" });
     }

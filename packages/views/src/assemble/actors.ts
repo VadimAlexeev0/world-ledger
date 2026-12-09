@@ -19,7 +19,10 @@ const ACTING_ROLES = new Set(["actor", "target"]);
 export const keyActorsOf = (
   ix: LedgerIndex,
   storyIds: readonly string[],
-  { reference = false }: { reference?: boolean } = {}
+  {
+    reference = false,
+    minActors = MIN_ACTORS,
+  }: { reference?: boolean; minActors?: number } = {}
 ): BlockOf<"actors"> | null => {
   const inStories = new Set(storyIds);
   const reach = new Map<string, { stories: Set<string>; events: number }>();
@@ -59,7 +62,7 @@ export const keyActorsOf = (
   // A web needs lines: parties no relation joins are left to the stories, and one line is a
   // sentence, not a web.
   const joined = joinedOnly(ranked, edges);
-  if (joined.length < MIN_ACTORS || edges.length < MIN_TIES) {
+  if (joined.length < minActors || edges.length < MIN_TIES) {
     return null;
   }
   return {
