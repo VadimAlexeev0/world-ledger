@@ -63,29 +63,31 @@ const ShortTimeline = ({
   cover: boolean;
 }) => {
   const now = useNow();
+  const steps = latestSteps(entries, cover ? COVER_STEPS : SHORT_STEPS);
+  // Two steps or fewer have room for two lines each: on a phone a story's two steps were cut to
+  // "Projectile reported to hit Kingdo…" in a tile with room to spare (9 Dec, design.md §6).
+  const roomy = steps.length <= COVER_STEPS;
   return (
-    // A cover's second lines reach the corner, where the card's arrow sits.
-    <ol className={cn("flex flex-1 flex-col justify-around", cover && "pr-8")}>
-      {latestSteps(entries, cover ? COVER_STEPS : SHORT_STEPS)
-        .toReversed()
-        .map((entry) => (
-          <li
-            key={entry.eventId}
-            className="grid grid-cols-[4rem_1fr] items-baseline gap-3"
+    // Second lines reach the corner, where a card's arrow or a tile's button sits.
+    <ol className={cn("flex flex-1 flex-col justify-around", roomy && "pr-8")}>
+      {steps.toReversed().map((entry) => (
+        <li
+          key={entry.eventId}
+          className="grid grid-cols-[4rem_1fr] items-baseline gap-3"
+        >
+          <span className="rd-footnote text-rd-ink-3">
+            {formatWhen(entry.when, now)}
+          </span>
+          <span
+            className={cn(
+              "rd-callout text-rd-ink font-semibold tracking-[-0.01em]",
+              roomy ? "line-clamp-2" : "line-clamp-1"
+            )}
           >
-            <span className="rd-footnote text-rd-ink-3">
-              {formatWhen(entry.when, now)}
-            </span>
-            <span
-              className={cn(
-                "rd-callout text-rd-ink font-semibold tracking-[-0.01em]",
-                cover ? "line-clamp-2" : "line-clamp-1"
-              )}
-            >
-              {entry.headline}
-            </span>
-          </li>
-        ))}
+            {entry.headline}
+          </span>
+        </li>
+      ))}
     </ol>
   );
 };
