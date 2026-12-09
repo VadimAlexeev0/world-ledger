@@ -13,6 +13,7 @@ import { settleStuckProcessing } from "../src/ingest/sweep";
 import {
   alertBudgetSpent,
   editorsFollow,
+  ownerReadGate,
   readingGate,
 } from "../src/reader/gate";
 import { readNow } from "../src/reader/read-now";
@@ -170,6 +171,22 @@ describe("the reading gate", () => {
     expect(
       await readingGate(paced, local.db, new Date("2026-10-20T08:00:00Z"))
     ).toMatchObject({ open: true });
+  });
+
+  it("lets the owner's own requests past the pace, never past the day's cap", async () => {
+    // operations.md: on 9 Dec the pace refused six story edits for five hours.
+    const paced = {
+      ...env("5"),
+      COMMANDCODE_DAILY_USD: "2.4",
+    } as unknown as Env;
+    const now = new Date("2026-10-20T05:00:00Z");
+    await spend(0.7, new Date("2026-10-20T04:30:00Z"), FLASH);
+    expect(await ownerReadGate(paced, local.db, now)).toEqual({ open: true });
+    await spend(4.5, new Date("2026-10-20T04:40:00Z"), FLASH);
+    expect(await ownerReadGate(paced, local.db, now)).toEqual({
+      open: false,
+      reason: "daily budget spent",
+    });
   });
 
   it("tells the owner once a day, and again if the first mail failed", async () => {

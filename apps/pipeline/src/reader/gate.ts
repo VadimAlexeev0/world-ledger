@@ -4,7 +4,12 @@ import {
   liveSince,
   readNowUntil,
 } from "@world-ledger/db/settings";
-import { firstAlertOfDay, releaseAlert } from "@world-ledger/store/budget";
+import {
+  budgetToday,
+  dailyCap,
+  firstAlertOfDay,
+  releaseAlert,
+} from "@world-ledger/store/budget";
 import type { Budget } from "@world-ledger/store/budget";
 
 import { stageBudget } from "../budget";
@@ -45,8 +50,10 @@ export type OwnerReadGate =
   | { open: false; reason: "no model key" | "daily budget spent" };
 
 /**
- * Whether the owner's "Read now" may start readers: a model key and the day's budget unspent. The
- * switch is not asked: the owner chose these documents, one by one.
+ * Whether the owner's own requests (Read now, Edit again, Redo) may start: a model key and the
+ * day's budget unspent. The switch is not asked: the owner chose them, one by one. Nor is the
+ * pace: readers it lets start take each share as it comes, and on 9 Dec it refused six story
+ * edits for five hours (operations.md, "What spends").
  */
 export const ownerReadGate = async (
   env: Env,
@@ -56,8 +63,8 @@ export const ownerReadGate = async (
   if (!(await hasModelKey(env, db))) {
     return { open: false, reason: "no model key" };
   }
-  const budget = await stageBudget(env, db, now);
-  return budget.reached
+  const day = await budgetToday(db, dailyCap(env.DAILY_BUDGET_USD), now);
+  return day.reached
     ? { open: false, reason: "daily budget spent" }
     : { open: true };
 };
