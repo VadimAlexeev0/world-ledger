@@ -61,6 +61,7 @@ export const withReferenceTies = (records: LedgerRecords): RelationRecord[] => {
     qid: e.qid,
     country: e.country,
     facts: e.facts ?? [],
+    died: e.died ?? null,
   }));
   const ties = new Map<string, ReferenceTie>();
   for (const tie of [

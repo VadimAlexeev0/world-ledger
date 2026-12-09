@@ -115,3 +115,31 @@ describe("sourceTies", () => {
     ).toEqual(["russia owns rt sources", "mfa part_of russia sources"]);
   });
 });
+
+describe("wikidataTies over a person's past", () => {
+  // The Israel Defense Forces' page drew five Israeli politicians, Yitzhak Rabin and his assassin
+  // as its members, from where each once served (9 Dec 2026).
+  it("draws no tie from a military branch Wikidata leaves open", () => {
+    const ties = wikidataTies([
+      entity("idf", "organization", "Q1"),
+      entity("bennett", "person", "Q2", [
+        { property: "P241", values: [value("Q1")] },
+      ]),
+    ]);
+    expect(ties).toEqual([]);
+  });
+
+  it("ends a dead person's open ties at their death", () => {
+    const ties = wikidataTies([
+      entity("labour", "organization", "Q1"),
+      entity(
+        "rabin",
+        "person",
+        "Q2",
+        [{ property: "P102", values: [value("Q1")] }],
+        { died: "1995-11-04" }
+      ),
+    ]);
+    expect(ties.map((t) => t.validTo)).toEqual(["1995-11-04"]);
+  });
+});

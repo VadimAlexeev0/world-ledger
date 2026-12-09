@@ -148,6 +148,8 @@ export interface EntityRecord {
   coords: [number, number] | null;
   // The profile's Wikidata facts that may tie it to another entity (reference-ties.ts).
   facts?: TieFact[];
+  // A person's date of death, which ends the ties Wikidata leaves open.
+  died?: string | null;
 }
 
 export interface RoleRecord {

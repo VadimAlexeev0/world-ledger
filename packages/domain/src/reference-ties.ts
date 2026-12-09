@@ -42,6 +42,8 @@ export interface TieEntity {
   qid: string | null;
   country: string | null;
   facts: readonly TieFact[];
+  // A person's date of death, which ends every tie Wikidata leaves open.
+  died?: string | null;
 }
 
 export interface TieSource {
@@ -57,6 +59,8 @@ interface Rule {
   reversed: boolean;
   subjects: readonly EntityType[];
   objects: readonly EntityType[];
+  // A value makes a tie only once Wikidata dates its end.
+  endedOnly?: boolean;
 }
 
 const BODY: readonly EntityType[] = ["organization", "armed_group"];
@@ -76,11 +80,15 @@ export const TIE_RULES: Readonly<Record<string, Rule>> = {
     subjects: ["person", "state", ...BODY],
     objects: BODY,
   },
+  // A military branch names where a person once served, mostly with no end: undated, the Israel
+  // Defense Forces' page drew Netanyahu, Bennett, Smotrich, Rabin and his assassin as its members
+  // (9 Dec 2026). Only a dated end makes a tie; a serving officer's office (P39) ties them.
   P241: {
     type: "member_of",
     reversed: false,
     subjects: ["person"],
     objects: BODY,
+    endedOnly: true,
   },
   P108: {
     type: "member_of",
@@ -179,7 +187,10 @@ export const wikidataTies = (
     value: TieValue
   ) => {
     const other = value.qid ? byQid.get(value.qid) : undefined;
-    if (!(other && other.id !== holder.id && holder.qid)) {
+    if (
+      !(other && other.id !== holder.id && holder.qid) ||
+      (rule.endedOnly && value.end === null)
+    ) {
       return;
     }
     const [subject, object] = rule.reversed ? [other, holder] : [holder, other];
@@ -202,7 +213,7 @@ export const wikidataTies = (
         type: rule.type,
         objectId: object.id,
         validFrom: kept.start,
-        validTo: kept.end,
+        validTo: kept.end ?? subject.died ?? object.died ?? null,
         basis: "wikidata",
         factId: factId(holder.qid, property),
       },
@@ -282,6 +293,10 @@ export const sourceTies = (
 };
 
 /** The facts of a profile's Wikidata item that may tie the entity to another. */
+/** The date of death an entity's profile holds ("1995-11-04"), or null. */
+export const diedOf = (item: WikidataItem | null | undefined): string | null =>
+  item?.facts.find((f) => f.property === "P570")?.values[0]?.text ?? null;
+
 export const tieFacts = (item: WikidataItem | null | undefined): TieFact[] =>
   (item?.facts ?? []).flatMap((f) => {
     const values = f.values.flatMap((v) =>

@@ -9,7 +9,7 @@ import type {
   story,
   topic,
 } from "@world-ledger/db/schema/ledger";
-import { tieFacts } from "@world-ledger/domain/reference-ties";
+import { diedOf, tieFacts } from "@world-ledger/domain/reference-ties";
 import type {
   AssertionRecord,
   ClaimRecord,
@@ -132,6 +132,7 @@ export const entityRecord = (
       ? null
       : [row.longitude, row.latitude],
   facts: tieFacts(row.wikidata),
+  died: diedOf(row.wikidata),
 });
 
 export const relationRecord = (
