@@ -29,6 +29,12 @@ export interface Materiality {
 export const MIN_CLAIMS_FOR_PROFILE = 4;
 // What an editor wrote in the same batch as its edition is not news since it.
 const SAME_WRITE_MS = 5000;
+// How long a profile rests before new claims and relations about it are worth another edit. The
+// busiest entities were re-profiled after every story that touched them: on the first night live,
+// entity upkeep was 45% of the day's spend and held readers at the pace for an hour (findings.md
+// §10). A changed citation or a wrong line still wants an edit at once; the next edit after the
+// rest counts everything since the last revision.
+export const PROFILE_REST_MS = 6 * 60 * 60_000;
 
 interface Counts {
   claims: number;
@@ -129,9 +135,13 @@ export const materialChange = async (
     countsSince(db, id, edition.createdAt + SAME_WRITE_MS),
     changedCitations(db, edition),
   ]);
-  const changes = [
+  const rested = now - edition.createdAt >= PROFILE_REST_MS;
+  const news = [
     since.claims > 0 ? `${plural(since.claims, "new claim")} about it` : null,
     since.relations > 0 ? plural(since.relations, "new relation") : null,
+  ].filter(Boolean);
+  const changes = [
+    ...(rested ? news : []),
     cited > 0 ? `${plural(cited, "cited claim")} changed` : null,
     // A line filed before the reader's check names another kind of thing ("US political party"
     // under Tim Walz, first night live): only an edit writes a new one (findings.md §10).
@@ -146,6 +156,9 @@ export const materialChange = async (
       }
     : {
         ...fallback,
-        reason: `${fallback.reason} since revision ${edition.revision}`,
+        reason:
+          news.length > 0
+            ? `${fallback.reason} since revision ${edition.revision}; ${news.join(", ")} wait until it is ${PROFILE_REST_MS / 3_600_000} hours old`
+            : `${fallback.reason} since revision ${edition.revision}`,
       };
 };

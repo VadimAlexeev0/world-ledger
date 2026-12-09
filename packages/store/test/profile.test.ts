@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fileDocument } from "../src/filing/file";
 import { applyProfile } from "../src/profile/apply";
 import { loadDossier } from "../src/profile/dossier";
-import { materialChange } from "../src/profile/material";
+import { PROFILE_REST_MS, materialChange } from "../src/profile/material";
 import type { ProfileReceipt, ProfileWrite } from "../src/profile/types";
 import { filingOf, loadFixture, receiptOf, seedDocument } from "./helpers";
 
@@ -147,6 +147,48 @@ describe("materiality", () => {
     expect(changed).toEqual({
       mode: "edit",
       reason: "since revision 1: 1 cited claim changed",
+    });
+  });
+
+  // findings.md §10: re-profiling the busiest entities after every story starved the readers.
+  it("lets new claims wait until a profile has rested, and counts them all after", async () => {
+    await applied(
+      write({
+        edition: {
+          profile: [
+            {
+              text: "Benjamin Netanyahu is Israel's prime minister.",
+              cites: [ids.c11 ?? ""],
+              check: { status: "confirmed" },
+            },
+          ],
+        },
+      })
+    );
+    const edition = await local.db.get<{ at: number }>(
+      sql`select created_at as at from edition where subject_kind = 'entity' and subject_id = ${ids.e2} order by revision desc limit 1`
+    );
+    const at = edition?.at ?? 0;
+    await local.db.run(
+      sql`update claim set created_at = ${at + 60_000} where id = ${ids.c11}`
+    );
+    const soon = await materialChange(
+      local.db,
+      ids.e2 ?? "",
+      at + 2 * 3_600_000
+    );
+    expect(soon.mode).toBe("skip");
+    expect(soon.reason).toContain(
+      "1 new claim about it wait until it is 6 hours old"
+    );
+    const later = await materialChange(
+      local.db,
+      ids.e2 ?? "",
+      at + PROFILE_REST_MS
+    );
+    expect(later).toEqual({
+      mode: "edit",
+      reason: "since revision 1: 1 new claim about it",
     });
   });
 

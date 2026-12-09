@@ -156,7 +156,7 @@ Each call validates against current state, writes one D1 batch, appends a `chang
 **Scheduling** lives in the writer, in the object's own SQLite (`schedule.ts`): which stories and entities are dirty, since when and at what impact, and which are quiet enough for an editor. Its alarm:
 
 - gives a dirty story its editor once it has been quiet for 3 minutes, or 30 seconds when its news is high or critical impact;
-- gives an entity its editor after 15 minutes quiet, and only when what changed is material to its page;
+- gives an entity its editor after 15 minutes quiet, and only when what changed is material to its page. New claims and relations are material once its profile is six hours old; a cited claim that changed, or a line naming another kind of thing, is material at once (`packages/store/src/profile/material.ts`);
 - allows one editor per story; a write during an edit re-marks the story dirty.
 
 **Budget** (`apps/pipeline/src/budget.ts`):
