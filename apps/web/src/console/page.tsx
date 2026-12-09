@@ -20,7 +20,7 @@ import { PlaygroundTab } from "./playground/tab";
 import { QualityTab } from "./quality";
 import { QueueTab } from "./queue";
 import { SourcesTab } from "./sources";
-import { budgetTone, captureTone, creditTone } from "./status";
+import { budgetTone, captureTone, creditTone, planTone } from "./status";
 import { CONSOLE_TABS, TAB_NAMES } from "./tabs";
 import type { ConsoleTab } from "./tabs";
 import { BUTTON, Chip, Meter } from "./ui";
@@ -118,9 +118,22 @@ const StatusStrip = ({ status }: { status: ConsoleStatus }) => {
           )}
         </span>
       </Chip>
-      <Chip tone={creditTone(credit)} label="OpenRouter">
-        {credit ? `${usd(credit.left)} left` : "Unknown"}
-      </Chip>
+      {status.commandCode && (
+        <Chip tone={planTone(status.commandCode)} label="Command Code">
+          {usd(status.commandCode.credit)} left
+          {status.commandCode.windows.map((w) => (
+            <span key={w.name} className="text-rd-ink-3 font-normal">
+              {" "}
+              · {w.name} {usd(w.used)} of {usd(w.cap)}
+            </span>
+          ))}
+        </Chip>
+      )}
+      {credit && (
+        <Chip tone={creditTone(credit)} label="OpenRouter">
+          {usd(credit.left)} left
+        </Chip>
+      )}
       <AnthropicChip balance={status.anthropic} />
       <Chip tone={captureTone(status)} label="Capture">
         {capture.lastRun ? (

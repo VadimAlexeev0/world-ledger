@@ -620,6 +620,7 @@ The owner, 21 Oct: "Make the console like an actual dashboard and not like a app
   - "Editors follow until 21:20" while a Read now or Edit again hold lasts;
   - budget: spent of the daily cap, with a meter that turns amber past 80% and red at the cap;
   - credit: what is left at the model provider, amber under $2 and red under $0.50;
+  - Command Code: the plan's credit left and each window's use of its cap ("$34.39 left · 5 hours $2.28 of $14 · week $13.85 of $35"), amber past 80% of a window and red within a dollar of a cap, where readers wait (owner, 9 Dec 2026: no budget of our own, the plan's limits bind). OpenRouter's chip shows only when it holds a key.
   - capture: when the last run ended and how many sources failed in it, red when no run has ended in 15 minutes.
 - **Tabs** under it, one job each, kept in the address (`/console?tab=sources`) so a view can be linked and reloaded: Overview, Read now, Sources, Models, Activity, Quality, Playground, Learning, Ledger. A tab shows a count where something waits for the owner (documents to read, proposals to decide).
 - **Live.** The header, Overview and Activity refetch every 30 seconds while the tab is visible. A refetch keeps the frame: the previous data stays, at full opacity, until the new data replaces it, with no skeleton and no jump.

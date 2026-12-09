@@ -47,3 +47,22 @@ export const captureTone = (
   }
   return failing > 0 ? "warning" : "good";
 };
+
+// A window within this of its cap holds readers back (operations.md, "The plan's own limits").
+const WINDOW_MARGIN = 1;
+
+/**
+ * Command Code's plan as a state: red once a window is within a dollar of its cap or the credit is
+ * gone, when readers wait; amber past 80% of a window or under $2 of credit.
+ */
+export const planTone = (plan: ConsoleStatus["commandCode"]): Tone => {
+  if (!plan) {
+    return "neutral";
+  }
+  const spent = plan.windows.some((w) => w.cap - w.used < WINDOW_MARGIN);
+  if (spent || plan.credit < WINDOW_MARGIN) {
+    return "critical";
+  }
+  const near = plan.windows.some((w) => w.used / w.cap >= BUDGET_WARNING);
+  return near || plan.credit < CREDIT_WARNING ? "warning" : "good";
+};

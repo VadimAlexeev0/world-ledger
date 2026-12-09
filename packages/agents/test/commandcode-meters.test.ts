@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { meterHold } from "../src/harness/commandcode-meters";
+import { meterHold, planMeters } from "../src/harness/commandcode-meters";
 import type { CommandCodeMeters } from "../src/harness/commandcode-meters";
 
 // operations.md: readers wait while Command Code's plan has no room, instead of failing.
@@ -43,6 +43,18 @@ describe("Command Code's meters", () => {
     expect(meterHold(meters({ monthly: 0.4 }))).toMatchObject({
       held: true,
       until: null,
+    });
+  });
+
+  it("sum up for the console as credit and each window's use", () => {
+    expect(
+      planMeters(meters({ fiveHour: 2.28, weekly: 13.85, monthly: 34.39 }))
+    ).toEqual({
+      credit: 34.39,
+      windows: [
+        { name: "5 hours", used: 2.28, cap: 14, resetAt: 10 },
+        { name: "week", used: 13.85, cap: 35, resetAt: 20 },
+      ],
     });
   });
 });

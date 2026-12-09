@@ -72,3 +72,42 @@ export const meterHold = (meters: CommandCodeMeters): MeterHold => {
   }
   return { held: false };
 };
+
+/** What the console shows of the plan (design.md §13.2): credit left and each window's use. */
+export interface PlanMeters {
+  credit: number;
+  windows: {
+    name: "5 hours" | "week";
+    used: number;
+    cap: number;
+    resetAt: number | null;
+  }[];
+}
+
+export const planMeters = (meters: CommandCodeMeters): PlanMeters => {
+  const { credits, windowLimits } = meters;
+  const windows = (
+    [
+      ["5 hours", windowLimits?.fiveHour],
+      ["week", windowLimits?.weekly],
+    ] as const
+  ).flatMap(([name, window]) =>
+    window
+      ? [
+          {
+            name,
+            used: window.used,
+            cap: window.cap,
+            resetAt: window.resetAt ?? null,
+          },
+        ]
+      : []
+  );
+  return {
+    credit:
+      credits.monthlyCredits +
+      (credits.purchasedCredits ?? 0) +
+      (credits.freeCredits ?? 0),
+    windows,
+  };
+};

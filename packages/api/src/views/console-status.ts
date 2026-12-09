@@ -63,6 +63,20 @@ export const liveSchema = z.object({
   since: z.number().nullable(),
 });
 
+// Command Code's plan as the pipeline reads it (design.md §13.2).
+export const planMetersSchema = z.object({
+  credit: z.number(),
+  windows: z.array(
+    z.object({
+      name: z.string(),
+      used: z.number(),
+      cap: z.number(),
+      resetAt: z.number().nullable(),
+    })
+  ),
+});
+export type PlanMetersView = z.infer<typeof planMetersSchema>;
+
 export const consoleStatusSchema = z.object({
   now: z.number(),
   live: liveSchema,
@@ -75,6 +89,8 @@ export const consoleStatusSchema = z.object({
   // Anthropic's balance: the owner's top-ups less the cost its Admin API reports since, or what is
   // missing to know it; null when the pipeline did not answer.
   anthropic: anthropicBalanceSchema.nullable(),
+  // Command Code's plan: credit left and its windows; null when unknown.
+  commandCode: planMetersSchema.nullable(),
   capture: z.object({
     lastRun: z.number().nullable(),
     // Sources read in the last two capture cycles, and how many of them failed.
@@ -94,12 +110,25 @@ export interface PipelineStatus {
   cap: number;
   credit: { left: number; total: number } | null;
   anthropic: AnthropicBalance;
+  commandCode: PlanMetersView | null;
 }
 
 const one = <T>(rows: T[]): T | undefined => rows[0];
 
 /** The first row's count, or nothing. */
 const countOf = (rows: { n: number }[]): number => one(rows)?.n ?? 0;
+
+/** What is left at each model provider, unknown where the pipeline did not answer. */
+const providersOf = (
+  pipeline: PipelineStatus | null
+): Pick<ConsoleStatus, "credit" | "anthropic" | "commandCode"> => {
+  const credit = pipeline?.credit ?? null;
+  return {
+    credit: credit && { left: credit.left, total: credit.total },
+    anthropic: pipeline?.anthropic ?? null,
+    commandCode: pipeline?.commandCode ?? null,
+  };
+};
 
 export const loadConsoleStatus = async (
   db: Database,
@@ -144,14 +173,12 @@ export const loadConsoleStatus = async (
       .where(eq(promptRevision.status, "proposed")),
   ]);
   const run = one(runs);
-  const credit = pipeline?.credit ?? null;
   return {
     now,
     live: { on, since: since?.getTime() ?? null },
     followUntil,
     budget: { spent: budget.spent, cap: pipeline?.cap ?? null },
-    credit: credit && { left: credit.left, total: credit.total },
-    anthropic: pipeline?.anthropic ?? null,
+    ...providersOf(pipeline),
     capture: {
       lastRun: one(last)?.at?.getTime() ?? null,
       checked: run?.checked ?? 0,

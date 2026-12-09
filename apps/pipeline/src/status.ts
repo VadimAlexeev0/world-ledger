@@ -1,6 +1,11 @@
+import { planMeters } from "@world-ledger/agents/harness/commandcode-meters";
+import type { PlanMeters } from "@world-ledger/agents/harness/commandcode-meters";
 import { createDb } from "@world-ledger/db";
 import { readTopUps } from "@world-ledger/db/settings";
 import { dailyCap } from "@world-ledger/store/budget";
+
+import { providerAccess } from "./reader/context";
+import { commandCodeMeters } from "./reader/meters";
 
 // What the console's header needs that only the pipeline holds (design.md §13.2): the daily cap,
 // and what is left at each model provider, which the owner otherwise learns only when it runs out.
@@ -29,6 +34,8 @@ export interface PipelineStatus {
   cap: number;
   credit: Credit | null;
   anthropic: AnthropicBalance;
+  // Command Code's plan, when it holds a key and its meters answer (design.md §13.2).
+  commandCode: PlanMeters | null;
 }
 
 interface CreditsBody {
@@ -151,6 +158,12 @@ const fetchCredit = async (key: string): Promise<Credit | null> => {
   }
 };
 
+const planOf = async (env: Env, now: number): Promise<PlanMeters | null> => {
+  const key = providerAccess(env).commandcode?.apiKey;
+  const meters = key ? await commandCodeMeters(key, now) : null;
+  return meters ? planMeters(meters) : null;
+};
+
 export const pipelineStatus = async (
   env: Env,
   now: number = Date.now()
@@ -167,5 +180,6 @@ export const pipelineStatus = async (
     cap: dailyCap(env.DAILY_BUDGET_USD),
     credit: kept.credit,
     anthropic: await anthropicBalance(env, now),
+    commandCode: await planOf(env, now),
   };
 };

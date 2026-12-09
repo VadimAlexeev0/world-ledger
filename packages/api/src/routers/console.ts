@@ -27,6 +27,7 @@ import {
   consoleStatusSchema,
   loadConsoleOverview,
   loadConsoleStatus,
+  planMetersSchema,
 } from "../views/console-status";
 import {
   loadReadQueue,
@@ -88,6 +89,7 @@ const pipelineStatusSchema = z.object({
     .object({ total: z.number(), used: z.number(), left: z.number() })
     .nullable(),
   anthropic: anthropicBalanceSchema,
+  commandCode: planMetersSchema.nullable().default(null),
 });
 
 // The largest single top-up the console takes; a typo of an extra zero is caught by asking again.
