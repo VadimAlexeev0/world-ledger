@@ -2,6 +2,7 @@ import { identityKey } from "@world-ledger/domain/keys";
 import { describe, expect, it } from "vitest";
 
 import { planFiling } from "../src/filing/plan";
+import { relationKey } from "../src/filing/view";
 import type { LedgerView } from "../src/filing/view";
 import { filingOf, loadFixture } from "./helpers";
 
@@ -99,6 +100,42 @@ describe("planning a filing", () => {
     expect(
       apart.rows.entities.find((e) => e.id === apart.ids["e1"])
     ).toMatchObject({ name: "The Democrats", qid: null });
+  });
+
+  it("finds a two-way tie whichever way round the ledger holds it", () => {
+    // 9 Dec: "Ansar Allah at war with the Saudi-led coalition" was filed beside the ledger's
+    // "Saudi-led coalition at war with Ansar Allah", one war drawn twice.
+    const fixture = loadFixture("anadolu-haiku");
+    const { read, file } = fixture.result;
+    const [first] = read.relations;
+    if (!first) {
+      throw new Error("expected the fixture to state a relation");
+    }
+    read.relations = [
+      { ...first, subject: "e5", type: "at_war_with", object: "e6" },
+    ];
+    for (const d of file.entities) {
+      if (d.decision === "new" && ["e5", "e6"].includes(d.key)) {
+        d.qid = null;
+      }
+    }
+    const view = emptyView();
+    view.byKey = new Map([
+      [
+        identityKey("United States"),
+        [{ id: "ent_us", type: "state", qid: null }],
+      ],
+      [identityKey("Iran"), [{ id: "ent_iran", type: "state", qid: null }]],
+    ]);
+    view.relations = new Map([
+      [relationKey("ent_iran", "at_war_with", "ent_us"), "rel_war"],
+    ]);
+    const planned = planFiling(filingOf(fixture), view, counter());
+    if (!planned.ok) {
+      throw new Error(planned.errors.join("; "));
+    }
+    expect(planned.plan.ids["r0"]).toBe("rel_war");
+    expect(planned.plan.rows.relations).toEqual([]);
   });
 
   it("refuses a decision whose ledger record is gone, naming it", () => {

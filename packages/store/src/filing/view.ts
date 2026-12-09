@@ -1,4 +1,5 @@
 import type { Database } from "@world-ledger/db";
+import { relationTriple } from "@world-ledger/domain/contracts/check-upkeep";
 import { identityKey } from "@world-ledger/domain/keys";
 import type { EntityType } from "@world-ledger/domain/vocabulary";
 import { sql } from "drizzle-orm";
@@ -36,8 +37,9 @@ export interface LedgerView {
   names: ReadonlyMap<string, string[]>;
 }
 
-export const relationKey = (subject: string, type: string, object: string) =>
-  `${subject} ${type} ${object}`;
+// A two-way tie is one relation whichever way a filing states it: Ansar Allah at war with the
+// Saudi-led coalition is the coalition at war with Ansar Allah (9 Dec, one war drawn twice).
+export const relationKey = relationTriple;
 
 /** The ledger IDs a filing names, by kind. */
 const referenced = ({
